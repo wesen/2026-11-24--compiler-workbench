@@ -1,0 +1,7 @@
+# Measurement design
+
+The input is the current worktree's TypeScript modules and JavaScript tests and tools, including static imports, re-exports, dynamic imports and require calls. The result records named exports by their defining symbol and importing file, including re-export aliases. The TypeScript compiler API resolves module and symbol identities; a textual word census is simpler but cannot distinguish unrelated identifiers or aliases. Namespace imports are conservatively attributed only to statically accessed members; unresolved or computed accesses are reported for review.
+
+Strategy builders and literal kind properties are parsed in files outside the framework. Builder identities are resolved through imports; literal kinds are evidence of syntax, not proof an object is an executable plan. Contract categories and runtime features use import identities and syntactic member references respectively; member names may have unrelated receivers, so their locations are included for inspection. One script emits reproducible JSON and Markdown tables. A manually curated list would be simpler but would drift and cannot be rerun after the round.
+
+The report compares current exported symbol identities with the older word-match count and distinguishes changed revision and method. It includes evidence and limitations rather than treating absence of a static import as proof that a feature is unused. Later: dynamic runtime tracing, if the static census exposes ambiguous computed access.
