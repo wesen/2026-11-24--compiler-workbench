@@ -1,5 +1,6 @@
 import { plain, value, width, type Axis, type Expr, type Fn, type Op } from './model.js';
 import { minmax, NUMBERS } from '../stdlib/num/minmax.js';
+import { constantBound, opBound, sumBound } from './error-bound.js';
 
 // min and max over a pair of values: JavaScript's Math.min/Math.max rule (IEEE 754-2019 `minimum`/`maximum`, a NaN
 // propagates), named here because Typed's RV32F profile returns the other operand for a NaN instead
@@ -9,6 +10,8 @@ const MINMAX = minmax('minimum', NUMBERS);
 export interface BufferValue {
   shape: number[];
   data: Float32Array | Float64Array;
+  /** Per element, the running error bound of a tracked evaluation (`evaluateBounded`). */
+  bound?: Float64Array;
 }
 export type Inputs = Record<string, BufferValue>;
 export type Precision = 'f32' | 'f64';
@@ -27,14 +30,22 @@ const operations: Record<Op, (a: number, b: number) => number> = {
   min: MINMAX.min,
 };
 export class OutsideSample extends Error {}
-// Limits apply only when selecting the contract's cases.
-export function evaluate(fn: Fn, inputs: Inputs, precision: Precision, sampling = false): BufferValue {
+// Limits apply only when selecting the contract's cases. With `track`, every value carries its running error bound
+// (error-bound.ts): `err` holds the bound of the value `scalar` last returned.
+export function evaluate(
+  fn: Fn,
+  inputs: Inputs,
+  precision: Precision,
+  sampling = false,
+  track = false,
+): BufferValue {
   const ArrayType = precision === 'f32' ? Float32Array : Float64Array;
   const round = precision === 'f32' ? Math.fround : (x: number) => x;
   const shapes = new Map<string, number>(),
     indices = new Map<string, number>(),
     tensors = new Map<string, BufferValue>();
-  let work = 0;
+  let work = 0,
+    err = 0;
   function tick() {
     if (sampling && ++work > 1e6) throw new OutsideSample('Sample work limit');
   }
@@ -69,8 +80,10 @@ export function evaluate(fn: Fn, inputs: Inputs, precision: Precision, sampling 
     tick();
     switch (e.kind) {
       case 'literal':
+        if (track) err = constantBound(Number(e.text));
         return round(Number(e.text));
       case 'shape':
+        if (track) err = constantBound(shapes.get(e.name)!);
         return round(shapes.get(e.name)!);
       case 'load': {
         const t = tensors.get(e.name)!;
@@ -81,16 +94,38 @@ export function evaluate(fn: Fn, inputs: Inputs, precision: Precision, sampling 
             throw new OutsideSample('Sample outside address domain');
           offset = offset * t.shape[i] + ix;
         }
+        if (track) err = t.bound ? (t.bound[offset] ?? Infinity) : 0;
         return t.data[offset];
       }
-      case 'op':
-        return round(operations[e.op](scalar(e.args[0]), e.args.length === 2 ? scalar(e.args[1]) : 0));
+      case 'op': {
+        const a = scalar(e.args[0]),
+          ea = err;
+        const b = e.args.length === 2 ? scalar(e.args[1]) : 0,
+          eb = e.args.length === 2 ? err : 0;
+        const y = round(operations[e.op](a, b));
+        if (track) err = opBound(e.op, a, ea, b, eb, y);
+        return y;
+      }
       case 'reduce': {
         let acc = e.op === 'sum' ? 0 : -Infinity;
+        let n = 0,
+          magnitudes = 0,
+          errors = 0,
+          largest = 0;
         loop(e.axes, 0, () => {
           const x = scalar(e.body);
+          if (track) {
+            n++;
+            magnitudes += Math.abs(x) + err;
+            errors += err;
+            largest = Math.max(largest, err);
+          }
           acc = round(e.op === 'sum' ? acc + x : MINMAX.max(acc, x));
         });
+        // a max over perturbed terms moves by at most the largest perturbation; an empty max is -Infinity: no claim
+        if (track)
+          err =
+            e.op === 'sum' ? sumBound(n, magnitudes, errors) : n && largest === largest ? largest : Infinity;
         return acc;
       }
     }
@@ -100,11 +135,24 @@ export function evaluate(fn: Fn, inputs: Inputs, precision: Precision, sampling 
     if (sampling && (shape.some(n => n < 0) || size(shape) > 4096))
       throw new OutsideSample('Sample shape limit');
     const data = new ArrayType(size(shape));
+    const bound = track ? new Float64Array(data.length) : undefined;
     let offset = 0;
     loop(s.axes, 0, () => {
-      data[offset++] = scalar(s.expr);
+      const y = scalar(s.expr);
+      if (bound) bound[offset] = err;
+      data[offset++] = y;
     });
-    tensors.set(s.name, { shape, data });
+    tensors.set(s.name, bound ? { shape, data, bound } : { shape, data });
   }
-  return tensors.get(fn.result)!;
+  const result = tensors.get(fn.result)!;
+  // a parameter returned as it is carries no error
+  return track && !result.bound ? { ...result, bound: new Float64Array(result.data.length) } : result;
+}
+/** The f64 value of `fn` with, per element, the bound every f32 evaluation of it stays within (error-bound.ts). */
+export function evaluateBounded(
+  fn: Fn,
+  inputs: Inputs,
+  sampling = false,
+): BufferValue & { bound: Float64Array } {
+  return evaluate(fn, inputs, 'f64', sampling, true) as BufferValue & { bound: Float64Array };
 }

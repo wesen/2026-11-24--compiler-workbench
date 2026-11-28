@@ -8,7 +8,7 @@ import {
   type Signature,
 } from '../stdlib/term/terms.js';
 import type { TermRule } from '../stdlib/term/types.js';
-import { meaningGate, type Relation } from './contract.js';
+import { meaningGate, type Relation, type ToleranceRule } from './contract.js';
 import { adapter, TixIR } from './ir.js';
 import {
   add,
@@ -188,13 +188,15 @@ export type TixPass = Transformation<Module>;
  * The Tix meaning gate, as the obligation every Tix pass carries (F27; the one encoding of the gate since
  * IRWB-052). It reads the relation the pass declares and the origin the application supplies (`inputs.origin`), so
  * no caller builds the gate from the pass's name, and it runs wherever the pass does: `optimizeTix`, a strategy
- * plan, either driver.
+ * plan, either driver. `inputs.toleranceRule` (optional) is the tolerance rule: `'fixed'` or `'running'`.
  */
 export const tixMeaning: EnsuresCheck<Module, unknown> = {
   id: 'tix.meaning-gate',
   check({ before, candidate, relation, inputs }) {
     if (!inputs.origin) throw new Error('tix.meaning-gate needs inputs.origin');
-    return meaningGate(inputs.origin as Artifact<Module>, relation)(before, candidate);
+    // `inputs.toleranceRule` selects how a tolerance pass is judged (contract.ts); absent, the fixed bound
+    const rule = inputs.toleranceRule as ToleranceRule | undefined;
+    return meaningGate(inputs.origin as Artifact<Module>, relation, { rule })(before, candidate);
   },
 };
 function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixPass {
