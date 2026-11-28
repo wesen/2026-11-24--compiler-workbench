@@ -20,7 +20,8 @@
  *   affine/   forms — linear expressions over index variables, computed exactly; distances — dependence
  *             distance vectors over them (a read's index per position against the consumer's axis)
  *             directions — direction vectors, strip-mining, and the legality of a loop order with parallel loops
- *   num/      binary32 arithmetic on bit patterns, and min/max under a named IEEE 754-2019 profile
+ *   num/      binary32 arithmetic on bit patterns, min/max under a named IEEE 754-2019 profile, the exact
+ *             binary32 fused multiply-add
  *   term/     terms — first-order rewriting over a signature: structural hash and equality, pattern
  *             matching and template instantiation, a rule index and first match; verify — rule
  *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics)
@@ -43,6 +44,7 @@ export { minmax, NUMBERS } from './num/minmax.js';
 export type { FloatOrder, MinMax, MinMaxProfile } from './num/minmax.js';
 export { binary32, BITS, CANONICAL_NAN, fromBits, isNaNBits, toBits } from './num/binary32.js';
 export type { Binary32Ops } from './num/binary32.js';
+export { fmaF32 } from './num/fma.js';
 export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liveness.js';
 
 export { predecessors } from './graph/digraph.js';

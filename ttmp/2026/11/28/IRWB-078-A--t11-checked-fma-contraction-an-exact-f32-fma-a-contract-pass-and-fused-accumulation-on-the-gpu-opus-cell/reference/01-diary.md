@@ -97,3 +97,73 @@ The argument in design note section 5.
 
 ### Code review instructions
 Read the design note.
+
+## Step 3: the marks, the exact fma, the FMA rules and the emission
+
+I added the `fma` op and the `fused` flag (`model.ts`), their IR checks (`ir.ts`), `fmaF32` and the evaluator's two new cases (`evaluate.ts`), `fmaBound` and `fusedSumBound` (`error-bound.ts`), the `__fmaf_rn` emission and fused fold (`cuda-source.ts`), the fused accumulation line (`cuda-contraction.ts`), and the `contract` pass (`passes.ts`).
+
+### Prompt Context
+As in step 1.
+
+### What I did
+- Probe `scripts/01-probe-float-bits.mjs`: a `Float64Array` and a `Uint32Array` over one buffer alias the bits; the machine is little-endian; incrementing the low word of 1.0 gives `1 + 2^-52`; the borrow into the high word gives `pred(2)`. Output: `1.0 words 0 3ff00000`, `little-endian true`, `1 + ulp true`, `pred(2) true`, `node v24.18.0`.
+- `fmaF32`: TwoSum, then rounding to odd by stepping the low word, then `Math.fround`.
+- `contract`: three `TermRule`s over `exprSig` (two `fma-add` with a template right-hand side built through the term library's `instantiate` and a `Build` for Tix expressions; one `fused-sum` with a domain function, because it marks a binder-carrying node), applied bottom-up with `mapExpr` as `split-sum` is. `exprSig` gives a fused sum the operator `reduce:sum:fused`.
+- In `emitGroup`, fused reductions are filtered out of the staged terms (design note section 6).
+
+### Why
+Design note sections 2 to 6.
+
+### What worked
+`npm run check` was clean after one fix (below).
+
+### What didn't work
+- First `npm run check` after the evaluator change: five errors in `cuda-source.ts`, e.g. `src/tensor/cuda-source.ts(283,30): error TS2345: Argument of type '{ kind: "op"; op: Op; args: Expr[]; } | { kind: "reduce"; ...` — the scalar emitter's op switch falls through into `case 'reduce'` for an op it does not list, as step 1 predicted. Adding `case 'fma'` fixed it.
+- `opBound`'s switch is exhaustive over `Op`, so it now takes `Exclude<Op, 'fma'>`; the fma has its own `fmaBound` (three operands).
+
+### What I learned
+The term library's `instantiate` with a `Build` builds Tix expressions from a template directly; split-sum did not need it because its right-hand side substitutes binders.
+
+### What was tricky
+In the fused fold the body node is not evaluated as a node (its product must not round), so the evaluator calls `tick()` for it by hand to keep the sampling work count the same.
+
+### What warrants a second pair of eyes
+The low-word step in `fmaF32` (the borrow when the low word is 0, and the claim that an even low word never carries).
+
+### Code review instructions
+`git diff b67e879 -- src/tensor src/stdlib`.
+
+## Step 4: three oracles agree on the fma; the coordinator's placement rules
+
+I wrote an independent oracle (`tests/stdlib/fma-oracle.mjs`: the exact sum as a BigInt times a power of two, rounded to binary32 by hand) and eight adversarial families. `fmaF32` agrees with it on all 50,788 cases; `Math.fround(x*y + z)` gets 2,035 of the 4,096 midpoint cases and 753 of the 4,096 near-midpoint cases wrong. Then the GB10's `__fmaf_rn` (`scripts/02-gpu-fma-oracle.mjs`, an untimed correctness run) agreed with both on every case, word for word (`scripts/02-gpu-fma-oracle.out.txt`).
+
+The coordinator then asked for three placement rules: `fmaF32` in `src/stdlib/num` (next to `binary32.ts`) and tested there; the contract rewrite as term rules (it already was); and the report to state each chain's end-to-end relation explicitly, without composing relations in the framework. I moved `fmaF32` to `src/stdlib/num/fma.ts` (exported from the library index), moved its tests to `tests/stdlib/fma.test.mjs` with the oracle, and left the Tix-level tests in `tests/tensor/fma.test.mjs`.
+
+### Prompt Context
+As in step 1, plus the coordinator's message: "1. Put the exact f32 fused multiply-add meaning ... in src/stdlib/num, domain-independent, next to binary32.ts. Test it there. ... 2. Write your contract rewrite as a term rule through src/stdlib/term ... 3. In your report, state the end-to-end relation of each chain explicitly ... Don't add the composition yourself."
+
+### What I did
+- `node scripts/02-gpu-fma-oracle.mjs`: `cases 50788`, every family `gpuVsFmaF32 0`, `gpuVsOracle 0`; `gpuVsNaive` 2035 (midpoint) and 753 (near-midpoint).
+- Moved the function and its tests; `src/stdlib/` changed, so `node tools/build-site.mjs` is now part of the acceptance.
+- Ran `node --test tests/stdlib/fma.test.mjs tests/tensor/fma.test.mjs`: 10 of 11 passed; the IR test failed with `TypeError: Cannot read properties of undefined (reading '0')` because I read `origin.value` (the module) as a function; fixed with `.functions[0]`.
+
+### Why
+Three oracles that share nothing: TwoSum with rounding to odd, exact integers, and the hardware.
+
+### What worked
+All three agree. The bound test settles the question of design note section 5: the origin's running bound admits every contracted f32 evaluation on the gate's cases of all six programs (contracted, and split then contracted), and the constructed subnormal case (a fused step that rounds by 2^-150 in the subnormal range) is within it.
+
+### What didn't work
+The test slip above.
+
+### What I learned
+The midpoint construction (an odd 25-bit product and an addend below half a binary64 ulp) fails the naive formula in 49.7% of cases, which is the expected half: the tie goes to even, and the right answer goes toward the addend's sign.
+
+### What was tricky
+Nothing beyond the construction.
+
+### What warrants a second pair of eyes
+Whether the oracle's subnormal handling (the ulp exponent `max(e + bits - 24, -149)`) is right independently of `fmaF32`; the hardware agreeing on the 8,192 subnormal cases is the evidence.
+
+### Code review instructions
+`node --test tests/stdlib/fma.test.mjs`; `node <ticket>/scripts/02-gpu-fma-oracle.mjs` (needs the GPU).

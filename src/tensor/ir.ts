@@ -77,13 +77,24 @@ function validateFn(fn: Fn) {
       case 'op':
         requireIR(
           (['neg', 'exp', 'log', 'tanh', 'sqrt'].includes(e.op) && e.args.length === 1) ||
-            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2),
+            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2) ||
+            (e.op === 'fma' && e.args.length === 3),
           'Invalid operation',
         );
         e.args.forEach(x => expr(x, scope));
         break;
       case 'reduce':
         requireIR(e.op === 'sum' || e.op === 'max', 'Invalid reduction');
+        // IRWB-078-A: a fused accumulation is a sum of a product
+        if (e.fused !== undefined)
+          requireIR(
+            e.fused === true &&
+              e.op === 'sum' &&
+              e.body.kind === 'op' &&
+              e.body.op === '*' &&
+              e.body.args.length === 2,
+            'Invalid fused reduction',
+          );
         expr(e.body, bind(e.axes, scope));
         break;
       default:

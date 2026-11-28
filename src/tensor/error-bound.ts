@@ -37,7 +37,14 @@ export function constantBound(c: number): number {
   return claim(c, Math.abs(Math.fround(c) - c));
 }
 /** The bound of `a op b`, whose value on the reference operands is `y` (`b`, `eb` are unused for a unary op). */
-export function opBound(op: Op, a: number, ea: number, b: number, eb: number, y: number): number {
+export function opBound(
+  op: Exclude<Op, 'fma'>,
+  a: number,
+  ea: number,
+  b: number,
+  eb: number,
+  y: number,
+): number {
   switch (op) {
     case '+':
     case '-':
@@ -75,4 +82,34 @@ export function sumBound(n: number, magnitudes: number, errors: number): number 
   const k = (n - 1) * U,
     gamma = k / (1 - k);
   return k < 1 && (1 + gamma) * magnitudes <= FLT_MAX ? errors + gamma * magnitudes : Infinity;
+}
+/**
+ * IRWB-078-A: the bound of `fma(a, b, c)`, whose value on the reference operands is `y`: the propagated error of
+ * `a * b + c` (the product is not rounded), then one rounding of the result. The rounding has an absolute part
+ * (ETA): the exact product is not a binary32 value, so unlike a binary32 `+` the sum can underflow inexactly.
+ */
+export function fmaBound(
+  a: number,
+  ea: number,
+  b: number,
+  eb: number,
+  c: number,
+  ec: number,
+  y: number,
+): number {
+  return rounded(y, Math.abs(a) * eb + Math.abs(b) * ea + ea * eb + ec);
+}
+/**
+ * IRWB-078-A: the bound of a fused sum of `n` products in any order, each step `acc = fma(x, y, acc)` from +0:
+ * `errors` is the sum of the products' propagated bounds (none rounded), `magnitudes` the sum of |x * y| + its
+ * bound. Every term passes through at most n roundings (the first `fma` onto +0 is one), each within
+ * u * |partial| + ETA, so |S^ - S| <= gamma(n) * magnitudes + n * ETA * (1 + gamma(n)) (Higham §4.2, whose proof
+ * holds for real addends), plus the propagated `errors`.
+ */
+export function fusedSumBound(n: number, magnitudes: number, errors: number): number {
+  if (n === 0) return 0;
+  const k = n * U,
+    gamma = k / (1 - k),
+    eta = n * ETA * (1 + gamma);
+  return k < 1 && (1 + gamma) * magnitudes + eta <= FLT_MAX ? errors + gamma * magnitudes + eta : Infinity;
 }
