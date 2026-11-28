@@ -14,8 +14,8 @@ import {
   type PassInvocationIdentity,
   type Registry,
   type Task,
-} from '../framework/core/types.js';
-import { canonical, fingerprint, immutable } from '../framework/core/data.js';
+} from './types.js';
+import { canonical, fingerprint, immutable } from './data.js';
 import type {
   CacheChange,
   CacheExplanation,
