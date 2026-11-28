@@ -1,0 +1,10 @@
+r0, 50 projects, 3 rounds, medians summed (ms):
+  facts                1062.3     5.27× compile     9.58× select
+  compile               201.4     1.00× compile     1.82× select
+  select                110.9     0.55× compile     1.00× select
+  sampled              2169.6    10.77× compile    19.56× select
+  symbolic              424.7     2.11× compile     3.83× select
+  checked               485.3     2.41× compile     4.37× select
+  stepped              8309.3    41.26× compile    74.90× select
+  stepped-symbolic     5706.6    28.34× compile    51.44× select
+  symbolic / sampled: 0.196; checked / sampled: 0.224; projects exact: 47
