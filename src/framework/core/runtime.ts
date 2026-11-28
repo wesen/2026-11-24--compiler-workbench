@@ -112,6 +112,11 @@ export class Compiler implements Registry {
   private invocationRecords: InvocationRecord[] = [];
   private derivationRecords: DerivationRecord[] = [];
   private runCounter = 0;
+  /** The artifact objects in `artifacts` (IRWB-069: a cache hit publishes the artifact it published before). */
+  private readonly known = new WeakSet<Artifact>();
+  /** How many cache entries hold each artifact, and the artifacts whose last entry was dropped (with `maxRuns`). */
+  private readonly held = new Map<string, number>();
+  private readonly released = new Set<string>();
   readonly maxRuns: number;
   private tick = 0;
   private invocationCounter = 0;
@@ -343,14 +348,29 @@ export class Compiler implements Registry {
     if (this.active === 0 && this.runRecords.length >= 2 * this.maxRuns) this.forget();
   }
   private forget(): void {
-    this.runRecords = this.runRecords.slice(-this.maxRuns);
-    const kept = new Set(this.runRecords.map(r => r.id));
-    this.invocationRecords = this.invocationRecords.filter(i => kept.has(i.runId));
+    const first = this.runRecords.length - this.maxRuns;
+    const kept = new Set(this.runRecords.slice(first).map(r => r.id));
+    this.runRecords = this.runRecords.slice(first);
+    // an artifact stays while a kept invocation produced it or a cache entry holds it
+    const candidates = new Set(this.released);
+    this.released.clear();
+    const invocations: InvocationRecord[] = [],
+      live = new Set<string>();
+    for (const i of this.invocationRecords) {
+      const key = i.output && artifactKey(i.output);
+      if (kept.has(i.runId)) {
+        invocations.push(i);
+        if (key) live.add(key);
+      } else if (key) candidates.add(key);
+    }
+    this.invocationRecords = invocations;
     this.derivationRecords = this.derivationRecords.filter(d => kept.has(d.runId));
-    const live = new Set<string>();
-    for (const i of this.invocationRecords) if (i.output) live.add(artifactKey(i.output));
-    for (const e of this.cache.values()) live.add(artifactKey(e.artifact));
-    for (const key of [...this.artifacts.keys()]) if (!live.has(key)) this.artifacts.delete(key);
+    for (const key of candidates)
+      if (!live.has(key) && !this.held.get(key)) {
+        const artifact = this.artifacts.get(key);
+        if (artifact) this.known.delete(artifact);
+        this.artifacts.delete(key);
+      }
   }
   _newInvocation(): string {
     return `inv-${++this.invocationCounter}`;
@@ -359,6 +379,8 @@ export class Compiler implements Registry {
     this.invocationRecords.push(record);
   }
   _artifact(artifact: Artifact): void {
+    if (this.known.has(artifact)) return;
+    this.known.add(artifact);
     this.artifacts.set(artifactKey(artifact), artifact);
   }
   _derive(record: DerivationRecord): void {
@@ -379,6 +401,13 @@ export class Compiler implements Registry {
   }
   private drop(entry: CacheEntry): void {
     this.cache.delete(entry.key);
+    const artifact = artifactKey(entry.artifact),
+      holders = (this.held.get(artifact) ?? 1) - 1;
+    if (holders) this.held.set(artifact, holders);
+    else {
+      this.held.delete(artifact);
+      if (this.maxRuns !== Infinity) this.released.add(artifact);
+    }
     const entries = this.byTask.get(entry.task.id);
     entries?.delete(entry);
     if (entries && !entries.size) this.byTask.delete(entry.task.id);
@@ -392,6 +421,8 @@ export class Compiler implements Registry {
     if (replaced) this.drop(replaced);
     entry.used = ++this.tick;
     this.cache.set(entry.key, entry);
+    const artifact = artifactKey(entry.artifact);
+    this.held.set(artifact, (this.held.get(artifact) ?? 0) + 1);
     let entries = this.byTask.get(entry.task.id);
     if (!entries) this.byTask.set(entry.task.id, (entries = new Set()));
     entries.add(entry);
@@ -662,11 +693,20 @@ export class CompilationRun {
       if (!record.requests.includes(child.id)) record.requests.push(child.id);
     };
     const dependencyKey = (d: Dependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
+    // the keys of `record.dependencies` and of `passDependencies` (IRWB-069: a task with n dependencies scanned
+    // both lists per dependency)
+    const recorded = new Set<string>(),
+      recordedByPass = new Set<string>();
     const addDependency = (dependency: Dependency, isPolicy = true) => {
       const key = dependencyKey(dependency);
-      if (!record.dependencies.some(d => dependencyKey(d) === key)) record.dependencies.push(dependency);
-      if (!isPolicy && !passDependencies.some(d => dependencyKey(d) === key))
+      if (!recorded.has(key)) {
+        recorded.add(key);
+        record.dependencies.push(dependency);
+      }
+      if (!isPolicy && !recordedByPass.has(key)) {
+        recordedByPass.add(key);
         passDependencies.push(dependency);
+      }
     };
     // Each hook gets a separate lifetime. A retained pass context cannot mutate a later hook.
     const run = this;
@@ -870,7 +910,12 @@ export class CompilationRun {
             for (const dependency of candidate.dependencies.filter(d => d.type === 'input')) {
               const exists = Object.hasOwn(this.state.inputs, dependency.key);
               const current = exists ? this.state.inputs[dependency.key] : null;
-              if (!exists || fingerprint(current) !== dependency.fingerprint)
+              // IRWB-069: the value the entry recorded (a primitive, or the canonical object itself) has the
+              // recorded fingerprint, so only a different value is hashed
+              if (
+                !exists ||
+                (!Object.is(current, dependency.value) && fingerprint(current) !== dependency.fingerprint)
+              )
                 changes.push({
                   dependency: dependency.key,
                   reason: exists ? 'Read input changed' : 'Read input was removed',
@@ -940,7 +985,8 @@ export class CompilationRun {
               originInvocation: candidate.originInvocation,
               checkedEntries: record.cache.checkedEntries,
             };
-            yield* accept(candidate.artifact, true);
+            if (policy) yield* accept(candidate.artifact, true);
+            else assertNoError();
             this.compiler._touch(candidate);
             record.status = 'cached';
             record.output = ref(candidate.artifact);
@@ -985,7 +1031,8 @@ export class CompilationRun {
         revision: fingerprint({ kind: pass.kind, schemaVersion: kind.version, value }),
         value,
       });
-      yield* accept(artifact, false);
+      if (policy) yield* accept(artifact, false);
+      else assertNoError();
       record.status = 'executed';
       record.output = ref(artifact);
       this.compiler._artifact(artifact);
