@@ -317,27 +317,24 @@ test('the machine interpreter on hand-written code: undefined values and a lost 
     sig,
   );
   assert.match(unwritten.trap, /reads v0 before it is written/);
-  // physical: a function that calls and returns without restoring ra returns to the wrong address
+  // physical: after a call ra holds nothing defined; a function that returns through it without restoring it faults
   const leafId = fn('id', [L('entry'), ret], { frame: 0, origin: [0, -1] });
-  const noSave = fn('main', [L('entry'), call('id'), ret], { frame: 0, origin: [0, 1, -1] });
-  const bad = B.runMach(mach('physical', [noSave, leafId]), 'main', [5], mem, sig);
+  const noRestore = fn('main', [L('entry'), call('id'), ret], { frame: 0, origin: [0, 1, -1] });
+  const bad = B.runMach(mach('physical', [noRestore, leafId]), 'main', [5], mem, sig);
   assert.equal(bad.fault, true);
-  assert.match(bad.trap, /returns to another address/);
+  assert.match(bad.trap, /ret reads register 1, which holds no defined value/);
+  // restoring ra from a slot it was never saved to returns to another address than the caller's
   const sp = imm => ({ op: 'addi', rd: 2, rs1: 2, imm, covers: [] });
-  const saved = fn(
-    'main',
-    [
-      L('entry'),
-      sp(-16),
-      { op: 'sw', rs1: 2, rs2: 1, imm: 12, covers: [] },
-      call('id'),
-      { op: 'lw', rd: 1, rs1: 2, imm: 12, covers: [] },
-      sp(16),
-      ret,
-    ],
-    { frame: 16, origin: [0, 0, 0, 1, -1, -1, -1] },
+  const save = { op: 'sw', rs1: 2, rs2: 1, imm: 12, covers: [] },
+    restore = { op: 'lw', rd: 1, rs1: 2, imm: 12, covers: [] };
+  const main = (...body) => fn('main', [L('entry'), sp(-16), ...body, restore, sp(16), ret], { frame: 16 });
+  const noSave = B.runMach(mach('physical', [main(call('id')), leafId]), 'main', [5], mem, sig);
+  assert.equal(noSave.fault, true);
+  assert.match(noSave.trap, /returns to another address/);
+  assert.equal(
+    B.runMach(mach('physical', [main(save, call('id')), leafId]), 'main', [5], mem, sig).result,
+    5,
   );
-  assert.equal(B.runMach(mach('physical', [saved, leafId]), 'main', [5], mem, sig).result, 5);
 });
 
 test('the equation validator on hand-written code', () => {
