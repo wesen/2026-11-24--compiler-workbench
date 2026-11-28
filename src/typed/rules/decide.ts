@@ -17,72 +17,62 @@
  * `verifyAlgebraRule` runs `verifyRule` (the structural check, every method that applies, the 32-bit sample), then
  * these two; a rule that only they prove has strength `proof`.
  */
+import {
+  polyModulo,
+  polynomialOf,
+  polyPlus,
+  polySymbol,
+  polyText as polyTextOf,
+  type Poly,
+} from '../../stdlib/term/poly.js';
+import type { Signature } from '../../stdlib/term/terms.js';
 import type { Pat, Rule, Tpl } from './form.js';
 import { verifyRule, type MethodResult, type RuleEvidence, type VerifyOptions } from './verify.js';
 
 /** A polynomial over Z/2^32: monomial (sorted symbols joined by `·`, '' for the constant term) → coefficient. */
-export type Poly = ReadonlyMap<string, number>;
+export type { Poly };
 
-const constant = (c: number): Poly => (c | 0 ? new Map([['', c | 0]]) : new Map());
-const symbol = (name: string): Poly => new Map([[name, 1]]);
-function plus(a: Poly, b: Poly, sign: 1 | -1): Poly {
-  const out = new Map(a);
-  for (const [m, c] of b) {
-    const n = ((out.get(m) ?? 0) + sign * c) | 0;
-    if (n) out.set(m, n);
-    else out.delete(m);
-  }
-  return out;
-}
-function times(a: Poly, b: Poly): Poly {
-  const out = new Map<string, number>();
-  for (const [ma, ca] of a)
-    for (const [mb, cb] of b) {
-      const m = [...(ma ? ma.split('·') : []), ...(mb ? mb.split('·') : [])].sort().join('·');
-      const n = ((out.get(m) ?? 0) + Math.imul(ca, cb)) | 0;
-      if (n) out.set(m, n);
-      else out.delete(m);
-    }
-  return out;
-}
+const symbol = polySymbol;
+const plus = polyPlus;
 
-/** The normal form of one side of a rule, or null when it is not a polynomial this procedure reads. */
+/** A computed constant `{eval, args}` read as an operator over the constant variables it names. */
+type Node = Pat | Tpl | { readonly op: string; readonly args: readonly Node[] };
+const nameOf = (n: Node): string | undefined =>
+  'constVar' in n ? n.constVar : 'var' in n ? n.var : 'same' in n ? n.same : undefined;
+/** Rule patterns and templates as terms (IRWB-075-A): the signature `polynomialOf` reads them through. */
+const PATTERN_TERMS: Signature<Node> = {
+  op: n => ('op' in n ? n.op : 'const' in n && typeof n.const === 'object' && 'eval' in n.const ? n.const.eval : ''),
+  args: n =>
+    'op' in n
+      ? (n.args as readonly Node[])
+      : 'const' in n && typeof n.const === 'object' && 'eval' in n.const
+        ? n.const.args.map(x => ({ constVar: x }))
+        : [],
+  constant: n => ('const' in n && typeof n.const === 'number' ? n.const : undefined),
+};
+
+/**
+ * The normal form of one side of a rule, or null when it is not a polynomial this procedure reads: `polynomialOf`
+ * over the rule's terms, a variable as its symbol (`#k` for a constant variable), a shift by a constant variable
+ * `k` as the symbol `2^k` (the evaluator's a << k is a · 2^(k mod 32): the same symbol a shift by k in a pattern
+ * gets).
+ */
 export function polynomial(n: Pat | Tpl, constVars: ReadonlySet<string>): Poly | null {
-  if ('var' in n) return symbol(constVars.has(n.var) ? `#${n.var}` : n.var);
-  if ('same' in n) return symbol(constVars.has(n.same) ? `#${n.same}` : n.same);
-  if ('constVar' in n) return symbol(`#${n.constVar}`);
-  if ('const' in n) {
-    const c = n.const;
-    if (typeof c === 'number') return constant(c);
-    if ('log2' in c) return null;
-    const [a, b] = c.args.map(x => symbol(`#${x}`));
-    return c.eval === 'add' || c.eval === 'sub'
-      ? plus(a, b, c.eval === 'add' ? 1 : -1)
-      : c.eval === 'mul'
-        ? times(a, b)
-        : c.eval === 'shl'
-          ? // the evaluator's a << k is a · 2^(k mod 32): the same symbol a shift by k in a pattern gets
-            times(a, symbol(`2^${c.args[1]}`))
-          : null;
-  }
-  const args = n.args as readonly (Pat | Tpl)[];
-  if (n.op === 'shl') {
-    const a = polynomial(args[0], constVars),
-      k = args[1];
-    if (!a) return null;
-    // a shift by a constant multiplies by a power of two: a number for a literal, the symbol 2^k for a variable
-    if ('const' in k && typeof k.const === 'number') return times(a, constant(1 << (k.const & 31)));
-    const name = 'constVar' in k ? k.constVar : 'var' in k ? k.var : 'same' in k ? k.same : undefined;
-    return name !== undefined && constVars.has(name) ? times(a, symbol(`2^${name}`)) : null;
-  }
-  if (n.op !== 'add' && n.op !== 'sub' && n.op !== 'mul') return null;
-  const [a, b] = args.map(x => polynomial(x, constVars));
-  if (!a || !b) return null;
-  return n.op === 'mul' ? times(a, b) : plus(a, b, n.op === 'add' ? 1 : -1);
+  return polynomialOf<Node>(PATTERN_TERMS, n, {
+    ring: { add: 'add', sub: 'sub', mul: 'mul', shl: 'shl' },
+    atom: x => {
+      if ('constVar' in x) return symbol(`#${x.constVar}`);
+      const name = 'var' in x ? x.var : 'same' in x ? x.same : undefined;
+      return name === undefined ? null : symbol(constVars.has(name) ? `#${name}` : name);
+    },
+    shiftFactor: k => {
+      const name = nameOf(k);
+      return name !== undefined && constVars.has(name) ? symbol(`2^${name}`) : null;
+    },
+  });
 }
 
-const polyText = (p: Poly): string =>
-  p.size ? [...p].map(([m, c]) => (m ? `${c}·${m}` : String(c))).join(' + ') : '0';
+const polyText = polyTextOf;
 
 function constVarsOf(r: Rule): Set<string> {
   const out = new Set<string>();
@@ -126,7 +116,7 @@ export function shiftAmountMethod(r: Rule): MethodResult {
     B = polynomial(ra, ks);
   if (!A || !B) return na;
   const diff = plus(A, B, -1);
-  if (![...diff.values()].every(c => (c & 31) === 0))
+  if (polyModulo(diff, 32).size)
     return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
   return {
     method: 'shift-amount-congruence',
