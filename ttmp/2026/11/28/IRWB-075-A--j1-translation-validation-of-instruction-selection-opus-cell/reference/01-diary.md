@@ -92,3 +92,156 @@ selected code, and I wrote the design note before any code change.
 ### Code review instructions
 
 - Read the design note; no code yet.
+
+## Step 2: the term-generic polynomial normal form, and the coordinator's placement rules
+
+I added `src/stdlib/term/poly.ts` and rewrote `decide.ts`'s `polynomial` as a client of it, then wrote
+`symbolic.ts`. While I was writing it, the coordinator sent three placement rules: normal forms in stdlib with a
+word-width parameter, premises as framework derivations, and the decided share as a `checkCoverage` coverage. I
+folded them into the design note (section 9) and into the code.
+
+### What I did
+
+- `poly.ts`: `Poly` and its ring operations (`polyPlus`, `polyTimes` with optional idempotent atoms, `bits`
+  parameter through `wrapWord`), `polyModulo` (the shift congruence), and `polynomialOf(sig, t, options)`.
+- `decide.ts`: `polynomial` reads rule patterns and templates through a `Signature` (`PATTERN_TERMS`). A computed
+  constant `{eval, args}` is read as an operator over constant variables, and `shiftFactor` gives `2^k` for a
+  shift by a constant variable. `shiftAmountMethod` uses `polyModulo`.
+- `symbolic.ts`: `Terms` (hash-consing by operator, immediate and child ids), `Normalizer`, `magicDivisor`,
+  `evaluateRaw`, `valuation`.
+
+### Why
+
+- Ids rather than structural texts as keys: a key stays the length of the arity, so a memory after n stores
+  does not have a key of size n.
+- Separate tables for raw and normal terms, so that a raw `lt` and a normal `lt` can never be confused.
+
+### What worked
+
+- `node --test tests/typed/eqsat.test.mjs`: 12/12 after the rewrite, including `evidence-algebra.ts`'s pinned
+  texts such as "one normal form over Z/2^32: 1·x + 1·y". The monomial order is the insertion order of the
+  ported code, so it is the same.
+
+### What didn't work
+
+- My first width-generic shift used `2 ** (amount % w)`. That is wrong for a negative constant amount (`-1 % 32`
+  is −1 in JS). I fixed it to `((amount % w) + w) % w`, which matches the old `1 << (k & 31)`.
+
+### What I learned
+
+- The derivation module already names domain facts as `fact:<analysis>(f)@rev: ...`, so the premises fit it
+  without any new type.
+
+### What was tricky
+
+- Atom names inside monomials are joined with `·`, so a normal term's key must never contain `·`. Sum terms
+  render their monomials with `*`.
+
+### What warrants a second pair of eyes
+
+- `decide.ts`'s `PATTERN_TERMS` signature: is the rewrite equivalent to the old `polynomial` on every pattern
+  shape? The tests cover the table's rules, not every shape.
+
+### Code review instructions
+
+- `git show b489d9a -- src/stdlib/term/poly.ts src/typed/rules/decide.ts`; run `tests/typed/eqsat.test.mjs`.
+
+## Step 3: the validator, and an exponential blow-up
+
+`select-check.ts`: the source evaluator, the machine evaluator with forks and merges, the comparison, the
+counterexample search and the blame. The first corpus run hung on sha-chacha.
+
+### What I did
+
+- `scripts/02-decided.mjs` (the corpus share) and `scripts/03-per-function.mjs` (time per function). Then I
+  instrumented `dist/` temporarily, the build output only, and a rebuild removed it. That located the hang to
+  block `bb:sha256Block.42` (187 instructions), inside `runMachine`, at a store.
+- Cause: each `caddr` guard forked the path. The effect check ("is this store on every path that has not
+  trapped?") and the exit conditions multiplied the k survival conditions out, so 2^k monomials.
+- Fix: (1) a **guard region**: a branch to a local label L with only computation and branches to L before the
+  `ebreak` that ends at L. It is read as a trap condition (the product of the negated branch conditions) and
+  does not fork. Conditions are then kept given that no trap happened. (2) Traps between calls are compared as
+  sets of normal conditions, not as one disjunction. Equal sets have equal disjunctions. A source guard missing
+  from the code is accepted only with a range premise. (3) "On every path" became structural: the effect's
+  state is the only live one, and no path has left the block.
+
+### Why
+
+- Sets instead of the disjunction: a disjunction of k conditions in the Boolean ring has up to 2^k monomials, and
+  the set comparison is sound (it is sufficient, not necessary).
+
+### What worked
+
+- After the fix, sha-chacha took 37 ms for sha256Block. At r0, 1977 of 1980 blocks were equal, 0 different and
+  3 inconclusive (all "a backward branch inside the block": the zero loop).
+
+### What didn't work
+
+- `node $T/scripts/02-decided.mjs` first ran into the 120 s tool timeout (the hang above). A plain `timeout 100
+  node --cpu-prof ...` wrote no profile, because the process was killed before it could exit.
+- The shell glob `ttmp/.../IRWB-075-A*/scripts/02-decided.mjs` as a redirect target for a file that did not exist
+  yet failed with "no matches found". I use an explicit path variable since.
+
+### What I learned
+
+- The selector's intra-block branches are all guards except the rounding sequences (absent) and the zero loop.
+  That is why per-block evaluation decides almost everything.
+
+### What was tricky
+
+- The entry code: non-parameter locals not live into the entry block are not zeroed. The block invariant holds
+  for them only through liveness, which is the one liveness premise.
+- Comparing all locals at an exit, not only the live-out ones, needs no liveness premise for blocks. A
+  difference in a dead local is reported as inconclusive, never as different.
+
+### What warrants a second pair of eyes
+
+- The guard-region recogniser refuses a region that writes a register defined before it, so it cannot hide a
+  clobber. Check that this is enough.
+- `full()`: is "the only live state, and no path has left" exactly "on every non-trapping path"?
+
+### Code review instructions
+
+- `src/typed/backend/select-check.ts`, `runMachine` (`guard`, `full`) and `compare` (the trap sets).
+
+## Step 4: plants
+
+Eight plants in `tests/typed/select-symbolic-plants.mjs`: round 5's two, plus a wrong `addi` immediate, a wrong
+shift amount, an `lw` offset off by 4, `slt` as `sltu`, a dropped division-by-zero test, and a dropped store.
+
+### What I did
+
+- `scripts/04-plants.mjs`: each plant on the first project with a place for it; outcome and blamed instruction.
+
+### What didn't work, then did
+
+- `lw-offset` was first inconclusive ("the loads differ" was thrown before the values were compared). It is now
+  a mismatch with no counterexample of its own, so a differing value rejects first.
+- `dropped-division-test` was first blamed on the return move (`addi a0, v2, 0`), which also covers the value.
+  The blame now skips moves (`mv`).
+- `slt-unsigned`'s first place (lz-roundtrip) was in a block with the zero loop, so it was inconclusive there.
+  The plant probe now tries bounds-lab, sort and branches first.
+- The dropped store was first blamed on the address computation of its statement. I kept that blame ("the first
+  instruction of the statement that is still there") and made the plant's expected index match it.
+
+### What I learned
+
+- `scripts/07-plants-sampled.mjs`: today's sampled check **accepts** `lw-offset` and `slt-unsigned` (40 cases do
+  not reach the difference), and it blames other instructions for `addi-wrong-immediate` (#3), the division test
+  (#4) and the store (#237).
+
+## Step 5: plugging in, tests, cost
+
+### What I did
+
+- `steps.ts`: `checkSelectionSymbolic` and the `selection` option on `backendSteps`, `lowerImageStepped` and
+  `lowerImageValidated`. Facts reach the check through a `WeakMap` that `prepare` fills.
+- `tests/typed/select-symbolic.test.mjs`: 8 tests, all passing (24 s).
+- `scripts/05-cost.mjs --rounds 3`: symbolic 424.7 ms against sampled 2169.6 ms and compileImage 201.4 ms
+  (2.11× compile, 0.196× sampled). The stepped lowering went from 8309 to 5707 ms.
+- `scripts/02-decided.mjs --O2`: 1520 of 1523 equal, 3 inconclusive (the same loops).
+
+### What warrants a second pair of eyes
+
+- The `WeakMap` facts handoff (`selectedWith`) relies on the runner passing the object `prepare` returned as
+  `candidate.value`. If it ever copies it, the fallback solves the facts again, which is slower but still right.
