@@ -64,10 +64,11 @@ content addresses. Its second use is a partition by call closure, which the fram
 
 ## Measurements
 
-The machine was shared; its load average was between 15 and 32 for most of the session and about 1 for the
-last corpus runs. E1 and the microbenchmarks run the base commit's build (`out/base/dist`, made with `git
-archive 49603e2`) and this build in one process, alternating; I report CPU time, medians, and ratios within a
-run. Corpus compile times use one process per build (see below for why).
+The machine was shared: its load average was between 15 and 32 for most of the session and between 0.6 and 2.3
+for the runs reported here, which were all repeated at the end on the final code. E1 and the microbenchmarks
+run the base commit's build (`out/base/dist`, made with `git archive 49603e2`) and this build in one process,
+alternating, and I report medians and ratios within a run. Corpus compile times use one process per build (see
+below for why). The earlier runs under load are in the diary with their raw files; their ratios agree.
 
 ### E1 on the real path (`scripts/06-e1-real-path.mjs`, `scripts/07-summarize-e1.mjs`)
 
@@ -115,9 +116,9 @@ What the numbers support:
 ### Why E1 does not move, and what would move it
 
 A profile of the meaning check alone (`scripts/09-profile-meaning.mjs`, 12 edits of chess-search functions
-without callers): 28.3% `encode` in `differential.js` (`caseDigest`), 11.7% canonical encoding, 11.4% an
-anonymous function in `differential.js`, 5.0% SHA-256; the evaluator, which runs the edited function's 40
-cases, is 19%. `src/framework/contracts/differential.ts`, `prepare`: on every check with a baseline key it
+without callers): 28.3% `encode` in `differential.js` (inside `caseDigest`), 11.7% canonical encoding of what
+it built, 11.4% the function that turns each byte into hex, 5.0% SHA-256: 56% together. The evaluator, which
+runs the edited function's 40 cases, is 19%. `src/framework/contracts/differential.ts`, `prepare`: on every check with a baseline key it
 calls `spec.cases(...)` for the whole program (40 cases per function, each with its memory image) and computes
 `caseDigest` over all of them (every byte as hex text, then a hash) to verify that the key still gives the same
 cases. Outcomes are memoized per closure key since IRWB-004, so only the edited closure is evaluated again; the
@@ -140,7 +141,7 @@ So the factor the user approved is still there to be had, and it is in the meani
 neither built here (both need `src/framework/contracts/differential.ts` or `src/typed/evaluate.ts`):
 
 1. In `prepare`: verify the case digest once per baseline key and inputs, or per root, not on every check. A
-   few lines; it removes most of the 55% and needs no runtime.
+   few lines; it removes most of that 56% and needs no runtime.
 2. `meaningKept` as a separable check over a partition by call closure, answered by the same queries: an
    unaffected root is a recorded cache hit and is not prepared at all. This is the guide's proposal part 3. It
    needs the manager's separable path for invariants (results are `CheckResult`s, combined into today's
