@@ -219,3 +219,93 @@ exactly one reduction", not the `split-sum` message. I fixed the expectations, n
 ### Code review instructions
 
 `node --test tests/tensor/split-k.test.mjs`.
+
+## Step 5: timings of the GEMMs and rows, a launch rule for split kernels
+
+### What I did
+
+- `scripts/05-bench.mjs --variants --no-split-today attention-out:128 attention-out:64 attention-out:512`
+  (`05-attention-out-widths.out.jsonl`).
+- Added `splitSelection` (strategy.ts) from those numbers, rebuilt, and timed the GEMMs and attention
+  (`05-gemms.out.jsonl`) and the rows (`05-rows.out.jsonl`), all with `--timed` through `benchmark: true`.
+- `scripts/07-table.mjs` prints one line per row.
+
+### What worked
+
+- attention-out, forced variants (ms): width 64: v1 0.0392, v2 0.0321, v3 0.0382. Width 128: v2 0.0300, v3 0.0363.
+  Width 256: v2 0.0301, v3 0.0383. Width 512: v2 0.0423, v3 0.0410. Today's rule requires 256 terms for v2,
+  and a split kernel's terms are its lanes per chunk, so at widths 64 and 128 it picked v3. `splitSelection`
+  lowers v2's threshold to 64 lanes. After it, width 128 gives 0.0300 and 256 gives 0.0301, against 0.0473 today.
+- gemv 4096×1024 at width 256: 0.0681 → 0.0447. mlp-y: 0.0845 → 0.0822. attention (whole program, out=256, z=32,
+  shift max=32): 0.1838 → 0.1633; with out=256 only, 0.1692.
+- layernorm at widths 16/32/33/64: 0.130/0.136/0.129/0.1195 against today's 0.140 to 0.158 (today's median varies
+  by 10% between rows of the same run).
+
+### What didn't work
+
+- softmax: 0.387 → 0.382 at every width, with or without the max split. The reductions are not where its time
+  goes. The kernel prints `exp` in double (`__double2float_rn(exp((double)x))`, the exact choice of IRWB-019),
+  4M of them, and the GB10's FP64 rate is low.
+- attention-score split by 32 (K = 64, two chunks): 0.0333 → 0.0628, a loss, as expected. It has 1,024 tiles
+  already, and the partials double the traffic.
+- dot-4096 (1 × 1 × 4096) at width 256: 0.097 → 0.103. Sixteen chunks are 16 blocks, under one per SM, so the rule
+  takes variant 0 (scalar).
+- A split row sum alone (`row-sum`): 0.1132 → 0.1131, and the same for `row-max`. A one-statement kernel is printed
+  as stage-2 code (one thread per row), so splitting it changes nothing. This led to step 6.
+
+### What I learned
+
+Block mode (softmax, layernorm) already gives the two-phase reduction from the split, but a lone reduction
+statement never reaches block mode.
+
+### Code review instructions
+
+`node scripts/07-table.mjs scripts/05-*.out.jsonl`.
+
+## Step 6: warp lanes for the split reductions of one-statement kernels
+
+### What I did
+
+- schedule.ts: `isSplitReduce`, `WarpLanes`/`ScheduleKernel.warp`, `warpViolation`, and `warpPass` (a `planPass`
+  like `fusePass`, with `eligible`/`prepare`/`conforms`). strategy.ts: the decision `chooseWarps` and two more nodes
+  in `splitSchedulePlan`.
+- cuda-source.ts (reduction emission only): `kernelWriter(…, warp)` prints an outermost split reduction on warp
+  lanes (`warpReduce`), and `emitKernel(…, warp)` maps a warp per element, lane 0 storing, with 32 times the threads.
+- `scripts/08-warp-relations.mjs 1,2,3,32`: row-sum, row-max, a one-statement rows kernel (`normalize`) and a
+  statement with a split sum and a split max. All 16 rows `exact` (`08-warp-relations.out.jsonl`).
+- A CPU test (eligibility, printing, today's lowering unchanged) and a GPU test, and the baselines again:
+  `No differences`.
+
+### Why
+
+The brief asks for warp-level reductions chosen from the split. Step 5 showed that one-statement kernels do not
+get one.
+
+### What worked
+
+The first build failed: `src/tensor/cuda-source.ts(806,13): error TS2367: This comparison appears to be
+unintentional because the types '"pointwise" | "rows"' and '"contraction"' have no overlap` (a narrowed
+`k.kind` test). I dropped the test. Timing (`05-warp-rows.out.jsonl`), row sum 4096 × 1024: today 0.1137. With
+warp lanes: width 32 0.0464, width 8 0.0224, width 1 0.0843. All split sides give the same words as today's scalar
+lowering of the same split program. At width 1 the words equal today's, because a split by 1 is the sequential sum.
+
+### What didn't work
+
+The check's cases have extents ≤ 11, so they never reach a second round of 32 chunks. The multi-round path is
+covered only by the full-size runs (1,024 chunks at width 1, 128 at width 8), where the words equal the checked
+scalar lowering of the same program.
+
+### What was tricky
+
+A shuffle needs all 32 lanes, so the partial is computed under `if (c < end)` and the shuffles run outside it.
+Rows past the last element exit by whole warps, because the lanes share `thread`.
+
+### What warrants a second pair of eyes
+
+`depth` in `kernelWriter`: only a split reduction outside every other reduction uses the lanes. A nested one is
+printed as before, inside one lane.
+
+### Code review instructions
+
+`git show 217a4ae`. Run `node scripts/08-warp-relations.mjs` (correctness) and
+`node scripts/05-bench.mjs row-sum:8` (timed).
