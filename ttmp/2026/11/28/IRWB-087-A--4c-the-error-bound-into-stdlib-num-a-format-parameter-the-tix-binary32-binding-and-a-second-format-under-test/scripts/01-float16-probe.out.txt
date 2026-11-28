@@ -1,0 +1,9 @@
+ok  exists
+ok  1.1 -> 1.099609375
+ok  65519 -> 65504 (below the overflow midpoint)
+ok  65520 -> Infinity (the midpoint rounds away)
+ok  max stays
+ok  tie 2^-25 -> +0 (ties to even)
+ok  tie 1.5*2^-24 -> 2^-23 (ties to even)
+ok  smallest subnormal exact
+ok  negative zero kept

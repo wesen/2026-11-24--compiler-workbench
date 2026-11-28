@@ -159,3 +159,92 @@ under seeded uniform draws. If this ever fails, add a documented one-ulp slack
 **Code review instructions.** Check the binary16 constants against IEEE 754 (`u = 2^-11`;
 smallest subnormal `2^-24`, so `eta = 2^-25`; `max = 65504`), and that every assertion runs only
 when `e < Infinity` (a bound of Infinity is "no claim", not a violated claim).
+
+## Step 4 — the timing (decision 4C-3) and the machine-load detour
+
+**Summary.** Measured the binding's cost. Wall timings of `tests/tensor/tolerance.test.mjs` are not
+comparable in this session (the shared machine's load rose from ~1 to 15 on 8 cores), so I built an
+interleaved A/B probe (`scripts/02-timing-ab.mjs`): the old bodies (copied verbatim from 8bf72fc)
+against the new binding (`dist/tensor/error-bound.js`), same draws, one process. Result: ~110 ns
+per bound call before, ~145 ns after — the delegation level costs ~35 ns, a ~1.25-1.3x factor on
+the bound calls themselves, with bit-identical results on every draw.
+
+**What I did.** First timed `tests/tensor/tolerance.test.mjs` after the change: `duration_ms`
+10588, 10707, 11417 — against 2198, 2188 before. Checked `uptime` before believing it: load
+average 15.10 on 8 cores, seven node `MainThread`s at ~80-98% CPU: other agents. The baselines
+script's own informational line told the same story (its `timing:` line is informational, never
+compared — `02-baselines.mjs:12`): `0.562 -> 0.864` before my change, `0.562 -> 3.274` at the last
+run, while the check itself printed `no differences` throughout. So I wrote the A/B probe: 12
+batches × 200k workload draws per arm, arm order alternated per batch, each draw running all five
+functions; both arms' results are collected and must agree bit for bit (`agree: true`).
+
+**Why.** Decision 4C-3 asks for a timing because the binding adds a call level to a per-element
+path; a 5x wall regression claim would have been machine load, not the change, and I did not want
+to report one as the other.
+
+**What worked.** Three consecutive runs of the final probe: old 123.0/108.6/130.1 ns per call, new
+151.2/145.5/167.1 — a stable ratio of 1.23-1.34, and `agree: true` each time (a free re-check that
+the binding is a faithful delegate, beyond the test file's `Object.is` suite).
+
+**What didn't work.** Three failures on the way, all probe bugs, worth recording:
+1. `ERR_MODULE_NOT_FOUND: …/ttmp/2026/11/28/dist/tensor/error-bound.js` — the import was
+   `'../../dist/…'`, but the ticket's `scripts/` is six levels below the root; fixed to
+   `'../../../../../../dist/tensor/error-bound.js'`.
+2. `TypeError: arm.constant is not a function` — the arm objects keyed `constantBound`, the
+   harness called `arm.constant`; renamed the call.
+3. The first design had each arm draw its own random operands, so `agree` came back `false` —
+   different inputs, not different outputs. Fixed by drawing one workload array per batch and
+   running both arms over it. A fourth defect was subtler: with the old arm always first in each
+   batch, the new arm measured *faster* (87 vs 172 ns/call, 11 of 12 batches) — the first arm
+   absorbed the scheduler's noise. Alternating the arm order per batch exposed the true,
+   consistent 1.25-1.3x.
+
+**What I learned.** Under a loaded machine, batch order is a measurement variable, and a
+suspicious result in either direction (5x slower, 2x faster) deserves a design check before a
+conclusion. The delegation cost is real but small in context: ~35 ns per bound call, a handful of
+calls per element, beside the reference evaluation, case generation and comparison the checking
+path also pays.
+
+**What was tricky.** Deciding what to claim. The honest statement is narrow: the bound calls
+themselves got ~1.25-1.3x slower; no end-to-end number can be measured responsibly in this session
+(load 15/8); the baselines, which do compare, are bit-identical.
+
+**What warrants a second pair of eyes.** Whether ~35 ns per bound call matters for the mutant
+campaigns (`tolerance.test.mjs` runs many evaluations). If it ever does, the fix is the inverse
+binding — `evaluate.ts` calling the library directly with a module-level format object — which is
+a change to `evaluate.ts`, explicitly out of this lane's scope (4C-2's file).
+
+**Code review instructions.** `scripts/02-timing-ab.mjs`'s old bodies against
+`git show 8bf72fc:src/tensor/error-bound.ts` (must be verbatim); the arm-order alternation at
+`batch % 2`; and the printed `.out.txt` for the three runs.
+
+## Step 5 — acceptance on the final state
+
+**Summary.** Ran the common acceptance (guide 3.2) end to end on the last commit's tree:
+baselines `no differences`; every suite file passes; `npm run check` clean; `node
+tools/build-site.mjs` builds.
+
+**What I did.** `npm run build` + baselines check (`no differences`); all 45 `tests/typed`
+files, all 28 `tests/framework`, 6 `tests/workbench`, 11 `tests/stdlib` (including the new
+`error-bound.test.mjs`, 5 tests), and all 16 non-gpu `tests/tensor` files, one file at a time
+under `bash`; `npm run check` clean; `node tools/build-site.mjs` → `dist/site built … 50
+projects, 17 chapters, 151 source files`.
+
+**Why.** The brief's acceptance list, checked on the last commit.
+
+**What worked.** Everything green; no existing test needed an edit (the binary32 values are
+bit-identical, so `tolerance.test.mjs` and `fma.test.mjs` pass unedited, as the brief requires).
+
+**What didn't work.** The first attempt to run all suites in one loop hit my own 600 s command
+timeout mid-`tests/typed` (the machine is loaded); no failure, just slow. I finished the run in
+chunks. No EPERM sandbox failures: nothing I ran spawns `node` from a test.
+
+**What I learned.** Nothing new about the code; operationally, chunked suite runs with per-file
+pass/fail lines are the right shape for a loaded shared machine.
+
+**What was tricky.** Nothing.
+
+**What warrants a second pair of eyes.** Nothing in this step; the earlier steps list their own.
+
+**Code review instructions.** The report (`reference/02-report.md`) collects the same numbers;
+its acceptance table is the thing to check against this diary.
