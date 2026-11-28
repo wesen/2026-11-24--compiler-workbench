@@ -267,6 +267,79 @@ test('lowerImageValidated: the same image and checks in one transformation; plan
   }
 });
 
+test('the machine interpreter on hand-written code: undefined values and a lost return address are faults', () => {
+  const L = name => ({ op: 'label', name, covers: [] });
+  const fn = (name, code, more = {}) => ({
+    name,
+    id: `fn:${name}`,
+    code,
+    localReg: [],
+    hints: [],
+    vregs: 2,
+    fregs: [],
+    outgoing: 0,
+    arrays: 0,
+    ...more,
+  });
+  const mach = (stage, fns) => ({
+    formatVersion: 1,
+    program: 'hand',
+    source: { artifact: 'a', revision: 'r' },
+    options: {},
+    stage,
+    fns,
+  });
+  const sig = { params: ['i32'], result: 'i32' },
+    mem = new Uint8Array(16);
+  const li = (rd, imm) => ({ op: 'addi', rd, rs1: 0, imm, covers: [] });
+  const jexit = { op: 'jexit', uses: [10], covers: [] },
+    ret = { op: 'ret', covers: [] };
+  const call = callee => ({ op: 'call', callee, uses: [10], defs: [10], covers: [] });
+  // virtual: twice(x) = id(x) + id(x), the first result kept in v0 across the second call
+  const id = fn('id', [L('entry'), jexit]);
+  const add = (rd, rs1, rs2) => ({ op: 'add', rd, rs1, rs2, covers: [] });
+  const mv = (rd, rs1) => ({ op: 'addi', rd, rs1, imm: 0, covers: [] });
+  const twice = body =>
+    fn('twice', [L('entry'), mv(65, 10), call('id'), mv(64, 10), mv(10, 65), call('id'), ...body, jexit]);
+  assert.equal(
+    B.runMach(mach('selected', [twice([add(10, 64, 10)]), id]), 'twice', [21], mem, sig).result,
+    42,
+  );
+  // reading a register the call does not define, and a virtual register never written
+  const lost = B.runMach(mach('selected', [twice([add(10, 64, 11)]), id]), 'twice', [21], mem, sig);
+  assert.equal(lost.fault, true);
+  assert.match(lost.trap, /reads register 11, which holds no defined value/);
+  const unwritten = B.runMach(
+    mach('selected', [fn('f', [L('entry'), mv(10, 64), jexit])]),
+    'f',
+    [1],
+    mem,
+    sig,
+  );
+  assert.match(unwritten.trap, /reads v0 before it is written/);
+  // physical: a function that calls and returns without restoring ra returns to the wrong address
+  const leafId = fn('id', [L('entry'), ret], { frame: 0, origin: [0, -1] });
+  const noSave = fn('main', [L('entry'), call('id'), ret], { frame: 0, origin: [0, 1, -1] });
+  const bad = B.runMach(mach('physical', [noSave, leafId]), 'main', [5], mem, sig);
+  assert.equal(bad.fault, true);
+  assert.match(bad.trap, /returns to another address/);
+  const sp = imm => ({ op: 'addi', rd: 2, rs1: 2, imm, covers: [] });
+  const saved = fn(
+    'main',
+    [
+      L('entry'),
+      sp(-16),
+      { op: 'sw', rs1: 2, rs2: 1, imm: 12, covers: [] },
+      call('id'),
+      { op: 'lw', rd: 1, rs1: 2, imm: 12, covers: [] },
+      sp(16),
+      ret,
+    ],
+    { frame: 16, origin: [0, 0, 0, 1, -1, -1, -1] },
+  );
+  assert.equal(B.runMach(mach('physical', [saved, leafId]), 'main', [5], mem, sig).result, 5);
+});
+
 test('the equation validator on hand-written code', () => {
   const V = n => 64 + n,
     A0 = 10,

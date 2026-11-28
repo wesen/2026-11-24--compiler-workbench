@@ -11,8 +11,10 @@
  *
  * Undefined values are faults, so code that depends on one never agrees with the evaluator: a virtual register
  * read before it is written; a caller-saved physical register read after a call that does not define it, or at a
- * function's entry when the caller did not pass it. The physical stage also checks, at each return, that sp and the
- * callee-saved registers hold what they held at the call (as the emulator does for an image).
+ * function's entry when the caller did not pass it. This is stricter than the target, where a read whose result is
+ * never used is harmless. The physical stage also checks what the emulator checks of an image: sp is 16-byte
+ * aligned at a call, and at each return sp and the callee-saved registers hold what they held at the call and ra
+ * is the address the function was called with (each call links a fresh one).
  */
 import { binary32, fromBits, isNaNBits, toBits } from '../../stdlib/num/binary32.js';
 import type { RunResult } from '../evaluate.js';
@@ -111,7 +113,8 @@ export function runMach(
     l.cls === 'stack' ? [] : [l.cls === 'f' ? 32 + l.reg : l.reg],
   );
   for (const r of CALLER_SAVED) if (r !== RA && !passed.includes(r)) ok[r] = 0;
-  let steps = 0;
+  let steps = 0,
+    links = 0;
   const physical = mach.stage === 'physical';
   const mem = (at: number, n: number): number => {
     if (at < 0 || at + n > bytes.length) throw new Stop('trap', 'memory');
@@ -126,7 +129,8 @@ export function runMach(
       vok = new Uint8Array(f.vregs);
     const frame = physical ? 0 : (4 * f.outgoing + f.arrays + 15) & ~15;
     R[SP] -= frame;
-    const saved = physical ? CALLEE_SAVED.map(r => R[r]) : null;
+    const saved = physical ? CALLEE_SAVED.map(r => R[r]) : null,
+      returnTo = R[RA];
     const get = (r: number | undefined, m: MInsn): number => {
       if (r === undefined) throw new Stop('fault', `${f.name}: ${m.op} lacks an operand`);
       if (r < 64) {
@@ -275,7 +279,9 @@ export function runMach(
           const bad = CALLEE_SAVED.find((r, i) => R[r] !== saved![i] || !ok[r]);
           if (bad !== undefined)
             throw new Stop('fault', `${f.name}: register ${bad} changed across the call`);
-          get(RA, m);
+          // the address it was called with: a function that calls must have saved and restored ra
+          if (get(RA, m) !== returnTo)
+            throw new Stop('fault', `${f.name}: returns to another address than its caller's`);
           return;
         }
         case 'call': {
@@ -284,6 +290,11 @@ export function runMach(
           for (const r of m.uses ?? []) get(r, m);
           // the callee sees its argument registers; every other caller-saved register holds nothing defined
           for (const r of CALLER_SAVED) if (!m.uses?.includes(r)) ok[r] = 0;
+          // physical code links through ra: every call writes it a fresh address (virtual code returns by itself)
+          if (physical) {
+            if (R[SP] & 15) throw new Stop('fault', `${f.name}: sp is not 16-byte aligned at a call`);
+            R[RA] = (0x52410000 + (++links & 0xffff)) | 0;
+          }
           ok[RA] = 1;
           call(callee, depth + 1);
           // the caller sees the registers the call defines
