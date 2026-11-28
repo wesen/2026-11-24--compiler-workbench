@@ -1,8 +1,8 @@
 # Tasks
 
 ## TODO
-- [ ] Write the intern guide <!-- t:9594 -->
-- [ ] Upload the guide to reMarkable <!-- t:4x33 -->
+- [x] Write the intern guide <!-- t:9594 -->
+- [x] Upload the guide to reMarkable <!-- t:4x33 -->
 - [ ] F44: adopt the core runtime for incremental checking (Fable) <!-- t:m47m -->
 - [ ] F43: checked lowering on default paths (Opus) <!-- t:grvh -->
 - [ ] R-A: the backend as checked machine-IR steps (Opus, Fable) <!-- t:2i9g -->

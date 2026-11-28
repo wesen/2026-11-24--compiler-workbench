@@ -70,3 +70,32 @@ The user approved both decisions left open by v7 and asked for a research round 
 - **R-C is CPU-only:** the tolerance checks run against the interpreter. That leaves the GPU free for the merge checks. T10 split-K, which needs T4, is next.
 - **A1 without z3:** a solver compiled to Wasm is downloaded code, which BACKLOG A1 makes the user's call. The brief limits the evidence to a small decision procedure or the existing exhaustive-at-8-bits-plus-argument evidence.
 - **New behaviour in new pipelines:** O2, `speed` and the default backend options stay frozen (IRWB-001's standing rule), so the baselines remain the oracle.
+
+## Step 2: guide reviewed; six scope fixes; eight cells launched
+
+The fork delivered the guide (7,737 words) and six findings that changed the briefs. I applied all six, tagged the base, created eight worktrees, and launched the eight Claude cells through the Agent tool. A Haiku agent uploaded the guide to reMarkable.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Commit (code):** `49603e2`, the guide, its cost probe, the brief fixes and the BACKLOG A1 correction; tag `r5-base`.
+
+### What I did
+- **The six scope fixes:**
+  - **F43:** the real `lowerToImage` callers are `src/workbench/programs.ts`, `candela.ts`, `tools/reference-check.mjs` and `tools/candela-render.mjs`; `program.ts` and `project.ts` do not lower to images. The research tools `attribute.ts`, `missed.ts` and `strategies.ts` stay pending, with a stated reason.
+  - **The GPU:** F43 is the only lane allowed to use it. I also removed the generic "no GPU" line from F43's generated text, which had contradicted its scope.
+  - **R-C:** gains `src/tensor/evaluate.ts`, for a running error bound next to the f64 reference.
+  - **R-B:** goes into the library only with a second client (Tix's `exprSig`), otherwise into `src/typed/egraph.ts`. Effectful values are opaque leaves.
+  - **The rules' evidence:** 16 proof, 6 exhaustive, 8 reduced-width plus argument, 40 by construction. I corrected BACKLOG A1, which said "sampled".
+  - **R-A:** reaches liveness and ranges only through `needs`, because F44 changes the manager.
+- **Worktrees:** created all eight from `r5-base` (`r5-<lane>-<op|fa>-irwb-0NN[-x]`), each with `npm ci`. The table is in `various/results/r5-cells.tsv`.
+- **Launched** each cell with its wrapper prompt `various/prompts/<lane>/claude/<ITEM>.md`, which holds the policy and the brief. Models:
+  - Fable: IRWB-069, 071-B, 072-B, 073-B;
+  - Opus: IRWB-070, 071-A, 072-A, 073-A.
+- **Upload:** `OK: uploaded IRWB-068 Intern Guide - incremental checking, checked backend, e-graph, tolerance.pdf -> /ai/2026/11/28/IRWB-068`.
+
+### What didn't work
+- No failures observed. The F43 contradiction was found and fixed before launch.
+
+### What warrants a second pair of eyes
+- **R-A and F44 meet at the analysis manager.** R-A goes through `needs`, and F44 changes the manager's internals. Expect a merge conflict only if R-A adds an analysis definition.
+- **Only F43 holds the GPU.** If the coordinator runs a GPU suite while F43 runs, results conflict.
