@@ -19,6 +19,7 @@ import {
   type Schedule,
   type ScheduleKernel,
 } from './schedule.js';
+import { warpSite } from './split-reduction.js';
 import { sha256 } from '../framework/core/data.js';
 
 const support = String.raw`
@@ -212,6 +213,7 @@ function kernelWriter(
   stagedTerms: (e: Reduce) => { count: string; terms: string } | undefined = () => undefined,
   /** A reduction whose value is already computed, e.g. a tiled contraction's accumulator (IRWB-033-D). */
   reduced: (e: Reduce) => string | undefined = () => undefined,
+  replace?: (e: Expr) => string | undefined,
 ) {
   const lines: string[] = [];
   let indent = '  ',
@@ -248,6 +250,8 @@ function kernelWriter(
   };
 
   function scalar(e: Expr): string {
+    const mapped = replace?.(e);
+    if (mapped !== undefined) return mapped;
     switch (e.kind) {
       case 'literal':
         return literal(e.text);
@@ -326,14 +330,19 @@ function kernelWriter(
 }
 
 // Stage 2's mapping for one statement: thread number `thread` computes that element and stores it in `target`.
-function elementOfThread(w: ReturnType<typeof kernelWriter>, statement: Statement, target: string) {
+function elementOfThread(
+  w: ReturnType<typeof kernelWriter>,
+  statement: Statement,
+  target: string,
+  compute: () => string = () => w.scalar(statement.expr),
+) {
   w.line('U coordinate = thread;');
   for (let i = statement.axes.length - 1; i >= 0; --i) {
     const axis = w.bind(statement.axes[i].id);
     w.line(`const I ${axis} = coordinate % ${w.dim(statement.shape[i])};`);
     if (i > 0) w.line(`coordinate /= ${w.dim(statement.shape[i])};`);
   }
-  const result = w.scalar(statement.expr);
+  const result = compute();
   w.line(`${target}[thread] = ${result};`);
 }
 
@@ -344,6 +353,7 @@ function emitKernel(
   dimensions: ReadonlyMap<string, string>,
   tensors: ReadonlyMap<string, Tensor>,
   tensorName: (name: string) => string,
+  lanes?: number,
 ) {
   const reads = new Set<string>();
   visit(statement.expr, e => {
@@ -356,15 +366,40 @@ function emitKernel(
     'float* result',
     'U count',
   ];
+  const warp = lanes ? warpSite(statement.expr)! : undefined;
   const w = kernelWriter(
     dimensions,
     (e, offset) => `${tensorName(e.name)}[${offset(e.indices, tensors.get(e.name)!.shape)}]`,
+    undefined,
+    undefined,
+    undefined,
+    e => (e === warp?.tree ? 'warp_sum' : undefined),
   );
   w.lines.push(`__global__ void ${kernel}(${params.join(', ')}) {`);
-  w.line('const U thread = static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x;');
+  w.line(
+    `const U thread = ${warp ? '(' : ''}static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x${warp ? `) / ${lanes}` : ''};`,
+  );
   w.line('if (thread >= count) return;');
-  elementOfThread(w, statement, 'result');
+  if (warp) {
+    w.line(`const int lane = threadIdx.x % ${lanes};`);
+    elementOfThread(w, statement, 'result', () => {
+      const axis = w.bind(warp.axis);
+      w.line('float warp_sum = 0.0f;');
+      w.line(`for (I ${axis} = lane; ${axis} < ${w.dim(warp.dim)}; ${axis} += ${lanes}) {`);
+      w.enter();
+      w.line(`warp_sum = __fadd_rn(warp_sum, ${w.scalar(warp.body)});`);
+      w.leave();
+      w.line('}');
+      for (let step = 1; step < lanes!; step *= 2) {
+        w.line(`const float other_${step} = __shfl_down_sync(0xffffffffu, warp_sum, ${step});`);
+        w.line(`if (lane % ${step * 2} == 0) warp_sum = __fadd_rn(warp_sum, other_${step});`);
+      }
+      w.line('if (lane != 0) return;');
+      return w.scalar(statement.expr);
+    });
+  } else elementOfThread(w, statement, 'result');
   w.lines.push('}');
+  const points = lanes ? 256 / lanes : 256;
   const count = `${tensorName(statement.name)}.size`;
   return {
     code: w.lines.join('\n'),
@@ -372,7 +407,7 @@ function emitKernel(
     preload: `  if (${count}) check(cudaFuncGetAttributes(&attributes, ${kernel}));`,
     hasWork: count,
     launch: `    if (${count}) {
-      ${kernel}<<<(${count} - 1) / 256 + 1, 256>>>(${args.map((arg, i) => (i < dimensions.size ? arg : arg + '.ptr')).join(', ')}, ${count});
+      ${kernel}<<<(${count} - 1) / ${points} + 1, 256>>>(${args.map((arg, i) => (i < dimensions.size ? arg : arg + '.ptr')).join(', ')}, ${count});
       check(cudaGetLastError());
     }`,
   };
@@ -726,7 +761,14 @@ function emitProgram(fn: Fn, scheduled: readonly ScheduleKernel[]): CudaProgram 
           kernelWriter(dims, load, undefined, undefined, reduced),
         )
       : g.statements.length === 1
-        ? emitKernel(tensors.get(g.statements[0]) as Statement, g.kernel, dims, tensors, name)
+        ? emitKernel(
+            tensors.get(g.statements[0]) as Statement,
+            g.kernel,
+            dims,
+            tensors,
+            name,
+            k.kind === 'warp-sum' ? k.lanes : undefined,
+          )
         : emitGroup(g, dims, tensors, name, k.kind === 'rows' ? k.select : undefined);
   });
   const stored = new Set(groups.flatMap(g => g.stored));
@@ -810,7 +852,7 @@ function emitProgram(fn: Fn, scheduled: readonly ScheduleKernel[]): CudaProgram 
   const manifest = scheduled.map(
     (k): CudaKernel => ({
       name: k.name,
-      mapping: k.kind === 'contraction' ? 'tiled' : k.group.mapping,
+      mapping: k.kind === 'contraction' ? 'tiled' : k.kind === 'warp-sum' ? 'block' : k.group.mapping,
       statements: k.group.statements,
       ...('select' in k && k.select && { select: k.select }),
       ...(k.kind === 'rows' && k.select && { gated: true }),

@@ -1,0 +1,11 @@
+{"name":"attention","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["score","split-k"],["shift","pointwise"],["e","pointwise"],["z","warp-sum"],["weight","pointwise"],["out","split-k"]]}
+{"name":"conv2d","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["out","pointwise"]]}
+{"name":"layernorm","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["mean","warp-sum"],["centered","pointwise"],["variance","warp-sum"],["y","pointwise"]]}
+{"name":"matmul","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["y","split-k"]]}
+{"name":"mlp","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["h","split-k"],["g","pointwise"],["y","split-k"]]}
+{"name":"softmax","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["m","pointwise"],["e","pointwise"],["s","warp-sum"],["y","pointwise"]]}
+{"name":"attention-score","width":16,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["s","split-k"]]}
+{"name":"attention-score","width":64,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["s","split-k"]]}
+{"name":"attention-out","width":64,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["o","split-k"]]}
+{"name":"attention-out","width":256,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["o","split-k"]]}
+{"name":"row-sum","width":64,"tolerance":"accepted","exact":{"accepted":true,"relation":"exact"},"kernels":[["y","warp-sum"]]}

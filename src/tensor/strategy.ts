@@ -27,6 +27,9 @@ import {
   fusePass,
   initialSchedule,
   loopsPass,
+  parallelSumsPass,
+  splitContractionForm,
+  type ScheduleKernel,
   type Bind,
   type Dim,
   type KernelLoops,
@@ -37,6 +40,7 @@ import {
   type VariantArm,
   type Variant,
 } from './schedule.js';
+import { warpLanes, warpSite } from './split-reduction.js';
 import type { Expr, Fn } from './model.js';
 
 /**
@@ -126,37 +130,72 @@ export function chooseLoops(s: Schedule): LoopPlan {
     const found = contractionOf(s, k.name);
     if (typeof found === 'string') continue;
     const { statement, form } = found;
-    const plainVariant: Variant = {
-      loops: dimsInOrder.map(dim => loop(dim, 0, null, dim === 'r' ? 'serial' : 'thread')),
-      stages: [],
-    };
-    const tiled = tiles.map(
-      (t): Variant => ({
-        loops: [
-          loop('b', 0, null, 'block.z'),
-          // n tiles on blockIdx.x, so consecutive blocks share the m operand's tile row (probe 04 at 512^3: 0.050
-          // to 0.044 ms for variant 2; blockIdx.y also bounds the m tiles at 65,535, past which the host takes
-          // variant 0)
-          loop('m', 0, null, 'block.y'),
-          loop('n', 0, null, 'block.x'),
-          loop('m', 1, t.bm / t.tm, 'thread.y'),
-          loop('n', 1, t.bn / t.tn, 'thread.x'),
-          loop('r', 0, null, 'serial'),
-          loop('r', 1, t.bk, 'unroll'),
-          loop('m', 2, t.tm, 'unroll'),
-          loop('n', 2, t.tn, 'unroll'),
-        ],
-        stages: (['m', 'n'] as const).map(operand => ({
-          operand,
-          at: 'r.0',
-          scope: 'shared' as const,
-          fast: fastDim(s.fn, statement, form.dims, form.operands[operand], operand),
-        })),
-      }),
-    );
-    kernels.push({ kernel: k.name, variants: [plainVariant, ...tiled], select: selection });
+    kernels.push({
+      kernel: k.name,
+      variants: contractionVariants(s, statement, form, tiles),
+      select: selection,
+    });
   }
   return { kernels };
+}
+
+function contractionVariants(
+  s: Schedule,
+  statement: string,
+  form: Exclude<ReturnType<typeof contractionForm>, string>,
+  configurations: typeof tiles,
+): Variant[] {
+  const plainVariant: Variant = {
+    loops: dimsInOrder.map(dim => loop(dim, 0, null, dim === 'r' ? 'serial' : 'thread')),
+    stages: [],
+  };
+  const tiled = configurations.map(
+    (t): Variant => ({
+      loops: [
+        loop('b', 0, null, 'block.z'),
+        // n tiles on blockIdx.x, so consecutive blocks share the m operand's tile row (probe 04 at 512^3: 0.050
+        // to 0.044 ms for variant 2; blockIdx.y also bounds the m tiles at 65,535, past which the host takes
+        // variant 0)
+        loop('m', 0, null, 'block.y'),
+        loop('n', 0, null, 'block.x'),
+        loop('m', 1, t.bm / t.tm, 'thread.y'),
+        loop('n', 1, t.bn / t.tn, 'thread.x'),
+        loop('r', 0, null, 'serial'),
+        loop('r', 1, t.bk, 'unroll'),
+        loop('m', 2, t.tm, 'unroll'),
+        loop('n', 2, t.tn, 'unroll'),
+      ],
+      stages: (['m', 'n'] as const).map(operand => ({
+        operand,
+        at: 'r.0',
+        scope: 'shared' as const,
+        fast: fastDim(s.fn, statement, form.dims, form.operands[operand], operand),
+      })),
+    }),
+  );
+  return [plainVariant, ...tiled];
+}
+
+export function chooseParallelSums(s: Schedule): ScheduleKernel[] {
+  return s.kernels.map(k => {
+    const statement = s.fn.statements.find(t => t.name === k.group.statements[0])!;
+    const form = splitContractionForm(statement);
+    if (form)
+      return {
+        ...k,
+        kind: 'contraction',
+        contraction: statement.name,
+        dims: form.dims,
+        operands: form.operands,
+        split: form.split,
+        variants: contractionVariants(s, statement.name, form, [tiles[2]]),
+        select: [
+          { variant: 1, minBlocks: 0 },
+          { variant: 0, minBlocks: 0 },
+        ],
+      };
+    return warpSite(statement.expr) ? { ...k, kind: 'warp-sum', lanes: warpLanes } : k;
+  });
 }
 
 const decision = (id: string, description: string, decide: (s: Schedule) => unknown): StrategyAlgorithm => ({
@@ -224,4 +263,30 @@ export function scheduleFunction(fn: Fn, fuse: boolean): Scheduled {
 /** The schedule of a Tix function: fused and tiled, or stage 2's one kernel per statement. */
 export function lowerSchedule(fn: Fn, fuse: boolean): Artifact<Schedule> {
   return scheduleFunction(fn, fuse).schedule;
+}
+
+const parallelDecision = decision(
+  'tensor.schedule.decide-parallel-sums',
+  'Choose parallel sum mappings',
+  chooseParallelSums,
+);
+export const parallelSumsPlan = plan(
+  'tix.schedule.parallel-sums',
+  sequence(
+    'schedule',
+    require('decide-parallel-sums', ref(parallelDecision), 'sums'),
+    apply('parallel-sums', ref(parallelSumsPass), { args: binding('sums') }),
+  ),
+  'Schedule explicit split sums independently of the default fusion pipeline',
+);
+
+export function scheduleParallelSums(fn: Fn): Scheduled {
+  const initial = initialSchedule(fn);
+  const results: PassResult<Schedule>[] = [];
+  const registry = new AlgorithmRegistry()
+    .register(parallelDecision)
+    .register(passAlgorithm(parallelSumsPass, { onResult: r => results.push(r) }));
+  const execution = executeSync(parallelSumsPlan, registry, initial);
+  if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);
+  return { initial, schedule: execution.value as Artifact<Schedule>, results, execution };
 }

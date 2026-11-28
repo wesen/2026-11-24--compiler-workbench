@@ -12,6 +12,7 @@ import type { Affine, Fn, Statement, Tensor } from './model.js';
 import { visit } from './model.js';
 import type { ContractionKernel, Dim, Loop, Variant } from './schedule.js';
 import type { Reduce } from './fusion.js';
+import { chunkForm } from './split-reduction.js';
 
 type Writer = {
   lines: string[];
@@ -98,10 +99,13 @@ export function emitContraction(
     stored = new Set(k.group.stored);
   const c = members.find(m => m.name === k.contraction)!;
   let reduce: Reduce | undefined;
+  let partial: ReturnType<typeof chunkForm>;
   visit(c.expr, e => {
     if (e.kind === 'reduce') reduce = e;
+    if (k.split && !partial) partial = chunkForm(e);
   });
-  const red = reduce!;
+  const red = partial?.inner ?? reduce!;
+  const split = k.split;
   const body = red.body as Extract<Statement['expr'], { kind: 'op' }>;
   const [xLoad, yLoad] = body.args as Extract<Statement['expr'], { kind: 'load' }>[];
   const reads = new Set<string>();
@@ -114,6 +118,7 @@ export function emitContraction(
     ...Array.from(dimensions.values(), d => `I ${d}`),
     ...Array.from(reads, t => `const float* ${tensorName(t)}`),
     ...outputs.map(t => `float* ${t}`),
+    ...(split ? ['float* partials', 'U chunks'] : []),
   ];
   const global = (e: Extract<Statement['expr'], { kind: 'load' }>, offset: Writer['offset']) =>
     `${tensorName(e.name)}[${offset(e.indices, tensors.get(e.name)!.shape)}]`;
@@ -156,11 +161,13 @@ export function emitContraction(
     (registers: Map<string, string>) =>
     (e: Extract<Statement['expr'], { kind: 'load' }>, offset: Writer['offset']) =>
       inGroup.has(e.name) ? registers.get(e.name)! : global(e, offset);
-  forms.forEach((form, v) => {
-    lines.push(`  ${v ? 'else ' : ''}if constexpr (V == ${v}) {`);
+  const modes = split ? [...forms, 'plain' as const] : forms;
+  modes.forEach((form, v) => {
+    const finish = v === forms.length;
+    lines.push(`  ${v ? 'else ' : ''}if constexpr (V == ${finish ? -1 : v}) {`);
     const registers = new Map<string, string>();
     if (form === 'plain') {
-      const w = writer(memberLoad(registers));
+      const w = writer(memberLoad(registers), e => (finish && e === partial?.outer ? 'folded' : undefined));
       w.enter();
       w.enter();
       w.line(`const U count = ${product(c.shape.map(w.dim))};`);
@@ -170,6 +177,12 @@ export function emitContraction(
       for (let p = c.axes.length - 1; p >= 0; --p) {
         w.line(`const I o${p} = coordinate % ${w.dim(c.shape[p])};`);
         if (p > 0) w.line(`coordinate /= ${w.dim(c.shape[p])};`);
+      }
+      if (finish) {
+        w.line('float folded = 0.0f;');
+        w.line(
+          'for (U chunk = 0; chunk < chunks; ++chunk) folded = __fadd_rn(folded, partials[chunk * count + thread]);',
+        );
       }
       epilogue(w, registers, (m, value) => w.line(`${tensorName(m.name)}[thread] = ${value};`));
       lines.push(...w.lines);
@@ -187,6 +200,13 @@ export function emitContraction(
       w.line(
         `const U extent_m = ${product(sizes('m'))}, extent_n = ${product(sizes('n'))}, extent_r = ${product(sizes('r'))};`,
       );
+      if (split) {
+        w.line('const I chunk = blockIdx.z;');
+        w.alias(split.block, 'chunk');
+        w.line(`const U remaining = extent_r - chunk * ${split.width}LL;`);
+        w.line(`const U chunk_terms = remaining < ${split.width}ULL ? remaining : ${split.width}ULL;`);
+      }
+      const limit = split ? 'chunk_terms' : 'extent_r';
       w.line('const int tx = threadIdx.x % TX, ty = threadIdx.x / TX;');
       const [mx, nx] = f.gridX === 'm' ? ['x', 'y'] : ['y', 'x'];
       w.line(`const U m0 = static_cast<U>(blockIdx.${mx}) * BM, n0 = static_cast<U>(blockIdx.${nx}) * BN;`);
@@ -213,7 +233,7 @@ export function emitContraction(
       w.line('for (int i = 0; i < TM; ++i)');
       w.line('#pragma unroll');
       w.line('  for (int j = 0; j < TN; ++j) acc[i][j] = 0.0f;');
-      w.line('for (U r0 = 0; r0 < extent_r; r0 += BK) {');
+      w.line(`for (U r0 = 0; r0 < ${limit}; r0 += BK) {`);
       w.enter();
       const copy = (operand: 'm' | 'n', load: typeof xLoad, buffer: string, tile: string) => {
         const fast = f.fast[operand];
@@ -227,7 +247,7 @@ export function emitContraction(
         );
         w.line(`const U s = ${operand}0 + ss, r = r0 + kk;`);
         w.line('float x = 0.0f;');
-        w.line(`if (s < extent_${operand} && r < extent_r) {`);
+        w.line(`if (s < extent_${operand} && r < ${limit}) {`);
         w.enter();
         decode('s', operand, 'a' + operand);
         decode('r', 'r', 'ar');
@@ -285,13 +305,21 @@ export function emitContraction(
         );
       }
       acc = 'acc[i][j]';
-      epilogue(w, registers, (m, value) => {
+      if (split) {
+        c.axes.forEach((a, p) => w.alias(a.id, `o${p}`));
         const at = w.offset(
-          m.axes.map(a => ({ constant: 0, terms: [[a.id, 1]] })),
-          m.shape,
+          c.axes.map(a => ({ constant: 0, terms: [[a.id, 1]] })),
+          c.shape,
         );
-        w.line(`${tensorName(m.name)}[${at}] = ${value};`);
-      });
+        w.line(`partials[static_cast<U>(chunk) * ${product(c.shape.map(w.dim))} + (${at})] = ${acc};`);
+      } else
+        epilogue(w, registers, (m, value) => {
+          const at = w.offset(
+            m.axes.map(a => ({ constant: 0, terms: [[a.id, 1]] })),
+            m.shape,
+          );
+          w.line(`${tensorName(m.name)}[${at}] = ${value};`);
+        });
       w.leave();
       w.leave();
       w.line('}');
@@ -308,12 +336,17 @@ export function emitContraction(
     `  const U count_${name} = ${product(c.shape.map(hostDim))};`,
     `  const U extent_m_${name} = ${hostSizes('m')}, extent_n_${name} = ${hostSizes('n')}, extent_b_${name} = ${hostSizes('b')}, extent_r_${name} = ${hostSizes('r')};`,
   ];
+  if (split)
+    host.push(
+      `  const U chunks_${name} = extent_r_${name} / ${split.width}ULL + (extent_r_${name} % ${split.width}ULL != 0);`,
+    );
+  const gridZ = split ? `chunks_${name}` : `extent_b_${name}`;
   forms.forEach((f, v) => {
     if (f === 'plain' || typeof f === 'string') return;
     host.push(
       `  const U grid_x_${name}_${v} = (extent_m_${name} + ${f.bm - 1}) / ${f.bm}, grid_y_${name}_${v} = (extent_n_${name} + ${f.bn - 1}) / ${f.bn};`,
-      `  const bool fits_${name}_${v} = grid_${f.gridX === 'm' ? 'x' : 'y'}_${name}_${v} < (1ULL << 31) && grid_${f.gridX === 'm' ? 'y' : 'x'}_${name}_${v} <= 65535 && extent_b_${name} <= 65535;`,
-      `  const U blocks_${name}_${v} = grid_x_${name}_${v} * grid_y_${name}_${v} * extent_b_${name};`,
+      `  const bool fits_${name}_${v} = grid_${f.gridX === 'm' ? 'x' : 'y'}_${name}_${v} < (1ULL << 31) && grid_${f.gridX === 'm' ? 'y' : 'x'}_${name}_${v} <= 65535 && ${gridZ} <= 65535${split ? ` && ${gridZ} > 0` : ''};`,
+      `  const U blocks_${name}_${v} = grid_x_${name}_${v} * grid_y_${name}_${v} * ${gridZ};`,
     );
   });
   const rule = k.select
@@ -331,22 +364,27 @@ export function emitContraction(
         .join(' || ') || 'false'
     }) ? variant_mode : ${rule.endsWith(': ') ? rule + '0' : rule};`,
   );
+  if (split)
+    host.push(`  DeviceBuffer partials_${name}(variant_${name} ? chunks_${name} * count_${name} : 0);`);
   const args = [
     ...dimensions.values(),
     ...Array.from(reads, t => tensorName(t) + '.ptr'),
     ...outputs.map(t => t + '.ptr'),
+    ...(split ? [`partials_${name}.ptr`, `chunks_${name}`] : []),
   ].join(', ');
   const launches = forms.map((f, v) => {
     if (f === 'plain')
       return `      if (variant_${name} == ${v}) ${name}<${v}><<<(count_${name} - 1) / 256 + 1, 256>>>(${args});`;
     const t = f as TiledForm;
     const [gx, gy] = t.gridX === 'm' ? ['x', 'y'] : ['y', 'x'];
-    return `      if (variant_${name} == ${v}) ${name}<${v}><<<dim3(static_cast<unsigned>(grid_${gx}_${name}_${v}), static_cast<unsigned>(grid_${gy}_${name}_${v}), static_cast<unsigned>(extent_b_${name})), ${(t.bm / t.tm) * (t.bn / t.tn)}>>>(${args});`;
+    return `      if (variant_${name} == ${v}) ${name}<${v}><<<dim3(static_cast<unsigned>(grid_${gx}_${name}_${v}), static_cast<unsigned>(grid_${gy}_${name}_${v}), static_cast<unsigned>(${gridZ})), ${(t.bm / t.tm) * (t.bn / t.tn)}>>>(${args});`;
   });
+  if (split)
+    launches.push(`      if (variant_${name}) ${name}<-1><<<(count_${name} - 1) / 256 + 1, 256>>>(${args});`);
   return {
     code: lines.join('\n'),
     host,
-    preload: `  if (count_${name}) {\n${forms.map((_, v) => `    check(cudaFuncGetAttributes(&attributes, ${name}<${v}>));`).join('\n')}\n  }`,
+    preload: `  if (count_${name}) {\n${modes.map((_, v) => `    check(cudaFuncGetAttributes(&attributes, ${name}<${v === forms.length ? -1 : v}>));`).join('\n')}\n  }`,
     hasWork: `count_${name}`,
     launch: `    if (count_${name}) {\n${launches.join('\n')}\n      check(cudaGetLastError());\n    }`,
   };

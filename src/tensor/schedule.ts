@@ -35,6 +35,8 @@ import {
 } from './fusion.js';
 import { add, constant, variable, visit, type Expr, type Fn, type Statement } from './model.js';
 
+import { chunkForm, warpLanes, warpSite } from './split-reduction.js';
+
 export type Dim = 'b' | 'm' | 'n' | 'r';
 export const dimsInOrder: readonly Dim[] = ['b', 'm', 'n', 'r'];
 export type Bind =
@@ -88,6 +90,8 @@ export interface ContractionKernel {
   dims: Record<Dim, string[]>;
   /** The tensors of the body `X * Y`: X varies with m, Y with n. */
   operands: { m: string; n: string };
+  /** Contiguous independent chunks mapped to block.z, then folded in chunk order. */
+  split?: { block: string; width: number };
   variants: Variant[];
   select: LaunchSelect<VariantArm>;
 }
@@ -118,6 +122,7 @@ export type GateSelect = readonly [
 export type ScheduleKernel =
   | { name: string; kind: 'pointwise'; group: FusionGroup }
   | { name: string; kind: 'rows'; group: FusionGroup; select?: GateSelect }
+  | { name: string; kind: 'warp-sum'; group: FusionGroup; lanes: number }
   | ContractionKernel;
 export interface Schedule {
   fn: Fn;
@@ -218,11 +223,28 @@ function validate(value: unknown) {
   require(covered.length === statements.size &&
     covered.every(n => statements.has(n)), 'Kernels must cover every statement once');
   for (const k of s.kernels) {
-    require(['pointwise', 'rows', 'contraction'].includes(k.kind), 'Invalid kernel kind');
+    require(['pointwise', 'rows', 'contraction', 'warp-sum'].includes(k.kind), 'Invalid kernel kind');
+    if (k.kind === 'warp-sum')
+      require(k.lanes === warpLanes &&
+        k.group.statements.length === 1 &&
+        warpSite(s.fn.statements.find(t => t.name === k.group.statements[0])!.expr), 'Invalid warp sum');
     if (k.kind === 'rows' && k.group.statements.length > 1) validateGate(k.name, k.select);
     if (k.kind !== 'contraction') continue;
     require(k.group.statements.includes(k.contraction), 'Contraction outside its kernel');
     require(k.variants.length > 0, 'A contraction kernel needs a variant');
+    if (k.split) {
+      const statement = s.fn.statements.find(t => t.name === k.contraction)!;
+      const form = splitContractionForm(statement);
+      require(k.group.statements.length === 1 &&
+        form &&
+        canonical(k.split) === canonical(form.split) &&
+        canonical(k.dims) === canonical(form.dims) &&
+        canonical(k.operands) === canonical(form.operands), 'Invalid split contraction');
+      for (const v of k.variants) {
+        const problem = variantViolation(v);
+        require(!problem, problem ?? 'Invalid split variant');
+      }
+    }
     k.variants.forEach(validateVariant);
     const violation = selectionViolation(k.name, k.variants, k.select);
     require(violation === undefined, violation ?? 'Invalid variant selection');
@@ -232,6 +254,8 @@ function* entities(s: Schedule): Generator<IREntity> {
   for (const k of s.kernels) {
     const { name, kind, group } = k;
     const attributes: Record<string, unknown> = { kind, group };
+    if (k.kind === 'warp-sum') attributes.lanes = k.lanes;
+    if (k.kind === 'contraction' && k.split) attributes.split = k.split;
     if ('select' in k && k.select) attributes.select = k.select;
     if (k.kind === 'contraction')
       Object.assign(attributes, {
@@ -628,4 +652,38 @@ export const loopsPass = planPass<LoopPlan>({
       ? ok
       : no('the kernels are not the loop nests of the plan');
   },
+});
+
+/** A tiled contraction may bind independent chunks to z when there is no batch axis. */
+export function splitContractionForm(statement: Statement) {
+  const outer = outerReductions(statement.expr);
+  const chunk = outer.length === 1 ? chunkForm(outer[0]) : undefined;
+  if (!chunk) return;
+  const expr = {
+    ...chunk.inner,
+    axes: chunk.inner.axes.map(a => ({ ...a, extent: { kind: 'dim' as const, dim: a.extent.dim } })),
+  };
+  const form = contractionForm({ ...statement, expr });
+  if (typeof form === 'string' || form.dims.b.length) return;
+  return { ...form, split: { block: chunk.block, width: chunk.width } };
+}
+
+export const parallelSumsPass = planPass<readonly ScheduleKernel[]>({
+  name: 'parallel-sums',
+  description: 'Map independent contraction chunks to blocks and explicit row trees to warps',
+  eligible: (s, kernels) =>
+    kernels.length === s.kernels.length &&
+    kernels.every(
+      (k, i) =>
+        k.name === s.kernels[i].name &&
+        canonical(k.group) === canonical(s.kernels[i].group) &&
+        (k.kind === 'warp-sum' ||
+          (k.kind === 'contraction' && k.split) ||
+          canonical(k) === canonical(s.kernels[i])),
+    )
+      ? ok
+      : no('Parallel sum mapping must preserve the input kernel groups'),
+  prepare: (s, kernels) => ({ native: { fn: s.fn, kernels: structuredClone([...kernels]) } }),
+  conforms: (candidate, kernels) =>
+    canonical(candidate.kernels) === canonical(kernels) ? ok : no('Parallel kernels differ from their plan'),
 });
