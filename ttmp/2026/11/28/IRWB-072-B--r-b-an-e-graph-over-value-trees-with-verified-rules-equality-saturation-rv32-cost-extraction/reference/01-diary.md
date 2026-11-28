@@ -334,7 +334,7 @@ See step 1.
 ### What I did
 - `scripts/05-measure.mjs <variant> <out.json>`: one pipeline over the corpus, measured as `02-baselines.mjs` measures (`measure(p, p.artifact(), { count: 10, seed: 7 })` and `{ count: 20, seed: 1103 }`), plus compile time, the meaning check of every `eqsat` application, the pass's statistics and every `replace` edit with the rules its steps cite.
 - Ran O2 and `O2+egraph` side by side, then `speed` and `speed+egraph` side by side. Results in `various/results/{O2,O2+egraph,speed,speed+egraph}.json`.
-- `scripts/06-tables.mjs <base.json> <variant.json>` prints the tables; saved as `various/results/tables-O2.md` and `tables-speed.md`.
+- `scripts/06-tables.mjs <base.json> <variant.json>` prints the tables; saved as `various/results/tables-O2.txt` and `tables-speed.txt`.
 - Ran the five suites on that build while the measurements ran.
 - Updated one existing test (below).
 
