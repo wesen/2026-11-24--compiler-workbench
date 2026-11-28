@@ -304,3 +304,40 @@ A rerun of probe 4 on a quiet machine.
 
 ### Code review instructions
 The header of `scripts/04-evaluate-cost.mjs` says how to build the old interpreter.
+
+## Step 10: the report, and acceptance on the code commit
+
+### What I did
+- Wrote `reference/02-report-tolerance-calibration-with-mutants.md` from the tables, and checked each number in it against `scripts/results/`. Two were wrong in my draft and are fixed: the fixed rule rejects the origin's own f32 result on 145 scale-pool cases (I had written 192), and the perturbation miss rate grows by 3 to 7 points per doubling of the tolerance (I had written 3 to 5).
+- Filled in the design note's section 7, `tasks.md`, `changelog.md`, `index.md`; `docmgr doc relate` for the five code files.
+- Acceptance on commit `adb3307` (the last commit that changes code; the commits after it change only this ticket's documents):
+  - `npm run build`, `npm run check`: clean.
+  - Prettier on the four `src/tensor` files I changed: clean. (`npm run format:check` reports six files, none of them mine: `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`.)
+  - Suites, without the `*-gpu` files: tensor 72 pass of 72 (12 files, 8 of the tests are new); stdlib 67 of 67; framework 168 of 168; workbench 24 pass, 1 skipped, 0 fail; typed 200 pass, 2 skipped, 0 fail of 202.
+  - `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check`: `no differences from .../various/baselines/main.json`.
+  - `git diff --stat 49603e2 -- ttmp/2026/11/27 ttmp/2026/11/28/IRWB-068*`: empty (the coordinator's tickets are untouched).
+- `node tools/build-site.mjs` not run: nothing under `src/framework/`, `src/stdlib/` or `src/workbench/` changed.
+
+### Why
+The acceptance list asks for the checks on the last commit; the documents written after `adb3307` cannot change them.
+
+### What worked
+Everything in the list.
+
+### What didn't work
+Nothing in this step.
+
+### What I learned
+The baselines script's timing line moved from 2.7 to 4.2 ms across three runs with no change to the code it times (it applies `inline` with a gate that always accepts): it measures the machine's load.
+
+### What was tricky
+Keeping the report to what the numbers support. The two rules have the same structural miss rate on the gate's cases, and the report says so first.
+
+### What warrants a second pair of eyes
+- The report's recommendation rests on soundness and scale covariance, not on a lower structural miss rate.
+- Step 6's `pkill`.
+
+### Code review instructions
+- Start with `src/tensor/error-bound.ts` against the design note's section 4.2, then `evaluate.ts`'s `track` branches, then `contract.ts`'s `runningVerdict` and `meaningGate`.
+- `node --test tests/tensor/tolerance.test.mjs`.
+- `node scripts/01-soundness-and-acceptance.mjs 120` (about a minute), then `node scripts/03-tables.mjs | diff - scripts/results/03-tables.md` (the tables are a function of the committed summaries).
