@@ -102,3 +102,155 @@ second is cleaner long-term but owns a file this lane is forbidden to edit.
 `src/tensor/error-bound.ts` (today's code) side by side; check that the note's §3 signature is what the code
 does, and that §5 says which format value each test uses.
 
+
+## Step 2 — the library module, the binding, the barrel line (2026-11-28, ~18:45)
+
+**Summary.** Wrote `src/stdlib/num/error-bound.ts` (the rules, with `FloatFormat` as the first argument),
+rewrote `src/tensor/error-bound.ts` as the binary32 instance that keeps the ten names its callers import, and
+added one comment line plus two export lines to the `num` block of `src/stdlib/index.ts`.
+
+**What I did.**
+
+1. The new module: `FloatFormat { u, eta, max, round }`, `BINARY32 = { u: 2**-24, eta: 2**-150,
+   max: (2 - 2**-23) * 2**127, round: Math.fround }`, `BoundOp` (the eleven operator names, without `fma`), and
+   the six functions with `format` first. Rule bodies are today's expression for expression; `U`, `ETA`, `FLT_MAX`
+   became `format.u`, `format.eta`, `format.max`, `Math.fround` became `format.round`.
+2. `src/tensor/error-bound.ts`: keeps `U`, `ETA`, `FLT_MAX` (the widened `U` with the comment that says why),
+   builds `const CHECKING: FloatFormat = { u: U, eta: ETA, max: FLT_MAX, round: BINARY32.round }`, and each of the
+   five functions is one call into the library.
+3. `src/stdlib/index.ts`: `num/` line in the "What exists now" comment, and two export lines after `fmaF32`.
+4. `npm run build`, `npm run check`, `npx prettier --check` on the three files.
+
+**Why.** The library may not import a domain type (`tests/stdlib/layering.test.mjs`), so `Op` stays in
+`src/tensor/model.ts` and the library declares `BoundOp`; the two unions are the same eleven string literals, so
+`Exclude<Op, 'fma'>` is assignable to `BoundOp` and the binding needs no cast — which the build confirmed.
+
+**What worked.** `npm run build` and `npm run check` were clean first time, so the unions do line up. The two
+existing test files (`tests/tensor/tolerance.test.mjs`, `fma.test.mjs`) and `tests/stdlib/layering.test.mjs`,
+`num.test.mjs` pass without an edit (9 tests, then 16).
+
+**What didn't work.** Prettier rejected two files; the two candidate lines of `/` and `fusedSumBound` were
+wrapped by hand where the formatter wants them on one line. `npx prettier --write src/stdlib/num/error-bound.ts
+src/stdlib/index.ts` fixed it, and the diff to the barrel stayed at four lines (one comment, two exports).
+
+**What I learned.** The format's four members map exactly onto the four places the old code named a constant, so
+the move is mechanical, and the only judgement call left is which of the two `U` values the library holds.
+
+**What was tricky.** The brief and the guide pull in different directions on where the widening lives (§4C-C of the
+design note). I put it in the tensor binding's `CHECKING` and left `BINARY32.u` at `2^-24`; both files say so in
+comments, and the test asserts `TIX_U === BINARY32.u * (1 + 2 ** -26)` so the two cannot drift.
+
+**What warrants a second pair of eyes.** The binding is a second name for every rule. `grep -n 'export function'
+src/tensor/error-bound.ts` lists the five wrappers; check that each keeps today's parameter order, since
+`evaluate.ts` passes positionally.
+
+**Code review instructions.** `git diff a8209da HEAD -- src/tensor/error-bound.ts` should show every exported name
+surviving with the same signature and the five bodies reduced to one call; `git diff a8209da HEAD --
+src/stdlib/index.ts` should show only `num` lines.
+
+## Step 3 — the binary16 test, and what it caught in my own test (2026-11-28, ~19:10)
+
+**Summary.** Wrote `tests/stdlib/error-bound.test.mjs`: eight tests — the format values, the closed forms under both
+formats, the binding's bit-identity with the old functions on generated operands, the validity of every rule under
+binary16 and under binary32 against binary64, `constantBound`'s validity, the two summation rules in a range where
+binary64 is exact, and the subnormal case that only `eta` can cover. Getting them green took six fixes, four of
+them mistakes in the test rather than the library.
+
+**What I did (and what failed, in order).**
+
+1. First run: `✖ every rule is a valid upper bound in binary16 … AssertionError: exp(-219 +-274.6736875909846, 190
+   +-Infinity): |0 - 379.42518076888484| = 379.42518076888484 > 2.9802322387695312e-8`. The bound was `eta`
+   because the rule takes `y`, the operation's value on the reference operands, and I had passed the *format-rounded*
+   value: `exp(-219)` underflows to 0 in binary16, so `y * expm1(ea)` was 0 instead of `exp(-219)·(e^274 − 1)`.
+   **Fix:** pass `y = PURE[op](a, b)` (the binary64 value) and compute `v = f.round(y)` separately. This is the
+   rule's own contract ("whose value on the reference operands is `y`"); `evaluate.ts` passes the f32-rounded value
+   instead, which is within `u` of it and differs only when `ea` is enormous and the result underflows — noted in
+   the report as a pre-existing corner, not something this lane may change.
+2. `assert.equal(opBound(BINARY16, '*', 1, 0.5, 2, 0.25, 2), … u * (2 + 2.375) …)`: I had added the propagated
+   error wrongly (`p = 0.25 + 1 + 0.125 = 1.375`, so `|y| + p = 3.375`). Fixed the expectation to
+   `u * (2 + 1.375)`.
+3. `… min(1 +-0.25, 2 +-0.5): actual 0.5, expected 0.25`: the rule is `max(ea, eb)`, and 0.5 is right. Fixed the
+   expectation.
+4. `sumBound(BINARY16, 2, 4e4, 0): actual 19.54, expected Infinity`: `(1 + γ(1))·4e4 = 40019 < 65504`, so it is not
+   an overflow at all. Replaced with magnitudes `7e4` (`70034 > 65504`), and the same for `fusedSumBound`.
+5. `sumBound(BINARY16, 3, 6, 0) > sumBound(BINARY32, 3, 6, 0) * 1e12` was false: the binary32 bound times 1e12 is
+   7.2e5. Replaced with the meaningful statement, that the ratio of the two is above 8191 (the ratio of the `u`).
+6. The binding test compared `fmaBound(CHECKING, …, num())` with `tixFmaBound(…, num())` — two different random `y`
+   values, so the doubles differed by 1e-9 relative. **Fix:** draw `fy` once.
+
+**Why.** The guide's acceptance asks for the library under Tix's format to return the old functions' doubles
+(`Object.is`) and for `BINARY32` to differ from that format only in `u`; the brief asks for the second format's
+bounds to be valid upper bounds against higher precision. Both are testable, so both are tests rather than
+arguments.
+
+**What worked.** After the six fixes, all eight tests pass in ~0.6 s, and the validity test is not vacuous:
+probe 01 reports 17617 of 22000 generated binary16 cases and 16693 of 22000 binary32 cases decided (finite bound),
+with 0 violations.
+
+**What I learned.** The rules' `y` argument is the reference value, not the format's result; a test that passes the
+rounded value silently weakens the *propagation* term whenever the result underflows. That distinction is worth a
+sentence in the library's header, which I added ("the exact result `y`").
+
+**What was tricky.** Which comparisons are meaningful for an exact operator: `max`, `min` and `neg` do not round
+their result (their operands are format values), so the perturbation must be on the *true* value side, not on the
+format's operand — otherwise the test demands a bound the model does not claim. The unified shape used is: the
+format computes `v = round(op(a, b))`, the truth is `op(a + da, b + db)`, and the bound must cover `|v − truth|`.
+
+**What warrants a second pair of eyes.** The "higher precision is binary64, and its 2^-53 is 42 bits below
+binary16's smallest claim" argument in the test's header (also design note §5): it licenses a strict `<=` with no
+tolerance factor, and it is the only thing standing between "the bound is valid" and "the bound is valid up to
+double rounding".
+
+**Code review instructions.** Run `node --test tests/stdlib/error-bound.test.mjs`; then read the two validity tests
+side by side with `src/stdlib/num/error-bound.ts`'s `opBound`, checking that each case's `y` is the reference value.
+
+## Step 4 — probe 01: which check catches which mutant (2026-11-28, ~19:25)
+
+**Summary.** Wrote `scripts/01-error-bound-mutants.mjs`, which runs the same validity check under four mutant
+formats (one field each) and reports which static pin of the test changes under each. It showed a hole: a
+too-large `max` is invisible to the validity check, so I added the overflow pins.
+
+**What I did.** For binary16, mutated `u` (to 2^-24), `eta` (to 2^-150, and to 0), `max` (to binary32's) and
+`round` (to `Math.fround`), and ran 22000 generated cases per mutant plus the twelve pins.
+
+**Why.** A validity test that cannot fail proves nothing; this is the measurement that says it can, and it says
+which of the four format fields the random check sees.
+
+**What worked.** The output (`scripts/01-error-bound-mutants.out.txt`):
+
+```text
+binary16 (u 2^-11, eta 2^-25, max 65504): 17617 of 22000 cases decided, 0 violate the bound
+binary32 (u 2^-24, eta 2^-150, max (2-2^-23)2^127): 16693 of 22000 cases decided, 0 violate the bound
+u of binary32 (2^-24, too small): 158 violate the bound
+eta of binary32 (2^-150, "no absolute term"): 3 violate the bound
+eta 0 (drops the subnormal rounding): 5 violate the bound
+max of binary32 (2^127: no binary16 overflow): 0 violate the bound
+round of binary32 (Math.fround: wrong precision): 0 violate the bound
+which check catches which mutant:
+  u of binary32: +(1, 2) = 3: u * 3; sumBound(3, 6, 0) = gamma(2) * 6; fusedSumBound(3, 6, 0)
+  eta of binary32: *(2^-10, 2^-15) = 0: at least eta; fusedSumBound(3, 6, 0)
+  eta 0: *(2^-10, 2^-15) = 0: at least eta; fusedSumBound(3, 6, 0)
+  max of binary32: the six "no claim" pins
+  round of binary32: constantBound(0.1) = the rounding error
+```
+
+**What didn't work.** The first version of the pins table closed over `BINARY16` instead of taking the format as an
+argument, so every mutant looked clean (`NO PIN BREAKS` five times). Fixed by making each pin a function of the
+format and comparing its value with the value under the correct format.
+
+**What I learned.** The random validity check sees `u` and `eta` (and would see a `round` that is off by more than
+the bound), but not `max`: a too-large `max` only turns "no claim" into a finite claim, and the validity test skips
+cases whose truth is not finite. So the overflow pins carry `max`, and they are cheap. That is why the test now has
+`*(300, 300)`, `/(1e5, 1e-5)`, `exp(12)` and `constantBound(1e9)` overflow pins per format.
+
+**What was tricky.** "eta 0" and "eta 2^-150" both fail on the same case (a product that underflows to 0), which is
+the case the design note's §9 item 4 predicted; three to five cases out of 22000 is a low but nonzero rate, so the
+`eta` term is covered by the random check only barely — the static pin is the reliable one.
+
+**What warrants a second pair of eyes.** Whether the test should also assert "no claim whenever the format's result
+overflows" for the rounded operators: I argued it in the design note but did not add it, because `neg`, `max` and
+`min` never round and so never overflow — the pins cover the `max` field without that subtlety.
+
+**Code review instructions.** `node ttmp/.../scripts/01-error-bound-mutants.mjs` and check that each of the five
+mutants is named by at least one line of `which check catches which mutant`, or flagged by the random check above
+(`u`, `eta`).
