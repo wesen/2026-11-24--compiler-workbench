@@ -189,12 +189,12 @@ The case counts are not a statistical claim: each family is a construction aimed
 
 ## 7. Acceptance on the last commit
 
-- **The fma exactness tests:** `node --test tests/stdlib/fma.test.mjs` (3 tests pass) and `tests/tensor/fma.test.mjs` (9 tests pass).
+- **The fma exactness tests:** `node --test tests/stdlib/fma.test.mjs` (3 tests pass) and `tests/tensor/fma.test.mjs` (8 tests pass).
 - **The timing, error and tightness tables:** section 5.
 - **Both relations on the corpus:** chain A and B, section 2.
 - **The design note:** `design-doc/01-...md`, committed first (`b67e879`).
-- **Baselines:** `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check` after `npm run build`: `no differences`.
-- **Suites:** see `scripts/results/06-suites.txt` (one line per file, `bash scripts/06-run-suites.sh`); counts in the final message.
+- **Baselines:** `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check` after `npm run build`: `no differences` (`scripts/results/10-baselines.txt`).
+- **Suites** (`bash scripts/06-run-suites.sh`, one file at a time, no `*-gpu.test.mjs`; `scripts/results/06-suites.txt`): typed 43 files, 233 tests; framework 27 files, 221; workbench 6 files, 31; stdlib 10 files, 70; tensor 14 files, 83; 0 failures. No existing test was changed.
 - `npm run check` is clean; `node tools/build-site.mjs` builds (`src/stdlib/` changed).
 
 ## 8. What I left out, and what I would do next

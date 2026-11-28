@@ -22,7 +22,12 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+T11 (round 6, IRWB-074), Opus cell: an exact binary32 fma in `src/stdlib/num/fma.ts`, an `fma` op and fused sums in Tix, a checked `contract` pass, FMA bound rules, and `__fmaf_rn` emitted exactly at the marks. Done; see the report.
+
+- Design note: `design-doc/01-design-note-an-exact-f32-fma-a-contract-pass-with-fused-accumulation-and-its-bound.md`
+- Diary: `reference/01-diary.md`
+- Report: `reference/02-report-checked-fma-contraction-on-the-gpu.md`
+- Scripts and results: `scripts/`, `scripts/results/`
 
 ## Key Links
 
