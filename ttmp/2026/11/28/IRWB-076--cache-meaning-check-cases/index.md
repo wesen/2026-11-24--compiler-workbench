@@ -1,7 +1,7 @@
 ---
 Title: Cache meaning check cases
 Ticket: IRWB-076
-Status: active
+Status: complete
 Topics:
     - verification
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-11-28T14:01:53.622351356-05:00
+LastUpdated: 2026-11-28T14:38:52.706428923-05:00
 WhatFor: ""
 WhenToUse: ""
 ---

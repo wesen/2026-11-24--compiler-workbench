@@ -171,3 +171,17 @@ The framework suite rejected the direct import of the hash implementation. The c
 - What was tricky — The previous step’s “last source” assessment was superseded by this suite failure.
 - What warrants a second pair of eyes — Confirm core/data exposes only the multipart operation needed by the digest.
 - Code review instructions — Inspect the single added export and rerun the original layering test.
+
+## Step 9 — Verify the committed implementation and publish receipts
+
+The final run at e76f8e8 checked all requested paths. The concluding commit changes ticket documentation and timings only.
+
+- Prompt Context — Step 1, acceptance and final report.
+- What I did — Ran the full list of 98 CPU test files, the enabled Candela test, compiler build and type check, site build, read-only baseline oracle and the paired E1 benchmark. Checked every suite log's modification time against the final source change.
+- Why — A previous suite log contained the failed import test. Freshness and complete TAP trailers distinguish the final receipts.
+- What worked — 630 passed, zero failed, three ordinarily gated skips. The enabled Candela file passed 3/3. The 16 targeted tests passed. The oracle reported no differences. The final Candela edit speedup was 36.44×.
+- What didn't work — No final validation failed. A premature summary during the final run produced “missing pass summary for language.test.mjs”; rerunning after completion counted all 98 files.
+- What I learned — The digest fixes a cold failure while the dependency declaration removes the dominant warm cost. The layout correction did not change the hash function; the import identity probe returned true.
+- What was tricky — CPU and wall times differ on this shared host. The report keeps all three raw paired runs.
+- What warrants a second pair of eyes — Sampled results refer to seed 7 and the specified edits. The full E1 measurement still includes analyses outside this ticket’s scope.
+- Code review instructions — Start with reference/02-report.md and scripts/03-summarize.mjs; inspect the source and the three new regression cases before comparing the raw timings.
