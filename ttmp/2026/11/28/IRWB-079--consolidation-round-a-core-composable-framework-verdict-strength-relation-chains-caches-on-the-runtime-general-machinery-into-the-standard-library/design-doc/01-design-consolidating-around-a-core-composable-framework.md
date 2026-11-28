@@ -818,3 +818,31 @@ The user asked to launch the round after this design. The decisions of section 9
 | S1 | IRWB-082 | Codex Terra low | the evidence tables as JSON |
 
 The spike runs without the GPU: the Tix chain ends in the lowering left owed, so its certificate is `unknown` with an owed reason. That is a case the certificate must express, and it keeps the spike off the shared machine.
+
+### 13.1 What phase 0 found (coordinator, after the merge)
+
+Phase 0 merged the census (IRWB-080), S1 (IRWB-082) and spike cell A (IRWB-081-A, Opus). Spike cells B (Sol low) and C (Astra low) were not merged; their findings are recorded here. All five cells scored clean on their commits: baselines `no differences`, every suite passing, no oracle files touched.
+
+**The spike: which cell, and why.** All three satisfied the nine law tests, changing only names and import paths (`attempt` is taken by `strategy/builders.ts`, so A calls it `attemptStep` and C `tryStep`). They differ on the question the spike existed to settle (item 3 of its brief): can a function check, a differential and a v6 contract all be one `Check`?
+
+| | A (Opus, merged) | B (Sol low) | C (Astra low) |
+|---|---|---|---|
+| One `Check` for all three | **Yes**, with a publication handle in the check's context: a contract's deferred execution commits at the one publication point and rolls back on any other exit. A test shows the manager's records equal `lowerImageStepped`'s field by field, in both modes | Not without the v6 transaction: a bare evidence-returning check reports the same verdict but silently drops the correspondence requirement | Yes for running a check, no for an evidence-only publication protocol; records compared field by field |
+| Stepwise cost against `lowerImageStepped` | 0.90× sum, 0.89× geometric mean (claims only "no slower") | +1.8% median per project | +3.8% median |
+| Fused cost against `lowerImageValidated` | 1.42× sum, **1.25×** geometric mean, with the same checks on both sides | +55% median, default checks (the two sides run different checks) | +60% median, default checks |
+| Lines added to `src/framework/` | +1,000 | +382 | +420 |
+
+A was merged because it is the only cell that turned the hard question into a mechanism that keeps every record the manager makes today, and because its fused overhead has a profiled cause. Its size is the cost: the round's measure is deletion (section 7.1), and phases 1 to 5 now start 1,000 lines further from it.
+
+**Corrections to section 4.**
+1. **`firstDecided` is not monotone in the plain information order** (B and C independently). With an undecided proof followed by a sampled `holds`, the result is `holds/sampled`. Improve only the proof to `fails/proved`, and the result becomes `fails/proved`: a decided verdict changed. This is the intended behaviour, since a sampled `holds` is not knowledge. The claim in 4.3 must be restated over an order in which a verdict of lower strength lies below one of higher strength: `unknown ⊑ x/sampled ⊑ y/proved` for any verdicts x and y. Under that order the combinator is monotone.
+2. **`all` on a failure takes the strength of the strongest failing part,** not the weakest (A). One proved counterexample refutes a conjunction, whatever the other parts' strengths. The weakest-link rule of 4.3 holds for `holds` only. Every 0A law still holds under this reading.
+3. **The law that the two modes agree holds only when every step that runs is accepted** (A). If an attempted step's check fails, stepwise skips that step and continues; fused rejects the whole run, because its obligations are discharged together. Section 4.6 must state the precondition, or fused must discharge an attempted step's obligations separately.
+4. **A differential run as a bare `Check` is recorded nowhere in the manager** (A). Nothing is lost on these chains, because J1's fallback had no record before either. Lane 1A decides whether the runner records every obligation's evidence, which is what the certificate needs.
+5. **`owed` applies only to steps declared `external`** (A: `lowerStep` is `external: 'gpu'`). Tix's two meaning gates therefore still run without a GPU, and only the step that needs a device is left owed.
+
+**The fused cost, and where its fix belongs.** A's profile attributes the excess to representation, not to checking: fused makes every machine stage an artifact with a completed correspondence, while `lowerImageValidated` keeps the stages as plain values, and the checks cost the same on both sides. Lane 2A should complete a step's correspondence only when it is read, and give fused-mode checks the stages as values. One cost is unattributed and is 2A's first profiling target: on chess-search, the end-to-end check costs 3.75 s of CPU inside the chain, against 2.5 s for the whole of `lowerImageValidated`.
+
+**The census (IRWB-080, Terra low).** By imports, with the TypeScript checker: 348 of 516 defining symbols in `src/framework` and `src/stdlib` are imported by neither Typed nor Tix. The design's 262 of 404 was a word-match count at an earlier revision, in different units. The six node kinds of 4.6 (`parallel`, `conditional`, `forEach`, `verify`, `checkpoint`, `scope`) have no builder call in either domain; only labs and tests use them. `beginTransformation` and `verifyTransformation` are used by labs and tests only, which confirms D7's premise. The cell calls its census preliminary, not deletion-grade: computed and dynamic uses are listed in its JSON but not fully resolved, and member references are candidates whose receivers must be checked. Lane 5C must review its rows before deleting.
+
+**S1 (IRWB-082, Terra low).** The evidence tables are JSON, loaded by typed loaders with the same exports, with `resolveJsonModule` in `tsconfig.json`. 67 rule records and 40 algebra records are identical to the originals. TypeScript under `src/` went from 56,514 to 52,952 lines (−3,562).

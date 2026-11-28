@@ -298,3 +298,51 @@ Steps 1–5 were Fable's, writing the design. From here the coordinator keeps th
 ### What warrants a second pair of eyes
 - **The surface count:** my test's regex count (405) and Fable's probe (404) use different methods that agree within the one export round 6 added. The census (0B) gives the exact, import-based number.
 - **Provisional names:** the law tests fix the sketch's names (`all`, `firstDecided`, `byParts`, `composeRelation`, `run`, `seq`, `attempt`, `backendChain`). The spike's renames must be reviewed when it is merged.
+
+## Step 7 (coordinator): phase 0 scored, compared and merged (census, S1, spike A)
+
+All five phase 0 cells finished. The four Codex cells (Terra low ×2, Sol low, Astra low) took under two hours; the Opus spike took 48 minutes of agent time. Every cell scored clean on its last commit against `c0-base`:
+
+| Check | Result for every cell |
+|---|---|
+| Build, `tsc` | clean |
+| New format issues | none |
+| Baselines | 0 differences |
+| Suites | all passing |
+| Oracle files touched | none |
+| Uncommitted files | none |
+
+No cell left a background process. The only processes that matched were my own `pgrep` shells.
+
+### What I did
+- **Scored** the five cells with `BASEREF=c0-base bash 07-score-lanes.sh …`, one at a time.
+- **Read the reports:** the census, S1 and the three spikes. The spike comparison table is in design §13.1.
+- **Merged** by cherry-pick onto `research/r5`, in the order census (3 commits), S1 (3), spike A (7). No conflicts. B and C were not merged.
+- **Checked S1 on the merged branch:** the JSON reaches `dist/typed/rules/`, and the rule tests (`rules`, `guards`, `eqsat`) pass 36/36.
+- **Validated** after the spike merge:
+
+  | Check | Result |
+  |---|---|
+  | Build, `tsc` | clean |
+  | typed | 248/248 |
+  | framework | 232, plus 1 todo (the phase 5 surface target) |
+  | workbench | 31/31 |
+  | tensor CPU | 94/94 |
+  | stdlib | 70/70 |
+  | labs | 67/67 |
+  | Baselines | `no differences` |
+  | Surface | **448** exported names (405 at `c0-base`; the prototype adds 43) |
+
+- **Design §13.1:** what phase 0 found. It gives the spike comparison and five corrections to section 4: `firstDecided`'s monotonicity order; `all`'s strength on failure; the precondition of the mode law; a bare differential not being recorded; `owed` for external steps only. It also records the fused cost's cause, and the census and S1 results.
+
+### Why A
+- **The deciding question:** A is the only cell that answered "can all three obligation forms be one `Check`" with a mechanism, the publication handle, while keeping every record the manager makes. A test proves it.
+- **Its numbers are the better ones:** a no-slower stepwise mode (0.90×), and a fused overhead measured with the same checks on both sides (1.25× geometric mean). B and C compared fused against today's validated lowering with different checks (+55% and +60% medians).
+
+### What didn't work
+- **The cost gate:** fused mode failed it in all three cells. A's profile puts the cause in representation, not checking: stages become artifacts with completed correspondences. The fix is lane 2A's (lazy correspondence, stages as values). Phase 1 does not depend on it.
+- **The surface number moved the wrong way,** 405 → 448. That is expected for an additive spike, but it means phases 1–5 must delete about 180 names to reach the target of 269.
+
+### What warrants a second pair of eyes
+- **A's size:** +1,000 lines in `src/framework/`, against B's 382 and C's 420. Lane 1A should take A's mechanism (the publication handle, `contractCheck`) and review whether all of `strategy/chain.ts` is needed before the strategy operators are built in 2A.
+- **The census's precision:** it calls itself preliminary. Lane 5C must review its rows before deleting anything by them.
