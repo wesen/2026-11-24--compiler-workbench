@@ -1,0 +1,10 @@
+{
+ "IRWB-076": {
+  "task": "r6-j2",
+  "config": "al",
+  "model": "gpt-6.2-astra",
+  "effort": "low",
+  "round": "r6-j2-al",
+  "harness": "codex"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "IRWB-078-A": {
+  "task": "r6-t11",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "r6-t11-op",
+  "harness": "claude-code-subagent",
+  "branch": "r6-t11-op/irwb-078-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r6-t11-op-irwb-078-a"
+ },
+ "IRWB-078-B": {
+  "task": "r6-t11",
+  "config": "al",
+  "model": "gpt-6.2-astra",
+  "effort": "low",
+  "round": "r6-t11-al",
+  "harness": "codex"
+ }
+}
