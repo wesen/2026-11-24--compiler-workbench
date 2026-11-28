@@ -18,8 +18,11 @@
  *
  * The cost model is the instruction count `select.ts` emits for a node in value context: immediates where
  * `select` takes them (`addi`, `andi`, `slli`, `slti`…, a zero constant as x0), and in a `br_if` condition a
- * comparison or `eqz` at the root costs nothing beyond the branch (fused). It ignores register moves, address
- * folding into loads and stores, and the backend's choice of constant homes.
+ * comparison at the root costs nothing beyond the branch (fused). Extraction uses it per class; the decision to
+ * write an edit compares the input and the extracted tree read whole (`treeCost`), which also sees a condition's
+ * `eqz` chain as `branch` does. It ignores register moves, address folding into loads and stores, and the
+ * backend's constant homes (scripts/04-cost-model.mjs measures it against the image). Ties between equally cheap
+ * trees of equal size go to the oriented tables' normal form (see `EqsatOptions.ties`).
  */
 import {
   EGraph,
@@ -157,6 +160,44 @@ export function valueCost(cond: boolean): Cost<ValueData> {
       return ONE_REGISTER[op] + all;
     }
     return (LIST_COST[op] ?? 1) + all;
+  };
+}
+
+/** A tree as `treeCost` reads it. */
+interface TreeReader<T> {
+  op(t: T): string;
+  attr(t: T): string;
+  args(t: T): readonly T[];
+}
+const EXTRACTED: TreeReader<Extracted> = { op: x => x.node.op, attr: x => x.node.attr, args: x => x.kids };
+
+/**
+ * One tree's cost under the model, read whole: in a `br_if` condition, `select`'s `branch` strips an `eqz` chain
+ * (negating the branch) and fuses the comparison under it, so the chain costs what its innermost operand costs as
+ * a condition.
+ */
+export function treeCost<T>(
+  read: TreeReader<T>,
+  t: T,
+  cond: boolean,
+  root = true,
+): { cost: number; data: ValueData; size: number } {
+  const op = read.op(t),
+    attr = read.attr(t);
+  if (cond && root && op === 'eqz') {
+    const k = treeCost(read, read.args(t)[0], cond, true);
+    return { cost: k.cost, data: valueAnalysis.make(op, attr, [k.data]), size: 1 + k.size };
+  }
+  const kids = read.args(t).map(k => treeCost(read, k, cond, false));
+  const data = valueAnalysis.make(
+    op,
+    attr,
+    kids.map(k => k.data),
+  );
+  return {
+    cost: valueCost(cond)({ op, attr, kids: [] }, kids, data, root),
+    data,
+    size: 1 + kids.reduce((n, k) => n + k.size, 0),
   };
 }
 
@@ -326,23 +367,10 @@ function rewriteField(
     return by === undefined ? 1 : ties === 'rules' && ORIENTED.has(by) ? 0 : 2;
   };
   const best = g.extract(g.classOf(rootTerm), cost, tie);
-  // the input tree's own cost, under the same model, from its own nodes' data
-  const own = (v: string, isRoot: boolean): { cost: number; data: ValueData; size: number } => {
-    const r = val(v),
-      kids = r.args.map(a => own(a, false));
-    const attr = reader.attr(v);
-    const data = valueAnalysis.make(
-      r.op,
-      attr,
-      kids.map(k => k.data),
-    );
-    return {
-      cost: cost({ op: r.op, attr, kids: [] }, kids, data, isRoot),
-      data,
-      size: 1 + kids.reduce((n, k) => n + k.size, 0),
-    };
-  };
-  const before = own(root, true);
+  // the input's and the extracted tree's costs, each tree read as a whole (a condition's eqz chain as `branch`
+  // reads it, which the per-class extraction cannot see)
+  const before = treeCost(reader, root, cond);
+  const after = treeCost(EXTRACTED, best, cond);
   const record = (x: Partial<TreeRecord>) =>
     onTree?.({
       fn: f.name,
@@ -354,7 +382,7 @@ function rewriteField(
       ...(report.stop ? { stop: report.stop } : {}),
       nodes: report.nodes,
       before: before.cost,
-      after: best.cost,
+      after: after.cost,
       changed: false,
       rules: [],
       ms: +(performance.now() - t0).toFixed(3),
@@ -362,8 +390,8 @@ function rewriteField(
     });
   // strictly better than the input by (instructions, nodes, rank); the input's rank is its size
   const better =
-    best.cost < before.cost ||
-    (best.cost === before.cost &&
+    after.cost < before.cost ||
+    (after.cost === before.cost &&
       (best.size < before.size || (best.size === before.size && best.rank < before.size)));
   if (!better) return record({});
   // effects: each impure occurrence at most once, in the input's order
@@ -382,12 +410,13 @@ function rewriteField(
     j++;
   }
   const used = new Set<string>(),
-    cited: string[] = [],
-    done = new Set<string>();
+    cited: string[] = [];
   const subtree = (v: string): string[] => [v, ...val(v).args.flatMap(subtree)];
-  // build the extracted tree: `pos` is the term at this position the input (or the chosen parent) has
+  // build the extracted tree: `pos` is the term at this position the input (or the chosen parent) has, and the
+  // explanation of pos = the chosen term is this position's rule applications (two positions that share a term
+  // each cite their own)
   const build = (x: Extracted, pos: TermId, from: string): string => {
-    const apps = g.explain(pos, x.term, [], done);
+    const apps = g.explain(pos, x.term);
     const here = vidOf(pos) ?? from;
     const kids = x.kids.map((k, i) => build(k, g.term(x.term).kids[i], here));
     const site = subtree(here);

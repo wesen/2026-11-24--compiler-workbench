@@ -171,3 +171,183 @@ Two structurally equal pure subtrees of one tree share one term (hashconsing), b
 ### Code review instructions
 `src/typed/egraph.ts`, `src/typed/eqsat.ts`; run `node ttmp/2026/11/28/IRWB-072-A--*/scripts/01-smoke.mjs`.
 Commit `2eb7223`.
+
+## Step 4: the first corpus measurement (m1): O2-eq equals O2, speed-eq loses on two projects
+
+### What I did
+Wrote `scripts/02-measure.mjs` (every corpus project, pipelines interleaved per project; instructions at seed
+7/10 and 1103/20 as `02-baselines.mjs` measures them; pipeline wall time; rejected passes; value edits by the
+weakest evidence kind they cite; eqsat's per-tree telemetry) and ran it on O2, O2-eq, speed, speed-eq:
+`node $T/scripts/02-measure.mjs --out $T/various/results/m1.json` (`$T` the ticket directory).
+
+### Why
+The first question is whether saturation with the same two tables changes anything at all.
+
+### What worked
+```
+pipeline     instr(7/10)  heldout(1103/20)  value-edits  rejected
+O2               1090271           2366832          183         0
+O2-eq            1090271           2366832          118         0
+speed             789710           1764291          383         0
+speed-eq          792985           1770614          208         0
+```
+O2-eq equals O2 on every one of the 50 projects, at both seeds. No pass was rejected. The largest tree had 31
+nodes; saturation needed at most 3 iterations and 27 e-nodes (5,198 trees under O2-eq, 8,724 under speed-eq).
+
+### What didn't work
+speed-eq lost on two projects: chess-search 278,850 → 281,933 (+1.1%) and f32-dsp 45,209 → 45,401. The rule
+census per pipeline (`m1.json`, `rules`) shows why: `simplify/mul-pow2` fired 286 times and `pow2-mul` 56 times
+under speed, 0 under speed-eq; and `identities/shl-shl-one` (8) and `shl-shr3-mask` (6) fired under speed, 0 under
+speed-eq.
+
+### What I learned
+**The decision point's first answer.** `x * 2^k → x << k` costs the same under the RV32 cost model (`select` tiles
+`mul` by a power of two as `slli`), so a cost-only extraction keeps the input's `mul`. But later passes match the
+greedy normal form: `identities` (in speed, after `guards`) matches `(x << 1) << 1` and `(x >> 3) << 3`, not
+`mul`. Extraction by instruction cost alone loses the canonicalization the pipeline downstream depends on.
+
+### What was tricky
+Seeing that the loss is not in eqsat's own trees (its extracted trees are never more expensive) but in what the
+later passes can no longer match.
+
+### What warrants a second pair of eyes
+Whether "ties to the normal form" (step 5) is the right fix or whether `identities` should match `mul` too.
+
+### Code review instructions
+`various/results/m1.json`; the census lines are in the step's text.
+
+## Step 5: ties go to the oriented tables' normal form
+
+### What I did
+- `EGraph` records, per term, the table of the rule whose right-hand side made it (`madeBy`), and `extract` takes a
+  `tie` function: ties on (cost, nodes) go to the lower sum of `tie` over the tree.
+- `eqsat`: `tie` is 0 for a term an oriented table made (simplify, fold, identities: every rule shrinks the tree or
+  keeps its size), 1 for an input term, 2 for any other table's (the algebra table's, step 6). The pass writes an
+  edit when (instructions, nodes, rank) is lexicographically below the input's (rank = size for the input).
+  The option `ties: 'input'` keeps the cost-only behaviour as the ablation.
+
+### Why
+The simplest change that gives greedy's neutral rewrites back without giving up cost-driven choice: among equally
+cheap trees, prefer the normal form the oriented rules point to.
+
+### What worked
+Builds; the hand-made tests still pass. The corpus numbers are step 8's.
+
+### What didn't work
+N/A.
+
+### What I learned
+Extraction needs a tie-breaker that knows about the rest of the pipeline; instruction cost alone is not enough
+even when it is exact.
+
+### What was tricky
+For bidirectional rules (the algebra table) "the most rewritten term" is arbitrary; ranking them after the input
+avoids churn (a commuted `add` is never chosen at a tie).
+
+### What warrants a second pair of eyes
+`EGraph.extract`'s comparison order (cost, size, rank, term id).
+
+### Code review instructions
+`git show 1836c82 -- src/typed/egraph.ts src/typed/eqsat.ts`.
+
+## Step 6: the algebra table, and a decision procedure for ring identities
+
+### What I did
+- `src/typed/rules/algebra.ts`: 16 laws — `comm-{add,mul,and,or,xor}` (guarded `pure` on both operands: they
+  reorder), `assoc-…` and `assoc-…-left` for the same five operators (no guard: every variable once, in order),
+  and `sub-neg: x - y → x + y * -1`.
+- `src/typed/rules/ring.ts`: `polynomial` (normal forms over Z/2^32 for add, sub, mul and shl by a literal) and
+  `verifyRingRule` = `verifyRule` plus the method `symbolic-ring` when `verifyRule` leaves a rule only sampled and
+  the normal forms agree. `verify.ts` gains only the method name in `MethodName`.
+- `scripts/03-algebra-evidence.mjs` writes `src/typed/rules/evidence-algebra.ts` (options `{random: 1e6, seed: 7}`).
+
+### Why
+With only the oriented tables there is no "locally worse step that enables a better one" for saturation to find.
+Commutativity and associativity are the standard such laws: useless and non-terminating for greedy rewriting,
+harmless in an e-graph. `verifyRule` proves add/sub laws (`symbolic-linear`) and bitwise laws (`bitwise-w1`), but
+leaves `x * y = y * x` sampled (`lin` handles only a product with a constant); polynomial identity over the ring
+is a complete-enough, sound decision procedure for that, and small (60 lines).
+
+### What worked
+All 16 rules: `sound`, strength `proof` (`comm-mul`, `assoc-mul`, `assoc-mul-left` by `symbolic-ring`).
+
+### What didn't work
+The evidence run took 278 s: `exhaustive-w8` enumerates 2^24 assignments for each three-variable rule. The test
+therefore re-runs only the two-variable rules' fast methods and checks the fingerprints of all.
+
+### What I learned
+`verifyRule`'s structural check already encodes the e-graph's effect condition: commutativity without both `pure`
+guards would be rejected as "reordered without pure".
+
+### What was tricky
+A different polynomial normal form proves nothing (x² + x and 0 agree at width 1), so the procedure only ever
+upgrades; it never rejects.
+
+### What warrants a second pair of eyes
+`ring.ts` `polynomial` for `shl` (only a literal amount is a multiplication) and the coefficient arithmetic
+(`Math.imul`, `| 0`).
+
+### Code review instructions
+`src/typed/rules/{algebra,ring,evidence-algebra}.ts`; re-run `scripts/03-algebra-evidence.mjs` (about 5 min).
+
+## Step 7: tests, and what the effect test taught
+
+### What I did
+`tests/typed/egraph.test.mjs` (toy domain: congruence and its explanation; saturation reaching `y + 7` through
+associativity and folding, with the explanation citing both rules; both budget limits) and
+`tests/typed/eqsat.test.mjs` (pipeline relation; folding with rule citations and a valid derivation; effects; the
+planted unguarded commutativity caught by the extraction check; the algebra table reaching `x + 7` and `x + 2`;
+the algebra evidence; the corpus under O2-eq and speed-eq: no rejected pass, derivations valid and giving the same
+correspondence as `revisionCorrespondence`, every edit citing a rule, no budget stop, no refusal). Updated
+`tests/workbench/strategies.test.mjs`: 23 passes instead of 22, and `O2-eq`, `speed-eq` after `broken` in the
+pipeline keys (the brief asks for both additions; the test asserted the old lists).
+
+### What didn't work
+My first effect test expected `k(x) * 0` to keep the call inside the tree. The listing showed the front end hoists
+every call into its own statement (`t2 = k(x)`), so the tree reads a local and `t2 * 0` folds to 0, correctly.
+Rewrote the test around divisions, which do stay in trees: `x / y - x / y` keeps both divisions, `y / 1` becomes `y`.
+
+### What I learned
+In-tree impure nodes are loads, divisions, remainders, checked addresses and result leaves; calls are statements.
+
+### What was tricky
+Triggering the extraction's effect check needs an unsound rule; the test plants one in a table named `simplify` so
+the tie-break prefers its output.
+
+### What warrants a second pair of eyes
+Whether `revisionCorrespondence` equality is the right reference for eqsat's derivation (it is for every other
+Typed pass, `tests/typed/derivations.test.mjs`).
+
+### Code review instructions
+`node --test tests/typed/egraph.test.mjs tests/typed/eqsat.test.mjs`. Commit `1836c82`.
+
+## Step 8: the cost model against the image
+
+### What I did
+`scripts/04-cost-model.mjs`: for each eqsat application under O2-eq, each statement eqsat rewrote, the model's
+predicted saving against the static instructions the image spends on the statement (instructions whose `covers`
+name it), before and after the application.
+
+### What worked
+`{"stmts":182,"exact":105,"better":17,"worse":60,"predicted":136,"actual":85,"wrongSign":57}`: the model predicts
+136 static instructions saved over 182 statements; the images save 85.
+
+### What didn't work
+57 statements were predicted to save but saved nothing. Most are branch conditions: `eqz(lt(a, b))` against
+`ge(a, b)` in a `br_if`, where `select`'s `branch` strips the `eqz` and fuses either form, so both cost 0. The
+per-class model charged the `eqz` root its kid's value-context cost.
+
+### What I learned
+A context-dependent cost (the branch condition reads its whole `eqz` chain) does not fit a per-class extraction.
+Fix: the pass decides with `treeCost`, which reads the input tree and the extracted tree whole (the chain as
+`branch` reads it); extraction itself still uses the per-class model.
+
+### What was tricky
+The decision is unchanged by the fix in the oriented-only case (the rewrite still shrinks the tree, so it is made
+at equal cost), only the prediction is; the re-run after m2 finishes says how much.
+
+### What warrants a second pair of eyes
+`treeCost` in `eqsat.ts`.
+
+### Code review instructions
+`node $T/scripts/04-cost-model.mjs O2-eq`.
