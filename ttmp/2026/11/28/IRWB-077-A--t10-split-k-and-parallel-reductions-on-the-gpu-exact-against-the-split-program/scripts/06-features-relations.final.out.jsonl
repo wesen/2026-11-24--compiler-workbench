@@ -1,0 +1,1 @@
+{"width":2,"fn":"batched","splitK":true,"kernels":["tiled"],"lowering":"exact"}
