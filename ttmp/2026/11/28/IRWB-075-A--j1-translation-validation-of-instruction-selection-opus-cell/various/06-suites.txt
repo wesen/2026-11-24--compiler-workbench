@@ -1,0 +1,5 @@
+tests/typed: pass 241, fail 0
+tests/framework: pass 221, fail 0
+tests/workbench: pass 31, fail 0
+tests/stdlib: pass 67, fail 0
+tests/tensor: pass 75, fail 0

@@ -245,3 +245,28 @@ shift amount, an `lw` offset off by 4, `slt` as `sltu`, a dropped division-by-ze
 
 - The `WeakMap` facts handoff (`selectedWith`) relies on the runner passing the object `prepare` returned as
   `candidate.value`. If it ever copies it, the fallback solves the facts again, which is slower but still right.
+
+## Step 6: acceptance
+
+### What I did
+
+- `npm run build`, then `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check`: "no differences from
+  .../baselines/main.json" (`various/08-baselines.txt`).
+- `bash $T/scripts/06-suites.sh`: typed 241/0, framework 221/0, workbench 31/0, stdlib 67/0, tensor (no gpu) 75/0.
+- `npx tsc --noEmit -p .` clean; `node tools/build-site.mjs`: "dist/site built in 1501 ms".
+- Report `reference/02-report.md`; tasks, changelog and index updated.
+
+### What didn't work
+
+- My waits: a foreground `sleep` is blocked in this environment, and two waiting loops moved to the background
+  after 180 s. I stopped the one monitor I started (by its task id) once the suites ended.
+
+### What warrants a second pair of eyes
+
+- The inline timing the baselines script prints rose from 0.56 to 4.8 ms. It is informational, measured while the
+  suites ran next to it.
+
+### Code review instructions
+
+- `node --test tests/typed/select-symbolic.test.mjs`; then `node $T/scripts/04-plants.mjs` and
+  `node $T/scripts/07-plants-sampled.mjs` to compare the two checks on the plants.
