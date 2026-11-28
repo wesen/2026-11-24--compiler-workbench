@@ -1,0 +1,15 @@
+== workbench
+✖ the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text (30.979782ms)
+ℹ tests 32
+ℹ pass 30
+ℹ fail 1
+✖ failing tests:
+✖ the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text (30.979782ms)
+== framework
+ℹ tests 168
+ℹ pass 168
+ℹ fail 0
+== stdlib
+ℹ tests 67
+ℹ pass 67
+ℹ fail 0
