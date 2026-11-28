@@ -5,7 +5,7 @@
 // whether the mutant is equivalent in real arithmetic (its f64 result within 2⁻⁴⁰(1 + |r|) of the origin's on
 // every large-set case). It cross-checks its scale-1 verdict against `meaningGate` itself on today's set.
 //
-//   node <ticket>/scripts/03-mutant-margins.mjs <program> [<draws of the large set>]
+//   node <ticket>/scripts/03-mutant-margins.mjs <program> [<draws of the large set>] [<shard i/n>]
 // from the worktree root after `npm run build`; writes <ticket>/various/03-mutants/<program>.json.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -21,7 +21,9 @@ const { createIRArtifact } = await import(resolve(root, 'dist/framework/ir/index
 const { adapter } = await import(resolve(root, 'dist/tensor/ir.js'));
 const M = await import(resolve(root, 'tests/tensor/mutants.mjs'));
 
-const [name, drawsArg] = process.argv.slice(2);
+const [name, drawsArg, shardArg] = process.argv.slice(2);
+// optional shard `i/n`: only the mutants whose index is i mod n (conv2d runs in shards: about 30 s per mutant)
+const [shard, shards] = (shardArg ?? '0/1').split('/').map(Number);
 const largeDraws = Number(drawsArg ?? 16);
 export const RULES = {
   fixed: {},
@@ -41,7 +43,8 @@ const mutants = [
   ...[...M.legalMutants(inl)].map(m => ({ ...m, module: split(m.module), pre: m.module })),
   ...[...M.programMutants(inl)].map(m => ({ ...m, module: split(m.module), pre: m.module })),
   ...[...M.passMutants(splitInl)].map(m => ({ ...m, pre: m.module })),
-].filter(m => {
+].filter((m, i) => {
+  if (i % shards !== shard) return false;
   try {
     TixIR.validate(m.module);
     return true;
@@ -122,7 +125,7 @@ for (const m of mutants) {
 const dir = resolve(here, '../various/03-mutants');
 mkdirSync(dir, { recursive: true });
 writeFileSync(
-  resolve(dir, name + '.json'),
+  resolve(dir, name + (shards > 1 ? `.shard-${shard}-of-${shards}` : '') + '.json'),
   JSON.stringify({ program: name, largeDraws, ms: Math.round(performance.now() - t0), mutants: out }),
 );
 console.log(`${name}: ${out.length} mutants, ${Math.round(performance.now() - t0)} ms`);
