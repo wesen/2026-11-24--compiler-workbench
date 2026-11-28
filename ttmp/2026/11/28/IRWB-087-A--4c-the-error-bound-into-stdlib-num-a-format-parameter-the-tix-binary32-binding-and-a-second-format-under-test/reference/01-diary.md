@@ -59,3 +59,103 @@ check that every exported name the tests import survives in `tensor/error-bound.
 same signature, that the library module imports nothing, and that the binary16 constants are
 right (`u = 2^-11`, `eta = 2^-25` = half of the smallest subnormal `2^-24`,
 `max = (2 - 2^-10) * 2^15 = 65504`).
+
+## Step 2 — the move: the library module and the Tix binding
+
+**Summary.** Wrote `src/stdlib/num/error-bound.ts` (the five rules verbatim, reading `u`, `eta`, `max`,
+`round` from a `FloatFormat` parameter; `BINARY32` with the plain `u = 2^-24`; the library's own
+`BoundOp` union) and rewrote `src/tensor/error-bound.ts` as the binary32 binding (widened `U` kept,
+with today's comment; every exported name and signature kept); added the export lines to the num
+block of `src/stdlib/index.ts` and the num line of its "What exists now" comment.
+
+**What I did.** The library module's five function bodies are today's with `U`→`f.u`,
+`ETA`→`f.eta`, `FLT_MAX`→`f.max`, `Math.fround`→`f.round`, and the two private helpers (`claim`,
+`rounded`) gained the format parameter. The binding delegates each name one-to-one to the library
+under `CHECKING = { u: U, eta: ETA, max: FLT_MAX, round: Math.fround }`, keeping `U`, `ETA`,
+`FLT_MAX`, `constantBound`, `opBound`, `sumBound`, `fmaBound`, `fusedSumBound` exported with the
+same signatures.
+
+**Why.** The guide's 7.1 sketch, followed line for line: the library owns the theory, Tix owns its
+checking format, `evaluate.ts` and `contract.ts` do not change.
+
+**What worked.** `npm run build` and `npm run check` clean on the first try; the existing Tix suites
+that pin the binary32 values pass unchanged: `tests/tensor/tolerance.test.mjs` 8/8,
+`tests/tensor/fma.test.mjs` 8/8.
+
+**What didn't work.** Nothing in the move itself.
+
+**What I learned.** The old file's only import was the `Op` type, but the library's layering test
+checks sources, so `BoundOp` had to be spelled out in the library; since it is exactly
+`Exclude<Op, 'fma'>`, the binding passes Tix ops through with no conversion and `tsc` confirms it.
+Prettier reflowed one line of the new module (a long `return` in `sumBound`); `npx prettier
+--write` then `--check` clean on all three changed TS files.
+
+**What was tricky.** Keeping the comment provenance readable: the widening account stays on `U` in
+the binding (where it belongs: it is a fact about Tix's checking setup), while the library's
+`BINARY32` comment states the plain format. The library module header now cites both IRWB-073-B
+(origin) and IRWB-083 lane 4C (the move) and names D4 as the admission-rule default.
+
+**What warrants a second pair of eyes.** That the binding's exported `U` comment is still the
+original account (binary64 reference, one-ulp transcendentals, 1e6-op bound computation), and that
+no exported name's *signature* changed (tests import them positionally).
+
+**Code review instructions.** `git diff HEAD~1 -- src/tensor/error-bound.ts` should show only
+delegation and the format constant; the library module against the old file (deleted in the same
+commit) should show only `U`→`f.u`-style rewrites.
+
+## Step 3 — the format-parameter test: binary16 as the second format
+
+**Summary.** Wrote `tests/stdlib/error-bound.test.mjs`: bit-identity of the library under Tix's
+checking format with the binding on generated operands; `BINARY32` differs from the checking format
+only in `u`; and binary16 (`u = 2^-11`, `eta = 2^-25`, `max = 65504`, `round` via Node 24's
+`Float16Array`) with bounds checked as valid upper bounds on random format evaluations against
+binary64.
+
+**What I did.** Five tests: (1) 300 seeded draws × all 11 ops × the five functions, `Object.is`
+against the binding (the checking format is written out in the test, so a binding mistake shows);
+(2) the `BINARY32`/`CHECKING` comparison; (3) exact binary16 operands for every op — one rounding,
+`|round16(y) − y| ≤ e` whenever `e` is finite — plus `constantBound` and two overflow "no claim"
+asserts; (4) perturbed operands (format values within a drawn bound, `ea = |a' − a|` tight) for
+`+ - * / exp log sqrt tanh` — propagation plus rounding; (5) `fmaBound` (with a subnormal
+`y = x·y + 2^-20` case, where the absolute `eta` part is what bounds the result), `sumBound` over
+shuffled binary16 additions, `fusedSumBound` over `acc = round16(x·y + acc)` steps, and overflow
+asserts for both sums.
+
+**Why.** The brief's item 3: "bounds must be valid upper bounds on random evaluations, checked
+against higher precision". The reference is binary64; the format evaluation is a single binary16
+rounding of the binary64 result (the model `evaluate.ts` implements, and the one the widening
+comment describes). Double rounding binary64 → binary16 is innocuous (53 ≥ 2·11 + 2), and the
+sums'/products' binary64 results are exact, so `Float16Array` gives the correctly rounded format
+evaluation.
+
+**What worked.** All five tests pass first run after fixing one syntax error. Runtime ~30ms for the
+file.
+
+**What didn't work.** First run: `SyntaxError: Identifier 'c' has already been declared` — two
+`const c` in the same block of test 1 (the loop's constant and the `fmaBound` draw). Renamed the
+second draw `fa, fb, fc`; passed. (Exact text: `file:///…/tests/stdlib/error-bound.test.mjs:87
+c = (rng() * 2 - 1) * 100; ^ SyntaxError: Identifier 'c' has already been declared`.)
+
+**What I learned.** The `+`/`-` rules carry no `eta` term because the sum of two format values in
+the subnormal range is exactly representable — so the perturbation test must perturb *to format
+values* (`a' = round16(a + da)`), not to arbitrary reals; an arbitrary real `a'` with `eb`-style
+slack would break the eta-free `+` rule through no fault of the rule (a real `1.5·2^-24` rounds
+with error `2^-25 = eta`, which the rule deliberately omits for format operands). The other ops'
+rules include the absolute part, so they are safe either way; I kept every perturbation a format
+value for honesty.
+
+**What was tricky.** Drawing operands per op domain (`log`/`sqrt` positive, `exp` below the
+overflow threshold, `/` divisor in [0.5, 100] so `eb < |b|` and `y` stays finite) so the "no claim"
+paths are hit only where the bound genuinely makes no claim; and asserting `Number.isFinite(r)`
+before the inequality, so an overflow-to-Infinity of the format evaluation never reads as a bound
+violation.
+
+**What warrants a second pair of eyes.** The strictness of `|r − y| ≤ e` with no slack: the bound
+is itself computed in binary64, so the computed `e` can undercut the exact bound by ~a few
+2^-53-relative ulps; a failure needs `|r − y|` within that of `e`, probability ~2^-40 per draw
+under seeded uniform draws. If this ever fails, add a documented one-ulp slack
+(`e * (1 + 2^-40)`) and say why — the same reason Tix widens `U`.
+
+**Code review instructions.** Check the binary16 constants against IEEE 754 (`u = 2^-11`;
+smallest subnormal `2^-24`, so `eta = 2^-25`; `max = 65504`), and that every assertion runs only
+when `e < Infinity` (a bound of Infinity is "no claim", not a violated claim).
