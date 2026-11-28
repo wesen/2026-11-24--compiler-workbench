@@ -174,9 +174,35 @@ test('tools/candela-render.mjs --engine image checks the image before rendering,
   }
 });
 
-test("the Candela project leaves its images' check pending in the workbench, and says why", () => {
-  const p = W.candelaProject({ commit: '0'.repeat(40), sources: [], files: {}, scenes: '' });
-  const meta = JSON.parse(p.files['project.json']);
-  assert.equal(meta.imageCheck.pending, W.CANDELA_CHECK_PENDING);
+test("the Candela project leaves its images' check pending in the workbench, and says why", async () => {
+  const candela = W.candelaProject({ commit: '0'.repeat(40), sources: [], files: {}, scenes: '' });
+  const meta = JSON.parse(candela.files['project.json']);
+  assert.equal(meta.imageCheck.pending.join(' '), W.CANDELA_CHECK_PENDING);
   assert.match(W.CANDELA_CHECK_PENDING, /about a minute/);
+  // a project that declares it (Candela itself takes a minute to ingest): its images' check is pending, with
+  // the project's reason, and no check runs
+  const { wb } = makeWb();
+  const files = projectFiles('first-steps');
+  const own = JSON.parse(files['project.json']);
+  wb._projects.addBuiltin({
+    id: 'slow-steps',
+    files: {
+      ...files,
+      'project.json': JSON.stringify({ ...own, imageCheck: { pending: ['too slow', 'to check here'] } }),
+    },
+  });
+  wb.projects.open('slow-steps');
+  const img = wb.current.compile();
+  assert.deepEqual(await img.checked(), {
+    status: 'pending',
+    check: 'rv32.image-agrees',
+    reason: 'too slow to check here',
+  });
+  // the engine Candela's view runs says the same of this compiler's own image
+  const engine = W.imageEngine(program('first-steps').artifact(), 'own');
+  assert.deepEqual(engine.check, {
+    status: 'pending',
+    check: 'rv32.image-agrees',
+    reason: W.CANDELA_CHECK_PENDING,
+  });
 });

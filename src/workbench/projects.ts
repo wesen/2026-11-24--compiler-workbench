@@ -1,6 +1,7 @@
 /**
  * Projects: a project is a set of plain files (a port of Compiler Workbench's projects.js).
- *   project.json      title, about, group, sources (order), inputs, pipeline, scripts, ui, chapter, try
+ *   project.json      title, about, group, sources (order), inputs, pipeline, scripts, ui, chapter, try,
+ *                     imageCheck ({ pending: why images are not checked here }, IRWB-070)
  *   *.typed           typed source; all of them compile together, in the order project.json gives
  *   scripts/*.js      workbench scripts: the body of a function with wb, p, project, args, param, log in scope
  *   ui/*.js           UI scripts: the body of a function with ui, wb, p, project in scope; returns tiles
@@ -35,6 +36,8 @@ export function projectJson(meta: Record<string, unknown>): string {
   const out: Record<string, unknown> = { ...meta };
   if (out.about !== undefined) out.about = lines(joinText(out.about), 4);
   if (Array.isArray(out.try)) out.try = out.try.map(t => lines(joinText(t), 6));
+  const check = out.imageCheck as { pending?: unknown } | undefined;
+  if (check?.pending !== undefined) out.imageCheck = { ...check, pending: lines(joinText(check.pending), 6) };
   if (out.scripts && typeof out.scripts === 'object')
     out.scripts = Object.fromEntries(
       Object.entries(out.scripts as Record<string, Record<string, unknown>>).map(([k, v]) => [
@@ -247,7 +250,7 @@ export function makeProjects(
     const files = buildFiles(id);
     // IRWB-070: a project whose images are too slow to check interactively says so ("imageCheck": { "pending" })
     const pending = metaOf(id).imageCheck?.pending,
-      imageCheck = typeof pending === 'string' ? { imageCheck: { pending } } : {};
+      imageCheck = pending !== undefined ? { imageCheck: { pending: joinText(pending) } } : {};
     if (!fresh) {
       const k = kernelFor(id, files);
       return new WbProgram(k, { project: id, fileMap: k.options.fileMap, ...imageCheck });

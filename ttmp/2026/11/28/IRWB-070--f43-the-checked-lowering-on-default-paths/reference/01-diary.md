@@ -55,3 +55,68 @@ I read the brief (`ttmp/2026/11/27/IRWB-039--…/various/prompts/f43/claude/IRWB
 
 **Code review instructions.** No code yet.
 
+## Step 2: measure the checked lowering on the whole corpus (r0, O2, speed)
+
+I wrote `scripts/01-checked-lowering-cost.mjs` and ran it over all 50 projects at r0, O2 and `speed`, five interleaved pairs per row after one untimed warm-up of each path.
+
+**What I did.** `node <ticket>/scripts/01-checked-lowering-cost.mjs --reps 5 --out <ticket>/various/01-cost.json` (log in `various/01-cost.log`). Each checked call uses a fresh `AnalysisManager` and the project's check inputs (`Program.inputs`), which is what a default path with no cached facts pays. A first run on two projects with `--reps 3` checked the script.
+
+**Why.** The guide's probe ran once per path, plain first (paying the JIT), on four projects at O2. The decision of which paths to switch needs every project, all three pipelines and a spread.
+
+**What worked.** Every one of the 150 checked lowerings was accepted, and each produced the same image revision as `lowerToImage`. Median added cost over the 50 projects: 3.3 ms (r0), 2.9 ms (O2), 3.0 ms (`speed`); median ratio 1.7×. Only two projects add more than 100 ms: sha-chacha (143 to 185 ms) and chess-search (0.73 s at O2, 1.0 s at r0, 3.9 s at `speed`). my-analysis is the ratio outlier (11.7×, +25 ms): 4 of its 40 cases hit a step limit.
+
+**What didn't work.** My first edit of the script ran against a glob path (`f=ttmp/.../IRWB-070--*/...`): zsh does not expand a glob in an assignment, so python got the literal `*` (`FileNotFoundError`). I used the full path after that. My first version also read the evidence from `result.obligations`, whose `ensures` entry for a contract is the list of the contract's checks (correspondence first), not the differential's evidence; the probe (`scratchpad/probe1.mjs`) showed the manager's record (`snapshot().executions.at(-1).checks`, phase `ensures`) holds `rv32.image-agrees`'s evidence, and the script reads that.
+
+**What I learned.** The machine was loaded (load average 4.75 on 8 cores at the start): chess-search's plain lowering took 0.71 to 2.3 s against the guide's 0.34 s. The ratios are steadier than the absolute times.
+
+**What was tricky.** chess-search at `speed` has a wide spread (checked 4.4 to 10.7 s in the trial run), so its row is a median of five with its range, not a single number.
+
+**What warrants a second pair of eyes.** The fresh manager per checked call is the worst case; the workbench could keep a manager per program so liveness and ranges are cached across images, but `checkedImage` does not, on purpose (one path, no cache to invalidate).
+
+**Code review instructions.** Re-run: `npm run build && node ttmp/2026/11/28/IRWB-070--f43-the-checked-lowering-on-default-paths/scripts/01-checked-lowering-cost.mjs --reps 5 first-steps chess-search`.
+
+## Step 3: measure Candela, and the reference-check totals before the change
+
+**What I did.** `scripts/02-candela-cost.mjs 3 40` (log `various/02-candela-cost.log`): Candela r0, 332 functions, `candelaInputs`, default limits. And `node tools/reference-check.mjs --o2` at the base commit (`various/03-reference-check-o2-before.log`).
+
+**What worked.** Candela: `lowerToImage` 8.1 s; `lowerImageChecked` 17.1 s at 3 cases per function (996 cases, all agree) and 69.4 s at 40 (13,280 cases: 13,258 agree, 22 inconclusive, 0 disagree). The base `reference-check --o2`: `{"functions":83,"decided":8286,"agree":8286,"inconclusive":14}` in 22.8 s.
+
+**What I learned.** Candela's check costs about a minute on top of the lowering, on the thread that would render in the page: that decides the Candela paths (pending in the page, checked in the command-line tool).
+
+**What warrants a second pair of eyes.** One run per count for Candela (each is minutes); the corpus table supplies the spread argument.
+
+**Code review instructions.** `node <ticket>/scripts/02-candela-cost.mjs 3` takes about 30 s.
+
+## Step 4: the design, and the first implementation commit (744b108)
+
+The design note (`design-doc/01-…`) records the decisions. I decided them before writing code (steps 1 to 3), but wrote the note's file after the first commit; the commit and the note agree.
+
+**What I did.**
+- `src/workbench/checked.ts` (new): `checkedImage` (`lowerImageChecked` → verdict), `verdictFor` (the verdict on an image a caller already holds: accepted only if the checked lowering accepts and makes that very revision; never throws), types `CheckedLowering`, `ImageVerdict`, `ImageCheck`.
+- `src/workbench/programs.ts`: every `ImageEnt` gets `checked` (a Promise started one `yieldToHost()` after the image is made, once per cached image) and `verdict`; the image handle gets `verdict` and `checked()` (a Promise on a free handle, an async operation that replays in a script's context); `images()` and `_describe()` carry the check status; the program handle's `compile` announces each image's verdict once (`imageCheck` event). `WbProgram` options `lower` (the checked lowering; a test plants one) and `imageCheck: { pending }`.
+- `src/workbench/projects.ts`: a project.json `"imageCheck": { "pending": reason }` reaches the three `WbProgram`s `build` makes.
+- `src/workbench/candela.ts`: `CANDELA_CHECK_PENDING`, the Candela project declares it, and `imageEngine`'s info carries `check: { status: 'pending', reason }`.
+- `tools/reference-check.mjs`: the body is `export async function referenceCheck({ ids, o2, lower })`; `--o2` is `checkedImage(p.head, {}, { check: { count: 100, inputs: p.inputs } })`.
+- `tools/candela-render.mjs`: `engineFor('image', { head, unchecked, lower })` checks with `candelaInputs` before returning the engine, throws on a rejection, and `--unchecked` skips; the JSON output includes the verdict.
+- `src/tensor/index.ts`: `runTixCuda` = `lowerTixCuda` + `runCudaUnit(program, fn, unit, inputs, options)`, which checks the unit with `checkCudaLowering(program.current, fn, unit)` (per host) before running it; `pending: { reason }` skips; the result carries `lowering`.
+- `tests/workbench/checked-lowering.test.mjs` (new): seven tests, the planted image on each switched Typed path.
+
+**What didn't work.**
+1. The workbench planted test first asserted the counterexample's function was `pressure`; pressure's function is `mixer`. The planted lowering now records the function whose instruction it dropped (`plantedFn`) and the test asserts a counterexample in it.
+2. The candela-render planted test first used pressure at r0 with default options: `AssertionError: the image has a spill reload to drop` (pressure spills only with `registers: 1`). A probe (`scratchpad/probe2.mjs`) listed the O2 images with spill reloads at default options: chess-search 7, lz-roundtrip 23, regex-nfa 28, sha-chacha 162.
+3. With lz-roundtrip, regex-nfa and sha-chacha the dropped reload was **not** caught through candela-render (`Missing expected rejection.`), while the same plant on lz-roundtrip *is* caught by reference-check. A probe confirmed the planted lowering was called. The difference is the inputs: candela-render checks with `candelaInputs`, which give buffer parameters 512 floats in [0, 4], meaningless for those programs, so the reload's path is not reached or every case traps alike (a trap agrees with any trap). The tool's test now writes pressure's r0 blocks as the head and drops its first `mul` (`plantedAt(m => m.op === 'mul')`); pressure's parameters are scalars, which `candelaInputs` leaves to the default generation.
+
+**What I learned.** A sampled check is only as good as its inputs: the same planted bug is caught or missed depending on the input specification. On Candela itself `candelaInputs` are the right ones (IRWB-005's), so this is a property of the test's stand-in program, not of the tool.
+
+**What was tricky.** The shared `imageCache` in `programs.ts` is keyed by artifact; a planted `WbProgram` must not find an image checked by the real lowering. The test builds its own `Program`, so its artifacts are its own.
+
+**What warrants a second pair of eyes.** The background check runs as a chain of microtasks once it starts, so for chess-search at `speed` the page is busy for the 1 to 4 s of the check after showing the image. It is not split into slices: that would need the differential to yield, which is the framework's.
+
+**Code review instructions.** `npm run build && node --test tests/workbench/checked-lowering.test.mjs` (about 5 s).
+
+## Step 5: the GPU path, and the Tix run cost
+
+**What I did.** `tests/tensor/run-checked-gpu.test.mjs` (new): `runTixCuda` on an inlined transpose returns `lowering: { status: 'accepted', relation: 'exact' }` and the interpreter's words; `runCudaUnit` with cuda-gpu.test.mjs's index mutant (in the unit's own manifest) rejects with `tensor.lower-cuda rejected the CUDA unit of f: … At [...], expected …`; the same mutant with `pending: { reason }` runs and its result says the check is owed and differs. `scripts/03-tix-run-cost.mjs` times `runTixCuda` pending against checked on the six corpus programs.
+
+**What worked.** `node --test tests/tensor/run-checked-gpu.test.mjs`: 1 pass, 8.8 s.
+
