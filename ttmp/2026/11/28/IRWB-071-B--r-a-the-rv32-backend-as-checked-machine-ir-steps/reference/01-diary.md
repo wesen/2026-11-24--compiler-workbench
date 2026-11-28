@@ -287,3 +287,32 @@ The cost numbers of step 7 say the validators are cheap and the published stages
 ### Code review instructions
 - `src/typed/backend/steps.ts`: `lowerImageValidated`, then `firstDisagreement` and `locateSelection`.
 - `node --test --test-name-pattern="lowerImageValidated" tests/typed/backend-steps.test.mjs`.
+
+## Step 11: random mutants of allocations, and what they showed about the interpreter
+
+Forced merges test the coalescing use of the validator. For allocation I had ten hand-made plants. Probe 11 (`11-allocation-mutants.mjs`) makes random mutants instead: per function, three of each kind from a seeded generator, each judged by the validator and by runs.
+
+### What I did
+- Kinds: `reassign` (one virtual register gets another register of its class, then `finishAllocated` as usual), `drop-glue` (one reload, spill store, save or restore removed), `operand` (one operand of one finished instruction replaced).
+- First oracle: the machine interpreter on the mutated physical code against the evaluator, 40 cases.
+
+### What didn't work
+- First whole-corpus run: `| operand | 405 | 337 | 60 | 7 | 1 |` and `UNSOUND chess-search/chessSearch operand item 17 addi: rs1 a0 -> a3: runs-only`. A mutant the validator accepts and a run refutes.
+- Read by hand with probe 12 (`12-show-stages.mjs chess-search chessSearch 0 30`): item 17 is `addi t0, a0, 0`, the copy of a call's result into `v5`, which is never read (`t0` is overwritten two instructions later). The mutant copies `a3` instead. On the target that is harmless: a dead register gets another dead value. The interpreter faults because `a3` is undefined after the call. **The validator is right and my oracle was too strict**: the interpreter refuses any read of an undefined register, the validator proves that everything observable is equal.
+- The same run showed a gap in the other direction: `first-steps/twice drop-glue item 2 (save ra) dropped: validator-only`. The interpreter returned through the host stack and never looked at `ra`, so physical code that loses its return address ran fine. The emulator checks it.
+
+### What I did about it
+- Probe 11 now judges by the vendored emulator on the encoded mutant (the target's semantics, with its convention checks); `--strict` keeps the interpreter as judge.
+- The interpreter's physical stage now links through `ra`: each call writes a fresh address, and `ret` faults unless `ra` is the address the function was called with; it also checks sp alignment at calls, as the emulator does. Probe 7 after the change: `1349 cases agree exactly, 0 differ, 1 hit a limit`.
+- Tests: the interpreter on hand-written code (a register a call does not define, a virtual register never written, a function that calls and does not restore `ra`).
+
+### What I measured
+- Emulator as judge, 40 cases, whole corpus (`various/11-allocation-mutants.txt`): reassign 403 mutants: 81 both reject, 38 validator only, 284 both accept, 0 runs only; drop-glue 153: 111, 38, 4, 0; operand 405: 309, 88, 8, 0.
+
+### What I learned
+- 284 of 403 reassignments are other valid allocations, and the validator accepts all of them: it does not depend on how the allocator chose.
+- It accepts 4 dropped reloads (`sha-chacha/sha256Block drop-glue item 516 (reload) dropped: both-accept`): the scratch register still held the value from the previous reload. A redundant-reload elimination would validate with no change to the validator.
+- "Reads no undefined register" and "computes the same observable result" are different properties. The validator establishes the second. The interpreter enforces the first on selected code, where it is the right demand (selection has no business reading a register a call did not define), and it is the wrong oracle for allocation mutants.
+
+### What warrants a second pair of eyes
+- The 164 mutants the validator rejects and 40 runs do not refute. The ones I read are real bugs on inputs the cases do not reach (`chessDense`: `srli t0, a0, 28` instead of on the sign word, wrong only for negative arguments; `chessAttacked`: a register that still holds `v1` is overwritten on a path the cases do not take). The 400-case run (`various/11-allocation-mutants-400.txt`) says how many more cases refute; I did not prove the rest by hand.
