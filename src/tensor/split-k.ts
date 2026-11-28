@@ -13,7 +13,8 @@
 // not an affine form over the shape symbols that an extent's `dim` must be (ir.ts). A statement named for a split
 // whose reduction is already split is rejected with an error (design note, section 7: the extent it would need).
 import { transformation, type Transformation } from '../framework/passes/index.js';
-import { firstMatch, indexRules, type Bindings, type Signature } from '../stdlib/term/terms.js';
+import { indexRules, type Bindings, type Signature } from '../stdlib/term/terms.js';
+import { rewriteBottomUp } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';
 import { adapter, TixIR } from './ir.js';
 import {
@@ -27,7 +28,7 @@ import {
   type Fn,
   type Module,
 } from './model.js';
-import { tixMeaning } from './passes.js';
+import { exprRebuild, exprSig, tixMeaning } from './passes.js';
 
 /** The width of every split this application makes, and the statements it splits (default: every statement). */
 export interface SplitParams {
@@ -35,29 +36,16 @@ export interface SplitParams {
   readonly statements?: readonly string[];
 }
 
-// Tix expressions as the term library sees them: a copy of `exprSig` in passes.ts, which does not export it (the
-// report proposes exporting it).
-const exprSig: Signature<Expr> = {
-  op: e =>
-    e.kind === 'load'
-      ? `load:${e.name}`
-      : e.kind === 'reduce'
-        ? `reduce:${e.op}`
-        : e.kind === 'op'
-          ? e.op
-          : e.kind,
-  args: e => (e.kind === 'op' ? e.args : e.kind === 'reduce' ? [e.body] : []),
-  constant: e => (e.kind === 'literal' ? Number(e.text) : undefined),
-  attr: e =>
-    e.kind === 'load'
-      ? JSON.stringify(e.indices)
-      : e.kind === 'reduce'
-        ? JSON.stringify(e.axes)
-        : e.kind === 'shape'
-          ? e.name
-          : e.kind === 'literal'
-            ? e.text
-            : '',
+/**
+ * The signature this pass matches through: Tix's, except that a fused sum is named `reduce:sum` rather than
+ * `reduce:sum:fused` (IRWB-085-B, IRWB-083 guide finding 7, decision 4A-1(a)). So `split-k` still splits a sum the
+ * `contract` pass marked, and its right-hand side builds a fresh unfused reduction, dropping the mark. Adopting the
+ * shared signature — leaving fused sums alone — is a semantic choice for the T10/T11 follow-up (lane 2C); until
+ * then `tests/tensor/split-k.test.mjs` pins this behaviour on purpose.
+ */
+const splitSig: Signature<Expr> = {
+  ...exprSig,
+  op: e => (e.kind === 'reduce' ? `reduce:${e.op}` : exprSig.op(e)),
 };
 
 type Guard = { readonly oneDimAxis: true };
@@ -104,21 +92,20 @@ function splitRule(op: 'sum' | 'max', width: number): TermRule<Guard, never, Exp
 }
 
 function split(fn: Fn, op: 'sum' | 'max', { width, statements }: SplitParams): Fn {
-  const rule = splitRule(op, width);
-  const index = indexRules([rule]);
-  const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
+  const index = indexRules([splitRule(op, width)]);
   return {
     ...fn,
     statements: fn.statements.map(s => {
       if (statements && !statements.includes(s.name)) return s;
       let sites = 0,
         nested = false;
-      const expr = mapExpr(s.expr, e => {
-        const m = firstMatch(index, exprSig, e, holds);
-        if (m) sites++;
-        else if (e.kind === 'reduce' && e.op === op && e.axes.some(a => a.extent.kind !== 'dim'))
-          nested = true;
-        return m ? build(m.bindings, e) : e;
+      const expr = rewriteBottomUp(splitSig, exprRebuild, index, s.expr, {
+        holds,
+        onRewrite: () => sites++,
+        // a node the rule did not take: a reduction of this kind whose axes are already split
+        onVisit: e => {
+          if (e.kind === 'reduce' && e.op === op && e.axes.some(a => a.extent.kind !== 'dim')) nested = true;
+        },
       });
       if (statements && !sites && nested)
         throw Error(

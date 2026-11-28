@@ -14,6 +14,8 @@ import {
   splitSelection,
 } from '../../dist/tensor/strategy.js';
 import { hasSplit, splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';
+import { visit } from '../../dist/tensor/model.js';
+import { contractPass } from '../../dist/tensor/passes.js';
 import { lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
 
 const corpusText = name =>
@@ -187,4 +189,40 @@ test('a one-statement kernel with a split reduction runs on warp lanes; others a
   const fused = scheduleSplitFunction(softmax, true).schedule.value;
   assert.match(S.warpViolation(fused, 'k0'), /has 4 statements, not one/);
   assert.equal(S.warpPass.eligible({ before: { value: fused }, params: { kernels: ['k0'] } }).ok, false);
+});
+
+test('IRWB-085-B: split-k after contract still splits the fused sums and drops the mark (pinned)', () => {
+  // What the shared signature would change: split-k matches a fused sum as `reduce:sum` (its own matching
+  // signature, splitSig), and the rule builds a fresh unfused reduction, so the `contract` mark is dropped rather
+  // than carried or refused. IRWB-083's probe 02 recorded these counts at the round start; keeping them is
+  // IRWB-085-B's decision 4A-1(a), and deciding what split-k *should* do with a fused sum is lane 2C's.
+  const counts = fn => {
+    let sums = 0,
+      fused = 0,
+      split = 0;
+    for (const s of fn.statements)
+      visit(s.expr, e => {
+        if (e.kind !== 'reduce' || e.op !== 'sum') return;
+        sums++;
+        if (e.fused) fused++;
+        if (e.axes.some(a => a.extent.kind !== 'dim')) split++;
+      });
+    return { sums, fused, split };
+  };
+  const expected = {
+    matmul: { contracted: { sums: 1, fused: 1, split: 0 }, after: { sums: 2, fused: 0, split: 2 } },
+    mlp: { contracted: { sums: 2, fused: 2, split: 0 }, after: { sums: 4, fused: 0, split: 4 } },
+    attention: { contracted: { sums: 3, fused: 2, split: 0 }, after: { sums: 6, fused: 0, split: 6 } },
+  };
+  for (const [name, e] of Object.entries(expected)) {
+    const p = compileTix(corpusText(name));
+    const contracted = applyTransformationSync(contractPass, p.current, { inputs: gate(p) });
+    assert.deepEqual(counts(contracted.artifact.value.functions[0]), e.contracted, `${name}: after contract`);
+    const split = applyTransformationSync(splitKPass, contracted.artifact, {
+      params: { width: 4 },
+      inputs: gate(p),
+    });
+    assert.equal(split.changed, true, `${name}: contract leaves a sum for split-k`);
+    assert.deepEqual(counts(split.artifact.value.functions[0]), e.after, `${name}: after split-k`);
+  }
 });

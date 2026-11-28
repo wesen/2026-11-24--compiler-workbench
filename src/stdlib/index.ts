@@ -23,8 +23,10 @@
  *   num/      binary32 arithmetic on bit patterns, min/max under a named IEEE 754-2019 profile, the exact
  *             binary32 fused multiply-add
  *   term/     terms — first-order rewriting over a signature: structural hash and equality, pattern
- *             matching and template instantiation, a rule index and first match; verify — rule
- *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics)
+ *             matching and template instantiation, a rule index and first match; rewrite — the driver that
+ *             applies the first matching rule at every node, children first (bottomup(try(s))); verify — rule
+ *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics);
+ *             poly — polynomial normal forms over a signature, modulo 2^w
  *
  * Later modules, one line each (each enters under the admission rule, with its two clients):
  *   graph/    dominance frontiers
@@ -109,3 +111,19 @@ export type {
   RuleSemantics,
   RuleVerdict,
 } from './term/verify.js';
+export { rewriteBottomUp } from './term/rewrite.js';
+export type { Rebuild, RewriteOptions } from './term/rewrite.js';
+export {
+  polyConstant,
+  polyConstantValue,
+  polyEqual,
+  polyMonomials,
+  polyModulo,
+  polynomialOf,
+  polyPlus,
+  polySymbol,
+  polyText,
+  polyTimes,
+  wrapWord,
+} from './term/poly.js';
+export type { Poly, PolynomialOptions, RingReading } from './term/poly.js';
