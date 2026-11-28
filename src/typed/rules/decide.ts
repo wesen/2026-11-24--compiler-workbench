@@ -41,7 +41,8 @@ const nameOf = (n: Node): string | undefined =>
   'constVar' in n ? n.constVar : 'var' in n ? n.var : 'same' in n ? n.same : undefined;
 /** Rule patterns and templates as terms (IRWB-075-A): the signature `polynomialOf` reads them through. */
 const PATTERN_TERMS: Signature<Node> = {
-  op: n => ('op' in n ? n.op : 'const' in n && typeof n.const === 'object' && 'eval' in n.const ? n.const.eval : ''),
+  op: n =>
+    'op' in n ? n.op : 'const' in n && typeof n.const === 'object' && 'eval' in n.const ? n.const.eval : '',
   args: n =>
     'op' in n
       ? (n.args as readonly Node[])
@@ -116,8 +117,7 @@ export function shiftAmountMethod(r: Rule): MethodResult {
     B = polynomial(ra, ks);
   if (!A || !B) return na;
   const diff = plus(A, B, -1);
-  if (polyModulo(diff, 32).size)
-    return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
+  if (polyModulo(diff, 32).size) return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
   return {
     method: 'shift-amount-congruence',
     verdict: 'pass',
