@@ -1,0 +1,26 @@
+1000 generated, 823 parsed, 823 changed by split-sum (each a correct split)
+┌────────────────┬───────────┬───────────────────────────────┬───────────────────────────────┬────────────────────┐
+│ (index)        │ accepted  │ rejected (a disagreeing case) │ rejected (no comparable case) │ inconclusive cases │
+├────────────────┼───────────┼───────────────────────────────┼───────────────────────────────┼────────────────────┤
+│ fixed          │ '750/823' │ 7                             │ 66                            │ '0/15310'          │
+│ fixed+origin   │ '823/823' │ 0                             │ 0                             │ '21/19752'         │
+│ running        │ '823/823' │ 0                             │ 0                             │ '172/19752'        │
+│ running+origin │ '823/823' │ 0                             │ 0                             │ '172/19752'        │
+└────────────────┴───────────┴───────────────────────────────┴───────────────────────────────┴────────────────────┘
+running bound: 0 elements outside E over 78538 cases (origin and candidate); largest margin 1.000
+{
+ "fixed": [
+  {
+   "source": "fn f(x: f32[N,K], w: f32[K], b: f32[N]): f32[N] {\n  t[i,k]: f32[N,K] = exp(min((-b[i]), (-x[i,k])));\n  s[i] = sum(k) ((log(x[i,k]) + w[k]) + (-(x[i,k] * w[k])));\n  y[i]: f32[N] = min(((sum(k) (x[i,k] - (w[k] / t[i,k]))) / (sum(k) (x[i,k] - (w[k] / t[i,k])))), (b[i] - b[i]));\n  return y;\n}",
+   "reason": "at [2] expected 0, got NaN, allowed 0.000002"
+  },
+  {
+   "source": "fn f(x: f32[N,K], w: f32[K], b: f32[N]): f32[N] {\n  t[i,k]: f32[N,K] = log((w[k] * (x[i,k] / b[i])));\n  s[i] = sum(k) x[i,k];\n  y[i]: f32[N] = ((sum(k) (-x[i,k])) / (b[i] + (sum(k) (-x[i,k]))));\n  return y;\n}",
+   "reason": "at [0] expected 5592406.333333333, got 4194305, allowed 111.84812866666667"
+  },
+  {
+   "source": "fn f(x: f32[N,K], w: f32[K], b: f32[N]): f32[N] {\n  t[i,k]: f32[N,K] = ((sqrt(b[i]) / (x[i,k] / w[k])) - sqrt(w[k]));\n  s[i] = sum(k) (x[i,k] - ((x[i,k] / t[i,k]) - (w[k] * t[i,k])));\n  y[i]: f32[N] = exp((b[i] - s[i]));\n  return y;\n}",
+   "reason": "at [0] expected 184490286877867.7, got 184534561718272, allowed 3689805737.557356"
+  }
+ ]
+}

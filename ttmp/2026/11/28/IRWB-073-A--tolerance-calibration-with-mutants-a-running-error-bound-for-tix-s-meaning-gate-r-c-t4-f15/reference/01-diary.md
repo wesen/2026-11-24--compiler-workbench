@@ -132,3 +132,65 @@ WhenToUse: ""
 **What warrants a second pair of eyes.** Pass mutants are built by rewriting split-sum's *output* (`rewriteSplits`), not by editing the rule's source; they model a buggy rule that rewrites every site.
 
 **Code review instructions.** `node --test tests/tensor/tolerance.test.mjs`.
+
+## Step 6 — first mutant results: every gross bug is killed by every rule; a subtler class added
+
+**Prompt Context.** Brief items 1–2: the miss rate per class.
+
+**What I did.** Ran `03-mutant-margins.mjs` on all six programs in parallel (conv2d with `draws = 4`) and `04-mutant-tables.mjs` on the four that finished (attention, layernorm, matmul, softmax: 246 mutants).
+
+**What worked.** The cross-check against `meaningGate` agreed on every mutant. 
+
+**What I learned.**
+- Every non-equivalent mutant of the classes the brief names (dropped, duplicated term; off-by-one index or extent; wrong operator; sign error; swapped accumulator; the seven split-sum mutants) is killed by every rule on today's case set, and with large margins: the smallest killing margin under the fixed bound exceeds 10⁴, so no tolerance up to 10⁴ times today's would hide them. On these programs the gross bug classes do not hide inside any tolerance.
+- 14 mutants are equivalent in real arithmetic, all in softmax and attention, and all from one identity: softmax is shift-invariant (`exp(x − m)/Σexp(x − m)` does not depend on `m`), so any mutant of the shift `m` (its extent, `max → sum`, a transposed or negated read, `x − m → x + m`, dropping `m`) leaves the result unchanged except for overflow. Every rule accepts them, correctly.
+- So the question "which bug classes hide inside the tolerance" needs bugs whose effect is *small and relative*: wrong scale factors, constants off by a few ulps. The only literals are mlp's four, so I added `scaled-read+k ulp` (a read multiplied by `1 + k·2⁻²³`, at every read) and raised the perturbations to k ∈ {1, 8, 64, 512}: 1 and 8 ulps are below the fixed bound's relative term (2e-5 ≈ 168 ulps), 512 above.
+
+**What didn't work.** The parallel run had to be restarted for the new class (`kill` of the three remaining processes; mlp and conv2d had not finished).
+
+**What was tricky.** Picking `pkill` patterns that do not match my own shell: `pgrep -af '[0]3-mutant-margins.mjs'` lists only the node processes.
+
+**What warrants a second pair of eyes.** The equivalence threshold `2⁻⁴⁰(1 + |r|)` on f64 results: it classified exactly the shift-invariance mutants as equivalent and nothing else in these four programs.
+
+**Code review instructions.** `node <ticket>/scripts/03-mutant-margins.mjs softmax && node <ticket>/scripts/04-mutant-tables.mjs`, then the "equivalent mutants" table.
+
+## Step 7 — false rejections on random programs (F15's original finding)
+
+**Prompt Context.** F15: "the same rule falsely rejected correct passes in K"; "P's running first-order error bound accepted every correct pass". The brief: every pass accepted today must still be accepted.
+
+**What I did.** `scripts/06-random-programs.mjs [programs] [seed]`: random three-statement programs over `x[N,K]`, `w[K]`, `b[N]` (an elementwise statement, a sum over `k`, a result combining it with a second inner sum; bodies with `+ − × ÷ exp tanh sqrt log min` and negation, so they cancel, divide by values near zero, overflow and make NaN). Each: inline, then split-sum (a correct pass), then the gate under every rule on today's cases, and the soundness check on today's set and `draws = 4`.
+
+**What didn't work.** First run: 6 of 20 programs parsed; `1:55 Cannot infer extent` — a statement like `t[i,k] = b[i]` gives no extent for `k`. Fixed by declaring statement shapes (`t[i,k]: f32[N,K] = ...`), as conv2d's source does.
+
+**What worked.** 300 programs (seed 1): 245 parsed and split. `fixed` rejects 22 of the 245 correct split-sums (2 with a disagreeing case, e.g. `y = Σ(−x)/(b + Σ(−x))`: "expected 5592406.33, got 4194305, allowed 111.85"; 20 with no comparable case, every reference non-finite); `fixed+origin`, `running` and `running+origin` accept 245/245. The running bound held on all 23,468 cases (origin and candidate), largest margin 1.000. The 1000-program run is in `various/06-random-programs.txt`.
+
+**What I learned.** The running bound removes both of F15's failure causes on these programs: ill-conditioned cases (judged by their own, wider bound) and non-finite references (identical values agree).
+
+**Code review instructions.** `node <ticket>/scripts/06-random-programs.mjs 300 1` (about 30 s).
+
+## Step 8 — the full mutant measurement
+
+**Prompt Context.** Brief items 1, 2 and 4: miss rate per class, before and after, against the tolerance and the case count.
+
+**What I did.** Re-ran `03-mutant-margins.mjs` for all six programs (in parallel; conv2d with `draws = 4`) with the scaled-read class, then `04-mutant-tables.mjs` → `various/04-mutant-tables.md`. The 1000-program run of `06-random-programs.mjs` finished in parallel.
+
+**What worked.**
+- Five programs (attention 121 mutants, 302 s; layernorm 123, 62 s; matmul 35, 28 s; mlp 164, 533 s; softmax 75, 28 s): every gross class 0% missed under every rule. Small-relative classes: scaled-read at 1/8/64/512 ulps missed by `fixed` 100/100/64/9% (today), by `running` 88/33/9/0%; constants at 1/8/64/512 ulps (mlp) 100/100/50/25% vs 100/50/25/0%. Overall 22.0% → 10.9% (today), 19.8% → 10.2% (large).
+- Miss rate against k cases (exact subsampling from the large set): fixed 67.5% (k=1), 27.4% (8), 22.2% (32), 19.8% (512); running 61.5%, 15.3%, 10.7%, 10.2%. Today's 23–30 cases are at the floor.
+- Against the scale: the fixed rule's false rejections of covered legal mutants start below s = 0.1 (23/24 rejected at s = 0.01), so it could be ~10× tighter on the corpus; the running rule rejects legal mutants at s = 0.5 (20/24), so it cannot be tightened at all, which is what a derived worst-case bound should look like.
+- Random programs (1000, seed 1): 823 parsed and split; fixed accepts 750 (7 disagree, 66 no comparable case), every other rule 823; the running bound held on 78,538 cases.
+- The legal reassociated-op mutants (mlp, 4) were accepted by every rule at scale 1, though the proof does not cover them.
+
+**What I learned.** The bug classes that hide are exactly those whose effect is a small relative error comparable to f32 rounding; the derived bound is 30–100× tighter than the fixed one on short well-conditioned sums, which is where those bugs become visible. A 1-ulp scale error is below what any sound tolerance can see.
+
+**What was tricky.** Subsampled curves include empty-extent and tiny-stream cases, which kill nothing; that is why gross classes show a nonzero miss at k = 8 (e.g. drop-last-term 8.9%) although every one is killed by today's full set.
+
+**Code review instructions.** `various/04-mutant-tables.md`, sections A–D; rerun as in the report §4.
+
+## Step 9 — cost, and the default switched as an experiment
+
+**What I did.** `05-gate-cost.mjs 15` (interleaved, random rule order per repetition) → `various/05-gate-cost.txt`. Then, as an experiment only, changed `meaningGate`'s default to `{ rule: 'running' }`, built, ran `02-baselines.mjs check`, and reverted with `git checkout src/tensor/contract.ts` and a rebuild.
+
+**What worked.** Running/fixed median ratio 0.92–1.10 (within spreads); the origin check adds 30–80%. The baselines result with the switched default is recorded in the report §6.
+
+**What warrants a second pair of eyes.** That the experiment's edit is not in any commit (`git diff` of `src/tensor/contract.ts` against the last commit is empty after the revert).
