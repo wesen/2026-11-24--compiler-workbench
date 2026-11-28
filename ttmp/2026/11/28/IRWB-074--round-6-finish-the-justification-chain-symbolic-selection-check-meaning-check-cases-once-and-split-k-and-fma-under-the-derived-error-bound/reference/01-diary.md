@@ -187,3 +187,41 @@ Both T11 cells settled the open question: the current bound admits contracted ev
 - **Done:** T10, T11, F45.
 - **New:** T16 (nested splits through a non-affine extent) and T17 (the GEMM memory pipeline, the remaining 1.66× to cuBLAS).
 - **F46: done.** The gated Candela check (`IRWB_CANDELA=1 node --test tests/typed/candela.test.mjs`) passes 3/3 on `88b3dee`, where it failed at the base.
+
+## Step 5: the round 6 vault report; a signed-zero bug in the merged fused GEMM, reproduced and fixed
+
+An Opus agent wrote the round 6 vault report (report 16, 15,054 words), tracing every number to the cells' own reports. While writing it, it found a likely defect in the merged T11 code, which I reproduced on the GB10 and fixed. It also listed five places where my records disagree with the cells' reports.
+
+### The bug
+- **Cause:** the merged tiled GEMM's fused accumulation, `acc = __fmaf_rn(a, b, acc)` (`cuda-contraction.ts`), ran on tile-padded steps.
+  - An unfused sum starting at +0 never becomes −0.
+  - A fused one can, when a tiny negative product is rounded on +0: `fmaF32(-2^-80, 2^-80, +0)` gives −0.
+  - A padded step `fma(+0, +0, −0)` then gives +0.
+- **Whose reasoning failed:** the Opus design note had carried the unfused padding argument over to fused sums. The unmerged Astra cell guarded exactly this case.
+- **Reproduced** with probe `scripts/01-fused-negative-zero.mjs` on the GB10, before the fix: at 300×200×77 the meaning is −0 and **all 60,000 GPU outputs were +0**. `tensor.cuda-meaning` still accepted the unit, because no generated case makes products underflow. 257×129×1 and 200×130×300 passed, since their reductions don't pad the tile.
+- **Fix:** in a fused sum, pad the A tile with −0 instead of +0. Each padded step is then `fma(−0, +0, acc) = acc + (−0)`, which is `acc` exactly, including either zero. Rows of A past the edge are never stored.
+  - The inner loop stays branch-free, so T11's timings stay valid. The Astra cell's guard would have added a branch to every step.
+  - Unfused kernels' source is unchanged.
+- **Test:** `tests/tensor/fma-gpu.test.mjs` gains "a fused GEMM keeps a −0 result at reduction lengths that pad the tile" (three shapes). It failed before the fix.
+- **After the fix:**
+
+  | Check | Result |
+  |---|---|
+  | Probe | 0 of 60,000 differ; all three shapes keep −0 |
+  | Tensor CPU | 91/91 |
+  | Baselines | `no differences` |
+  | GPU fma | 3/3 |
+  | GPU schedule | 3/3 |
+  | GPU split-k | 3/3 |
+  | GPU fusion | 5/5 |
+  | GPU cuda | 11/11 |
+
+### Corrections to step 4 and the BACKLOG (from the report writer)
+1. **attention-out:** "0.0475 → 0.0300" paired two runs. The IRWB-077-A report gives 0.0475 → 0.0301 at width 256 and 0.0473 → 0.0300 at width 128. BACKLOG now gives the width-256 run.
+2. **The guide's length:** it is 9,977 words, not "about 9,000" (step 2).
+3. **Template sections:** in IRWB-077-B, the design note keeps the empty docmgr template sections as well as the report.
+4. **Testing first in T11:** both T11 cells reach the same bound conclusion, but the Astra cell wrote its new rules before running the corpus test, so it did not test first as the brief asked.
+5. **Nested splits:** "can't be written" holds for nested *contiguous* splits. The unmerged Sol T10 cell wrote a tree another way (32 strided leaf sums joined by explicit additions, bound to warp shuffles), and it was the round's fastest row sum at 0.0118 ms. Updated in BACKLOG T10 and T16, and in IRWB-079 §7.5.
+
+### The consolidation design
+§7.5's case-stream finding now covers both −0 escapes (T10's and this one). It proposes that phase 0's law tests include a check of which value classes each case stream reaches.

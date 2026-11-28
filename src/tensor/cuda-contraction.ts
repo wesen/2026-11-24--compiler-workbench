@@ -244,7 +244,10 @@ export function emitContraction(
             : `const int kk = e / ${tile}, ss = e % ${tile};`,
         );
         w.line(`const U s = ${operand}0 + ss, r = r0 + kk;`);
-        w.line('float x = 0.0f;');
+        // IRWB-074: a fused sum can round to −0 (a tiny negative product on +0), and a padded step
+        // fma(+0, +0, −0) would give +0. Padding A with −0 makes each padded step fma(−0, +0, acc) = acc + (−0),
+        // which is acc exactly, either zero included. Rows of A past the edge are never stored.
+        w.line(red.fused && operand === 'm' ? 'float x = -0.0f;' : 'float x = 0.0f;');
         w.line(`if (s < extent_${operand} && r < extent_r) {`);
         w.enter();
         decode('s', operand, 'a' + operand);
