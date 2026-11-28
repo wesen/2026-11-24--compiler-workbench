@@ -167,3 +167,40 @@ Whether the oracle's subnormal handling (the ulp exponent `max(e + bits - 24, -1
 
 ### Code review instructions
 `node --test tests/stdlib/fma.test.mjs`; `node <ticket>/scripts/02-gpu-fma-oracle.mjs` (needs the GPU).
+
+## Step 5: the second relation on the GPU, and the error and tightness tables
+
+The contracted corpus lowers exactly. `scripts/05-check-lowering.mjs` checks, on the GB10, every corpus program contracted and split-then-contracted, in both lowerings (fused kernels and one kernel per statement), through `checkLowering` (`tensor.lower-cuda`, whose `tensor.cuda-meaning` compares words with the contracted program's f32 meaning on its cases, each tiled variant forced): 24 of 24 accepted, relation `exact` (`results/05-lowering.jsonl`). The same checks are in `tests/tensor/fma-gpu.test.mjs` for the coordinator's GPU suite; I did not run that file (the brief).
+
+Then the error, in the evaluator at moderate shapes (`scripts/04-error-and-tightness.mjs`, `results/04-error.jsonl`) and on the GPU's outputs at T6's sizes (`scripts/07-gpu-error.mjs`, `results/07-gpu-error.jsonl`, untimed runs).
+
+### Prompt Context
+As in step 1.
+
+### What I did
+- `node scripts/05-check-lowering.mjs > results/05-lowering.jsonl`
+- `node scripts/04-error-and-tightness.mjs > results/04-error.jsonl`
+- `node scripts/07-gpu-error.mjs > results/07-gpu-error.jsonl`
+
+### Why
+The brief's measurements: error against f64 and against the uncontracted f32 meaning, and the bound's tightness on contracted programs.
+
+### What worked
+- Contraction changes 34% to 91% of the output elements (softmax: none, it has no multiply-add), and the error against f64 moves by a few per cent either way: at matmul 4096³ the median componentwise error is 1.10e-8 contracted against 1.15e-8 uncontracted, the max 1.22e-7 against 1.15e-7.
+- The observed errors are 0.3% to 22% (max over elements) of the running bound; the medians are 0.01% to 2%.
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+- **The FMA rules give the same bound as today's rules on every corpus program** (the ratio of the contracted program's own bound to the origin's: max 1, median 1 to three digits). The fused fold rounds once per term instead of twice, but a worst-case bound for any order still lets every term pass through `n` roundings: `γ(n)` against `U + γ(n−1)`. The rules are needed to bound programs that contain the marks, not to tighten anything.
+- At T6's sizes the a-priori `γ(K)` is three to four orders of magnitude above the observed componentwise error (2.4e-4 against 1.2e-7 at K = 4096).
+
+### What was tricky
+The relative error per element is meaningless where signed sums cancel, so the tables use normwise (max|e| / max|y|) and componentwise (|e| / Σ|a_k b_k|) errors; the ulps between the two f32 results are large (up to 4,868) only on such near-zero elements.
+
+### What warrants a second pair of eyes
+Whether 2,048 sampled elements per GEMM (script 07) are enough for the max column; the medians are stable, the max is a sample maximum.
+
+### Code review instructions
+Run the three scripts (05 and 07 need the GPU; 04 runs locally in about two minutes).
