@@ -142,4 +142,10 @@ The operator rules are domain-independent (a running error analysis over a scala
 
 ## 7. Changes while building
 
-(filled in at the end)
+- **A rejection counts only where the rule accepts the base.** Not in the plan. The first tables credited the fixed rule for rejecting mutants on cases where it also rejects the legal `split-sum` output. Probe 2 now records both counts; the tables use the clean one for mutants and the raw one for the legal class.
+- **A fifth probe, by stream.** The structural survivors turned out to be one class (the softmax shift), visible only on large inputs, so I measured them stream by stream.
+- **conv2d's pools are smaller** (24 shape draws, not 120): one of its cases costs about 40 ms in the interpreter.
+- **The untracked `op` case of the interpreter is the line it was**, behind `if (!track)`; only the tracked path evaluates the operands into locals.
+- **The gate's coverage rule for `running`** says "No conclusive case for f" when no case with non-empty extents has an element with a finite reference and a finite bound.
+- **Not built:** the large-magnitude stream in the gate (measured in probe 5, recommended in the report). Adding it would have changed the case set between "before" and "after", and the comparison in the report is cleaner with the same cases under both rules.
+- The script output directory is `scripts/results/` (`out/` is in `.gitignore`).

@@ -1,10 +1,10 @@
-// IRWB-073-B probe 3: the tables of the report, from probe 2's summaries (scripts/out/02-kills-*.json).
-// Usage: node <this> > scripts/out/03-tables.md
+// IRWB-073-B probe 3: the tables of the report, from probe 2's summaries (scripts/results/02-kills-*.json).
+// Usage: node <this> > scripts/results/03-tables.md
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const out = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out');
+const out = path.join(path.dirname(fileURLToPath(import.meta.url)), 'results');
 const files = fs.readdirSync(out).filter(f => /^02-kills-.*\.json$/.test(f)).sort();
 const data = files.map(f =>
   JSON.parse(fs.readFileSync(path.join(out, f), 'utf8'), (_k, v) => (v === 'inf' ? Infinity : v)),
@@ -21,7 +21,11 @@ const equivalent = valid.filter(r => effectOf(r) <= EQUIVALENT);
 const live = valid.filter(r => effectOf(r) > EQUIVALENT);
 const legal = rows.filter(r => r.cls === 'legal' && !r.invalid);
 const pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + ' %' : '–');
-const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
+// the mean over the mutants that have a value (a mutant whose program's pool is smaller than N has none)
+const mean = all => {
+  const xs = all.filter(x => !Number.isNaN(x));
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+};
 const p100 = x => (Number.isNaN(x) ? '–' : (100 * x).toFixed(1));
 function missAt(size, kills, n) {
   if (n === 'all') return kills ? 0 : 1;
@@ -42,7 +46,7 @@ const missRate = (list, set, rule, n, scale) =>
 const say = s => console.log(s);
 
 say('# IRWB-073-B: mutant tables\n');
-say(`Produced by \`scripts/03-tables.mjs\` from \`scripts/out/02-kills-*.json\` (probe 2, ${data[0].shapes} shape draws per pool).\n`);
+say(`Produced by \`scripts/03-tables.mjs\` from \`scripts/results/02-kills-*.json\` (probe 2; shape draws per pool: ${data.map(d => d.program + ' ' + d.shapes).join(', ')}).\n`);
 say('## 0. The case sets\n');
 say("| program | set | cases | sampled by `fixed` (finite reference) | conclusive under `running` | origin's own f32 result rejected by `fixed` | by `running` |");
 say('|---|---|---|---|---|---|---|');
@@ -74,6 +78,7 @@ for (const set of ['random', 'scale']) {
   say(set === 'random'
     ? "The gate's three streams over random shapes (every symbol 1..8). For a mutant rejected on k of the pool's P cases, the expected miss of a random N-case subset is C(P-k, N)/C(P, N); `all` is the whole pool.\n"
     : 'Streams the fixed bound was not tuned on: `tiny` (×2^-20), `huge` (×2^20), `offset` (1024 + noise), `alternating` (±(1024 + noise)).\n');
+  say("At N = 64 and 128 the mean is over the five programs whose pool is that large (conv2d's pools have 33 and 60 cases).\n");
   say(`| class | live | rule | ${NS.map(n => 'N=' + n).join(' | ')} |`);
   say(`|---|---|---|${NS.map(() => '---').join('|')}|`);
   for (const c of [...CLASSES, 'all but perturb']) {
@@ -94,7 +99,7 @@ for (const k of [...new Set(live.filter(r => r.cls === 'perturb').map(r => r.k))
 }
 
 say('\n## 6. The miss rate against the tolerance: both bounds multiplied by a scale\n');
-say('Miss rate (%) with every case of the random pool, and the legal variants each rule then rejects (on at least one case of the random pool / of the scale pool). `running` below scale 1 is unsound; it is measured to show the slack.\n');
+say('Miss rate (%) with every case of the random pool, and the legal variants each rule then rejects (on at least one case of the random pool / of the scale pool). `running` below scale 1 is unsound; it is measured to show the slack. A row where a rule rejects legal variants on the random pool is not a usable setting, and its miss rate is not comparable with the others: a mutant counts as rejected only on cases where the rule accepts the base, and at such a scale it often does not.\n');
 say('| scale | fixed: miss, all but perturb | fixed: miss, perturb | fixed: legal rejected (random / scale) | running: miss, all but perturb | running: miss, perturb | running: legal rejected (random / scale) |');
 say('|---|---|---|---|---|---|---|');
 const structural = live.filter(r => r.cls !== 'perturb'), perturb = live.filter(r => r.cls === 'perturb');

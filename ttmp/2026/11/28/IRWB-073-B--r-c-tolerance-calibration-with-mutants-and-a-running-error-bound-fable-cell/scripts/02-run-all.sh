@@ -1,9 +1,15 @@
 #!/bin/sh
-# IRWB-073-B: probe 2 for every corpus program, three at a time. Usage: sh <this> [shapes=120]
-cd "$(dirname "$0")/../../../../../.." || exit 1
-for p in attention conv2d layernorm matmul mlp softmax; do
-  node "$(dirname "$0")/02-mutant-kills.mjs" "$p" "${1:-120}" &
-  # three at a time (the machine is shared)
-  case $p in layernorm) wait ;; esac
-done
+# IRWB-073-B: probe 2 for every corpus program, three at a time (the machine is shared).
+# Run from the worktree root after `npm run build`. Usage: sh <this> [shapes=120]
+# conv2d gets a fifth of the shape draws: one of its cases costs about 40 ms in the interpreter (the others under
+# 1 ms), and 120 draws did not finish in 17 minutes on the loaded machine.
+D="$(dirname "$0")"
+N="${1:-120}"
+node "$D/02-mutant-kills.mjs" attention "$N" &
+node "$D/02-mutant-kills.mjs" conv2d "$((N / 5))" &
+node "$D/02-mutant-kills.mjs" layernorm "$N" &
+wait
+node "$D/02-mutant-kills.mjs" matmul "$N" &
+node "$D/02-mutant-kills.mjs" mlp "$N" &
+node "$D/02-mutant-kills.mjs" softmax "$N" &
 wait
