@@ -357,3 +357,27 @@ Ran `05-cost.mjs --rounds 3` over the corpus at r0, then probes 10, 9 and 8 (com
 
 ### What warrants a second pair of eyes
 - No corpus function has a far branch at r0, so before this test the relaxed path of the decode check had never run.
+
+## Step 13: the final cost run, the report
+
+### What didn't work
+- The chain I started after step 12 never ran: `(eval):1: no matches found: …/various/acceptance-*.txt`. Under zsh an unmatched glob in `rm -f a b*` aborts the whole command line, so the `&&` chain stopped before its first probe, and the commit it contained did not happen either. The decode change and its test went into the next commit (`a9a973c`, whose message says only "diary step 12"). I restarted the chain without the glob.
+
+### What I measured (the code of the last commit)
+- `05-cost.mjs --rounds 3`, corpus at r0 (`various/05-cost-r0.txt`): compile 445, select 207, allocate 263, encode 76, `v.select` 6002, `v.equations` 235, `v.decode` 54, pending 3068, checked 9960, stepped- 9148, stepped 16354, validated- 5928, validated 11097 (ms, sums of medians).
+- `v.decode` fell from 127 ms (0.45 of a compile, 3.2 times encoding) to 54 ms (0.12, 0.7 times encoding) with the change of step 12.
+- Probe 10: `allocate+finish 64.6 ms   equations 78.8 ms   ratio of sums 1.22`; per-function median 1.53.
+- After O2 on ten projects (`various/05-cost-O2.txt`): `v.equations` 0.55 of a compile, stepped 1.82 times checked, validated 0.89 times checked.
+
+### What I learned
+- The machine was more loaded than during the first run (`compile` 445 ms against 282 ms), and the ratios between arms held to a few percent (`stepped`/`checked` 1.58 then 1.64, `validated`/`checked` 1.06 then 1.11, `v.equations`/`compile` 0.51 then 0.53). Interleaving the arms inside each round is what makes that so.
+- After O2 `validated` measured below `checked` and `validated-` below `pending`. `validated-` does strictly more work than `pending` (it also computes the facts), so this is noise from three rounds; the report says so instead of claiming a saving.
+
+### What I did
+- Wrote the report (`reference/02-report.md`): the question and answer, the design, every measurement with its command, what held and what did not, the decision table, what is left out, and what I would do next.
+
+### What was tricky
+- Stating the decision without overstating. The equation validator does cost more than its step (1.2 times in sum, 1.5 at the median function), which is the brief's trigger. It is also 2.4 % of today's checked lowering. Both are in the table.
+
+### What warrants a second pair of eyes
+- The recommendation rests on `validated`/`checked` near 1.1 at r0. Candela (332 functions) is not in this measurement; F43's open question about its cost applies to `lowerImageValidated` as well.
