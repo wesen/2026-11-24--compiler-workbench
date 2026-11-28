@@ -14,6 +14,9 @@
 //     checked     lowerImageChecked (rv32.image-agrees)       today's checked lowering
 //     stepped-    lowerImageStepped, validate: false          the four steps, nothing checked
 //     stepped     lowerImageStepped                           the four steps, every check
+//     validated   lowerImageValidated                         one transformation: the step functions, the equation
+//                 and decode validators in memory, then rv32.image-agrees
+//     validated-  lowerImageValidated, endToEnd: false        the same without rv32.image-agrees
 //   node <ticket>/scripts/05-cost.mjs [--O2] [--rounds N] [--out file.json] [ids...]
 import { writeFileSync } from 'node:fs';
 import { installVendor } from '../../../../../../tools/node-vendor.mjs';
@@ -31,7 +34,7 @@ const flag = (name, takes) => { const i = argv.indexOf(name); if (i < 0) return 
 const O2 = flag('--O2'), rounds = +(flag('--rounds', true) ?? 5), out = flag('--out', true);
 const ids = argv.length ? argv : projectIds();
 const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const ARMS = ['facts', 'compile', 'select', 'allocate', 'encode', 'v.select', 'eval', 'interp', 'v.equations', 'v.decode', 'pending', 'checked', 'stepped-', 'stepped'];
+const ARMS = ['facts', 'compile', 'select', 'allocate', 'encode', 'v.select', 'eval', 'interp', 'v.equations', 'v.decode', 'pending', 'checked', 'stepped-', 'stepped', 'validated-', 'validated'];
 const rows = [];
 for (const id of ids) {
   const src = projectSource(id, projectFiles(id));
@@ -67,6 +70,8 @@ for (const id of ids) {
     await timeAsync('checked', () => B.lowerImageChecked(blocks, {}, { manager: new AnalysisManager(), check: { inputs } }));
     await timeAsync('stepped-', () => B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), validate: false }));
     await timeAsync('stepped', () => B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), check: { inputs } }));
+    await timeAsync('validated-', () => B.lowerImageValidated(blocks, {}, { manager: new AnalysisManager(), endToEnd: false }));
+    await timeAsync('validated', () => B.lowerImageValidated(blocks, {}, { manager: new AnalysisManager(), check: { inputs } }));
   }
   const row = { id, fns: st.fns.size, insns, cases: cases.length };
   for (const a of ARMS) row[a] = { median: median(t[a]), min: Math.min(...t[a]), max: Math.max(...t[a]) };

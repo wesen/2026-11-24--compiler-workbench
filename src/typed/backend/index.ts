@@ -88,6 +88,7 @@ export {
   correspondencePairs,
   encodeMach,
   lowerImageStepped,
+  lowerImageValidated,
   selectMach,
   selectionContract,
   stepFunctions,
