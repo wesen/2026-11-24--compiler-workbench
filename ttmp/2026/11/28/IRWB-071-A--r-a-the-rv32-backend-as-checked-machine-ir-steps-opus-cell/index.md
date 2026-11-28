@@ -21,7 +21,9 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+R-A (research round 5), Opus cell: the RV32 backend as four checked cross-IR steps on a new machine IR rv32.mach
+(src/typed/backend/{mach,steps,validate,encode-check}.ts). Read design/01-design-note.md, then reference/02-report.md
+(the result), reference/01-diary.md (how it got there). Probes are in scripts/, their outputs in various/.
 
 ## Key Links
 

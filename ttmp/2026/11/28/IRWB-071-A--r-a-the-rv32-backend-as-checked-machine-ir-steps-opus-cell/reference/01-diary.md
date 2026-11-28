@@ -326,3 +326,16 @@ the recommendation (validators as `ensures` of the single lowering) is not built
 
 ### Code review instructions
 `REPS=5 node ttmp/2026/11/28/IRWB-071-A--…/scripts/07-cost.mjs > out.json`; read the rows with the spreads.
+
+## Step 8: final checks on the last code commit (58cb05c)
+
+- `npm run build`, `npm run check`: clean. Prettier on every file I created or changed: clean (`index.ts` was
+  reformatted after my export block). `npm run format:check` still lists six files I did not touch
+  (framework/core/data.ts, framework/ir/store.ts, typed/candela-render.ts, typed/evaluate.ts, typed/ir.ts,
+  typed/model.ts): they were unformatted before this lane.
+- `node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check`: `no differences`.
+- `node --test tests/typed/backend-steps.test.mjs`: 13/13 after the last change to `encode-check.ts`; the other
+  suites were run on 26838e9 (step 7), whose code differs from the last commit only in `checkEncoding`'s
+  per-function slice and `index.ts` formatting.
+- The coordinator's tickets (IRWB-039, IRWB-068): no changes (`git diff --stat 49603e2 -- …` is empty).
+- `src/framework/`, `src/stdlib/`, `src/workbench/` unchanged, so the site build is not required.
