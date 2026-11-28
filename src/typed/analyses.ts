@@ -362,26 +362,25 @@ const useDef = (st: Store, b: BlockRec) => {
   }
   return { u, d };
 };
-export const livenessAnalysis = regionsByFunction(
-  dataflow<TypedBlocks, ReadonlySet<number>, FnContext>({
-    id: 'typed.liveness',
-    version: '1',
-    description: 'locals live into and out of each block',
-    input: BlocksIR,
-    adapter: blocksAdapter,
-    direction: 'backward',
-    lattice: setLattice<number>(),
-    strategy: 'round-robin',
-    regions: view => regions(view as never),
-    transfer(block, out, { st }) {
-      const { u, d } = useDef(st, st.get(block));
-      const s = new Set(u);
-      for (const l of out) if (!d.has(l)) s.add(l);
-      return s;
-    },
-    reads: READS_ALL,
-  }),
-);
+const livenessFlow = dataflow<TypedBlocks, ReadonlySet<number>, FnContext>({
+  id: 'typed.liveness',
+  version: '1',
+  description: 'locals live into and out of each block',
+  input: BlocksIR,
+  adapter: blocksAdapter,
+  direction: 'backward',
+  lattice: setLattice<number>(),
+  strategy: 'round-robin',
+  regions: view => regions(view as never),
+  transfer(block, out, { st }) {
+    const { u, d } = useDef(st, st.get(block));
+    const s = new Set(u);
+    for (const l of out) if (!d.has(l)) s.add(l);
+    return s;
+  },
+  reads: READS_ALL,
+});
+export const livenessAnalysis = regionsByFunction(livenessFlow);
 export interface LiveView {
   liveIn(block: string): ReadonlySet<number>;
   liveOut(block: string): ReadonlySet<number>;
@@ -420,26 +419,25 @@ const reachStep = (st: Store, now: Set<string>, sid: string) => {
     now.add(sid);
   }
 };
-export const reachingAnalysis = regionsByFunction(
-  dataflow<TypedBlocks, ReadonlySet<string>, FnContext>({
-    id: 'typed.reaching',
-    version: '1',
-    description: 'reaching definitions: which assignments reach each read',
-    input: BlocksIR,
-    adapter: blocksAdapter,
-    direction: 'forward',
-    lattice: setLattice<string>(),
-    strategy: 'round-robin',
-    regions: view => regions(view as never),
-    boundary: (_r, { f }) => new Set(f.locals.map((l, i) => (l.param ? 'param:' : 'init:') + i)),
-    transfer(block, inn, { st }) {
-      const s = new Set(inn);
-      for (const sid of (st.get(block) as BlockRec).stmts) reachStep(st, s, sid);
-      return s;
-    },
-    reads: READS_CONTROL_STMTS,
-  }),
-);
+const reachingFlow = dataflow<TypedBlocks, ReadonlySet<string>, FnContext>({
+  id: 'typed.reaching',
+  version: '1',
+  description: 'reaching definitions: which assignments reach each read',
+  input: BlocksIR,
+  adapter: blocksAdapter,
+  direction: 'forward',
+  lattice: setLattice<string>(),
+  strategy: 'round-robin',
+  regions: view => regions(view as never),
+  boundary: (_r, { f }) => new Set(f.locals.map((l, i) => (l.param ? 'param:' : 'init:') + i)),
+  transfer(block, inn, { st }) {
+    const s = new Set(inn);
+    for (const sid of (st.get(block) as BlockRec).stmts) reachStep(st, s, sid);
+    return s;
+  },
+  reads: READS_CONTROL_STMTS,
+});
+export const reachingAnalysis = regionsByFunction(reachingFlow);
 export interface ReachView {
   /** Definitions of local `l` that reach statement `sid` (before it executes). */
   reachingAt(sid: string, l: number): string[];
@@ -578,43 +576,42 @@ const rangeStep = (st: Store, env: Env, sid: string): Env => {
 const RANGE_THRESHOLDS = [0];
 for (let k = 0; k < 31; k++) RANGE_THRESHOLDS.push(2 ** k, -(2 ** k));
 const interval = intervalLattice(MIN, MAX, RANGE_THRESHOLDS);
-export const rangesAnalysis = regionsByFunction(
-  dataflow<TypedBlocks, ReadonlyMap<string, Interval>, FnContext>({
-    id: 'typed.ranges',
-    version: '2',
-    description:
-      'an interval for each local at each statement, with branch refinement and widening up to powers of two',
-    input: BlocksIR,
-    adapter: blocksAdapter,
-    direction: 'forward',
-    lattice: mapLattice<string, Interval>(interval),
-    strategy: 'round-robin',
-    widenAfter: 3,
-    regions: view => regions(view as never),
-    boundary: (_r, { f }) =>
-      new Map(
-        f.locals.map((l, i) => [
-          String(i),
-          (l.param ? (l.type === 'bool' ? [0, 1] : [MIN, MAX]) : [0, 0]) as Interval,
-        ]),
-      ),
-    transfer: (block, inn, { st }) =>
-      (st.get(block) as BlockRec).stmts.reduce((env, sid) => rangeStep(st, env, sid), inn),
-    edge(from, to, out, { st }) {
-      const b = st.get(from) as BlockRec,
-        last = st.get(b.stmts.at(-1)!) as StmtRec | undefined;
-      if (last && last.op === 'br_if' && last.then !== last.else)
-        return refine(st, last.cond!, out, last.then === to);
-      return out;
-    },
-    widen(a, b) {
-      const m = new Map(b);
-      for (const [k, v] of b) if (a.has(k)) m.set(k, interval.widen(a.get(k)!, v));
-      return m;
-    },
-    reads: READS_ALL,
-  }),
-);
+const rangesFlow = dataflow<TypedBlocks, ReadonlyMap<string, Interval>, FnContext>({
+  id: 'typed.ranges',
+  version: '2',
+  description:
+    'an interval for each local at each statement, with branch refinement and widening up to powers of two',
+  input: BlocksIR,
+  adapter: blocksAdapter,
+  direction: 'forward',
+  lattice: mapLattice<string, Interval>(interval),
+  strategy: 'round-robin',
+  widenAfter: 3,
+  regions: view => regions(view as never),
+  boundary: (_r, { f }) =>
+    new Map(
+      f.locals.map((l, i) => [
+        String(i),
+        (l.param ? (l.type === 'bool' ? [0, 1] : [MIN, MAX]) : [0, 0]) as Interval,
+      ]),
+    ),
+  transfer: (block, inn, { st }) =>
+    (st.get(block) as BlockRec).stmts.reduce((env, sid) => rangeStep(st, env, sid), inn),
+  edge(from, to, out, { st }) {
+    const b = st.get(from) as BlockRec,
+      last = st.get(b.stmts.at(-1)!) as StmtRec | undefined;
+    if (last && last.op === 'br_if' && last.then !== last.else)
+      return refine(st, last.cond!, out, last.then === to);
+    return out;
+  },
+  widen(a, b) {
+    const m = new Map(b);
+    for (const [k, v] of b) if (a.has(k)) m.set(k, interval.widen(a.get(k)!, v));
+    return m;
+  },
+  reads: READS_ALL,
+});
+export const rangesAnalysis = regionsByFunction(rangesFlow);
 export interface RangeView {
   /** The interval of local `l` just before statement `sid`. */
   at(sid: string, l: number): [number, number];

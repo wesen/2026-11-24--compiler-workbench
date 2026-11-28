@@ -821,3 +821,59 @@ result once instead of five times, which changes the runtime's artifact revision
 `src/typed/analyses.ts`: `functionView`. `src/framework/core/runtime.ts`: `listOf`, `revisionOf`.
 `node scripts/14-cold-analyses.mjs orders 300` and `node scripts/15-summarize-small.mjs
 various/11-small-projects-22-rounds.jsonl`.
+
+## Step 16: measuring the corpus compile time properly
+
+Three attempts at "corpus compile time, before and after" gave three different pictures. The fourth design, one
+build per process and whole-process totals over many alternating rounds, is the one I report.
+
+### What I did
+1. `scripts/05-corpus-compile-time.mjs 4` alone on the now idle machine (load average 1.2;
+   `various/06-corpus-compile-time.jsonl`): corpus totals new / base under O2 0.974, 1.148, 1.011, 1.193, and
+   under `speed` 1.077, 1.027, 0.975, 0.984. sha-chacha under O2 read 1,531, 1,528, 1,450 and 1,967 ms in the
+   base and 2,640, 2,666, 1,450 and 2,360 ms in the new build: two modes, about 1.45 s and about 2.5 s.
+2. sha-chacha under O2 alone, six compiles per process, one build per process, three processes each: both builds
+   1.36 to 1.52 s for the first compile and 0.83 to 1.08 s for the others. No difference, and no second mode.
+3. `scripts/16-corpus-compile-one-build.mjs` and `17-corpus-compile-rounds.sh`: the corpus compiled by one build
+   per process, six alternating rounds (`various/12-corpus-compile-one-build-per-process.jsonl`): totals new /
+   base under O2 1.311, 1.024, 0.988, 1.036, 1.092, 0.962 and under `speed` 1.039, 0.959, 0.987, 1.006, 1.118,
+   0.946; per-project ratio medians 1.067 and 1.053.
+4. With `GC=1` the script prints whole-process totals. Three alternating pairs on the 49 projects other than
+   chess-search: 17.71 and 16.91 s of CPU (base, new), 17.11 and 17.24, 19.40 and 18.75; garbage-collection
+   pauses 938 and 987 ms, 1,020 and 1,026, 1,053 and 1,051.
+5. `scripts/18-corpus-totals.sh 10 5` and `scripts/19-summarize-totals.mjs`: ten alternating rounds of the 49
+   projects and five of chess-search alone, whole-process CPU per build (step 17 has the result).
+
+### Why
+The brief's bound is "not slower by more than the run-to-run spread", so the spread has to be measured with the
+same instrument as the difference.
+
+### What worked
+One build per process removes the second mode. Whole-process totals of about 17 s have a spread I can state.
+
+### What didn't work
+- Two builds in one process disturb each other. The slow mode of attempt 1 hit either build (the base's 1,967 ms
+  and its 5,154 ms for sha-chacha under `speed` in round 4) and went away with one build per process. My
+  explanation, which I did not verify: V8 discards the compiled code of functions that have not run for a few
+  garbage collections, and while one build compiles two pipelines the other build's code is idle.
+- Per-project ratios (attempt 3) of compiles that take 12 to 300 ms each are dominated by where in the process
+  a collection or a recompilation falls. Their median was 1.03 to 1.07 in every run, which I took for a
+  systematic 4 to 7% in steps 13 and 15; the whole-process totals of attempt 4 do not show it (0.955, 1.007,
+  0.966). The cold-request benchmark of step 15 says what is real: 0.1 to 0.2 ms per computed request, which
+  for about 2,500 requests in the 49 projects is about 0.4 s of 17 s, 2%, inside the spread.
+
+### What I learned
+- An interleaved A/B in one process is the right design for a microbenchmark that keeps both builds hot (the E1
+  arms alternate per edit; script 14 alternates per request). It is the wrong design for whole compiles.
+- chess-search is two thirds of the corpus's compile time and decides any corpus total; it has to be reported
+  separately from the other 49.
+
+### What was tricky
+Telling a 2% effect from a 10% artefact with three different instruments disagreeing.
+
+### What warrants a second pair of eyes
+The explanation of the two modes is a hypothesis. The measurement design does not depend on it.
+
+### Code review instructions
+`zsh scripts/18-corpus-totals.sh 10 5 > totals.jsonl` from the repository root (it needs `out/base/dist`), then
+`node scripts/19-summarize-totals.mjs totals.jsonl`.
