@@ -7,7 +7,13 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/contracts/differential.ts
+      Note: Case dependency and digest implementation
+    - Path: repo://src/typed/evaluate.ts
+      Note: Typed configuration snapshot and differential declaration
+    - Path: repo://tests/typed/meaning-memo.test.mjs
+      Note: Closure locality and fresh-generation checks
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-28T14:08:08.649517964-05:00
@@ -52,20 +58,20 @@ The target ratio was 18,454 / 684 = 26.98×. At the decision point the optimized
 
 [Raw decision-point timings](e1.jsonl) · [Paired harness](../scripts/01-e1-real-path.mjs)
 
-### Repeat after the f32 configuration change
+### Final implementation
 
-The following paired run used the same base build and seed after the f32 configuration fix. Both arms slowed under concurrent machine load. The Candela factor reproduced.
+With the core data export in place at `e76f8e8`, the paired run measured the following mean E1 wall times.
 
 | Functions | Base ms/edit | Final ms/edit | Factor |
 | --- | ---: | ---: | ---: |
-| Chess 29 | 706.9 | 253.5 | 2.79× |
-| Chess 40 | 847.2 | 245.5 | 3.45× |
-| Chess 50 | 1,063.3 | 303.3 | 3.51× |
-| Candela 332 | 47,195.4 | 1,332.8 | 35.41× |
+| Chess 29 | 670.8 | 257.5 | 2.60× |
+| Chess 40 | 949.1 | 296.0 | 3.21× |
+| Chess 50 | 1,128.5 | 320.2 | 3.52× |
+| Candela 332 | 45,834.3 | 1,257.7 | 36.44× |
 
-The final Candela meaning checks took 792 and 595 ms wall time, or 700 and 565 ms process CPU. These figures isolate the part changed in this ticket. The 684 ms prototype was a reference for absolute time as well as for the factor. Full E1 exceeded that absolute time in both local measurements.
+The final Candela meaning checks took 869 and 596 ms wall time, or 700 and 529 ms process CPU. An intermediate repeat after the f32 configuration change measured 35.41× on Candela. Full E1 exceeded the prototype’s 684 ms absolute time in all three measurements. All exceeded its speedup factor.
 
-[Repeat timings](e1-repeat.jsonl) · [Summary script](../scripts/03-summarize.mjs)
+[Final timings](e1-final.jsonl) · [Intermediate repeat](e1-repeat.jsonl) · [Summary script](../scripts/03-summarize.mjs)
 
 ## Reproduction
 
@@ -73,3 +79,18 @@ The final Candela meaning checks took 792 and 595 ms wall time, or 700 and 565 m
 2. Run `node ttmp/2026/11/28/IRWB-076*/scripts/01-e1-real-path.mjs --seeds=7 chess-controlled candela`.
 3. Run `bash ttmp/2026/11/28/IRWB-076*/scripts/02-acceptance.sh`, then `node ttmp/2026/11/28/IRWB-076*/scripts/03-summarize.mjs`. The summarizer reads the committed timing logs and the local TAP files.
 4. Run `IRWB_CANDELA=1 node --test tests/typed/candela.test.mjs` explicitly for the gated test.
+
+## Acceptance
+
+All 98 requested CPU suite files completed on the final implementation. The three ordinary skips are environment-gated tests. The separate requested Candela command enabled its gate and passed all three tests in that file, including the 100-case-per-function check of the O2 result. The workbench full-Candela and f32 backend image gates were left at their suite defaults. Six GPU test files were excluded as requested.
+
+| Suite | Files | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| Typed | 43 | 235 | 0 | 2 |
+| Framework | 27 | 222 | 0 | 0 |
+| Workbench | 6 | 31 | 0 | 1 |
+| Stdlib | 9 | 67 | 0 | 0 |
+| Tensor CPU | 13 | 75 | 0 | 0 |
+| Total | 98 | 630 | 0 | 3 |
+
+The baseline oracle printed `no differences from …/various/baselines/main.json`. Both `npm run build` and `npm run check` succeeded. The site built with 50 projects, 17 chapters and 143 source files. The three targeted files covering case inputs, closure invalidation and the framework import boundary passed all 16 tests. No assertions or oracle records were changed.
