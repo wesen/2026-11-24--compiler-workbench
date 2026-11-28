@@ -30,10 +30,9 @@ WhenToUse: "When choosing the spike's winner, or writing the briefs of 1A and 2A
 - Question 3: **yes, with one addition to the check's context** — a publication handle that holds a v6 contract's
   prepared execution until the one publication point. The manager then records exactly what it records today, in
   both modes; a differential run directly as a `Check` is recorded nowhere in the manager (section 4).
-- Cost: **stepwise passes** the 5% gate (it is no slower than `lowerImageStepped`); **fused fails** it against
-  `lowerImageValidated` with the same checks (geometric mean 1.42 before, see section 5 for after the one fix),
-  because fused makes every stage an artifact with a completed correspondence and `lowerImageValidated` keeps
-  stages as plain values.
+- Cost: **stepwise passes** the 5% gate (no slower than `lowerImageStepped` by any measure); **fused fails** it
+  against `lowerImageValidated` with the same checks (CPU time: sum 1.42, geometric mean 1.25), because fused makes
+  every stage an artifact with a completed correspondence and `lowerImageValidated` keeps stages as plain values.
 - What 1A and 2A should take and not take is section 6.
 
 ## 2. The API as built, and how it differs from section 4.7
@@ -92,7 +91,7 @@ Differences from section 4.7, each with its reason:
 |---|---|---|
 | `attempt` | `attemptStep` | `strategy/builders.ts` already exports `attempt` (a plan node). Re-exporting a second `attempt` from `strategy/index.ts` is an ambiguity; renaming the old one is not additive. Lane 2A, which replaces the plan builders, can take the name back. |
 | `Check.run(ctx)` | same, and the application context has `publication` | The v6 contract's record must be committed at publication, not when the check answers (decision 1 of the design note; section 4). |
-| `Application { before, candidate, origin, relation, correspondence, params }` | adds `facts`, `inputs`, `spelling`, `manager`, `cross`, `ports`, `publication`, `chain` | `facts`: round 6's finding "checks need declared inputs" (J1's `WeakMap` is gone in the chain). `inputs` and `spelling`: today's `EnsuresCheck`s read them; they go when the checks are rewritten (1B, 1C). `ports` and `cross`: a v6 contract is bound by its step's own `bind`. `chain`: a spanning check may build a cheaper equal correspondence from the steps' entity lists (it was 3.2× slower without, section 5). |
+| `Application { before, candidate, origin, relation, correspondence, params }` | adds `facts`, `inputs`, `spelling`, `manager`, `cross`, `ports`, `publication`, `chain` | `facts`: round 6's finding "checks need declared inputs" (J1's `WeakMap` is gone in the chain). `inputs` and `spelling`: today's `EnsuresCheck`s read them; they go when the checks are rewritten (1B, 1C). `ports` and `cross`: a v6 contract is bound by its step's own `bind`. `chain`: a spanning check may build a cheaper equal correspondence from the steps' entity lists (section 5). |
 | `Evidence` | adds `detail` | The producing check's own record (a differential tally, a validator's `problems`), so nothing a consumer reads today is dropped. |
 | `all` strength "min of the strengths of the parts that decided the verdict" | min for `holds` and `unknown`; **max of the failing parts for `fails`** | One proved counterexample refutes a conjunction whatever the other failing parts say. Both readings satisfy every 0A law (unit, associativity, commutativity, idempotence); the tests do not distinguish them. |
 | `firstDecided` none decided: "unknown" | unknown, with the last check's strength, the union of premises and every reason | The reasons are what a report prints for an undecided block. |
@@ -184,40 +183,46 @@ certificate is the record and the manager's executions are kept only for contrac
 
 **Method.** Probe `scripts/03-cost.mjs`: every corpus project at r0 (`Program.fromProject(...).artifact()`, default
 backend options and check parameters), each configuration with a fresh `AnalysisManager`. Per project one warm-up
-run of every configuration (which also checks the paired images are equal and every chain run is accepted), then
-five rounds; each round runs every configuration once in an order rotated by the round, after a forced GC. Medians
-per configuration; over the corpus the ratio of summed medians (dominated by chess-search) and the geometric mean of
-the per-project ratios (each project alike). Node 24.18, 8 cores, shared machine (load average 4 to 6 during the
-run). Full table: `various/03-cost-table.md`; raw runs: `various/03-cost.json`.
+run of every configuration (which also asserts that the paired images are equal and every chain run is accepted),
+then N rounds; each round runs every configuration once in an order rotated by the round, after a forced GC.
+Medians per configuration, of wall time and (second run) of the process's CPU time (`process.cpuUsage`, user +
+system). Over the corpus: the ratio of the summed medians (dominated by chess-search) and the geometric mean of the
+per-project ratios (every project alike). Node 24.18, 8 cores, a machine shared with other agents (load average 4
+to 6). Two full runs: run A, five rounds, wall time, before the fix below (`various/03-cost-table.md`, raw
+`03-cost.json`); run B, three rounds, wall and CPU time, after it (`various/03c-cost-table-{wall,cpu}.md`, raw
+`03c-cost.json`). A three-round re-run of the fused rows alone (`03b-*`) is not used: chess-search's
+`lowerImageValidated` moved from 1583 to 4931 ms under it, i.e. the machine's load changed mid-run.
 
-| Pair (today → chain) | Checks on both sides | sum of medians | geometric mean |
-|---|---|---:|---:|
-| `lowerImageStepped` → stepwise | the same: mach-agrees, equations, decodes | 5792 → 4395 ms, **0.759** | **0.756** |
-| `lowerImageValidated({ selection: 'symbolic' })` → fused, symbolic + end to end | the same: select-symbolic (with fallback), equations, decodes, image-agrees | 3706 → 6037 ms, **1.629** | **1.422** |
-| `lowerImageValidated()` → fused (default chain) | not the same: chain runs mach-agrees, today image-agrees | 3956 → 4611 ms, 1.166 | 0.863 |
-| `lowerImageValidated()` → fused + end to end | chain runs mach-agrees **and** image-agrees | 3956 → 7589 ms, 1.918 | 1.098 |
+| Pair (today → chain) | Checks on both sides | A: wall, sum / geomean | B: wall, sum / geomean | B: CPU, sum / geomean |
+|---|---|---:|---:|---:|
+| `lowerImageStepped` → stepwise | the same: mach-agrees, equations, decodes | 0.759 / 0.756 | 0.853 / 0.787 | **0.897 / 0.893** |
+| `lowerImageValidated({ selection: 'symbolic' })` → fused, symbolic + end to end | the same: select-symbolic with its fallback, equations, decodes, image-agrees | 1.629 / 1.422 | 1.670 / 1.370 | **1.419 / 1.254** |
+| `lowerImageValidated()` → fused (default chain) | not the same: the chain runs mach-agrees, today image-agrees | 1.166 / 0.863 | 1.089 / 0.969 | 1.232 / 1.130 |
+| `lowerImageValidated()` → fused + end to end | the chain runs mach-agrees **and** image-agrees | 1.918 / 1.098 | 1.777 / 1.311 | 1.899 / 1.435 |
 
-The fused rows above were measured before the spanning correspondence was built from the steps' entity lists
-(commit after the measurement); `RE-MEASURED` below gives the fused rows after it.
+**Stepwise passes the gate.** It does the same work as `lowerImageStepped`, and every measure has it at or below
+today's time. Under the CPU profiler on sha-chacha (probe `scripts/04-profile-fused.mjs`, 8 runs each) the two
+total 12.97 s and 12.81 s, so I claim "no slower", not the 10-24% speed-up the tables show; I cannot attribute
+that to the code.
 
-**Stepwise passes the gate.** It does the same work as `lowerImageStepped`; under the CPU profiler on sha-chacha
-(probe `scripts/04-profile-fused.mjs`, 8 runs each) the two total 12.97 s and 12.81 s. The 24% the table shows is
-not a speed-up I can attribute to the code; I read it as order and noise effects on a shared machine and claim only
-"no slower".
+**Fused fails the gate** against `lowerImageValidated` with the same checks: 25 to 42% slower by every measure.
+The profile (sha-chacha, 8 runs each, inclusive time) says where: `prepareCross` 2286 ms against 1303,
+`createIRArtifact` 1461 against 813, `makeCorrespondence` 1642 against a share of `prepareCross`, while the checks
+cost the same (`verifyTransformationSteps` 879 against 875 ms). Fused makes each machine stage an artifact
+(validated, deep-frozen, hashed) and completes its correspondence, because each step runs through today's runner as
+a pending application; `lowerImageValidated` calls the step functions on plain values and builds one
+correspondence (`coverEntries`). The fix belongs to the runner, not to `seq`: (a) complete a step's correspondence
+when first read (only a contract's requirement reads it; equations and decodes do not), and (b) in fused mode give
+the checks the stages as values and make an artifact only when a check asks for one. Both are lane 2A changes to
+`transformation.ts`, which the spike may not edit.
 
-**Fused fails the gate**, and the profile says why (sha-chacha, 8 runs each, inclusive time): `prepareCross` 2286 ms
-against 1303, `createIRArtifact` 1461 against 813, `makeCorrespondence` 1642 against a share of `prepareCross`.
-Fused makes each of the three machine stages an artifact (validated, deep-frozen, hashed) and completes its
-correspondence, because each step runs through today's runner as a pending application; `lowerImageValidated`
-calls the step functions on plain values and builds one correspondence (`coverEntries`). The checks themselves cost
-the same on both sides (`verifyTransformationSteps` 879 against 875 ms). The fix belongs to the runner, not to
-`seq`: (a) complete a step's correspondence when first read (only a contract's requirement reads it; equations and
-decodes do not), and (b) in fused mode give the checks the stages as values, materializing an artifact only when a
-check asks for one. Both are lane 2A changes to `transformation.ts`; the spike may not edit it.
-
-**One approach tried, measured.** The end-to-end check's correspondence: built with `openIR` on both sides, it made
-chess-search's fused + end-to-end run 3.2× `lowerImageValidated`; built from the first and last steps' entity
-lists (`Application.chain`), see `RE-MEASURED`.
+**One approach tried, measured, mostly negative.** The spanning end-to-end check first built its correspondence by
+projecting the program and the image again (`openIR`); it now takes the entity lists the first and last steps'
+correspondences already hold (`Application.chain`). The end-to-end check still costs more in the chain than in
+`lowerImageValidated`: on chess-search (run B, CPU) fused + end to end is 7400 ms against fused's 3645, i.e. 3.75 s
+for `rv32.image-agrees`, while `lowerImageValidated` runs everything including that check in 2501 ms. Not
+attributed; my unverified guess is GC pressure from the four stages and their correspondences held live while the
+emulator runs (chess-search has 14,267 pairs). This is the first thing 2A should profile.
 
 ## 6. What lanes 1A and 2A should take, and what not
 

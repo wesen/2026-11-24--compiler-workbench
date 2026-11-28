@@ -196,3 +196,98 @@ rejects the fused run. That is a real difference between the modes, outside the 
 ### Code review instructions
 
 `node --test tests/typed/backend-chain.test.mjs tests/tensor/chain.test.mjs` after `npm run build`.
+
+## Step 4: the cost measurement, a profile, and one fix
+
+### What I did
+
+- Probe `scripts/03-cost.mjs`: seven configurations per corpus project at r0 (today's stepped, validated, validated
+  with symbolic selection; the chain stepwise, fused, fused with end to end, fused with symbolic selection and end
+  to end), warm-up plus five rotated rounds, forced GC, medians. `scripts/05-cost-table.mjs` makes the table
+  (`various/03-cost-table.md`).
+- Probe `scripts/04-profile-fused.mjs` under `--cpu-prof` on sha-chacha, for fused against validated (same checks)
+  and stepwise against stepped.
+- Built the spanning check's correspondence from the first and last steps' entity lists (`Application.chain`) in
+  place of projecting the program and the image again with `openIR`.
+
+### What worked
+
+Stepwise is no slower than `lowerImageStepped` (table 0.76; under the profiler 12.81 s against 12.97 s for 8 runs,
+i.e. equal). The profile attributes fused's extra cost to the stage artifacts and their completed correspondences
+(`prepareCross` 2286 against 1303 ms, `createIRArtifact` 1461 against 813 ms), not to the checks
+(`verifyTransformationSteps` 879 against 875 ms).
+
+### What didn't work
+
+- Fused fails the 5% gate against `lowerImageValidated` with the same checks: sum of medians 1.63, geometric mean
+  1.42.
+- I started the five-round run as `( ... ) &` inside a backgrounded shell, which detached the node process from the
+  task; I noted its PIDs (3478432 shell, 3478434 node) and checked they had exited after it finished.
+- A re-measurement of the fused rows alone (three rounds, `various/03b-cost-fused*.md`) gave chess-search's
+  `lowerImageValidated({ selection: 'symbolic' })` 4931 ms against 1583 ms in the first run: the machine's load
+  changed under the run. Wall-clock medians are not stable enough here; the script now also records the process's
+  CPU time.
+
+### What I learned
+
+The stepwise row's 24% "gain" is noise on this machine, not code; the report claims only "no slower".
+
+### What warrants a second pair of eyes
+
+Whether the gate should be read on wall or CPU time on a shared machine; the report gives both.
+
+### Code review instructions
+
+`node --expose-gc ttmp/2026/11/28/IRWB-081-A--*/scripts/03-cost.mjs 3 > out.json`, then
+`node .../scripts/05-cost-table.mjs out.json cpu`.
+
+## Step 5: acceptance
+
+### What I did
+
+`npm run build`; `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check`; the five suites file by file
+(`node --test --test-concurrency=3 <files>`, the `*-gpu.test.mjs` files left out); `npm run check`;
+`npm run format:check`; `node tools/build-site.mjs`.
+
+### What worked
+
+Baselines: `no differences`. Suites: framework 232 pass, 1 todo (the surface target); stdlib 70 pass; workbench 31
+pass, 1 skipped; tensor 94 pass; typed 248 pass, 2 skipped; no failures. `npm run check` clean; the site builds.
+`format:check` warns on six files I did not touch (`core/data.ts`, `ir/store.ts`, `typed/candela-render.ts`,
+`typed/evaluate.ts`, `typed/ir.ts`, `typed/model.ts`); they warn at the base commit too.
+
+### What didn't work
+
+The first suite run passed `$files` unsplit under zsh (`Could not find 'tests/framework/attribution.test.mjs
+tests/framework/c0-laws.test.mjs ...'`); rerun under `bash -c`.
+
+Prettier on `tests/framework/c0-laws.test.mjs` reformatted 258 lines; reverted with `git checkout`, since that file
+may change only in names and import paths. Removing `{ todo: TODO },` had left lines holding one space; deleted.
+
+## Step 6: the CPU-time run, and the report
+
+### What I did
+
+Ran `scripts/03-cost.mjs 3` again over all seven configurations, recording wall and CPU time (run B,
+`various/03c-*`), and wrote `reference/02-report.md`.
+
+### What worked
+
+Run B agrees with run A in direction: stepwise at or below `lowerImageStepped` (CPU sum 0.90, geomean 0.89); fused
+with the same checks as `lowerImageValidated` 1.42 / 1.25 (CPU). The gate is met by stepwise and missed by fused.
+
+### What didn't work
+
+The spanning correspondence fix did not remove the end-to-end excess: on chess-search the chain's
+`rv32.image-agrees` costs 3.75 s CPU, more than all of `lowerImageValidated` (2.50 s). Not attributed in the time
+left; the report gives it as the first thing for lane 2A to profile.
+
+### What warrants a second pair of eyes
+
+Section 4 of the report (question 3) and the "take / do not take" list of section 6: they are what the coordinator
+copies into 1A and 2A.
+
+### Code review instructions
+
+Read `reference/02-report.md`; the tests named there are `tests/framework/c0-laws.test.mjs`,
+`tests/typed/backend-chain.test.mjs` and `tests/tensor/chain.test.mjs`.
