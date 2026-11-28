@@ -52,6 +52,7 @@ import { rotateSpec } from './rotate.js';
 import { promoteSpec } from './promote.js';
 import { websSpec } from './webs.js';
 import { makeInline } from './inline.js';
+import { eqsatSpec } from './eqsat.js';
 import { copyReads, guardPlan, threadTests } from './guards.js';
 import { ssaAnalysis, type SsaFn } from './ssa.js';
 
@@ -1212,6 +1213,11 @@ export const promote = typedPass(promoteSpec);
 export const webs = typedPass(websSpec);
 /** IRWB-003: inlining, a whole-program pass like dfe (src/typed/inline.ts). */
 export const inline = makeInline(revisionCorrespondence);
+/**
+ * IRWB-072-A: equality saturation over each value tree with simplify's and fold's tables, extracted by RV32 cost
+ * (src/typed/eqsat.ts). It stands in for a `fold, simplify` pair in O2-eq and speed-eq.
+ */
+export const eqsat = typedPass(eqsatSpec({ tables: [SIMPLIFY_RULES, FOLD_RULES] }));
 
 export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   fold,
@@ -1236,6 +1242,7 @@ export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   identities,
   promote,
   webs,
+  eqsat,
 });
 
 /** Compiler Workbench's pipelines, by pass name. */
@@ -1326,6 +1333,50 @@ export const PIPELINES: Readonly<Record<string, readonly string[]>> = Object.fre
   loops: ['cfg', 'simplify', 'licm', 'lvn', 'subst', 'dce', 'cfg'],
   checks: ['cfg', 'simplify', 'bce', 'cfg'],
   broken: ['div-to-shift'],
+  /** IRWB-072-A: O2 with each `fold, simplify` pair replaced by one `eqsat` (a test checks the relation). */
+  'O2-eq': [
+    'cfg',
+    'eqsat',
+    'constprop',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'bce',
+    'subst',
+    'subst',
+    'dce',
+    'cfg',
+  ],
+  /** IRWB-072-A: speed with each `fold, simplify` pair replaced by one `eqsat` (a test checks the relation). */
+  'speed-eq': [
+    'inline',
+    'inline',
+    'cfg',
+    'thread',
+    'eqsat',
+    'constprop',
+    'copies',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'thread',
+    'guards',
+    'bce',
+    'subst-mem',
+    'subst-mem',
+    'dce',
+    'cfg',
+    'subst-mem',
+    'identities',
+    'rotate',
+    'cfg',
+  ],
 });
 
 export type { ValueHandle };
