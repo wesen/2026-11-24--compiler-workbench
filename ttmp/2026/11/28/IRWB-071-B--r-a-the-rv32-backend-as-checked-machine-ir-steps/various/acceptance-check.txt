@@ -1,0 +1,10 @@
+
+> compiler-workbench@0.1.0 check
+> tsc -p tsconfig.json --noEmit
+
+
+> compiler-workbench@0.1.0 format:check
+> prettier --check "src/**/*.ts"
+
+Checking formatting...
+[warn] src/framework/core/data.ts

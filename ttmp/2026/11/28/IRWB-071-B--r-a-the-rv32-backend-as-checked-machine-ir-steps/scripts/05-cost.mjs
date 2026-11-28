@@ -2,6 +2,8 @@
 // Per corpus project (r0, or after O2 with --O2), ROUNDS rounds; in each round every arm runs once, in a fixed
 // interleaved order, so machine load falls on all arms alike. Reported: the median over rounds (and min-max).
 //   arms, direct calls (no runner, no artifacts):
+//     facts       liveness and ranges of the revision (compile, select and pending are given them; checked and
+//                 the stepped arms compute them through a fresh analysis manager, so they include this)
 //     compile     compileImage with facts given                                   today's compile
 //     select / allocate / encode     the step functions (selectMach, allocateMach, encodeMach)
 //     v.select    rv32.mach-agrees by hand: evaluator and machine interpreter on 40 cases per function, compared
@@ -29,7 +31,7 @@ const flag = (name, takes) => { const i = argv.indexOf(name); if (i < 0) return 
 const O2 = flag('--O2'), rounds = +(flag('--rounds', true) ?? 5), out = flag('--out', true);
 const ids = argv.length ? argv : projectIds();
 const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const ARMS = ['compile', 'select', 'allocate', 'encode', 'v.select', 'eval', 'interp', 'v.equations', 'v.decode', 'pending', 'checked', 'stepped-', 'stepped'];
+const ARMS = ['facts', 'compile', 'select', 'allocate', 'encode', 'v.select', 'eval', 'interp', 'v.equations', 'v.decode', 'pending', 'checked', 'stepped-', 'stepped'];
 const rows = [];
 for (const id of ids) {
   const src = projectSource(id, projectFiles(id));
@@ -46,6 +48,7 @@ for (const id of ids) {
   let insns = 0, disagreements = 0;
   for (let round = -1; round < rounds; round++) {
     if (round === 0) for (const a of ARMS) t[a].length = 0; // round -1 warms the JIT
+    time('facts', () => ({ liveness: livenessAnalysis.solveArtifact(blocks), ranges: rangesAnalysis.solveArtifact(blocks) }));
     time('compile', () => B.compileImage(blocks, {}, facts));
     const sel = time('select', () => B.selectMach(blocks, {}, facts).output);
     const phy = time('allocate', () => B.allocateMach(sel).output);

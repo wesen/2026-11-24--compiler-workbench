@@ -901,11 +901,15 @@ export async function lowerImageStepped(
   if (wantsCoalescing(mach.value)) mach = await run(steps.coalesce, mach);
   mach = await run(steps.allocate, mach);
   const image = await run(steps.encode, mach, opts.id);
+  // composed on first use: a caller that only wants the image does not pay for relating every entity to it
+  let composed: EntityCorrespondence | undefined;
   return {
     image,
-    correspondence: chain
-      .slice(1)
-      .reduce((a, b) => composeCorrespondence(a, b, { maxPairs: 10_000_000 }), chain[0]),
+    get correspondence(): EntityCorrespondence {
+      return (composed ??= chain
+        .slice(1)
+        .reduce((a, b) => composeCorrespondence(a, b, { maxPairs: 10_000_000 }), chain[0]));
+    },
     steps: applied,
     chain,
   };
