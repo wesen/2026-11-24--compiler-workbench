@@ -98,12 +98,15 @@ export function evaluate(
         return t.data[offset];
       }
       case 'op': {
+        // the untracked path is the one every exact check runs: it stays as it was
+        if (!track)
+          return round(operations[e.op](scalar(e.args[0]), e.args.length === 2 ? scalar(e.args[1]) : 0));
         const a = scalar(e.args[0]),
           ea = err;
         const b = e.args.length === 2 ? scalar(e.args[1]) : 0,
           eb = e.args.length === 2 ? err : 0;
         const y = round(operations[e.op](a, b));
-        if (track) err = opBound(e.op, a, ea, b, eb, y);
+        err = opBound(e.op, a, ea, b, eb, y);
         return y;
       }
       case 'reduce': {

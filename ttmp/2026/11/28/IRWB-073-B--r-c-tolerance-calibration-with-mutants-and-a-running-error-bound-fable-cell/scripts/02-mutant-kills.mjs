@@ -1,5 +1,5 @@
 // IRWB-073-B probe 2: every mutant of one corpus program's split-sum output, judged on three case sets under both
-// rules and a sweep of bound scales. Writes scripts/out/02-kills-<program>.json (a summary per mutant; probe 3
+// rules and a sweep of bound scales. Writes scripts/results/02-kills-<program>.json (a summary per mutant; probe 3
 // renders the tables).
 // Usage: node <this> <program> [shapes=60]
 import fs from 'node:fs';
@@ -107,6 +107,6 @@ for (const m of all) {
     inconsistent++;
   rows.push({ program: name, cls: m.cls, op: m.op, site: m.site, k: m.k, other: m.other, gate, sets: sets_ });
 }
-const file = path.join(ROOT, path.relative(ROOT, path.dirname(new URL(import.meta.url).pathname)), 'out', `02-kills-${name}.json`);
+const file = path.join(ROOT, path.relative(ROOT, path.dirname(new URL(import.meta.url).pathname)), 'results', `02-kills-${name}.json`);
 fs.writeFileSync(file, JSON.stringify({ program: name, shapes, scales: SCALES, sets: setInfo, invalid, inconsistent, rows }, (_k, v) => (v === Infinity ? 'inf' : v)));
 console.log(name, 'mutants', rows.length, 'invalid', invalid, 'gate/per-case inconsistencies', inconsistent, JSON.stringify(setInfo));
