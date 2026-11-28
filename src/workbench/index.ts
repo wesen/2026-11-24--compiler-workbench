@@ -16,12 +16,20 @@ export {
   type Storage,
 } from './projects.js';
 export { WbProgram, FACTS, benchOf, argSpec } from './programs.js';
+export {
+  checkedImage,
+  verdictFor,
+  type CheckedLowering,
+  type ImageCheck,
+  type ImageVerdict,
+} from './checked.js';
 export { handle, selection, fragments, usesOf, type EntityHost } from './entities.js';
 export { PIPELINES, PASSES } from '../typed/passes.js';
 export { backendDefaults, backendExtras, backendOptionsAbout, runImage } from '../typed/backend/index.js';
 export { setVendor } from '../typed/vendor.js';
 export { formatJson, wrapProse, TILE_WIDTH } from '../typed/format.js';
 export {
+  CANDELA_CHECK_PENDING,
   CANDELA_INGEST,
   CANDELA_MAX_SOURCE,
   candelaHost,
