@@ -53,6 +53,9 @@ const S = { regions: 0, rewritten: 0, saturated: 0, hitNodes: 0, hitIterations: 
 for (const id of ok) for (const k of Object.keys(S)) S[k] += B.projects[id].stats[k];
 console.log(`\nsaturation: ${S.regions} regions, ${S.nodes} e-nodes (${(S.nodes / S.regions).toFixed(1)} per region); ${S.saturated} saturated, ${S.hitNodes} stopped at the node budget, ${S.hitIterations} at the iteration budget; ${S.rewritten} rewritten.`);
 
+const replayed = t(id => B.projects[id].stats.replayed ?? 0), failed = ok.flatMap(id => (B.projects[id].stats.replayFailed ?? []).map(x => `${id} ${x}`));
+if (replayed) console.log(`\nexplanations replayed: ${replayed} rewritten regions; the cited rules alone proved ${replayed - failed.length}${failed.length ? `; NOT: ${failed.join(', ')}` : ''}.`);
+
 const cite = new Map();
 for (const id of ok) for (const e of B.projects[id].edits) if (e.pass === 'eqsat') for (const r of e.rules) cite.set(r, (cite.get(r) ?? 0) + 1);
 console.log(`\nrules cited by eqsat's edits: ${[...cite].sort((x, y) => y[1] - x[1]).map(([r, n]) => `${r} ${n}`).join(', ')}`);

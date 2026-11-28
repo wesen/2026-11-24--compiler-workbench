@@ -1,0 +1,10 @@
+O2, 50 projects, 4 interleaved rounds
+  CPU time
+    O2             sum of per-project medians 28441 ms; totals per round 35486, 26759, 27323, 22378 ms
+    O2+egraph      sum of per-project medians 34523 ms; totals per round 35007, 35796, 25576, 29393 ms
+    ratio +egraph / base: over all rounds 1.124; per round 0.987, 1.338, 0.936, 1.313 (O2 compiles first in rounds 0, 2, …)
+  wall time
+    O2             sum of per-project medians 36235 ms; totals per round 158108, 34735, 27106, 21443 ms
+    O2+egraph      sum of per-project medians 86791 ms; totals per round 131588, 85290, 25081, 28573 ms
+    ratio +egraph / base: over all rounds 1.121; per round 0.832, 2.455, 0.925, 1.333 (O2 compiles first in rounds 0, 2, …)
+  inside the +egraph pipeline (wall time): eqsat applications with the runner's checks 8182 ms, the pass body alone 2477 ms

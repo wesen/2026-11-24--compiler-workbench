@@ -5,7 +5,8 @@
 //   node 05-measure.mjs <variant> <out.json> [project...]
 // variants: O2, speed, O2+egraph, speed+egraph (PIPELINES), O2=egraph, speed=egraph (eqsat instead of fold,
 // simplify and identities). Environment: EQSAT_NODES, EQSAT_ITERS (the budget), EQSAT_TIES=1 (rewrite on equal
-// instructions and fewer nodes), EQSAT_TABLES=simplify,fold,identities (saturate with these tables only).
+// instructions and fewer nodes), EQSAT_TABLES=simplify,fold,identities (saturate with these tables only),
+// EQSAT_REPLAY=1 (check every rewrite's explanation: its cited rules alone must prove it; see stats.replayed).
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,6 +33,7 @@ const params = {
   ...(env.EQSAT_NODES ? { maxNodes: +env.EQSAT_NODES } : {}),
   ...(env.EQSAT_ITERS ? { maxIterations: +env.EQSAT_ITERS } : {}),
   ...(env.EQSAT_TIES ? { ties: true } : {}),
+  ...(env.EQSAT_REPLAY ? { replay: true } : {}),
   ...(env.EQSAT_TABLES
     ? { rules: EQSAT_TABLES.filter(t => env.EQSAT_TABLES.split(',').includes(t.name)).flatMap(t => t.rules) }
     : {}),

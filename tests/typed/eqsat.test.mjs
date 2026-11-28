@@ -131,6 +131,15 @@ test('eqsat: distribution, folding and reassociation together; each edit cites i
   assert.equal((await p.apply('eqsat')).changed, false);
 });
 
+test('eqsat: an edit\'s cited rules are a proof: replayed alone in a fresh graph they prove the rewrite', async () => {
+  const p = program('function f(v: i32): i32 { return ((v + 1) << 1) + 1; }\nfunction g(d: i32): i32 { return 18 - (d - 2) * 36; }\nfunction h(a: i32, b: i32, c: i32): i32 { return ((a & b) ^ (a & c)) ^ (b & c); }');
+  eqsatObserver.stats = newStats();
+  assert.equal((await p.apply('eqsat', { params: { replay: true } })).changed, true);
+  const s = eqsatObserver.stats;
+  eqsatObserver.stats = null;
+  assert.deepEqual([s.rewritten, s.replayed, s.replayFailed], [3, 3, []]);
+});
+
 test('eqsat: effects are kept: calls are not dropped, duplicated or reordered, and a load is not a pure value', async () => {
   const source = `function bump(a: buffer, i: i32): i32 { return a.charCodeAt(i); }
 function calls(a: buffer, x: i32): i32 { return (bump(a, 0) + bump(a, 1) * 0) + (bump(a, 2) - bump(a, 2)) + (x - x) + (0 + bump(a, 3)); }

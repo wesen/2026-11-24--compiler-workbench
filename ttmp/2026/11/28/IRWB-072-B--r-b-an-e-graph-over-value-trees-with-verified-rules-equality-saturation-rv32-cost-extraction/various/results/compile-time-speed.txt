@@ -1,0 +1,10 @@
+speed, 50 projects, 2 interleaved rounds
+  CPU time
+    speed          sum of per-project medians 100952 ms; totals per round 100932, 74936 ms
+    speed+egraph   sum of per-project medians 99001 ms; totals per round 98503, 91294 ms
+    ratio +egraph / base: over all rounds 1.079; per round 0.976, 1.218 (speed compiles first in rounds 0, 2, …)
+  wall time
+    speed          sum of per-project medians 205683 ms; totals per round 205681, 72351 ms
+    speed+egraph   sum of per-project medians 160915 ms; totals per round 160769, 96330 ms
+    ratio +egraph / base: over all rounds 0.925; per round 0.782, 1.331 (speed compiles first in rounds 0, 2, …)
+  inside the +egraph pipeline (wall time): eqsat applications with the runner's checks 12992 ms, the pass body alone 4562 ms

@@ -48,9 +48,17 @@ The 70 existing rules are all directed simplifications: each makes a tree smalle
 
 ## Budget
 
-`maxNodes` and `maxIterations` per region. The values are set from a measurement (script `04-budget.mjs`): the smallest budget at which the corpus instruction counts stop changing.
+`maxNodes` and `maxIterations` per region. The values are set from a measurement (script `04-budget.sh`): the smallest budget at which the corpus instruction counts stop changing. Measured (diary step 12): 300 nodes and 8 iterations. The counts are the same at 1000 and 3000 nodes and at 16 iterations; 100 nodes loses 40 instructions under `speed`, and 4 iterations loses on both pipelines.
+
+## What the measurements changed
+
+- Decision 6 (step 7): the first version also rewrote a region on equal instructions and fewer nodes. That made 31 more edits under O2 and changed no instruction count, so the pass rewrites only on a predicted gain.
+- Decision 7 (step 11): the replacing variants are equal or better than the additive ones on every project. I kept the additive pipelines as the ones in `PIPELINES`, because `div` and `rem` are opaque to `eqsat` and one of the replacing variants' gains (div-magic) is an artefact of the instruction-count metric.
+- Decision 4 (step 14): explanations are checked by replay. The pass has a `replay` parameter; all 129 corpus edits replay.
 
 ## Later
+
+- A context for the operands of opaque values: a divisor wants to be a constant (the backend has a sequence for it), and the model does not say so.
 
 - An e-graph per block or function with versioned locals (equalities across statements; subsumes `lvn`).
 - `div`/`rem` as impure e-nodes, so `eqsat` can replace `fold` and `simplify` outright.

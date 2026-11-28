@@ -31,9 +31,9 @@ Does equality saturation over Typed's value trees, with the verified rules and e
 - `O2+egraph` executes **1.54%** fewer instructions than O2 on the corpus (seed 7, 10 cases) and **1.39%** fewer at the held-out seed (1103, 20 cases). `speed+egraph` executes **0.99%** and **0.84%** fewer than `speed`. 4 projects improve under O2 and 7 under `speed`. None gets worse. No application was rejected by the meaning check.
 - With the 70 existing rules alone, saturation changes **0.02%**: four edits, all one rule of the `identities` table, which O2 does not run. The existing rules are directed simplifications, so their saturation is the fixpoint `fold` and `simplify` already reach. The gain comes from 40 new laws (commutativity, associativity, distribution, subtraction as addition, shift amounts modulo 32) that a first-match pass cannot hold.
 - A directed first-match table of 24 rules, written from the same hot shapes and run by the existing table machinery, gets **80%** of that gain under O2 and **51%** under `speed`.
-- Every `eqsat` edit cites the rules that prove it. **100%** of them cite only rules whose evidence is `proof` or `by-construction` (the evaluator's own value). 31% (O2) and 28% (`speed`) cite only `proof` rules. None cites a rule that is sampled or that rests on a reduced-width argument. Of O2's own rule edits, 38% (69 of 183) rest on a reduced-width argument.
+- Every `eqsat` edit cites the rules that prove it, and the citation was checked: for all 129 edits (36 under `O2+egraph`, 93 under `speed+egraph`), a fresh e-graph saturated with only the cited rules proves the original tree equal to the rewritten one. **100%** of the edits cite only rules whose evidence is `proof` or `by-construction` (the evaluator's own value). 31% (O2) and 28% (`speed`) cite only `proof` rules. None cites a rule that is sampled or that rests on a reduced-width argument. Of O2's own rule edits, 38% (69 of 183) rest on a reduced-width argument.
 - `eqsat` can replace `fold` and `simplify` on this corpus: the pipelines without them have equal or better instruction counts on every project, with 82 rule edits where O2 has 183.
-- Cost: about 1,170 lines of source (e-graph 487, pass 394, rules 124, decision procedures 162). Compile time: see section 5.7.
+- Cost: 1,190 lines of source (e-graph 487, pass 417, rules 124, decision procedures 162), and about 12% (O2) and 8% (`speed`) more compile time in CPU, a coarse figure (section 5.7).
 
 ## 3. What was built
 
@@ -50,7 +50,7 @@ The design note (`design-doc/01-…`) gives each decision with the simplest alte
 
 **Regions and effects.** The e-graph is built over the pure part of one statement's tree. A value that is impure (`IMPURE` in `analyses.ts`: call, load, load16u, div, rem, caddr, result) or a `tuple` is an opaque leaf: one e-node named by its value id. Its operands are regions of their own. Rules reach a leaf only through variables. Every rule in the four tables passes the verifier's structural check (a variable that is dropped, duplicated or reordered needs `pure`), so by induction every term of an e-class has the same opaque leaves, once each, in the same order. Whatever term extraction picks, the effects are those of the original. A merge of a pure class with an impure one would break this and throws.
 
-**Explanations.** Every e-node id denotes one concrete term. Every union records an edge in a proof forest: the rule application (or congruence) and the equalities it relied on. `explainExtraction` returns the rule applications that prove the original tree equal to the extracted one. A test replays this: for four terms, a fresh graph saturated with only the cited rules proves the two terms equal.
+**Explanations.** Every e-node id denotes one concrete term. Every union records an edge in a proof forest: the rule application (or congruence) and the equalities it relied on. `explainExtraction` returns the rule applications that prove the original tree equal to the extracted one. The pass can replay an explanation (parameter `replay`): it saturates a fresh graph with only the cited rules and checks that the two terms end in one class. A test does this for toy terms, and section 5.4 for every edit on the corpus.
 
 **The cost model.** `rv32Cost` gives the instructions `backend/select.ts` emits for one value in the context its consumer gives it: `v` in a register, `i` as an I-type immediate, `c` as a branch condition (a comparison fuses, `eqz` flips), `a<offset>` as a load or store address (a 12-bit constant joins the offset). Extraction is a least fixpoint over (class, context). A region is rewritten only when the extracted term has fewer predicted instructions.
 
@@ -161,6 +161,7 @@ What each line shows:
 | `speed=egraph`, `eqsat` (all its rule edits) | 219 | 50 | 10 | 153 | 6 | 0 | 27.4% | 97.3% |
 
 - Every `eqsat` edit cites at least one rule, and all cited rules have recorded evidence. No edit depends on a sampled rule.
+- The citations are proofs. `EQSAT_REPLAY=1 node scripts/05-measure.mjs O2+egraph various/results/O2+egraph-replay.json` (and `speed+egraph`): `explanations replayed: 36 rewritten regions; the cited rules alone proved 36` and `93 … proved 93`. These two runs also reproduced the instruction totals of section 5.1 exactly.
 - Most `eqsat` edits involve a constant fold, so their weakest evidence is `by-construction`: the constant is the value the evaluator computes, which is the reference the meaning check uses.
 - The 69 `reduced-width+argument` edits of O2's `simplify` are the `not-*` rewrites (`!(a < b)` to `a >= b`). `O2=egraph` makes none of them and loses no instruction: under O2 they are cost-neutral on this corpus, because a branch fuses and flips a comparison either way.
 - The larger share of value edits has no rule at all: 309 of 492 under O2 and 1,943 of 2,326 under `speed` come from `constprop`, `subst`, `lvn`, `licm` and the like. Their evidence is the meaning check alone. An e-graph over value trees does not touch that share.
@@ -201,7 +202,16 @@ The model is wrong in two places it does not look at:
 
 ### 5.7 Compile time
 
-COMPILE_TIME_SECTION
+`node scripts/08-compile-time.mjs O2 4 various/results/compile-time-O2.json` and `… speed 2 …`. Each round compiles every project under the base pipeline and its `+egraph` variant, alternating which goes first. The time is the pipeline alone (every pass with its checks). The clock is the process's CPU time (`process.cpuUsage`), because wall time on this machine measured the load (load average 14 to 31 during the lane).
+
+| Pipeline | CPU time per round (ms) | `+egraph` per round (ms) | ratio over all rounds | ratio per round |
+|---|---|---|---:|---|
+| O2 | 35486, 26759, 27323, 22378 | 35007, 35796, 25576, 29393 | **1.124** | 0.987, 1.338, 0.936, 1.313 |
+| `speed` | 100932, 74936 | 98503, 91294 | **1.079** | 0.976, 1.218 |
+
+- `eqsat` adds about **12%** to O2's compile time and about **8%** to `speed`'s. The estimate is coarse: whichever pipeline compiles a project first in a round pays about 30% more (a cold heap and cold caches), which is why the per-round ratios alternate around 1. An even number of rounds balances the two orders; the ratio over all rounds is the balanced figure. I would not trust it to better than a few points.
+- Inside the `+egraph` pipelines (wall time, so inflated by load, but measured in the same runs): the `eqsat` applications with the runner's checks take 8.2 s under O2 and 13.0 s under `speed`, of which the pass body (saturation, extraction, rebuilding) is 2.5 s and 4.6 s. Most of what `eqsat` costs is the meaning check of the revisions it produces and of the three extra applications, not the e-graph.
+- An earlier run of the same script with wall time only is kept as `various/results/compile-time-*-wall-run1.*`. It shows why wall time was dropped: chess-search under O2 took 45.8, 52.7 and 95.2 s in three rounds.
 
 ### 5.8 Meaning checks
 
@@ -212,7 +222,7 @@ Under `O2+egraph` 5 applications of `eqsat` changed a program, under `speed+egra
 Held:
 
 - Saturation with the verified rules is sound over trees with impure leaves, given the `pure` guards. 4,317 + 6,836 regions, no rejected application, and the two internal consistency checks never fired on the tables.
-- Explanations give each edit the rules it depends on, and those rules suffice (the replay test).
+- Explanations give each edit the rules it depends on, and those rules suffice: 129 of 129 edits replayed.
 - The cost model predicts what the backend emits for a statement.
 - A small budget is enough.
 - No rule needed a solver.
