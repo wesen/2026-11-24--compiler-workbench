@@ -34,3 +34,37 @@ Read the consolidation guide sections 1–4 and 7 and selected parser-based symb
 
 ### Code review instructions
 - Read `design-doc/01-measurement-design.md`, then review the script and its emitted locations.
+
+## Step 2: Implement and measure the parser census
+
+Implemented a TypeScript compiler API probe, emitted symbol and location evidence, and compared it with the earlier inventory. The initial commit is `7a6166b`.
+
+### Prompt Context
+See Step 1. The user requires reproducible import evidence and a comparison with the earlier word counts.
+
+### What I did
+- Wrote `scripts/01-census.mjs`; it resolves aliases and maps test imports of `dist` to `src`.
+- Generated `reference/02-census.json` and `reference/03-report.md`.
+- Started the requested build, baseline, type check, and non-GPU suites.
+
+### Why
+- Symbol identities connect barrel imports to definitions; retaining locations makes questionable cases reviewable.
+
+### What worked
+- The first successful run found 516 defining symbols, 348 without a domain import, across 328 files.
+
+### What didn't work
+- `git add ... && git commit -m 'IRWB-080: design import usage census'` failed with `fatal: Unable to create .../index.lock: Read-only file system`; retrying the same Git operation with escalation succeeded.
+- The first `node .../scripts/01-census.mjs` failed with `TypeError: special[name.text].push is not a function` at line 75. Inherited object properties collided with member names; checking `Object.hasOwn` fixed it.
+
+### What I learned
+- Six node kinds unused by the domains are not necessarily unused in tests or labs. Literal `kind` values can be unrelated to strategy nodes.
+
+### What was tricky
+- JavaScript tests reference built JS whereas the census must identify source declarations. The resolver substitutes source paths for dist paths.
+
+### What warrants a second pair of eyes
+- Verify dynamic imports and computed namespace accesses before using absence as deletion evidence; member-name candidates require receiver checks.
+
+### Code review instructions
+- Run `node ttmp/2026/11/28/IRWB-080--import-usage-census/scripts/01-census.mjs`, inspect JSON and report against representative imports and call sites.
