@@ -134,19 +134,20 @@ export function coalesceCopies(sel: Selection, fr: Frequencies | null = null): C
   const ren = (r: number | undefined) => (r === undefined || r < 64 ? r : find(r));
   let removed = 0;
   const out: MInsn[] = [];
-  for (const m of code) {
+  code.forEach((m, i) => {
     const n: MInsn = { ...m };
     if (m.op !== 'label') {
+      n.origin = i; // IRWB-071-A: provenance for the machine-IR coalesce step
       if (m.rd !== undefined) n.rd = ren(m.rd);
       if (m.rs1 !== undefined) n.rs1 = ren(m.rs1);
       if (m.rs2 !== undefined) n.rs2 = ren(m.rs2);
     }
     if (n.mv && n.rd !== undefined && n.rd >= 64 && n.rd === n.rs1) {
       removed++;
-      continue;
+      return;
     }
     out.push(n);
-  }
+  });
   const outHints = new Map<number, number>();
   for (const [r, p] of hints) if (!outHints.has(find(r))) outHints.set(find(r), p);
   return {
