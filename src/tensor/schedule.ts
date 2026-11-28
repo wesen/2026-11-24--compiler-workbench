@@ -121,9 +121,16 @@ export type GateSelect = readonly [
   Extract<GateArm, { gate: 'unfused' }>,
 ];
 
+/**
+ * IRWB-077-A: a one-statement kernel printed with one warp per element: its outermost split reductions (split-k.ts)
+ * have each lane compute chunk partials, and every lane folds them in chunk order through warp shuffles.
+ */
+export interface WarpLanes {
+  warp?: true;
+}
 export type ScheduleKernel =
-  | { name: string; kind: 'pointwise'; group: FusionGroup }
-  | { name: string; kind: 'rows'; group: FusionGroup; select?: GateSelect }
+  | ({ name: string; kind: 'pointwise'; group: FusionGroup } & WarpLanes)
+  | ({ name: string; kind: 'rows'; group: FusionGroup; select?: GateSelect } & WarpLanes)
   | ContractionKernel;
 export interface Schedule {
   fn: Fn;
@@ -255,6 +262,8 @@ function validate(value: unknown) {
   for (const k of s.kernels) {
     require(['pointwise', 'rows', 'contraction'].includes(k.kind), 'Invalid kernel kind');
     if (k.kind === 'rows' && k.group.statements.length > 1) validateGate(k.name, k.select);
+    if (k.kind !== 'contraction' && k.warp)
+      require(k.group.statements.length === 1 && k.warp === true, 'A warp kernel has one statement');
     if (k.kind !== 'contraction') continue;
     require(k.group.statements.includes(k.contraction), 'Contraction outside its kernel');
     require(k.variants.length > 0, 'A contraction kernel needs a variant');
@@ -270,6 +279,7 @@ function* entities(s: Schedule): Generator<IREntity> {
     const { name, kind, group } = k;
     const attributes: Record<string, unknown> = { kind, group };
     if ('select' in k && k.select) attributes.select = k.select;
+    if (k.kind !== 'contraction' && k.warp) attributes.warp = true;
     if (k.kind === 'contraction')
       Object.assign(attributes, {
         contraction: k.contraction,
@@ -671,4 +681,68 @@ export const loopsPass = planPass<LoopPlan>({
       ? ok
       : no('the kernels are not the loop nests of the plan');
   },
+});
+
+// ---- IRWB-077-A: warp lanes for split reductions ----
+
+/** Whether `e` is a split reduction: one `blocks` axis whose body is the same reduction over its `tail`. */
+export function isSplitReduce(e: Expr): boolean {
+  if (e.kind !== 'reduce' || e.axes.length !== 1 || e.axes[0].extent.kind !== 'blocks') return false;
+  const inner = e.body;
+  return (
+    inner.kind === 'reduce' &&
+    inner.op === e.op &&
+    inner.axes.length === 1 &&
+    inner.axes[0].extent.kind === 'tail' &&
+    inner.axes[0].extent.block === e.axes[0].id
+  );
+}
+/** The warp plan: the one-statement kernels printed with one warp per element. */
+export interface WarpPlan {
+  kernels: string[];
+}
+/**
+ * Why `kernel` cannot be printed with warp lanes, or undefined. It is a one-statement pointwise or rows kernel with
+ * an outermost split reduction. The order is the program's either way: each lane folds its chunks' lanes from +0, and
+ * the fold over chunks runs in chunk order on every lane, so nothing here needs a dependence argument.
+ */
+export function warpViolation(s: Schedule, kernel: string): string | undefined {
+  const k = s.kernels.find(x => x.name === kernel);
+  if (!k || k.kind === 'contraction') return `${kernel} is not a pointwise or rows kernel`;
+  if (k.group.statements.length !== 1)
+    return `${kernel} has ${k.group.statements.length} statements, not one`;
+  const st = s.fn.statements.find(t => t.name === k.group.statements[0])!;
+  return outerReductions(st.expr).some(isSplitReduce)
+    ? undefined
+    : `${st.name} has no outermost split reduction`;
+}
+/** Warp lanes: the named one-statement kernels are printed with one warp per element. */
+export const warpPass = planPass<WarpPlan>({
+  name: 'warp',
+  description: 'Print the named one-statement kernels with one warp per element for their split reductions',
+  eligible: (s, plan) => {
+    if (!Array.isArray(plan?.kernels)) return no('the plan is not a list of kernels');
+    for (const name of plan.kernels) {
+      const why = warpViolation(s, name);
+      if (why) return no(why);
+    }
+    return ok;
+  },
+  prepare: (s, plan) => ({
+    native: {
+      fn: s.fn,
+      kernels: s.kernels.map(k =>
+        k.kind !== 'contraction' && plan.kernels.includes(k.name) ? { ...k, warp: true } : k,
+      ),
+    },
+  }),
+  conforms: (candidate, plan, before) =>
+    canonical(candidate.kernels) ===
+    canonical(
+      before.kernels.map(k =>
+        k.kind !== 'contraction' && plan.kernels.includes(k.name) ? { ...k, warp: true } : k,
+      ),
+    )
+      ? ok
+      : no('the kernels are not the warp plan'),
 });

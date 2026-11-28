@@ -1,0 +1,16 @@
+{"width":1,"name":"row-sum","warps":["k0"],"lowering":"exact"}
+{"width":1,"name":"row-max","warps":["k0"],"lowering":"exact"}
+{"width":1,"name":"normalize","warps":["k0"],"lowering":"exact"}
+{"width":1,"name":"two-sums","warps":["k0"],"lowering":"exact"}
+{"width":2,"name":"row-sum","warps":["k0"],"lowering":"exact"}
+{"width":2,"name":"row-max","warps":["k0"],"lowering":"exact"}
+{"width":2,"name":"normalize","warps":["k0"],"lowering":"exact"}
+{"width":2,"name":"two-sums","warps":["k0"],"lowering":"exact"}
+{"width":3,"name":"row-sum","warps":["k0"],"lowering":"exact"}
+{"width":3,"name":"row-max","warps":["k0"],"lowering":"exact"}
+{"width":3,"name":"normalize","warps":["k0"],"lowering":"exact"}
+{"width":3,"name":"two-sums","warps":["k0"],"lowering":"exact"}
+{"width":32,"name":"row-sum","warps":["k0"],"lowering":"exact"}
+{"width":32,"name":"row-max","warps":["k0"],"lowering":"exact"}
+{"width":32,"name":"normalize","warps":["k0"],"lowering":"exact"}
+{"width":32,"name":"two-sums","warps":["k0"],"lowering":"exact"}

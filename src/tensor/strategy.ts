@@ -27,6 +27,8 @@ import {
   fusePass,
   initialSchedule,
   loopsPass,
+  warpPass,
+  warpViolation,
   type Bind,
   type Dim,
   type KernelLoops,
@@ -203,6 +205,15 @@ const splitFuseDecision = decision(
     'Choose the loop nests, split contractions in two phases',
     s => chooseLoops(s, { split: true }),
   );
+/** IRWB-077-A: every one-statement kernel with an outermost split reduction gets warp lanes. */
+export const chooseWarps = (s: Schedule) => ({
+  kernels: s.kernels.filter(k => warpViolation(s, k.name) === undefined).map(k => k.name),
+});
+const warpDecision = decision(
+  'tensor.schedule.decide-warp',
+  'Choose the one-statement kernels whose split reductions run on warp lanes',
+  chooseWarps,
+);
 const makeScheduleRegistry = (onResult?: (result: PassResult<Schedule>) => void) =>
   new AlgorithmRegistry()
     .register(fuseDecision)
@@ -210,7 +221,9 @@ const makeScheduleRegistry = (onResult?: (result: PassResult<Schedule>) => void)
     .register(loopsDecision)
     .register(passAlgorithm(loopsPass, { onResult }))
     .register(splitFuseDecision)
-    .register(splitLoopsDecision);
+    .register(splitLoopsDecision)
+    .register(warpDecision)
+    .register(passAlgorithm(warpPass, { onResult }));
 export const scheduleRegistry = makeScheduleRegistry();
 const ref = (a: { id: string; version: string }) => algorithm(a.id, a.version);
 /** The scheduling rule: each decision is bound, then applied by the transformation that checks it. */
@@ -238,8 +251,10 @@ export const splitSchedulePlan = plan(
     apply('fuse', ref(fusePass), { args: binding('fusion') }),
     require('decide-loops', ref(splitLoopsDecision), 'loops'),
     apply('loops', ref(loopsPass), { args: binding('loops') }),
+    require('decide-warp', ref(warpDecision), 'warps'),
+    apply('warp', ref(warpPass), { args: binding('warps') }),
   ),
-  'Fuse statements into kernels, then tile the contraction kernels, split ones in two phases',
+  'Fuse statements into kernels, tile the contraction kernels (split ones in two phases), give warp lanes to the split reductions of one-statement kernels',
 );
 
 export interface Scheduled {

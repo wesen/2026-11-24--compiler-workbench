@@ -12,7 +12,9 @@ import {
 } from './model.js';
 import { emitContraction } from './cuda-contraction.js';
 import {
+  isSplitReduce,
   scheduleKernels,
+  type WarpLanes,
   type ContractionKernel,
   type GateSelect,
   type LaunchSelect,
@@ -212,6 +214,8 @@ function kernelWriter(
   stagedTerms: (e: Reduce) => { count: string; terms: string } | undefined = () => undefined,
   /** A reduction whose value is already computed, e.g. a tiled contraction's accumulator (IRWB-033-D). */
   reduced: (e: Reduce) => string | undefined = () => undefined,
+  /** IRWB-077-A: the kernel runs one warp per element (`lane` in 0..31), and its outermost split reductions use it. */
+  warp = false,
 ) {
   const lines: string[] = [];
   let indent = '  ',
@@ -246,6 +250,51 @@ function kernelWriter(
     line(`float ${name} = ${code};`);
     return name;
   };
+
+  // IRWB-077-A: how many reductions enclose the expression being printed; warp lanes serve the outermost only, since a
+  // shuffle inside a lane's own loop would leave the other lanes behind
+  let depth = 0;
+  /**
+   * A split reduction on warp lanes. Round by round, lane t computes the partial of chunk base + t (from +0 or -inf,
+   * its lanes in order, as the scalar code does), then every lane folds the round's partials in chunk order through
+   * `__shfl_sync`, so every lane holds the program's value: the fold over chunks in order, each chunk's partial its own.
+   */
+  function warpReduce(e: Reduce): string {
+    const [chunk] = e.axes,
+      inner = e.body as Reduce,
+      [lane] = inner.axes;
+    const fold = (acc: string, value: string) =>
+      `${acc} = ${e.op === 'sum' ? `__fadd_rn(${acc}, ${value})` : maxFold.replace('ACC', acc).replace('VALUE', value)};`;
+    const start = e.op === 'sum' ? '0.0f' : '-INFINITY';
+    const acc = temporary(start);
+    const c = bind(chunk.id);
+    line(`const I end_${c} = ${bound(chunk.extent)};`);
+    line(`for (I base_${c} = 0; base_${c} < end_${c}; base_${c} += 32) {`);
+    indent += '  ';
+    line(`const I ${c} = base_${c} + lane;`);
+    const partial = temporary(start);
+    line(`if (${c} < end_${c}) {`);
+    indent += '  ';
+    const l = bind(lane.id);
+    line(`const I end_${l} = ${bound(lane.extent)};`);
+    line(`for (I ${l} = 0; ${l} < end_${l}; ++${l}) {`);
+    indent += '  ';
+    depth++;
+    line(fold(partial, scalar(inner.body)));
+    depth--;
+    indent = indent.slice(2);
+    line('}');
+    indent = indent.slice(2);
+    line('}');
+    line(`const I round_${c} = end_${c} - base_${c} < 32 ? end_${c} - base_${c} : 32;`);
+    line(`for (I t = 0; t < round_${c}; ++t) {`);
+    line(`  const float q = __shfl_sync(0xffffffffu, ${partial}, static_cast<int>(t));`);
+    line(`  ${fold(acc, 'q')}`);
+    line('}');
+    indent = indent.slice(2);
+    line('}');
+    return acc;
+  }
 
   function scalar(e: Expr): string {
     switch (e.kind) {
@@ -282,6 +331,7 @@ function kernelWriter(
       case 'reduce': {
         const done = reduced(e);
         if (done !== undefined) return done;
+        if (warp && depth === 0 && isSplitReduce(e)) return warpReduce(e);
         const acc = temporary(e.op === 'sum' ? '0.0f' : '-INFINITY');
         const step = (value: string) =>
           line(
@@ -302,7 +352,9 @@ function kernelWriter(
           line(`for (I ${axis} = 0; ${axis} < end_${axis}; ++${axis}) {`);
           indent += '  ';
         }
+        depth++;
         step(scalar(e.body));
+        depth--;
         for (const _axis of e.axes) {
           indent = indent.slice(2);
           line('}');
@@ -326,7 +378,13 @@ function kernelWriter(
 }
 
 // Stage 2's mapping for one statement: thread number `thread` computes that element and stores it in `target`.
-function elementOfThread(w: ReturnType<typeof kernelWriter>, statement: Statement, target: string) {
+function elementOfThread(
+  w: ReturnType<typeof kernelWriter>,
+  statement: Statement,
+  target: string,
+  /** IRWB-077-A: the condition under which this thread stores (a warp's lane 0). */
+  stores?: string,
+) {
   w.line('U coordinate = thread;');
   for (let i = statement.axes.length - 1; i >= 0; --i) {
     const axis = w.bind(statement.axes[i].id);
@@ -334,7 +392,7 @@ function elementOfThread(w: ReturnType<typeof kernelWriter>, statement: Statemen
     if (i > 0) w.line(`coordinate /= ${w.dim(statement.shape[i])};`);
   }
   const result = w.scalar(statement.expr);
-  w.line(`${target}[thread] = ${result};`);
+  w.line(`${stores ? `if (${stores}) ` : ''}${target}[thread] = ${result};`);
 }
 
 // Stage 2: one kernel for one statement, one thread per output element.
@@ -344,6 +402,8 @@ function emitKernel(
   dimensions: ReadonlyMap<string, string>,
   tensors: ReadonlyMap<string, Tensor>,
   tensorName: (name: string) => string,
+  /** IRWB-077-A: one warp per element, for the statement's split reductions (`ScheduleKernel.warp`). */
+  warp = false,
 ) {
   const reads = new Set<string>();
   visit(statement.expr, e => {
@@ -359,11 +419,23 @@ function emitKernel(
   const w = kernelWriter(
     dimensions,
     (e, offset) => `${tensorName(e.name)}[${offset(e.indices, tensors.get(e.name)!.shape)}]`,
+    undefined,
+    undefined,
+    undefined,
+    warp,
   );
   w.lines.push(`__global__ void ${kernel}(${params.join(', ')}) {`);
-  w.line('const U thread = static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x;');
-  w.line('if (thread >= count) return;');
-  elementOfThread(w, statement, 'result');
+  if (warp) {
+    // a warp per element: the 32 lanes of a warp share `thread`, so they leave together and shuffle together
+    w.line('const U thread = (static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x) / 32;');
+    w.line('const I lane = static_cast<I>(threadIdx.x % 32);');
+    w.line('if (thread >= count) return;');
+    elementOfThread(w, statement, 'result', 'lane == 0');
+  } else {
+    w.line('const U thread = static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x;');
+    w.line('if (thread >= count) return;');
+    elementOfThread(w, statement, 'result');
+  }
   w.lines.push('}');
   const count = `${tensorName(statement.name)}.size`;
   return {
@@ -372,7 +444,7 @@ function emitKernel(
     preload: `  if (${count}) check(cudaFuncGetAttributes(&attributes, ${kernel}));`,
     hasWork: count,
     launch: `    if (${count}) {
-      ${kernel}<<<(${count} - 1) / 256 + 1, 256>>>(${args.map((arg, i) => (i < dimensions.size ? arg : arg + '.ptr')).join(', ')}, ${count});
+      ${kernel}<<<(${count}${warp ? ' * 32' : ''} - 1) / 256 + 1, 256>>>(${args.map((arg, i) => (i < dimensions.size ? arg : arg + '.ptr')).join(', ')}, ${count});
       check(cudaGetLastError());
     }`,
   };
@@ -726,7 +798,14 @@ function emitProgram(fn: Fn, scheduled: readonly ScheduleKernel[]): CudaProgram 
           kernelWriter(dims, load, undefined, undefined, reduced),
         )
       : g.statements.length === 1
-        ? emitKernel(tensors.get(g.statements[0]) as Statement, g.kernel, dims, tensors, name)
+        ? emitKernel(
+            tensors.get(g.statements[0]) as Statement,
+            g.kernel,
+            dims,
+            tensors,
+            name,
+            (k as WarpLanes).warp === true,
+          )
         : emitGroup(g, dims, tensors, name, k.kind === 'rows' ? k.select : undefined);
   });
   const stored = new Set(groups.flatMap(g => g.stored));

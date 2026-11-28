@@ -50,3 +50,20 @@ test('a fold in another chunk order is rejected; swapping the first two chunks i
   const same = await checkCudaLowering(q.current, 'matmul', planted('s < 2 && chunks >= 2 ? 1 - s : s'));
   assert.equal(same.accepted, true);
 });
+
+test('warp-lane split reductions (one-statement kernels) are exact against the split program', async () => {
+  for (const text of [
+    'fn r(x: f32[N,C]): f32[N] { s[i] = sum(j) x[i,j]; return s; }',
+    'fn r(x: f32[N,C]): f32[N] { s[i] = max(j) x[i,j]; return s; }',
+    'fn r(x: f32[N,C]): f32[N,C] { y[i,j] = x[i,j] / (sum(k) x[i,k] * x[i,k] + 1); return y; }',
+  ])
+    for (const width of [1, 3]) {
+      const q = split(text, width);
+      assert.match(lowerSplitCuda(q, 'r').value.source, /__shfl_sync/);
+      assert.deepEqual(
+        await checkSplitLowering(q, 'r'),
+        { accepted: true, relation: 'exact' },
+        `${text} ${width}`,
+      );
+    }
+});
