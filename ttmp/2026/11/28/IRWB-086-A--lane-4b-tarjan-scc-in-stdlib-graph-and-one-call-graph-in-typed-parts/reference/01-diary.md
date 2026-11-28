@@ -52,3 +52,34 @@ exactly (it removes only edges into nodes that have no outgoing edges).
 
 **Code review instructions:** read `design/01-design-note.md` against guide section 6.4 and decisions
 4B-1..3; then the diary's later steps in order.
+
+## Step 2 — probe 01 (before the change): sets and multiplicities agree
+
+**What I did:** wrote `scripts/01-call-graphs.mjs`, the guide's probe 01 extended to multiplicities. It
+compares, per function and program-wide, a probe-local statement walk (the definition the old code
+implements, so the probe survives the change) against the value-record scan (`calleesOf` sets, counts
+from the `call` value records), on every corpus project at r0 and after every pass of `O2` and `speed`
+(`check: false`). It also compares `mutate.callGraph` on a store — a sanity check on the probe before
+the change, the store-variant check after. Ran it on both pipelines and saved the outputs.
+
+**Why:** decision 4B-1 asked for exactly this: the guide's probe compared sets, not multiplicities, so
+folding inline's call-site counter rested on an unmeasured claim.
+
+**What worked:** `O2`: 850 program states, 2295 function graphs, 0 differences. `speed`: 1350 states,
+3645 function graphs, 0 differences — sets, per-(function, callee) counts and program-wide site counts
+all equal. So the fifth walk can be folded, as the brief assumed.
+
+**What didn't work:** the first version statically imported `callGraph`/`callSites` from
+`dist/typed/parts.js`, which do not exist before the change — an ESM named import fails at link time
+even guarded by a flag. Fixed by reading them off the module namespace object and testing `typeof`.
+
+**What I learned:** on the corpus no pass leaves an orphan `call` value record (one no statement
+reaches), in multiplicities as well as sets.
+
+**What was tricky:** none.
+
+**What warrants a second pair of eyes:** none; the outputs are in
+`scripts/01-call-graphs-O2.before.out.txt` and `scripts/01-call-graphs-speed.before.out.txt`.
+
+**Code review instructions:** read the probe's `statementWalk` against `inline.ts`'s `sites` walk and
+`mutate.ts`'s `callGraph` (they must be the same walk); check the two `.before.out.txt` files.
