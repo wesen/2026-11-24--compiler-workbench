@@ -1,0 +1,12 @@
+{"name":"attention","count":294,"changed":82,"error64":9.831852321173784e-8,"error32":1.1920928955078125e-7,"ratio":0.18749988197816012,"noClaim":27}
+attention { accepted: true, relation: 'exact' }
+{"name":"conv2d","count":4425,"changed":1539,"error64":0.000011107139453514492,"error32":0.0000057220458984375,"ratio":0.1629561851917475,"noClaim":0}
+conv2d { accepted: true, relation: 'exact' }
+{"name":"layernorm","count":269,"changed":32,"error64":1.229080174303121e-7,"error32":1.1920928955078125e-7,"ratio":0.3694807465219844,"noClaim":1}
+layernorm { accepted: true, relation: 'exact' }
+{"name":"matmul","count":357,"changed":77,"error64":2.9759475950186243e-7,"error32":4.76837158203125e-7,"ratio":0.5101119531583487,"noClaim":0}
+matmul { accepted: true, relation: 'exact' }
+{"name":"mlp","count":321,"changed":69,"error64":0.000002348538167495917,"error32":0.0000019073486328125,"ratio":0.2309746883384507,"noClaim":0}
+mlp { accepted: true, relation: 'exact' }
+{"name":"softmax","count":270,"changed":0,"error64":4.2029600577642157e-8,"error32":0,"ratio":0.32299181402438154,"noClaim":0}
+softmax { accepted: true, relation: 'exact' }

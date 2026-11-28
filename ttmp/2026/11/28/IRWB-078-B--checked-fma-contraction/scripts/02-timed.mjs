@@ -7,6 +7,7 @@ import { seededRandom } from '../../../../../../dist/framework/contracts/index.j
 const corpus = name =>
   readFileSync(new URL(`../../../../../../corpus/tensor/${name}/main.tix`, import.meta.url), 'utf8');
 const cases = {
+  conv2d: [corpus('conv2d'), { x: [8, 16, 64, 64], kernel: [32, 16, 3, 3] }],
   'matmul-512': [corpus('matmul'), { a: [512, 512], b: [512, 512] }],
   'matmul-4096': [corpus('matmul'), { a: [4096, 4096], b: [4096, 4096] }],
   'attention-score': [
@@ -27,6 +28,7 @@ const cases = {
   ],
 };
 for (const [name, ops] of Object.entries({
+  conv2d: 2 * 8 * 32 * 62 ** 2 * 16 * 3 ** 2,
   'matmul-512': 2 * 512 ** 3,
   'attention-score': 2 * 1024 ** 2 * 64,
   'attention-out': 2 * 1024 ** 2 * 64,
@@ -34,6 +36,7 @@ for (const [name, ops] of Object.entries({
   'mlp-y': 2 * 1024 ** 2 * 256,
   'matmul-4096': 2 * 4096 ** 3,
 })) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
   const [source, shapes] = cases[name],
     p = compileTix(source);
   const fused = {

@@ -19,38 +19,4 @@ WhenToUse: ""
 
 # Checked FMA contraction
 
-## Overview
-
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- tensor
-- gpu
-- research
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+A checked Tix transformation contracts explicit multiply-add expressions and sum-of-products reductions. Read the [report](reference/02-report.md) for GPU timing, error bounds and the counterexample to the first bound formula. The [design](design-doc/01-fused-arithmetic-and-checked-contraction.md) predates implementation. The [diary](reference/01-diary.md) records the probes, failed approaches and fixes.

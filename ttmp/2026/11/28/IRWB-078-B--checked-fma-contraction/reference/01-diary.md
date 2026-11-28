@@ -121,3 +121,45 @@ An adversarial explicit FMA exposed an omission in the guide's proposed formula.
 - What was tricky. The f32 result is exactly representable, so relative error on the small output alone misses the bug.
 - What warrants a second pair of eyes. The product allowance propagates through fused reductions as well.
 - Code review instructions. Run the cancellation regression and inspect productError.
+
+## 5. Commit the validated arithmetic and exercise GPU edge words
+
+Implementation commit d890a9c contains the seven compiler files, regression tests and numbered probes. The corrected reference allowance passed the cancellation test.
+
+- Prompt Context. Step 1, exactness and lowering evidence.
+- What I did. Ran npm run build, npm run check, the five FMA tests and scripts/03-gpu-edges.mjs. Rechecked the six corpus lowerings with the final bound.
+- Why. Ordinary generated input streams rarely land next to a subnormal tie. A direct GPU check can expose a sign change when a partial register tile is padded.
+- What worked. All four variants preserved 0x80000000. Opposite residuals around a midpoint produced 0x3fc00002 and 0x3fc00001 on the GPU.
+- What didn't work. No edge mismatch. The first combined host-suite run started before the new FMA test file was created, so it requires separate accounting.
+- What I learned. The padding guard matters even for a one-term sum.
+- What was tricky. GPU checks force variants explicitly at shapes where the launch rule normally selects plain scalar code.
+- What warrants a second pair of eyes. Inspect the oracle's handling of exact negative zero and the missing first-rounding shortcut for a fused sum.
+- Code review instructions. Run script 03 and compare the four printed hexadecimal scalar results with the evaluator.
+
+## 6. Complete the T6 timing table
+
+The seventh workload was conv2d. Its affine convolution is another tiled sum of products. Adding it to the harness completed the comparison with T6's contraction table.
+
+- Prompt Context. Step 1, GPU measurement.
+- What I did. Ran scripts/02-timed.mjs for both square GEMMs and the attention and MLP contractions, then scripts/02-timed.mjs conv2d. Recorded every call and computed each side's median.
+- Why. The historical table includes conv2d alongside the six matrix products. Using the same schedule isolates the effect of the marked instruction and its tail treatment.
+- What worked. All 70 timings used the exclusive GPU lock. At 4096³ the median moved from 15.619 to 12.678 ms.
+- What didn't work. The hypothesis that contraction alone would double large-GEMM throughput did not hold. Attention-out and conv2d lost roughly 3%.
+- What I learned. Replacing two arithmetic instructions by one is insufficient to predict whole-kernel throughput.
+- What was tricky. The ordinary product-add tile can process padded zeros unconditionally. Fused accumulation needs to preserve a possible negative zero.
+- What warrants a second pair of eyes. Inspect tile assembly and counters before inferring a bottleneck from elapsed time.
+- Code review instructions. Recompute 2MNK divided by median milliseconds and 10^9 from the raw logs.
+
+## 7. Check the compatibility oracle and host suites
+
+The baseline checker reported no differences. The existing host files finished with 627 passes, three skips and zero failures; the five new FMA tests also passed.
+
+- Prompt Context. Step 1, baseline and suite acceptance.
+- What I did. Ran the coordinator's read-only baseline command and the file list from the report. Inspected the Node summaries, the complete timing table and git diff --check.
+- Why. GPU timings do not establish compatibility of the other pipelines.
+- What worked. The reference CUDA sources and revisions, RV32 images, counts and edits matched. The five new regressions and all enabled existing host tests passed.
+- What didn't work. No acceptance failure. The historical timing harness's removed export and the initial f64 cancellation counterexample are documented above.
+- What I learned. The informational timing line is independent of the baseline verdict.
+- What was tricky. Summing the initial existing-suite run and the later five-test run avoids double counting.
+- What warrants a second pair of eyes. The CPU suite contains three pre-existing skips. The GPU relation is exact on its generated cases.
+- Code review instructions. Review the design at 9b385b0, the implementation at d890a9c, then the corpus, timing and baseline logs in this ticket.
