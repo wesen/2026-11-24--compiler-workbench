@@ -1,6 +1,6 @@
 import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js';
 import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
-import { Compiler } from '../core/runtime.js';
+import { CompileError, Compiler } from '../core/runtime.js';
 import { diffGraphs } from '../ir/diff.js';
 import { checkCoverage } from '../ir/correspondence.js';
 import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
@@ -369,6 +369,11 @@ export class AnalysisManager {
           combined: now.combined,
         },
       };
+    } catch (error) {
+      // the analysis's own error, as a caller of a whole-subject `run` would see it, not the runtime's wrapper
+      let cause = error;
+      while (cause instanceof CompileError && cause.cause !== undefined) cause = cause.cause;
+      throw cause;
     } finally {
       this.partsNow = undefined;
     }
