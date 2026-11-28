@@ -8,7 +8,15 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/contracts/analysis-manager.ts
+      Note: separable analyses answered by the runtime's part queries
+    - Path: repo://src/framework/core/runtime.ts
+      Note: the query runtime, back in the core, with a synchronous path and bounds
+    - Path: repo://src/framework/dataflow/analysis.ts
+      Note: solveRegion
+    - Path: repo://src/typed/analyses.ts
+      Note: functionsPartition; the six analyses declared separable
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-28T09:48:43.39344232-05:00

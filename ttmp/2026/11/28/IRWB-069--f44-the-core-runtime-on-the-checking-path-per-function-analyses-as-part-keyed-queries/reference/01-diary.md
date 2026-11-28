@@ -429,7 +429,7 @@ All pass. The framework suite with labs and stdlib: 349 pass, 0 fail.
 The first version of the law test included chess-search under O2 and `speed`:
 `timeout 110 node --test tests/typed/analyses-by-part.test.mjs` printed
 `'Promise resolution is still pending but the event loop has already resolved'` (the timeout killing the run).
-A direct timing (`runPipeline` with a fresh manager) showed why: blend O2 1.1 s, call-chain speed 1.4 s,
+A direct timing (`scripts/20-run-pipeline-times.mjs`: `runPipeline` with a fresh manager) showed why: blend O2 1.1 s, call-chain speed 1.4 s,
 bytecode-vm speed 3.9 s, regex-nfa O2 7.9 s and speed 12.2 s, chess-search **O1 39.6 s**. The pipelines' meaning
 checks dominate; chess-search under `speed` took 88 to 127 s in step 12's first run. I took chess-search out of
 the law test (its 50 functions are in the two incremental tests, at r0) and regex-nfa's `speed`.
@@ -726,7 +726,7 @@ Change 5: an artifact leaves the database when no kept invocation produced it an
 
 ## Step 15: the second measurements, a run I disturbed myself, and the cost that remains on small programs
 
-After step 14 I re-ran E1 and the corpus timing. E1 stands. The corpus timing was spoiled by my own concurrent
+After step 14 I re-ran E1 and the corpus timing (the three further changes below are commit `99f3ff3`). E1 stands. The corpus timing was spoiled by my own concurrent
 probes and had to be run again alone (step 16). A cold-request benchmark sizes the fixed cost that remains.
 
 ### What I did
@@ -761,7 +761,7 @@ probes and had to be run again alone (step 16). A cold-request benchmark sizes t
   and 50.8 in the new build for regex-nfa under `speed`, and 176.5 against 181.7 for chess-search under O2 (714
   runtime invocation records and 345 runtime artifacts kept).
 - `PIPES=O2 node scripts/11-analysis-time-in-pipelines.mjs 3 chess-search`
-  (`various/10-analysis-time-in-pipelines-chess.md`): of 13.7 s of compile CPU, 1,490 ms is inside
+  (`various/10-analysis-time-in-pipelines-chess.txt`): of 13.7 s of compile CPU, 1,490 ms is inside
   `analyseSteps` in the base and 1,371 ms in the new build; 17 requests, 15 computed.
 - The corpus timing started at the same time (`various/06-corpus-compile-time-disturbed-run.jsonl`).
 - `scripts/14-cold-analyses.mjs`: the six analyses on r0 with a fresh manager each time, 300 times per build,
@@ -832,7 +832,8 @@ build per process and whole-process totals over many alternating rounds, is the 
    `various/06-corpus-compile-time.jsonl`): corpus totals new / base under O2 0.974, 1.148, 1.011, 1.193, and
    under `speed` 1.077, 1.027, 0.975, 0.984. sha-chacha under O2 read 1,531, 1,528, 1,450 and 1,967 ms in the
    base and 2,640, 2,666, 1,450 and 2,360 ms in the new build: two modes, about 1.45 s and about 2.5 s.
-2. sha-chacha under O2 alone, six compiles per process, one build per process, three processes each: both builds
+2. sha-chacha under O2 alone, six compiles per process, one build per process, three processes each
+   (`node scripts/13-profile-pipeline.mjs <dist> sha-chacha O2 6`, wall ms): both builds
    1.36 to 1.52 s for the first compile and 0.83 to 1.08 s for the others. No difference, and no second mode.
 3. `scripts/16-corpus-compile-one-build.mjs` and `17-corpus-compile-rounds.sh`: the corpus compiled by one build
    per process, six alternating rounds (`various/12-corpus-compile-one-build-per-process.jsonl`): totals new /
@@ -877,3 +878,61 @@ The explanation of the two modes is a hypothesis. The measurement design does no
 ### Code review instructions
 `zsh scripts/18-corpus-totals.sh 10 5 > totals.jsonl` from the repository root (it needs `out/base/dist`), then
 `node scripts/19-summarize-totals.mjs totals.jsonl`.
+
+## Step 17: the corpus compile time, the acceptance checks, the report
+
+### What I did
+- `zsh scripts/18-corpus-totals.sh 10 5 > various/13-corpus-totals.jsonl` on the final code (commit `f58622f`),
+  load average 1.5 to 2.3, then `node scripts/19-summarize-totals.mjs various/13-corpus-totals.jsonl`:
+  - the 49 projects other than chess-search, CPU seconds per process, base and new: medians 19.20 and 19.17,
+    minima 18.42 and 17.72, means 19.45 and 19.76; paired ratios from 0.864 to 1.249; the new build used less
+    CPU in 5 of 10 rounds; the base's spread (max − min) / median is 0.197;
+  - chess-search: medians 38.13 and 38.22, minima 35.99 and 36.14, means 37.58 and 38.52; paired ratios from
+    0.933 to 1.121; less CPU in 2 of 5 rounds; the base's spread is 0.072.
+- `npm run build`, `npm run check` (clean), Prettier check on the eleven source files I changed (clean).
+- `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check`: `no differences from
+  .../various/baselines/main.json`, `timing: inline on attention 0.562 -> 0.665 ms per application`.
+- Suites: `tests/typed/*.test.mjs` 205 tests, 203 pass, 0 fail, 2 skipped (`P4.2: O2 on Candela keeps its
+  meaning (IRWB_CANDELA=1)` and `P4.5: Candela images agree ... (IRWB_CANDELA=1)`); `tests/framework` 221 pass;
+  `tests/workbench` 24 pass, 1 skipped (`IRWB_FULL=1`); `tests/stdlib` 67 pass; `tests/tensor` without `-gpu` 64
+  pass; `tests/labs` 67 pass. `node tools/build-site.mjs`: built in 350 ms.
+- `src/typed/analyses.ts`: the three dataflow definitions are named flows again at their old indentation, and
+  `livenessAnalysis = regionsByFunction(livenessFlow)` and so on, so the diff of that file is the new code and
+  18 changed lines, not three re-indented blocks.
+- The report: `reference/02-report-f44-on-the-analysis-path-e1-on-the-real-path-corpus-compile-times.md`.
+
+### Why
+Acceptance is checked on the last commit; the corpus bound needs the final code and a quiet machine.
+
+### What worked
+Everything in the list above. The corpus compile time is unchanged within its spread: the medians differ by 0.1%
+(49 projects) and 0.2% (chess-search).
+
+### What didn't work
+While `18-corpus-totals.sh` was running I added two comment lines to it. zsh reads a script as it runs, so at
+its end it reported `18-corpus-totals.sh:25: parse error near 'done'`. All 30 processes had finished and written
+their totals by then (10 rounds of two builds, 5 of two), and `zsh -n` accepts the file as it now is.
+
+### What I learned
+The baselines script's timing line is 0.665 ms on the quiet machine, against 2.7 ms in step 8 under load: it
+was the load.
+
+### What was tricky
+Nothing new.
+
+### What warrants a second pair of eyes
+- The headline: brief item 2 as scoped does not move E1, and why (report, "Why E1 does not move").
+- The one file outside the scope list, `src/framework/dataflow/analysis.ts`.
+- `validateOnce` on every analysis output, and the changed microtask timing of the runtime's asynchronous path.
+
+### Code review instructions
+Start with `src/framework/contracts/analysis-manager.ts` (the block comment "IRWB-069 (F44)", `separable`,
+`makeQueries`, `answerByParts`), then `src/typed/analyses.ts` (`functionsPartition` to `regionsByFunction`),
+then `src/framework/core/runtime.ts` (`admit`, `resolveSync`, `executeSteps`, `setInputs`, `forget`, `_store`).
+Validate with:
+
+```
+npm run build && npm run check
+node --test tests/framework/separable-analysis.test.mjs tests/framework/runtime-sync.test.mjs tests/typed/analyses-by-part.test.mjs
+node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check
+```

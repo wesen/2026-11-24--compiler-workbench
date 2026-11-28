@@ -109,5 +109,5 @@ them. The meaning check is not touched (out of the brief's scope; it already reu
   between analyses: an edit that keeps a function's CFG would skip its dominators).
 - The meaning check as closure-keyed queries on the same runtime (a partition by call closure is already
   expressible: `tests/framework/separable-analysis.test.mjs`).
-- Tix's per-function analyses as a second client of `separable`.
+- A second client of `separable` outside Typed (today its other user is the framework test's toy IR).
 - A bound on the runtime's inputs (they grow with the artifacts a manager has seen).
