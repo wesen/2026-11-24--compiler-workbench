@@ -115,3 +115,25 @@ test('baseline key checks typed arrays and signed zero using a stored snapshot',
   memory[0] = 3;
   assert.throws(() => runDifferential(spec, inputs), e => e.name === 'ContractError' && /typed-key/.test(e.message));
 });
+
+test('declared case inputs partition both the baseline outcomes and the subject verdicts', () => {
+  let sample = 1;
+  let generations = 0;
+  const spec = {
+    id: 'test.case-input-dependency', version: '1', count: 1,
+    baseline: 'origin', subject: 'candidate',
+    baselineKey: () => 'same-origin', subjectKey: () => 'same-code',
+    caseInputsKey: () => String(sample),
+    cases: () => { generations++; return [sample]; },
+    run: (side, _art, c) => side === 'baseline' ? c : 1,
+    compare: (a, b) => a === b,
+  };
+  const inputs = {};
+  assert.equal(runDifferential(spec, inputs).agree, 1);
+  assert.equal(runDifferential(spec, inputs).agree, 1);
+  sample = 2;
+  assert.equal(runDifferential(spec, inputs).disagree, 1);
+  sample = 1;
+  assert.equal(runDifferential(spec, inputs).agree, 1);
+  assert.equal(generations, 2);
+});

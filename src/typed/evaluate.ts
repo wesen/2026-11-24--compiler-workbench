@@ -580,12 +580,21 @@ export interface MeaningParams {
 }
 
 const meaningChecks = new Map<string, DifferentialInvariant<any>>();
-const canonicalJson = (x: unknown): string =>
-  JSON.stringify(x, (_k, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
+// Preserve the historical version text for ordinary JSON configurations. JSON.stringify alone
+// conflates distinct f32 inputs (-0 with 0, and nonfinite numbers with null).
+function configurationKey(config: unknown): string {
+  const special: [number, string][] = [];
+  let position = 0;
+  const json = JSON.stringify(config, (_k, v) => {
+    if (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v)))
+      special.push([position, Object.is(v, -0) ? '-0' : String(v)]);
+    position++;
+    return v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v,
-  );
+      : v;
+  });
+  return special.length ? JSON.stringify([json, special]) : json;
+}
 
 /**
  * `typed.meaning-kept`: every function of `candidate` agrees with `origin` (normally r0) on `count` generated
@@ -600,7 +609,7 @@ export function meaningKept(
     inputs = params.inputs ?? {},
     limit = params.limit ?? 2e4,
     roots = params.roots ? [...params.roots].sort() : null;
-  const key = canonicalJson(roots ? { count, seed, inputs, limit, roots } : { count, seed, inputs, limit });
+  const key = configurationKey(roots ? { count, seed, inputs, limit, roots } : { count, seed, inputs, limit });
   let check = meaningChecks.get(key);
   if (!check) {
     const configFingerprint = sha256(key);

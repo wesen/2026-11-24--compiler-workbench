@@ -183,3 +183,9 @@ test('a callee edit decides precisely its own and its callers’ regenerated cas
   assert.deepEqual(batches[1], expected.filter(c => c.fn === 'sq' || c.fn === 'energy').map(c => c.fn));
   assert.ok(batches[0].includes('clamp'));
 });
+
+test('distinct f32 inputs select distinct case configurations', () => {
+  const keys = [0, -0, NaN, Infinity, -Infinity].map(x => meaningKept({ inputs: { f: { x } } }));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(meaningKept({ inputs: { f: { x: -0 } } }), keys[1]);
+});
