@@ -1,0 +1,7806 @@
+{
+ "pipes": [
+  "O2",
+  "O2-eq",
+  "speed",
+  "speed-eq",
+  "O2-eqa"
+ ],
+ "variants": {
+  "O2-eqa": {
+   "base": "O2-eq",
+   "tables": [
+    "simplify",
+    "fold",
+    "algebra"
+   ]
+  }
+ },
+ "repeat": 3,
+ "res": {
+  "across-calls": {
+   "O2": {
+    "instructions": 640,
+    "heldout": 1280,
+    "limited": 0,
+    "bytes": 192,
+    "ms": 399.4,
+    "msAll": [
+     206.4,
+     399.4,
+     513.5
+    ],
+    "rulesMs": 9.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 640,
+    "heldout": 1280,
+    "limited": 0,
+    "bytes": 192,
+    "ms": 362.2,
+    "msAll": [
+     141,
+     362.2,
+     533.5
+    ],
+    "rulesMs": 22,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 20,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 15,
+     "maxSize": 15,
+     "ms": 6.6
+    }
+   },
+   "speed": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 1202,
+    "msAll": [
+     898.7,
+     1202,
+     1245
+    ],
+    "rulesMs": 15.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 1002.8,
+    "msAll": [
+     797.2,
+     1011.1,
+     1002.8
+    ],
+    "rulesMs": 17.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 28,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 15,
+     "maxSize": 15,
+     "ms": 16.2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 640,
+    "heldout": 1280,
+    "limited": 0,
+    "bytes": 192,
+    "ms": 702,
+    "msAll": [
+     762.3,
+     702,
+     609.8
+    ],
+    "rulesMs": 270.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 20,
+     "changed": 0,
+     "refused": 0,
+     "stops": 2,
+     "maxIter": 4,
+     "maxNodes": 600,
+     "maxSize": 15,
+     "ms": 210.5
+    }
+   }
+  },
+  "algebra": {
+   "O2": {
+    "instructions": 20,
+    "heldout": 40,
+    "limited": 0,
+    "bytes": 8,
+    "ms": 481.7,
+    "msAll": [
+     536.1,
+     211,
+     481.7
+    ],
+    "rulesMs": 165.1,
+    "rejected": [],
+    "valueEdits": 5,
+    "evidence": {
+     "proof": 5
+    },
+    "rules": {
+     "simplify/mul-one": 2,
+     "simplify/add-zero": 3,
+     "simplify/sub-zero": 1,
+     "simplify/mul-zero": 1,
+     "simplify/sub-self": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 20,
+    "heldout": 40,
+    "limited": 0,
+    "bytes": 8,
+    "ms": 335.9,
+    "msAll": [
+     890.4,
+     335.9,
+     327.3
+    ],
+    "rulesMs": 127.3,
+    "rejected": [],
+    "valueEdits": 5,
+    "evidence": {
+     "proof": 5
+    },
+    "rules": {
+     "simplify/add-zero": 3,
+     "simplify/mul-one": 2,
+     "simplify/sub-zero": 1,
+     "simplify/mul-zero": 1,
+     "simplify/sub-self": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 5,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 11.9
+    }
+   },
+   "speed": {
+    "instructions": 20,
+    "heldout": 40,
+    "limited": 0,
+    "bytes": 8,
+    "ms": 574.5,
+    "msAll": [
+     613.9,
+     574.5,
+     438.1
+    ],
+    "rulesMs": 199.1,
+    "rejected": [],
+    "valueEdits": 5,
+    "evidence": {
+     "proof": 5
+    },
+    "rules": {
+     "simplify/mul-one": 2,
+     "simplify/add-zero": 3,
+     "simplify/sub-zero": 1,
+     "simplify/mul-zero": 1,
+     "simplify/sub-self": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 20,
+    "heldout": 40,
+    "limited": 0,
+    "bytes": 8,
+    "ms": 430.2,
+    "msAll": [
+     430.2,
+     187.6,
+     722.7
+    ],
+    "rulesMs": 139,
+    "rejected": [],
+    "valueEdits": 5,
+    "evidence": {
+     "proof": 5
+    },
+    "rules": {
+     "simplify/add-zero": 3,
+     "simplify/mul-one": 2,
+     "simplify/sub-zero": 1,
+     "simplify/mul-zero": 1,
+     "simplify/sub-self": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 5,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 11.9
+    }
+   },
+   "O2-eqa": {
+    "instructions": 20,
+    "heldout": 40,
+    "limited": 0,
+    "bytes": 8,
+    "ms": 1078.9,
+    "msAll": [
+     1078.9,
+     1705.8,
+     1077.1
+    ],
+    "rulesMs": 953.9,
+    "rejected": [],
+    "valueEdits": 5,
+    "evidence": {
+     "proof": 5
+    },
+    "rules": {
+     "simplify/add-zero": 3,
+     "simplify/mul-one": 2,
+     "simplify/sub-zero": 1,
+     "simplify/mul-zero": 1,
+     "simplify/sub-self": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 5,
+     "refused": 0,
+     "stops": 2,
+     "maxIter": 8,
+     "maxNodes": 778,
+     "maxSize": 9,
+     "ms": 907.4
+    }
+   }
+  },
+  "blend": {
+   "O2": {
+    "instructions": 1925,
+    "heldout": 3454,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 641.6,
+    "msAll": [
+     354.4,
+     641.6,
+     740
+    ],
+    "rulesMs": 121.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1925,
+    "heldout": 3454,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 598.6,
+    "msAll": [
+     625.6,
+     598.6,
+     387.5
+    ],
+    "rulesMs": 59.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 2.4
+    }
+   },
+   "speed": {
+    "instructions": 1750,
+    "heldout": 3140,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 867.6,
+    "msAll": [
+     867.6,
+     499.8,
+     974
+    ],
+    "rulesMs": 231.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1750,
+    "heldout": 3140,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 757.4,
+    "msAll": [
+     569.9,
+     757.4,
+     880.5
+    ],
+    "rulesMs": 134.5,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 45.4
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1925,
+    "heldout": 3454,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 576.3,
+    "msAll": [
+     533.8,
+     643.8,
+     576.3
+    ],
+    "rulesMs": 127.8,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 17,
+     "maxSize": 14,
+     "ms": 22.7
+    }
+   }
+  },
+  "bounds-lab": {
+   "O2": {
+    "instructions": 5333,
+    "heldout": 8266,
+    "limited": 0,
+    "bytes": 280,
+    "ms": 948.4,
+    "msAll": [
+     1356.1,
+     590.6,
+     948.4
+    ],
+    "rulesMs": 322.9,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 5333,
+    "heldout": 8266,
+    "limited": 0,
+    "bytes": 280,
+    "ms": 862,
+    "msAll": [
+     405.3,
+     1538.1,
+     862
+    ],
+    "rulesMs": 151.2,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 76,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 49.6
+    }
+   },
+   "speed": {
+    "instructions": 4817,
+    "heldout": 7444,
+    "limited": 0,
+    "bytes": 288,
+    "ms": 1961.6,
+    "msAll": [
+     3407.2,
+     1961.6,
+     1891.9
+    ],
+    "rulesMs": 191.1,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 4817,
+    "heldout": 7444,
+    "limited": 0,
+    "bytes": 288,
+    "ms": 1773.5,
+    "msAll": [
+     3384.3,
+     1389.2,
+     1773.5
+    ],
+    "rulesMs": 316.2,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 76,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 25.3
+    }
+   },
+   "O2-eqa": {
+    "instructions": 5333,
+    "heldout": 8266,
+    "limited": 0,
+    "bytes": 280,
+    "ms": 1267.7,
+    "msAll": [
+     1490.4,
+     915.5,
+     1267.7
+    ],
+    "rulesMs": 412.2,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 76,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 10,
+     "ms": 46.9
+    }
+   }
+  },
+  "bounds-offset": {
+   "O2": {
+    "instructions": 1364,
+    "heldout": 2870,
+    "limited": 0,
+    "bytes": 100,
+    "ms": 234.5,
+    "msAll": [
+     82.3,
+     234.5,
+     274.9
+    ],
+    "rulesMs": 84,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1364,
+    "heldout": 2870,
+    "limited": 0,
+    "bytes": 100,
+    "ms": 272.6,
+    "msAll": [
+     315.3,
+     55.1,
+     272.6
+    ],
+    "rulesMs": 124.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 7.6
+    }
+   },
+   "speed": {
+    "instructions": 1285,
+    "heldout": 2708,
+    "limited": 0,
+    "bytes": 108,
+    "ms": 709.7,
+    "msAll": [
+     832.2,
+     326.4,
+     709.7
+    ],
+    "rulesMs": 108.9,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1285,
+    "heldout": 2708,
+    "limited": 0,
+    "bytes": 108,
+    "ms": 563.5,
+    "msAll": [
+     364.6,
+     563.5,
+     608.5
+    ],
+    "rulesMs": 101.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 15.2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1364,
+    "heldout": 2870,
+    "limited": 0,
+    "bytes": 100,
+    "ms": 210.7,
+    "msAll": [
+     210.7,
+     66.2,
+     298.4
+    ],
+    "rulesMs": 92.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 8,
+     "ms": 16
+    }
+   }
+  },
+  "bounds-param": {
+   "O2": {
+    "instructions": 502,
+    "heldout": 1086,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 105.8,
+    "msAll": [
+     59.5,
+     105.8,
+     284.7
+    ],
+    "rulesMs": 33.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 502,
+    "heldout": 1086,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 213.3,
+    "msAll": [
+     175.2,
+     213.3,
+     288.6
+    ],
+    "rulesMs": 114.3,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 5.1
+    }
+   },
+   "speed": {
+    "instructions": 449,
+    "heldout": 972,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 438.3,
+    "msAll": [
+     519.6,
+     275.5,
+     438.3
+    ],
+    "rulesMs": 89.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 449,
+    "heldout": 972,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 223.3,
+    "msAll": [
+     125.5,
+     223.3,
+     705.7
+    ],
+    "rulesMs": 35.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 10
+    }
+   },
+   "O2-eqa": {
+    "instructions": 502,
+    "heldout": 1086,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 168.6,
+    "msAll": [
+     114.5,
+     168.6,
+     276.6
+    ],
+    "rulesMs": 73.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 8,
+     "ms": 4.1
+    }
+   }
+  },
+  "bounds-two": {
+   "O2": {
+    "instructions": 810,
+    "heldout": 1204,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 444.6,
+    "msAll": [
+     200.4,
+     511.1,
+     444.6
+    ],
+    "rulesMs": 74.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 810,
+    "heldout": 1204,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 393.7,
+    "msAll": [
+     393.7,
+     255.4,
+     450.5
+    ],
+    "rulesMs": 111.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 22,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 11.7
+    }
+   },
+   "speed": {
+    "instructions": 706,
+    "heldout": 1048,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 465.9,
+    "msAll": [
+     321.7,
+     465.9,
+     1052.3
+    ],
+    "rulesMs": 105,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 706,
+    "heldout": 1048,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 645.5,
+    "msAll": [
+     807.3,
+     271.2,
+     645.5
+    ],
+    "rulesMs": 132.3,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 22,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 2.4
+    }
+   },
+   "O2-eqa": {
+    "instructions": 810,
+    "heldout": 1204,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 191.2,
+    "msAll": [
+     172.4,
+     358.2,
+     191.2
+    ],
+    "rulesMs": 89.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 22,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 10,
+     "ms": 16.5
+    }
+   }
+  },
+  "branches": {
+   "O2": {
+    "instructions": 139,
+    "heldout": 285,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 258.4,
+    "msAll": [
+     258.4,
+     313.6,
+     132.9
+    ],
+    "rulesMs": 27.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 139,
+    "heldout": 285,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 401.8,
+    "msAll": [
+     461.4,
+     401.8,
+     120.8
+    ],
+    "rulesMs": 100.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 4,
+     "maxSize": 3,
+     "ms": 2.1
+    }
+   },
+   "speed": {
+    "instructions": 139,
+    "heldout": 285,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 365.9,
+    "msAll": [
+     700.2,
+     365.9,
+     262.3
+    ],
+    "rulesMs": 133.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 139,
+    "heldout": 285,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 546.1,
+    "msAll": [
+     566.4,
+     546.1,
+     115.4
+    ],
+    "rulesMs": 157.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 4,
+     "maxSize": 3,
+     "ms": 2.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 139,
+    "heldout": 285,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 454.3,
+    "msAll": [
+     454.3,
+     791.4,
+     200.5
+    ],
+    "rulesMs": 139.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 3,
+     "ms": 6.2
+    }
+   }
+  },
+  "bytecode-vm": {
+   "O2": {
+    "instructions": 32295,
+    "heldout": 45013,
+    "limited": 0,
+    "bytes": 776,
+    "ms": 1296.7,
+    "msAll": [
+     749.4,
+     1296.7,
+     1352.2
+    ],
+    "rulesMs": 132.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 32295,
+    "heldout": 45013,
+    "limited": 0,
+    "bytes": 776,
+    "ms": 1200,
+    "msAll": [
+     1087.6,
+     3074.5,
+     1200
+    ],
+    "rulesMs": 176.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 152,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 56.3
+    }
+   },
+   "speed": {
+    "instructions": 31981,
+    "heldout": 44517,
+    "limited": 0,
+    "bytes": 740,
+    "ms": 2057.3,
+    "msAll": [
+     3135.1,
+     2004,
+     2057.3
+    ],
+    "rulesMs": 179.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 31981,
+    "heldout": 44517,
+    "limited": 0,
+    "bytes": 740,
+    "ms": 2484.8,
+    "msAll": [
+     4478.8,
+     2281.8,
+     2484.8
+    ],
+    "rulesMs": 353.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 152,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 25.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 32295,
+    "heldout": 45013,
+    "limited": 0,
+    "bytes": 776,
+    "ms": 1694,
+    "msAll": [
+     975.6,
+     1774.9,
+     1694
+    ],
+    "rulesMs": 490.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 152,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 8,
+     "ms": 264.1
+    }
+   }
+  },
+  "call-chain": {
+   "O2": {
+    "instructions": 1050,
+    "heldout": 2100,
+    "limited": 0,
+    "bytes": 172,
+    "ms": 95.3,
+    "msAll": [
+     95.3,
+     42.4,
+     166.4
+    ],
+    "rulesMs": 89.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1050,
+    "heldout": 2100,
+    "limited": 0,
+    "bytes": 172,
+    "ms": 114.4,
+    "msAll": [
+     114.4,
+     111.5,
+     228.8
+    ],
+    "rulesMs": 105.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 14,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 5,
+     "ms": 34.5
+    }
+   },
+   "speed": {
+    "instructions": 330,
+    "heldout": 660,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 1452,
+    "msAll": [
+     810.7,
+     1786.5,
+     1452
+    ],
+    "rulesMs": 175.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 330,
+    "heldout": 660,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 874.3,
+    "msAll": [
+     719.5,
+     2004.7,
+     874.3
+    ],
+    "rulesMs": 170,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 38,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 5,
+     "ms": 4.1
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1050,
+    "heldout": 2100,
+    "limited": 0,
+    "bytes": 172,
+    "ms": 132.4,
+    "msAll": [
+     150.5,
+     58.3,
+     132.4
+    ],
+    "rulesMs": 97,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 14,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 10,
+     "maxSize": 5,
+     "ms": 11.1
+    }
+   }
+  },
+  "calls": {
+   "O2": {
+    "instructions": 651,
+    "heldout": 1304,
+    "limited": 0,
+    "bytes": 212,
+    "ms": 116.1,
+    "msAll": [
+     207.2,
+     116.1,
+     69.2
+    ],
+    "rulesMs": 2.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 651,
+    "heldout": 1304,
+    "limited": 0,
+    "bytes": 212,
+    "ms": 87.4,
+    "msAll": [
+     312,
+     86,
+     87.4
+    ],
+    "rulesMs": 9.7,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 36,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 8.7
+    }
+   },
+   "speed": {
+    "instructions": 234,
+    "heldout": 467,
+    "limited": 0,
+    "bytes": 116,
+    "ms": 685.9,
+    "msAll": [
+     1737.1,
+     621.7,
+     685.9
+    ],
+    "rulesMs": 16.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 234,
+    "heldout": 467,
+    "limited": 0,
+    "bytes": 116,
+    "ms": 1162.2,
+    "msAll": [
+     2160.4,
+     1081.2,
+     1162.2
+    ],
+    "rulesMs": 50.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 68,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 49.2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 651,
+    "heldout": 1304,
+    "limited": 0,
+    "bytes": 212,
+    "ms": 206.7,
+    "msAll": [
+     206.7,
+     63.7,
+     314.6
+    ],
+    "rulesMs": 14.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 36,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 18,
+     "maxSize": 7,
+     "ms": 45.7
+    }
+   }
+  },
+  "checksum": {
+   "O2": {
+    "instructions": 1410,
+    "heldout": 4134,
+    "limited": 0,
+    "bytes": 52,
+    "ms": 111.5,
+    "msAll": [
+     111.5,
+     174.8,
+     100.6
+    ],
+    "rulesMs": 24.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1410,
+    "heldout": 4134,
+    "limited": 0,
+    "bytes": 52,
+    "ms": 541.8,
+    "msAll": [
+     541.8,
+     431.6,
+     570.1
+    ],
+    "rulesMs": 191.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 28
+    }
+   },
+   "speed": {
+    "instructions": 1251,
+    "heldout": 3669,
+    "limited": 0,
+    "bytes": 56,
+    "ms": 587,
+    "msAll": [
+     711.3,
+     587,
+     410.7
+    ],
+    "rulesMs": 33.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1251,
+    "heldout": 3669,
+    "limited": 0,
+    "bytes": 56,
+    "ms": 622.3,
+    "msAll": [
+     374,
+     873.5,
+     622.3
+    ],
+    "rulesMs": 93.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 9.7
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1410,
+    "heldout": 4134,
+    "limited": 0,
+    "bytes": 52,
+    "ms": 215.8,
+    "msAll": [
+     400.4,
+     215.8,
+     150.8
+    ],
+    "rulesMs": 46.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 8,
+     "ms": 12.1
+    }
+   }
+  },
+  "collatz": {
+   "O2": {
+    "instructions": 7461,
+    "heldout": 20753,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 16.6,
+    "msAll": [
+     14.2,
+     16.6,
+     27.2
+    ],
+    "rulesMs": 2.4,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 7461,
+    "heldout": 20753,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 15.2,
+    "msAll": [
+     14.1,
+     15.2,
+     44.4
+    ],
+    "rulesMs": 2.9,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 1.7
+    }
+   },
+   "speed": {
+    "instructions": 4861,
+    "heldout": 13557,
+    "limited": 0,
+    "bytes": 72,
+    "ms": 194.2,
+    "msAll": [
+     877.8,
+     194.2,
+     175.9
+    ],
+    "rulesMs": 2.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 4861,
+    "heldout": 13557,
+    "limited": 0,
+    "bytes": 72,
+    "ms": 268.4,
+    "msAll": [
+     699,
+     172.3,
+     268.4
+    ],
+    "rulesMs": 2.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 1.7
+    }
+   },
+   "O2-eqa": {
+    "instructions": 7461,
+    "heldout": 20753,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 62.9,
+    "msAll": [
+     62.9,
+     72.3,
+     41.1
+    ],
+    "rulesMs": 6.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 5,
+     "ms": 5.7
+    }
+   }
+  },
+  "constants": {
+   "O2": {
+    "instructions": 70,
+    "heldout": 140,
+    "limited": 0,
+    "bytes": 28,
+    "ms": 134.2,
+    "msAll": [
+     435,
+     134.2,
+     106.1
+    ],
+    "rulesMs": 82.2,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "proof": 1,
+     "by-construction": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 2,
+     "fold/fold-shl": 1,
+     "fold/fold-add": 1,
+     "fold/fold-mul": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 70,
+    "heldout": 140,
+    "limited": 0,
+    "bytes": 28,
+    "ms": 148,
+    "msAll": [
+     168.4,
+     148,
+     145.9
+    ],
+    "rulesMs": 66.6,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "proof": 1,
+     "by-construction": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "fold/fold-shl": 1,
+     "fold/fold-add": 1,
+     "fold/fold-mul": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 10,
+     "maxSize": 11,
+     "ms": 1.8
+    }
+   },
+   "speed": {
+    "instructions": 70,
+    "heldout": 140,
+    "limited": 0,
+    "bytes": 28,
+    "ms": 233,
+    "msAll": [
+     299.4,
+     233,
+     140.1
+    ],
+    "rulesMs": 89,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "proof": 1,
+     "by-construction": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 2,
+     "fold/fold-shl": 1,
+     "fold/fold-add": 1,
+     "fold/fold-mul": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 70,
+    "heldout": 140,
+    "limited": 0,
+    "bytes": 28,
+    "ms": 304.5,
+    "msAll": [
+     304.5,
+     305.2,
+     265
+    ],
+    "rulesMs": 98.7,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "proof": 1,
+     "by-construction": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "fold/fold-shl": 1,
+     "fold/fold-add": 1,
+     "fold/fold-mul": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 10,
+     "maxSize": 11,
+     "ms": 1.8
+    }
+   },
+   "O2-eqa": {
+    "instructions": 70,
+    "heldout": 140,
+    "limited": 0,
+    "bytes": 28,
+    "ms": 372.7,
+    "msAll": [
+     372.7,
+     413.3,
+     327.5
+    ],
+    "rulesMs": 166.7,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "proof": 1,
+     "by-construction": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "fold/fold-shl": 1,
+     "fold/fold-add": 1,
+     "fold/fold-mul": 1
+    },
+    "trees": {
+     "n": 8,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 22,
+     "maxSize": 11,
+     "ms": 42.1
+    }
+   }
+  },
+  "dead-code": {
+   "O2": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 217.7,
+    "msAll": [
+     217.7,
+     420.1,
+     124.1
+    ],
+    "rulesMs": 65.2,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-gt": 1,
+     "fold/fold-sub": 1,
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 134,
+    "msAll": [
+     388.9,
+     134,
+     116.6
+    ],
+    "rulesMs": 16.8,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-gt": 1,
+     "fold/fold-sub": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 3,
+     "ms": 1.7
+    }
+   },
+   "speed": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 237.5,
+    "msAll": [
+     288.3,
+     237.5,
+     154.6
+    ],
+    "rulesMs": 93.8,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-gt": 1,
+     "fold/fold-sub": 1,
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 275.3,
+    "msAll": [
+     195.8,
+     275.3,
+     577.6
+    ],
+    "rulesMs": 48.3,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-gt": 1,
+     "fold/fold-sub": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 3,
+     "ms": 9.6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 185.1,
+    "msAll": [
+     208.9,
+     185.1,
+     133.6
+    ],
+    "rulesMs": 20.8,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-gt": 1,
+     "fold/fold-sub": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 3,
+     "ms": 4.5
+    }
+   }
+  },
+  "diagnostics": {
+   "O2": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 105.8,
+    "msAll": [
+     77.6,
+     119.1,
+     105.8
+    ],
+    "rulesMs": 21.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 76.7,
+    "msAll": [
+     76.7,
+     117.7,
+     62.2
+    ],
+    "rulesMs": 37.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 4,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 3,
+     "ms": 7.3
+    }
+   },
+   "speed": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 130.3,
+    "msAll": [
+     70.2,
+     130.3,
+     178.7
+    ],
+    "rulesMs": 44.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 131.9,
+    "msAll": [
+     64.1,
+     131.9,
+     154.7
+    ],
+    "rulesMs": 61.3,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 4,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 3,
+     "ms": 0.6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 30,
+    "heldout": 60,
+    "limited": 0,
+    "bytes": 12,
+    "ms": 78.7,
+    "msAll": [
+     58.9,
+     78.7,
+     151.2
+    ],
+    "rulesMs": 27.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "proof": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 4,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 6,
+     "maxSize": 3,
+     "ms": 23
+    }
+   }
+  },
+  "distinct": {
+   "O2": {
+    "instructions": 340,
+    "heldout": 680,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 4.9,
+    "msAll": [
+     6.1,
+     4.8,
+     4.9
+    ],
+    "rulesMs": 0.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 340,
+    "heldout": 680,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 5.5,
+    "msAll": [
+     28.4,
+     5.5,
+     5.2
+    ],
+    "rulesMs": 1.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 10,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 3,
+     "maxSize": 3,
+     "ms": 0.6
+    }
+   },
+   "speed": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 461,
+    "msAll": [
+     482.5,
+     461,
+     252.2
+    ],
+    "rulesMs": 1.4,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 285.2,
+    "msAll": [
+     285.2,
+     288.6,
+     213.5
+    ],
+    "rulesMs": 1.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 3,
+     "maxSize": 3,
+     "ms": 0.9
+    }
+   },
+   "O2-eqa": {
+    "instructions": 340,
+    "heldout": 680,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 5.3,
+    "msAll": [
+     5.9,
+     5.3,
+     5.3
+    ],
+    "rulesMs": 1.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 10,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 4,
+     "maxSize": 3,
+     "ms": 0.8
+    }
+   }
+  },
+  "div-checks": {
+   "O2": {
+    "instructions": 162,
+    "heldout": 324,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 134.4,
+    "msAll": [
+     134.4,
+     77.6,
+     266.1
+    ],
+    "rulesMs": 2.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 162,
+    "heldout": 324,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 122.1,
+    "msAll": [
+     152.3,
+     79,
+     122.1
+    ],
+    "rulesMs": 2.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 26,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 7,
+     "ms": 1.2
+    }
+   },
+   "speed": {
+    "instructions": 160,
+    "heldout": 323,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 150.2,
+    "msAll": [
+     150.2,
+     286,
+     124.3
+    ],
+    "rulesMs": 8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 160,
+    "heldout": 323,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 145.7,
+    "msAll": [
+     168.6,
+     145.7,
+     138.4
+    ],
+    "rulesMs": 2.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 26,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 7,
+     "ms": 1.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 162,
+    "heldout": 324,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 79.3,
+    "msAll": [
+     114.9,
+     68.7,
+     79.3
+    ],
+    "rulesMs": 2.4,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 26,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 7,
+     "ms": 1.5
+    }
+   }
+  },
+  "div-magic": {
+   "O2": {
+    "instructions": 769,
+    "heldout": 1549,
+    "limited": 0,
+    "bytes": 136,
+    "ms": 85.8,
+    "msAll": [
+     105.8,
+     85.8,
+     75.8
+    ],
+    "rulesMs": 75.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-gt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 769,
+    "heldout": 1549,
+    "limited": 0,
+    "bytes": 136,
+    "ms": 108.4,
+    "msAll": [
+     116.5,
+     61.4,
+     108.4
+    ],
+    "rulesMs": 48.3,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-gt": 1,
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 2.1
+    }
+   },
+   "speed": {
+    "instructions": 739,
+    "heldout": 1489,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 329.2,
+    "msAll": [
+     329.2,
+     223.2,
+     921.9
+    ],
+    "rulesMs": 127.8,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-gt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 739,
+    "heldout": 1489,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 447.8,
+    "msAll": [
+     582.8,
+     211,
+     447.8
+    ],
+    "rulesMs": 156.7,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-gt": 1,
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 769,
+    "heldout": 1549,
+    "limited": 0,
+    "bytes": 136,
+    "ms": 61.9,
+    "msAll": [
+     55.4,
+     198.9,
+     61.9
+    ],
+    "rulesMs": 49.5,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-gt": 1,
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 24,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 15,
+     "maxSize": 9,
+     "ms": 5.5
+    }
+   }
+  },
+  "early-exit": {
+   "O2": {
+    "instructions": 631,
+    "heldout": 1046,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 280,
+    "msAll": [
+     444.7,
+     280,
+     116.7
+    ],
+    "rulesMs": 58,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 631,
+    "heldout": 1046,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 131.7,
+    "msAll": [
+     104,
+     166.3,
+     131.7
+    ],
+    "rulesMs": 41.6,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 1.6
+    }
+   },
+   "speed": {
+    "instructions": 564,
+    "heldout": 935,
+    "limited": 0,
+    "bytes": 64,
+    "ms": 543.9,
+    "msAll": [
+     543.9,
+     207.8,
+     560.6
+    ],
+    "rulesMs": 71.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 564,
+    "heldout": 935,
+    "limited": 0,
+    "bytes": 64,
+    "ms": 383.2,
+    "msAll": [
+     898,
+     193.8,
+     383.2
+    ],
+    "rulesMs": 102.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 1.6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 631,
+    "heldout": 1046,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 206.2,
+    "msAll": [
+     452.3,
+     206.2,
+     151.2
+    ],
+    "rulesMs": 58.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 8,
+     "ms": 4.8
+    }
+   }
+  },
+  "f32-dsp": {
+   "O2": {
+    "instructions": 49030,
+    "heldout": 85060,
+    "limited": 0,
+    "bytes": 1444,
+    "ms": 3071,
+    "msAll": [
+     3071,
+     3764.6,
+     1263.1
+    ],
+    "rulesMs": 741.2,
+    "rejected": [],
+    "valueEdits": 21,
+    "evidence": {
+     "reduced-width+argument": 7,
+     "proof": 14
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "simplify/not-gt": 1,
+     "simplify/pow2-mul": 28,
+     "simplify/not-le": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 49030,
+    "heldout": 85060,
+    "limited": 0,
+    "bytes": 1444,
+    "ms": 2963.3,
+    "msAll": [
+     2963.3,
+     3583.7,
+     1305.2
+    ],
+    "rulesMs": 930.7,
+    "rejected": [],
+    "valueEdits": 21,
+    "evidence": {
+     "reduced-width+argument": 7,
+     "proof": 14
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "simplify/not-gt": 1,
+     "simplify/pow2-mul": 14,
+     "simplify/not-le": 1
+    },
+    "trees": {
+     "n": 264,
+     "changed": 21,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 11,
+     "ms": 64.1
+    }
+   },
+   "speed": {
+    "instructions": 45209,
+    "heldout": 77583,
+    "limited": 0,
+    "bytes": 1296,
+    "ms": 4051.6,
+    "msAll": [
+     4044.8,
+     6159.3,
+     4051.6
+    ],
+    "rulesMs": 599.8,
+    "rejected": [],
+    "valueEdits": 25,
+    "evidence": {
+     "reduced-width+argument": 7,
+     "proof": 18
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "simplify/not-gt": 1,
+     "simplify/pow2-mul": 28,
+     "simplify/not-le": 1,
+     "identities/shl-shl-one": 8
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 45209,
+    "heldout": 77583,
+    "limited": 0,
+    "bytes": 1296,
+    "ms": 5973.5,
+    "msAll": [
+     5973.5,
+     5193.5,
+     6872
+    ],
+    "rulesMs": 895.7,
+    "rejected": [],
+    "valueEdits": 25,
+    "evidence": {
+     "reduced-width+argument": 7,
+     "proof": 18
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "simplify/not-gt": 1,
+     "simplify/pow2-mul": 14,
+     "simplify/not-le": 1,
+     "identities/shl-shl-one": 8
+    },
+    "trees": {
+     "n": 276,
+     "changed": 21,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 11,
+     "ms": 159.8
+    }
+   },
+   "O2-eqa": {
+    "instructions": 49030,
+    "heldout": 85060,
+    "limited": 0,
+    "bytes": 1444,
+    "ms": 4738.1,
+    "msAll": [
+     5442.6,
+     4738.1,
+     1603
+    ],
+    "rulesMs": 660.4,
+    "rejected": [],
+    "valueEdits": 21,
+    "evidence": {
+     "reduced-width+argument": 7,
+     "proof": 14
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "simplify/not-gt": 1,
+     "simplify/pow2-mul": 14,
+     "simplify/not-le": 1
+    },
+    "trees": {
+     "n": 264,
+     "changed": 21,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 20,
+     "maxSize": 11,
+     "ms": 127.5
+    }
+   }
+  },
+  "first-steps": {
+   "O2": {
+    "instructions": 220,
+    "heldout": 440,
+    "limited": 0,
+    "bytes": 64,
+    "ms": 144.4,
+    "msAll": [
+     144.4,
+     171.7,
+     100.4
+    ],
+    "rulesMs": 66.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 220,
+    "heldout": 440,
+    "limited": 0,
+    "bytes": 64,
+    "ms": 201,
+    "msAll": [
+     192.1,
+     201,
+     284.4
+    ],
+    "rulesMs": 54.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 10,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 5,
+     "ms": 1.2
+    }
+   },
+   "speed": {
+    "instructions": 80,
+    "heldout": 160,
+    "limited": 0,
+    "bytes": 32,
+    "ms": 663,
+    "msAll": [
+     741.1,
+     262.9,
+     663
+    ],
+    "rulesMs": 131.4,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "by-construction": 3,
+     "proof": 3
+    },
+    "rules": {
+     "fold/fold-mul": 3,
+     "simplify/mul-pow2": 6
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 80,
+    "heldout": 160,
+    "limited": 0,
+    "bytes": 32,
+    "ms": 555.4,
+    "msAll": [
+     555.4,
+     560.5,
+     392.4
+    ],
+    "rulesMs": 154.7,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "by-construction": 3,
+     "proof": 3
+    },
+    "rules": {
+     "fold/fold-mul": 3,
+     "simplify/mul-pow2": 3
+    },
+    "trees": {
+     "n": 18,
+     "changed": 6,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 5,
+     "ms": 2.4
+    }
+   },
+   "O2-eqa": {
+    "instructions": 220,
+    "heldout": 440,
+    "limited": 0,
+    "bytes": 64,
+    "ms": 124.9,
+    "msAll": [
+     124.9,
+     154,
+     110.4
+    ],
+    "rulesMs": 57.7,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 10,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 5,
+     "ms": 1.5
+    }
+   }
+  },
+  "fixed-point": {
+   "O2": {
+    "instructions": 411,
+    "heldout": 822,
+    "limited": 0,
+    "bytes": 128,
+    "ms": 182.5,
+    "msAll": [
+     182.5,
+     588.3,
+     128.4
+    ],
+    "rulesMs": 40.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 411,
+    "heldout": 822,
+    "limited": 0,
+    "bytes": 128,
+    "ms": 263,
+    "msAll": [
+     157.7,
+     532.7,
+     263
+    ],
+    "rulesMs": 37.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 1.7
+    }
+   },
+   "speed": {
+    "instructions": 251,
+    "heldout": 502,
+    "limited": 0,
+    "bytes": 124,
+    "ms": 471.6,
+    "msAll": [
+     406.7,
+     471.6,
+     1221.6
+    ],
+    "rulesMs": 53.7,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 2
+    },
+    "rules": {
+     "fold/fold-sub": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 251,
+    "heldout": 502,
+    "limited": 0,
+    "bytes": 124,
+    "ms": 631.7,
+    "msAll": [
+     489,
+     631.7,
+     791.3
+    ],
+    "rulesMs": 83.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 2
+    },
+    "rules": {
+     "fold/fold-sub": 2
+    },
+    "trees": {
+     "n": 54,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 3.2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 411,
+    "heldout": 822,
+    "limited": 0,
+    "bytes": 128,
+    "ms": 368.4,
+    "msAll": [
+     166.5,
+     368.4,
+     424.1
+    ],
+    "rulesMs": 99.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-sub": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 5,
+     "ms": 51.6
+    }
+   }
+  },
+  "fragments": {
+   "O2": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 211.9,
+    "msAll": [
+     182.7,
+     343.7,
+     211.9
+    ],
+    "rulesMs": 73.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 253.3,
+    "msAll": [
+     230.7,
+     253.3,
+     301.1
+    ],
+    "rulesMs": 36.5,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 2.4
+    }
+   },
+   "speed": {
+    "instructions": 2090,
+    "heldout": 4911,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 421.1,
+    "msAll": [
+     262.1,
+     421.1,
+     830.7
+    ],
+    "rulesMs": 147.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 2090,
+    "heldout": 4911,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 530.6,
+    "msAll": [
+     774.4,
+     530.6,
+     418.8
+    ],
+    "rulesMs": 61.7,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 148.7,
+    "msAll": [
+     148.7,
+     594.1,
+     137.6
+    ],
+    "rulesMs": 43.6,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 17,
+     "maxSize": 14,
+     "ms": 3.8
+    }
+   }
+  },
+  "gcd": {
+   "O2": {
+    "instructions": 324,
+    "heldout": 750,
+    "limited": 0,
+    "bytes": 36,
+    "ms": 163.7,
+    "msAll": [
+     119,
+     163.7,
+     169.6
+    ],
+    "rulesMs": 86.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-ne": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 324,
+    "heldout": 750,
+    "limited": 0,
+    "bytes": 36,
+    "ms": 124.3,
+    "msAll": [
+     166.8,
+     87.6,
+     124.3
+    ],
+    "rulesMs": 81.9,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-ne": 1
+    },
+    "trees": {
+     "n": 14,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 4,
+     "ms": 0.8
+    }
+   },
+   "speed": {
+    "instructions": 314,
+    "heldout": 730,
+    "limited": 0,
+    "bytes": 40,
+    "ms": 102,
+    "msAll": [
+     147.4,
+     102,
+     45.9
+    ],
+    "rulesMs": 24.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-ne": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 314,
+    "heldout": 730,
+    "limited": 0,
+    "bytes": 40,
+    "ms": 176.5,
+    "msAll": [
+     176.5,
+     249.1,
+     77
+    ],
+    "rulesMs": 57.3,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-ne": 1
+    },
+    "trees": {
+     "n": 14,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 4,
+     "ms": 1
+    }
+   },
+   "O2-eqa": {
+    "instructions": 324,
+    "heldout": 750,
+    "limited": 0,
+    "bytes": 36,
+    "ms": 134.4,
+    "msAll": [
+     134.4,
+     105.1,
+     149.8
+    ],
+    "rulesMs": 87.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-ne": 1
+    },
+    "trees": {
+     "n": 14,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 4,
+     "ms": 10.1
+    }
+   }
+  },
+  "heat-lab": {
+   "O2": {
+    "instructions": 8832,
+    "heldout": 26325,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 340.8,
+    "msAll": [
+     340.8,
+     341.8,
+     168
+    ],
+    "rulesMs": 61,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 8832,
+    "heldout": 26325,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 354.1,
+    "msAll": [
+     354.1,
+     493.4,
+     294.6
+    ],
+    "rulesMs": 107.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 4.9
+    }
+   },
+   "speed": {
+    "instructions": 7584,
+    "heldout": 22630,
+    "limited": 0,
+    "bytes": 224,
+    "ms": 978.5,
+    "msAll": [
+     1989.2,
+     978.5,
+     843.3
+    ],
+    "rulesMs": 172.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 7584,
+    "heldout": 22630,
+    "limited": 0,
+    "bytes": 224,
+    "ms": 635.4,
+    "msAll": [
+     824.9,
+     579.6,
+     635.4
+    ],
+    "rulesMs": 70.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 5.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 8832,
+    "heldout": 26325,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 324.2,
+    "msAll": [
+     392.1,
+     179.2,
+     324.2
+    ],
+    "rulesMs": 145.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 8,
+     "ms": 56.2
+    }
+   }
+  },
+  "histogram": {
+   "O2": {
+    "instructions": 2292,
+    "heldout": 6744,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 547.7,
+    "msAll": [
+     547.7,
+     443.1,
+     626.8
+    ],
+    "rulesMs": 77.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 2292,
+    "heldout": 6744,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 391.7,
+    "msAll": [
+     170.4,
+     540.7,
+     391.7
+    ],
+    "rulesMs": 64.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 46,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 3.6
+    }
+   },
+   "speed": {
+    "instructions": 2036,
+    "heldout": 5990,
+    "limited": 0,
+    "bytes": 168,
+    "ms": 875.7,
+    "msAll": [
+     875.7,
+     1181.4,
+     794.7
+    ],
+    "rulesMs": 72.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 2036,
+    "heldout": 5990,
+    "limited": 0,
+    "bytes": 168,
+    "ms": 898.1,
+    "msAll": [
+     930.4,
+     898.1,
+     510.5
+    ],
+    "rulesMs": 134.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 46,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 2.9
+    }
+   },
+   "O2-eqa": {
+    "instructions": 2292,
+    "heldout": 6744,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 386.7,
+    "msAll": [
+     384.1,
+     386.7,
+     633.8
+    ],
+    "rulesMs": 90.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 46,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 8,
+     "ms": 17.7
+    }
+   }
+  },
+  "licm-nested": {
+   "O2": {
+    "instructions": 1678,
+    "heldout": 2930,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 242.4,
+    "msAll": [
+     242.4,
+     313.4,
+     141.6
+    ],
+    "rulesMs": 92.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1678,
+    "heldout": 2930,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 108.5,
+    "msAll": [
+     196.7,
+     108.5,
+     93.1
+    ],
+    "rulesMs": 67.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 13,
+     "ms": 13.1
+    }
+   },
+   "speed": {
+    "instructions": 1631,
+    "heldout": 2834,
+    "limited": 0,
+    "bytes": 76,
+    "ms": 128.4,
+    "msAll": [
+     111.2,
+     128.4,
+     237.1
+    ],
+    "rulesMs": 36,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1631,
+    "heldout": 2834,
+    "limited": 0,
+    "bytes": 76,
+    "ms": 487,
+    "msAll": [
+     172.4,
+     487,
+     535.1
+    ],
+    "rulesMs": 95.3,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 13,
+     "ms": 16.3
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1678,
+    "heldout": 2930,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 343.2,
+    "msAll": [
+     343.2,
+     681.3,
+     125.5
+    ],
+    "rulesMs": 202.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 61,
+     "maxSize": 13,
+     "ms": 30.2
+    }
+   }
+  },
+  "licm-traps": {
+   "O2": {
+    "instructions": 153,
+    "heldout": 516,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 97.7,
+    "msAll": [
+     97.7,
+     197.1,
+     65.1
+    ],
+    "rulesMs": 76,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 153,
+    "heldout": 516,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 93.4,
+    "msAll": [
+     163.8,
+     93.4,
+     58.6
+    ],
+    "rulesMs": 73.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 3.2
+    }
+   },
+   "speed": {
+    "instructions": 149,
+    "heldout": 504,
+    "limited": 0,
+    "bytes": 72,
+    "ms": 95.2,
+    "msAll": [
+     79.7,
+     217.3,
+     95.2
+    ],
+    "rulesMs": 32.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 149,
+    "heldout": 504,
+    "limited": 0,
+    "bytes": 72,
+    "ms": 218.3,
+    "msAll": [
+     218.3,
+     128.1,
+     272.1
+    ],
+    "rulesMs": 87.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 1
+    }
+   },
+   "O2-eqa": {
+    "instructions": 153,
+    "heldout": 516,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 77,
+    "msAll": [
+     201.6,
+     77,
+     71.8
+    ],
+    "rulesMs": 33.2,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 7,
+     "ms": 2.8
+    }
+   }
+  },
+  "lz-roundtrip": {
+   "O2": {
+    "instructions": 34551,
+    "heldout": 73666,
+    "limited": 0,
+    "bytes": 1300,
+    "ms": 1835,
+    "msAll": [
+     1835,
+     1520.4,
+     2106.7
+    ],
+    "rulesMs": 303.4,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 34551,
+    "heldout": 73666,
+    "limited": 0,
+    "bytes": 1300,
+    "ms": 2191,
+    "msAll": [
+     2191,
+     1624.7,
+     2910.1
+    ],
+    "rulesMs": 394.3,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 192,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 13,
+     "ms": 194.1
+    }
+   },
+   "speed": {
+    "instructions": 26839,
+    "heldout": 57033,
+    "limited": 0,
+    "bytes": 1300,
+    "ms": 4586.5,
+    "msAll": [
+     8936,
+     3772.2,
+     4586.5
+    ],
+    "rulesMs": 360.9,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "reduced-width+argument": 6
+    },
+    "rules": {
+     "simplify/not-lt": 6
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 26839,
+    "heldout": 57033,
+    "limited": 0,
+    "bytes": 1300,
+    "ms": 6346.9,
+    "msAll": [
+     3841.9,
+     6346.9,
+     8863.4
+    ],
+    "rulesMs": 596.3,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "reduced-width+argument": 6
+    },
+    "rules": {
+     "simplify/not-lt": 6
+    },
+    "trees": {
+     "n": 254,
+     "changed": 6,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 11,
+     "ms": 139
+    }
+   },
+   "O2-eqa": {
+    "instructions": 34551,
+    "heldout": 73666,
+    "limited": 0,
+    "bytes": 1300,
+    "ms": 1618.9,
+    "msAll": [
+     3262.1,
+     1509.8,
+     1618.9
+    ],
+    "rulesMs": 191.4,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "reduced-width+argument": 4
+    },
+    "rules": {
+     "simplify/not-lt": 4
+    },
+    "trees": {
+     "n": 192,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 41,
+     "maxSize": 13,
+     "ms": 74.2
+    }
+   }
+  },
+  "match-enum": {
+   "O2": {
+    "instructions": 251,
+    "heldout": 488,
+    "limited": 0,
+    "bytes": 156,
+    "ms": 351,
+    "msAll": [
+     351,
+     112.5,
+     507.6
+    ],
+    "rulesMs": 13.5,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 251,
+    "heldout": 488,
+    "limited": 0,
+    "bytes": 156,
+    "ms": 170.8,
+    "msAll": [
+     230,
+     117.3,
+     170.8
+    ],
+    "rulesMs": 10.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 44,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 2.3
+    }
+   },
+   "speed": {
+    "instructions": 231,
+    "heldout": 448,
+    "limited": 0,
+    "bytes": 148,
+    "ms": 419.3,
+    "msAll": [
+     288.9,
+     548.8,
+     419.3
+    ],
+    "rulesMs": 12.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 231,
+    "heldout": 448,
+    "limited": 0,
+    "bytes": 148,
+    "ms": 276.4,
+    "msAll": [
+     276.4,
+     674.9,
+     232.9
+    ],
+    "rulesMs": 5.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 44,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 2.7
+    }
+   },
+   "O2-eqa": {
+    "instructions": 251,
+    "heldout": 488,
+    "limited": 0,
+    "bytes": 156,
+    "ms": 205.1,
+    "msAll": [
+     125.7,
+     349.3,
+     205.1
+    ],
+    "rulesMs": 16.9,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 44,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 9,
+     "maxSize": 5,
+     "ms": 15.4
+    }
+   }
+  },
+  "my-analysis": {
+   "O2": {
+    "instructions": 200975,
+    "heldout": 615327,
+    "limited": 4,
+    "bytes": 52,
+    "ms": 175.2,
+    "msAll": [
+     175.2,
+     78.1,
+     201.7
+    ],
+    "rulesMs": 39.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "proof": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 200975,
+    "heldout": 615327,
+    "limited": 4,
+    "bytes": 52,
+    "ms": 152.8,
+    "msAll": [
+     564.6,
+     152.8,
+     79.5
+    ],
+    "rulesMs": 32.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "proof": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 1.3
+    }
+   },
+   "speed": {
+    "instructions": 200966,
+    "heldout": 615310,
+    "limited": 4,
+    "bytes": 68,
+    "ms": 202.7,
+    "msAll": [
+     516.3,
+     138.9,
+     202.7
+    ],
+    "rulesMs": 40.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "proof": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 2,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 200966,
+    "heldout": 615310,
+    "limited": 4,
+    "bytes": 68,
+    "ms": 158.2,
+    "msAll": [
+     292.5,
+     113.8,
+     158.2
+    ],
+    "rulesMs": 20.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "proof": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 1.7
+    }
+   },
+   "O2-eqa": {
+    "instructions": 200975,
+    "heldout": 615327,
+    "limited": 4,
+    "bytes": 52,
+    "ms": 123.4,
+    "msAll": [
+     242,
+     102.7,
+     123.4
+    ],
+    "rulesMs": 18.7,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "proof": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 16,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 15,
+     "maxSize": 5,
+     "ms": 3.3
+    }
+   }
+  },
+  "my-first-pass": {
+   "O2": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 105.4,
+    "msAll": [
+     255.5,
+     75,
+     105.4
+    ],
+    "rulesMs": 0.9,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 283.8,
+    "msAll": [
+     283.8,
+     82.5,
+     302.2
+    ],
+    "rulesMs": 4,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 6,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 4,
+     "maxSize": 7,
+     "ms": 3.6
+    }
+   },
+   "speed": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 118.6,
+    "msAll": [
+     109.8,
+     219.1,
+     118.6
+    ],
+    "rulesMs": 3.3,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 103.3,
+    "msAll": [
+     81.8,
+     113.4,
+     103.3
+    ],
+    "rulesMs": 4.9,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 6,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 4,
+     "maxSize": 7,
+     "ms": 0.6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 50,
+    "heldout": 100,
+    "limited": 0,
+    "bytes": 20,
+    "ms": 120.6,
+    "msAll": [
+     213.3,
+     120.6,
+     112
+    ],
+    "rulesMs": 50.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "by-construction": 1
+    },
+    "rules": {
+     "fold/fold-add": 1,
+     "algebra/comm-add": 1,
+     "algebra/assoc-add-left": 1,
+     "algebra/assoc-add": 1
+    },
+    "trees": {
+     "n": 6,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 22,
+     "maxSize": 7,
+     "ms": 5.3
+    }
+   }
+  },
+  "nested-loops": {
+   "O2": {
+    "instructions": 2342,
+    "heldout": 5344,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 146.1,
+    "msAll": [
+     224.7,
+     146.1,
+     70
+    ],
+    "rulesMs": 41.2,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 2342,
+    "heldout": 5344,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 75,
+    "msAll": [
+     239.7,
+     44.4,
+     75
+    ],
+    "rulesMs": 41.3,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 5.7
+    }
+   },
+   "speed": {
+    "instructions": 2289,
+    "heldout": 5191,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 118.4,
+    "msAll": [
+     654.4,
+     94.5,
+     118.4
+    ],
+    "rulesMs": 43.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 2289,
+    "heldout": 5191,
+    "limited": 0,
+    "bytes": 68,
+    "ms": 112.9,
+    "msAll": [
+     319.7,
+     101.2,
+     112.9
+    ],
+    "rulesMs": 52.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 32.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 2342,
+    "heldout": 5344,
+    "limited": 0,
+    "bytes": 60,
+    "ms": 100.2,
+    "msAll": [
+     226.6,
+     100.2,
+     49.2
+    ],
+    "rulesMs": 43.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 21,
+     "maxSize": 9,
+     "ms": 4.4
+    }
+   }
+  },
+  "orders": {
+   "O2": {
+    "instructions": 1194,
+    "heldout": 2334,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 820.7,
+    "msAll": [
+     1678.2,
+     415.5,
+     820.7
+    ],
+    "rulesMs": 249.5,
+    "rejected": [],
+    "valueEdits": 9,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 1,
+     "proof": 6
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 10,
+     "simplify/mul-zero": 1,
+     "simplify/add-zero": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1194,
+    "heldout": 2334,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 811.3,
+    "msAll": [
+     525.5,
+     811.3,
+     1602.1
+    ],
+    "rulesMs": 171.6,
+    "rejected": [],
+    "valueEdits": 9,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 1,
+     "proof": 6
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 5,
+     "fold/fold-sub": 1,
+     "simplify/mul-zero": 1,
+     "simplify/add-zero": 1
+    },
+    "trees": {
+     "n": 30,
+     "changed": 9,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 18.5
+    }
+   },
+   "speed": {
+    "instructions": 1127,
+    "heldout": 2203,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 1422,
+    "msAll": [
+     1422,
+     1379.8,
+     1833.2
+    ],
+    "rulesMs": 313.9,
+    "rejected": [],
+    "valueEdits": 9,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 1,
+     "proof": 6
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 10,
+     "simplify/mul-zero": 1,
+     "simplify/add-zero": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1127,
+    "heldout": 2203,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 1677.4,
+    "msAll": [
+     1773.9,
+     498.7,
+     1677.4
+    ],
+    "rulesMs": 271.2,
+    "rejected": [],
+    "valueEdits": 9,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 1,
+     "proof": 6
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 5,
+     "fold/fold-sub": 1,
+     "simplify/mul-zero": 1,
+     "simplify/add-zero": 1
+    },
+    "trees": {
+     "n": 30,
+     "changed": 9,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 20.3
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1194,
+    "heldout": 2334,
+    "limited": 0,
+    "bytes": 132,
+    "ms": 958.8,
+    "msAll": [
+     898.5,
+     958.8,
+     1098.2
+    ],
+    "rulesMs": 457.7,
+    "rejected": [],
+    "valueEdits": 9,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 1,
+     "proof": 6
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 5,
+     "fold/fold-sub": 1,
+     "simplify/mul-zero": 1,
+     "simplify/add-zero": 1
+    },
+    "trees": {
+     "n": 30,
+     "changed": 9,
+     "refused": 0,
+     "stops": 1,
+     "maxIter": 6,
+     "maxNodes": 570,
+     "maxSize": 14,
+     "ms": 384.2
+    }
+   }
+  },
+  "params-demo": {
+   "O2": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 689.6,
+    "msAll": [
+     689.6,
+     319.9,
+     896.6
+    ],
+    "rulesMs": 111.6,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 299.3,
+    "msAll": [
+     587,
+     284.9,
+     299.3
+    ],
+    "rulesMs": 48.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 7.9
+    }
+   },
+   "speed": {
+    "instructions": 2090,
+    "heldout": 4911,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 603.3,
+    "msAll": [
+     800.4,
+     603.3,
+     523.5
+    ],
+    "rulesMs": 148.5,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 2090,
+    "heldout": 4911,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 685.4,
+    "msAll": [
+     685.4,
+     374.6,
+     779.9
+    ],
+    "rulesMs": 134.3,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 14,
+     "maxSize": 14,
+     "ms": 1.8
+    }
+   },
+   "O2-eqa": {
+    "instructions": 2299,
+    "heldout": 5401,
+    "limited": 0,
+    "bytes": 88,
+    "ms": 303.2,
+    "msAll": [
+     303.2,
+     235.1,
+     458.3
+    ],
+    "rulesMs": 56.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 17,
+     "maxSize": 14,
+     "ms": 4.6
+    }
+   }
+  },
+  "pressure": {
+   "O2": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 313.8,
+    "msAll": [
+     401.2,
+     313.8,
+     203.6
+    ],
+    "rulesMs": 7.3,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 356.9,
+    "msAll": [
+     356.9,
+     173.1,
+     368.8
+    ],
+    "rulesMs": 27.8,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 27,
+     "maxSize": 27,
+     "ms": 9.9
+    }
+   },
+   "speed": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 203.2,
+    "msAll": [
+     319.1,
+     150.6,
+     203.2
+    ],
+    "rulesMs": 18.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 246.2,
+    "msAll": [
+     229.4,
+     284.2,
+     246.2
+    ],
+    "rulesMs": 6.3,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 27,
+     "maxSize": 27,
+     "ms": 31.1
+    }
+   },
+   "O2-eqa": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 385.5,
+    "msAll": [
+     385.5,
+     299.5,
+     421.5
+    ],
+    "rulesMs": 105.4,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 22,
+     "changed": 0,
+     "refused": 0,
+     "stops": 2,
+     "maxIter": 4,
+     "maxNodes": 445,
+     "maxSize": 27,
+     "ms": 99.6
+    }
+   }
+  },
+  "ramp": {
+   "O2": {
+    "instructions": 1040,
+    "heldout": 2443,
+    "limited": 0,
+    "bytes": 80,
+    "ms": 234.9,
+    "msAll": [
+     293.4,
+     234.9,
+     215.9
+    ],
+    "rulesMs": 29,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1040,
+    "heldout": 2443,
+    "limited": 0,
+    "bytes": 80,
+    "ms": 487.5,
+    "msAll": [
+     481.9,
+     487.5,
+     516.9
+    ],
+    "rulesMs": 92.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 32,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 6,
+     "maxSize": 5,
+     "ms": 1.8
+    }
+   },
+   "speed": {
+    "instructions": 962,
+    "heldout": 2246,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 576.6,
+    "msAll": [
+     320.9,
+     576.6,
+     748.1
+    ],
+    "rulesMs": 86.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 962,
+    "heldout": 2246,
+    "limited": 0,
+    "bytes": 84,
+    "ms": 544.3,
+    "msAll": [
+     544.3,
+     423.3,
+     643.1
+    ],
+    "rulesMs": 80,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 32,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 6,
+     "maxSize": 5,
+     "ms": 17.6
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1040,
+    "heldout": 2443,
+    "limited": 0,
+    "bytes": 80,
+    "ms": 246.9,
+    "msAll": [
+     418.5,
+     172.7,
+     246.9
+    ],
+    "rulesMs": 28.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 32,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 6,
+     "maxSize": 5,
+     "ms": 2.4
+    }
+   }
+  },
+  "records": {
+   "O2": {
+    "instructions": 260,
+    "heldout": 520,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 50.9,
+    "msAll": [
+     61.3,
+     42.9,
+     50.9
+    ],
+    "rulesMs": 7.2,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 260,
+    "heldout": 520,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 17.7,
+    "msAll": [
+     17.7,
+     58.7,
+     15.2
+    ],
+    "rulesMs": 3.3,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 36,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 2.2
+    }
+   },
+   "speed": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 489.9,
+    "msAll": [
+     498.7,
+     489.9,
+     196.9
+    ],
+    "rulesMs": 3.1,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 240,
+    "heldout": 480,
+    "limited": 0,
+    "bytes": 104,
+    "ms": 300.2,
+    "msAll": [
+     121.6,
+     349.1,
+     300.2
+    ],
+    "rulesMs": 11.7,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 36,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 1,
+     "maxNodes": 5,
+     "maxSize": 5,
+     "ms": 3.4
+    }
+   },
+   "O2-eqa": {
+    "instructions": 260,
+    "heldout": 520,
+    "limited": 0,
+    "bytes": 112,
+    "ms": 114.3,
+    "msAll": [
+     52.1,
+     114.3,
+     120.5
+    ],
+    "rulesMs": 26.6,
+    "rejected": [],
+    "valueEdits": 0,
+    "evidence": {},
+    "rules": {},
+    "trees": {
+     "n": 36,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 9,
+     "maxSize": 5,
+     "ms": 25.3
+    }
+   }
+  },
+  "regalloc-lab": {
+   "O2": {
+    "instructions": 2614,
+    "heldout": 5516,
+    "limited": 0,
+    "bytes": 348,
+    "ms": 481.5,
+    "msAll": [
+     863,
+     480.8,
+     481.5
+    ],
+    "rulesMs": 125.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "proof": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 2614,
+    "heldout": 5516,
+    "limited": 0,
+    "bytes": 348,
+    "ms": 661.2,
+    "msAll": [
+     816.4,
+     490,
+     661.2
+    ],
+    "rulesMs": 185.4,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "proof": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 52,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 27,
+     "maxSize": 31,
+     "ms": 18.2
+    }
+   },
+   "speed": {
+    "instructions": 1970,
+    "heldout": 4167,
+    "limited": 0,
+    "bytes": 256,
+    "ms": 2000.5,
+    "msAll": [
+     2105.7,
+     2000.5,
+     868
+    ],
+    "rulesMs": 219.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "proof": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1970,
+    "heldout": 4167,
+    "limited": 0,
+    "bytes": 256,
+    "ms": 1501.5,
+    "msAll": [
+     998.6,
+     1715.7,
+     1501.5
+    ],
+    "rulesMs": 268.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "proof": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 54,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 27,
+     "maxSize": 31,
+     "ms": 13.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 2614,
+    "heldout": 5516,
+    "limited": 0,
+    "bytes": 348,
+    "ms": 655.8,
+    "msAll": [
+     3001.7,
+     392,
+     655.8
+    ],
+    "rulesMs": 257.8,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 1,
+     "proof": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1,
+     "simplify/mul-pow2": 1
+    },
+    "trees": {
+     "n": 52,
+     "changed": 2,
+     "refused": 0,
+     "stops": 2,
+     "maxIter": 5,
+     "maxNodes": 453,
+     "maxSize": 31,
+     "ms": 159.2
+    }
+   }
+  },
+  "regex-nfa": {
+   "O2": {
+    "instructions": 40212,
+    "heldout": 71892,
+    "limited": 0,
+    "bytes": 1760,
+    "ms": 4773,
+    "msAll": [
+     4773,
+     3817,
+     6630.6
+    ],
+    "rulesMs": 1061.7,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 5
+    },
+    "rules": {
+     "fold/fold-eqz": 1,
+     "simplify/not-lt": 5
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 40212,
+    "heldout": 71892,
+    "limited": 0,
+    "bytes": 1760,
+    "ms": 4284.1,
+    "msAll": [
+     4073.6,
+     4290.3,
+     4284.1
+    ],
+    "rulesMs": 615.1,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "reduced-width+argument": 5,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 298,
+     "changed": 6,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 9,
+     "ms": 143.6
+    }
+   },
+   "speed": {
+    "instructions": 31587,
+    "heldout": 56713,
+    "limited": 0,
+    "bytes": 1464,
+    "ms": 8579.9,
+    "msAll": [
+     7462.9,
+     8579.9,
+     9644.7
+    ],
+    "rulesMs": 608.7,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 5
+    },
+    "rules": {
+     "fold/fold-eqz": 1,
+     "simplify/not-lt": 5
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 31587,
+    "heldout": 56713,
+    "limited": 0,
+    "bytes": 1464,
+    "ms": 8963,
+    "msAll": [
+     6873.5,
+     10037.1,
+     8963
+    ],
+    "rulesMs": 439.7,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "reduced-width+argument": 5,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 310,
+     "changed": 6,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 89.2
+    }
+   },
+   "O2-eqa": {
+    "instructions": 40212,
+    "heldout": 71892,
+    "limited": 0,
+    "bytes": 1760,
+    "ms": 3228.1,
+    "msAll": [
+     3228.1,
+     3189.8,
+     7720.6
+    ],
+    "rulesMs": 327.5,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "reduced-width+argument": 5,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-lt": 5,
+     "fold/fold-eqz": 1
+    },
+    "trees": {
+     "n": 298,
+     "changed": 6,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 9,
+     "ms": 158.7
+    }
+   }
+  },
+  "sha-chacha": {
+   "O2": {
+    "instructions": 232820,
+    "heldout": 461965,
+    "limited": 0,
+    "bytes": 5320,
+    "ms": 12058.4,
+    "msAll": [
+     17463.5,
+     12058.4,
+     3064.4
+    ],
+    "rulesMs": 1509.8,
+    "rejected": [],
+    "valueEdits": 10,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 4,
+     "proof": 5
+    },
+    "rules": {
+     "fold/fold-sub": 1,
+     "simplify/not-lt": 4,
+     "simplify/mul-pow2": 6,
+     "simplify/pow2-mul": 4
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 232820,
+    "heldout": 461965,
+    "limited": 0,
+    "bytes": 5320,
+    "ms": 8747.7,
+    "msAll": [
+     7535.5,
+     17528.6,
+     8747.7
+    ],
+    "rulesMs": 1358.3,
+    "rejected": [],
+    "valueEdits": 10,
+    "evidence": {
+     "reduced-width+argument": 4,
+     "proof": 5,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-lt": 4,
+     "simplify/mul-pow2": 3,
+     "fold/fold-sub": 1,
+     "simplify/pow2-mul": 2
+    },
+    "trees": {
+     "n": 808,
+     "changed": 10,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 19,
+     "maxSize": 19,
+     "ms": 131.6
+    }
+   },
+   "speed": {
+    "instructions": 111277,
+    "heldout": 219171,
+    "limited": 0,
+    "bytes": 4808,
+    "ms": 19847.5,
+    "msAll": [
+     19847.5,
+     45373,
+     15360.9
+    ],
+    "rulesMs": 4159.6,
+    "rejected": [],
+    "valueEdits": 24,
+    "evidence": {
+     "by-construction": 15,
+     "reduced-width+argument": 4,
+     "proof": 5
+    },
+    "rules": {
+     "fold/fold-sub": 15,
+     "simplify/not-lt": 4,
+     "simplify/mul-pow2": 6,
+     "simplify/pow2-mul": 4
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 111277,
+    "heldout": 219171,
+    "limited": 0,
+    "bytes": 4808,
+    "ms": 27271.2,
+    "msAll": [
+     27271.2,
+     28835.1,
+     6748
+    ],
+    "rulesMs": 2646.8,
+    "rejected": [],
+    "valueEdits": 24,
+    "evidence": {
+     "reduced-width+argument": 4,
+     "proof": 5,
+     "by-construction": 15
+    },
+    "rules": {
+     "simplify/not-lt": 4,
+     "simplify/mul-pow2": 3,
+     "fold/fold-sub": 15,
+     "simplify/pow2-mul": 2
+    },
+    "trees": {
+     "n": 864,
+     "changed": 24,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 19,
+     "maxSize": 19,
+     "ms": 106.8
+    }
+   },
+   "O2-eqa": {
+    "instructions": 232820,
+    "heldout": 461965,
+    "limited": 0,
+    "bytes": 5320,
+    "ms": 14491.9,
+    "msAll": [
+     16788.9,
+     14491.9,
+     4062.5
+    ],
+    "rulesMs": 1893.5,
+    "rejected": [],
+    "valueEdits": 10,
+    "evidence": {
+     "reduced-width+argument": 4,
+     "proof": 5,
+     "by-construction": 1
+    },
+    "rules": {
+     "simplify/not-lt": 4,
+     "simplify/mul-pow2": 3,
+     "fold/fold-sub": 1,
+     "simplify/pow2-mul": 2
+    },
+    "trees": {
+     "n": 808,
+     "changed": 10,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 6,
+     "maxNodes": 126,
+     "maxSize": 19,
+     "ms": 278.3
+    }
+   }
+  },
+  "sort": {
+   "O2": {
+    "instructions": 5043,
+    "heldout": 8134,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 120.7,
+    "msAll": [
+     126.9,
+     120.7,
+     105.4
+    ],
+    "rulesMs": 37.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 5043,
+    "heldout": 8134,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 173.8,
+    "msAll": [
+     161.9,
+     173.8,
+     293.1
+    ],
+    "rulesMs": 72.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 15.1
+    }
+   },
+   "speed": {
+    "instructions": 4329,
+    "heldout": 6987,
+    "limited": 0,
+    "bytes": 224,
+    "ms": 555.8,
+    "msAll": [
+     545.5,
+     555.8,
+     593
+    ],
+    "rulesMs": 93.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 4329,
+    "heldout": 6987,
+    "limited": 0,
+    "bytes": 224,
+    "ms": 507.1,
+    "msAll": [
+     859,
+     369,
+     507.1
+    ],
+    "rulesMs": 48.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 8.3
+    }
+   },
+   "O2-eqa": {
+    "instructions": 5043,
+    "heldout": 8134,
+    "limited": 0,
+    "bytes": 240,
+    "ms": 159.7,
+    "msAll": [
+     159.7,
+     162.9,
+     130.4
+    ],
+    "rulesMs": 48.9,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 62,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 5,
+     "maxNodes": 12,
+     "maxSize": 8,
+     "ms": 15.6
+    }
+   }
+  },
+  "start-here": {
+   "O2": {
+    "instructions": 3871,
+    "heldout": 6932,
+    "limited": 0,
+    "bytes": 312,
+    "ms": 325.7,
+    "msAll": [
+     301.8,
+     325.7,
+     343.3
+    ],
+    "rulesMs": 123.2,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 1,
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 2,
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 3871,
+    "heldout": 6932,
+    "limited": 0,
+    "bytes": 312,
+    "ms": 363.1,
+    "msAll": [
+     416,
+     363.1,
+     282.2
+    ],
+    "rulesMs": 71,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 66,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 13,
+     "maxSize": 7,
+     "ms": 5.2
+    }
+   },
+   "speed": {
+    "instructions": 2550,
+    "heldout": 4441,
+    "limited": 0,
+    "bytes": 232,
+    "ms": 979.6,
+    "msAll": [
+     979.6,
+     1104.6,
+     955.9
+    ],
+    "rulesMs": 147.5,
+    "rejected": [],
+    "valueEdits": 6,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 2,
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/mul-pow2": 4,
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 2550,
+    "heldout": 4441,
+    "limited": 0,
+    "bytes": 232,
+    "ms": 980.8,
+    "msAll": [
+     1190.2,
+     980.8,
+     879.8
+    ],
+    "rulesMs": 85.8,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "by-construction": 2,
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 2,
+     "fold/fold-mul": 2,
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 94,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 13,
+     "maxSize": 7,
+     "ms": 9.8
+    }
+   },
+   "O2-eqa": {
+    "instructions": 3871,
+    "heldout": 6932,
+    "limited": 0,
+    "bytes": 312,
+    "ms": 300.5,
+    "msAll": [
+     203,
+     300.5,
+     324.8
+    ],
+    "rulesMs": 64.2,
+    "rejected": [],
+    "valueEdits": 3,
+    "evidence": {
+     "by-construction": 1,
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/mul-pow2": 1,
+     "fold/fold-mul": 1,
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 66,
+     "changed": 3,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 16,
+     "maxSize": 7,
+     "ms": 6.1
+    }
+   }
+  },
+  "strength": {
+   "O2": {
+    "instructions": 1938,
+    "heldout": 3876,
+    "limited": 0,
+    "bytes": 116,
+    "ms": 241.6,
+    "msAll": [
+     256.9,
+     152.1,
+     241.6
+    ],
+    "rulesMs": 30,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1938,
+    "heldout": 3876,
+    "limited": 0,
+    "bytes": 116,
+    "ms": 256.8,
+    "msAll": [
+     234.4,
+     257.6,
+     256.8
+    ],
+    "rulesMs": 31.9,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 2.7
+    }
+   },
+   "speed": {
+    "instructions": 1793,
+    "heldout": 3584,
+    "limited": 0,
+    "bytes": 120,
+    "ms": 339.5,
+    "msAll": [
+     416.4,
+     339.5,
+     314.3
+    ],
+    "rulesMs": 41.5,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1793,
+    "heldout": 3584,
+    "limited": 0,
+    "bytes": 120,
+    "ms": 342.6,
+    "msAll": [
+     340.6,
+     342.6,
+     367.5
+    ],
+    "rulesMs": 34.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 8,
+     "maxSize": 8,
+     "ms": 2.1
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1938,
+    "heldout": 3876,
+    "limited": 0,
+    "bytes": 116,
+    "ms": 252.5,
+    "msAll": [
+     335.6,
+     252.5,
+     213.7
+    ],
+    "rulesMs": 36.3,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 9,
+     "maxSize": 8,
+     "ms": 2.8
+    }
+   }
+  },
+  "strings": {
+   "O2": {
+    "instructions": 10833,
+    "heldout": 20783,
+    "limited": 0,
+    "bytes": 228,
+    "ms": 224,
+    "msAll": [
+     312.2,
+     203.8,
+     224
+    ],
+    "rulesMs": 53.9,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 10833,
+    "heldout": 20783,
+    "limited": 0,
+    "bytes": 228,
+    "ms": 234.7,
+    "msAll": [
+     256.9,
+     234.7,
+     185.3
+    ],
+    "rulesMs": 44.6,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 70,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 3.7
+    }
+   },
+   "speed": {
+    "instructions": 8100,
+    "heldout": 15467,
+    "limited": 0,
+    "bytes": 180,
+    "ms": 576.9,
+    "msAll": [
+     687.3,
+     554.8,
+     576.9
+    ],
+    "rulesMs": 63.8,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 8100,
+    "heldout": 15467,
+    "limited": 0,
+    "bytes": 180,
+    "ms": 540.3,
+    "msAll": [
+     598.8,
+     540.3,
+     531.7
+    ],
+    "rulesMs": 56.1,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 70,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 7,
+     "ms": 5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 10833,
+    "heldout": 20783,
+    "limited": 0,
+    "bytes": 228,
+    "ms": 226.2,
+    "msAll": [
+     226.2,
+     226.2,
+     249.8
+    ],
+    "rulesMs": 61,
+    "rejected": [],
+    "valueEdits": 2,
+    "evidence": {
+     "reduced-width+argument": 2
+    },
+    "rules": {
+     "simplify/not-lt": 2
+    },
+    "trees": {
+     "n": 70,
+     "changed": 2,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 4,
+     "maxNodes": 23,
+     "maxSize": 7,
+     "ms": 7.6
+    }
+   }
+  },
+  "ui-gallery": {
+   "O2": {
+    "instructions": 1058,
+    "heldout": 2648,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 224.2,
+    "msAll": [
+     183.7,
+     224.2,
+     359.7
+    ],
+    "rulesMs": 95.4,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 2,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 4,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1058,
+    "heldout": 2648,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 158.1,
+    "msAll": [
+     164.8,
+     158.1,
+     158
+    ],
+    "rulesMs": 34.6,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 2,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 2,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 6,
+     "ms": 3.1
+    }
+   },
+   "speed": {
+    "instructions": 606,
+    "heldout": 1545,
+    "limited": 0,
+    "bytes": 120,
+    "ms": 378.8,
+    "msAll": [
+     378.8,
+     515.8,
+     373.4
+    ],
+    "rulesMs": 84.7,
+    "rejected": [],
+    "valueEdits": 7,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 4,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/mul-pow2": 8,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 606,
+    "heldout": 1545,
+    "limited": 0,
+    "bytes": 120,
+    "ms": 358.7,
+    "msAll": [
+     358.7,
+     375.3,
+     327.2
+    ],
+    "rulesMs": 51.4,
+    "rejected": [],
+    "valueEdits": 7,
+    "evidence": {
+     "by-construction": 2,
+     "proof": 4,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 2,
+     "simplify/mul-pow2": 4,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 38,
+     "changed": 7,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 7,
+     "maxSize": 6,
+     "ms": 12
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1058,
+    "heldout": 2648,
+    "limited": 0,
+    "bytes": 176,
+    "ms": 160.7,
+    "msAll": [
+     197.3,
+     147.7,
+     160.7
+    ],
+    "rulesMs": 54.4,
+    "rejected": [],
+    "valueEdits": 4,
+    "evidence": {
+     "by-construction": 1,
+     "proof": 2,
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "fold/fold-mul": 1,
+     "simplify/mul-pow2": 2,
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 28,
+     "changed": 4,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 13,
+     "maxSize": 6,
+     "ms": 4.2
+    }
+   }
+  },
+  "value-numbering": {
+   "O2": {
+    "instructions": 3082,
+    "heldout": 6458,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 42.5,
+    "msAll": [
+     42.5,
+     52.5,
+     42.4
+    ],
+    "rulesMs": 17.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 3082,
+    "heldout": 6458,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 49.5,
+    "msAll": [
+     49.5,
+     46.2,
+     59.4
+    ],
+    "rulesMs": 18.7,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 17,
+     "ms": 1.4
+    }
+   },
+   "speed": {
+    "instructions": 3073,
+    "heldout": 6439,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 109.3,
+    "msAll": [
+     130.4,
+     109.3,
+     97.4
+    ],
+    "rulesMs": 37.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 3073,
+    "heldout": 6439,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 82.9,
+    "msAll": [
+     84.7,
+     82.9,
+     68.3
+    ],
+    "rulesMs": 23.9,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 11,
+     "maxSize": 17,
+     "ms": 1.4
+    }
+   },
+   "O2-eqa": {
+    "instructions": 3082,
+    "heldout": 6458,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 61.3,
+    "msAll": [
+     62.3,
+     61.3,
+     57.4
+    ],
+    "rulesMs": 18.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 12,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 15,
+     "maxSize": 17,
+     "ms": 2.3
+    }
+   }
+  },
+  "wrong-shift": {
+   "O2": {
+    "instructions": 1650,
+    "heldout": 4760,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 128.3,
+    "msAll": [
+     147.2,
+     122.1,
+     128.3
+    ],
+    "rulesMs": 27.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "O2-eq": {
+    "instructions": 1650,
+    "heldout": 4760,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 121.2,
+    "msAll": [
+     129.8,
+     121.2,
+     120.6
+    ],
+    "rulesMs": 27.6,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 1.5
+    }
+   },
+   "speed": {
+    "instructions": 1491,
+    "heldout": 4295,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 209.8,
+    "msAll": [
+     161.6,
+     209.8,
+     218.6
+    ],
+    "rulesMs": 30.4,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 0,
+     "changed": 0,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 0,
+     "maxNodes": 0,
+     "maxSize": 0,
+     "ms": 0
+    }
+   },
+   "speed-eq": {
+    "instructions": 1491,
+    "heldout": 4295,
+    "limited": 0,
+    "bytes": 96,
+    "ms": 212,
+    "msAll": [
+     272.2,
+     209.6,
+     212
+    ],
+    "rulesMs": 31.8,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 2,
+     "maxNodes": 10,
+     "maxSize": 10,
+     "ms": 1.5
+    }
+   },
+   "O2-eqa": {
+    "instructions": 1650,
+    "heldout": 4760,
+    "limited": 0,
+    "bytes": 92,
+    "ms": 160.1,
+    "msAll": [
+     163.8,
+     99.7,
+     160.1
+    ],
+    "rulesMs": 28.1,
+    "rejected": [],
+    "valueEdits": 1,
+    "evidence": {
+     "reduced-width+argument": 1
+    },
+    "rules": {
+     "simplify/not-lt": 1
+    },
+    "trees": {
+     "n": 18,
+     "changed": 1,
+     "refused": 0,
+     "stops": 0,
+     "maxIter": 3,
+     "maxNodes": 18,
+     "maxSize": 10,
+     "ms": 3
+    }
+   }
+  }
+ }
+}

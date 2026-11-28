@@ -39,3 +39,25 @@ ramp                       O2=1040/2443 O2-eq=1040/2443 speed=962/2246 speed-eq=
 records                    O2=260/520 O2-eq=260/520 speed=240/480 speed-eq=240/480 O2-eqa=260/520
 regalloc-lab               O2=2614/5516 O2-eq=2614/5516 speed=1970/4167 speed-eq=1970/4167 O2-eqa=2614/5516
 regex-nfa                  O2=40212/71892 O2-eq=40212/71892 speed=31587/56713 speed-eq=31587/56713 O2-eqa=40212/71892
+sha-chacha                 O2=232820/461965 O2-eq=232820/461965 speed=111277/219171 speed-eq=111277/219171 O2-eqa=232820/461965
+sort                       O2=5043/8134 O2-eq=5043/8134 speed=4329/6987 speed-eq=4329/6987 O2-eqa=5043/8134
+start-here                 O2=3871/6932 O2-eq=3871/6932 speed=2550/4441 speed-eq=2550/4441 O2-eqa=3871/6932
+strength                   O2=1938/3876 O2-eq=1938/3876 speed=1793/3584 speed-eq=1793/3584 O2-eqa=1938/3876
+strings                    O2=10833/20783 O2-eq=10833/20783 speed=8100/15467 speed-eq=8100/15467 O2-eqa=10833/20783
+ui-gallery                 O2=1058/2648 O2-eq=1058/2648 speed=606/1545 speed-eq=606/1545 O2-eqa=1058/2648
+value-numbering            O2=3082/6458 O2-eq=3082/6458 speed=3073/6439 speed-eq=3073/6439 O2-eqa=3082/6458
+wrong-shift                O2=1650/4760 O2-eq=1650/4760 speed=1491/4295 speed-eq=1491/4295 O2-eqa=1650/4760
+
+rule passes (fold+simplify or eqsat), sum of medians, ms: O2=6593 O2-eq=6249 speed=9706 speed-eq=8686 O2-eqa=8345
+
+pipeline        instr(7/10)   heldout(1103/20)  ms(sum of medians)  value-edits  rejected
+O2                   667194          1523703              34458          113         0
+O2-eq                667194          1523703              30774          112         0
+speed                510860          1209149              63752          143         0
+speed-eq             510860          1209149              74646          141         0
+O2-eqa               667194          1523703              38470          113         0
+evidence O2: {"proof":40,"by-construction":19,"reduced-width+argument":54}
+evidence O2-eq: {"proof":39,"by-construction":19,"reduced-width+argument":54}
+evidence speed: {"proof":49,"by-construction":38,"reduced-width+argument":56}
+evidence speed-eq: {"proof":47,"by-construction":38,"reduced-width+argument":56}
+evidence O2-eqa: {"proof":39,"by-construction":20,"reduced-width+argument":54}

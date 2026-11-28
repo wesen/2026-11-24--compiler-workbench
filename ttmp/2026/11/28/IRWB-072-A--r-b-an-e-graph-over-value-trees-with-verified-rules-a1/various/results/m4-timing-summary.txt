@@ -1,0 +1,7 @@
+3 interleaved runs per project and pipeline, 49 projects
+pipeline      pipeline ms  rule passes ms  ratio to base (median [p10, p90] over projects)  rule-pass ratio
+O2                  34458            6593   1.000 [1.000, 1.000]                           1.000 [1.000, 1.000]   run spread median 71%
+O2-eq               30774            6249   0.956 [0.487, 1.441]                           1.000 [0.468, 3.382]   run spread median 72%
+speed               63752            9706   1.000 [1.000, 1.000]                           1.000 [1.000, 1.000]   run spread median 67%
+speed-eq            74646            8686   1.009 [0.649, 1.474]                           1.046 [0.410, 2.339]   run spread median 67%
+O2-eqa              38470            8345   1.051 [0.676, 1.935]                           1.208 [0.503, 5.036]   run spread median 70%

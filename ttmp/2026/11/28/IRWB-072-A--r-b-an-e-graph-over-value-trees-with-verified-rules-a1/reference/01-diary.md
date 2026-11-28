@@ -538,3 +538,37 @@ correspondences agree, but the workbench shows no note for an eqsat rewrite.
 
 ### Code review instructions
 `src/typed/eqsat.ts`, `build`'s `make`.
+
+## Step 14: compile time (m4), and the report
+
+### What I did
+- Added per-pass timing to `02-measure.mjs` (`rulesMs`: fold + simplify, or eqsat, each with its meaning check) and
+  ran it with `--repeat 3` on the 49 projects other than chess-search (left out for time; its m3 single run is
+  quoted), pipelines interleaved per project: `m4-timing.json`. `scripts/08-timing-summary.mjs` summarizes it.
+- Wrote the report (`reference/02-report-…md`).
+
+### What worked
+```
+pipeline      pipeline ms  rule passes ms  ratio to base (median [p10, p90])  rule-pass ratio
+O2                  34458            6593   1.000                              1.000
+O2-eq               30774            6249   0.956 [0.487, 1.441]              1.000 [0.468, 3.382]
+speed               63752            9706   1.000                              1.000
+speed-eq            74646            8686   1.009 [0.649, 1.474]              1.046 [0.410, 2.339]
+O2-eqa              38470            8345   1.051 [0.676, 1.935]              1.208 [0.503, 5.036]
+```
+The instruction counts of this run agree with m3 on the 49 projects (O2-eqa equals O2 without chess-search).
+
+### What didn't work
+The spread: a project's three runs differ by about 70% of their median (load average about 31), so the pipeline
+totals cannot separate O2 from O2-eq. Only the structural statement holds: one eqsat application (one meaning
+check) replaces two (fold's and simplify's), and saturation itself is 1.1 s over the corpus.
+
+### What I learned
+On this project's pipelines the meaning check, not the rewriting, dominates a rule pass's time; eqsat's graph costs
+less than the check it saves.
+
+### What warrants a second pair of eyes
+The timing claims are weak by construction (loaded machine); the report says so.
+
+### Code review instructions
+`node $T/scripts/08-timing-summary.mjs $T/various/results/m4-timing.json`.

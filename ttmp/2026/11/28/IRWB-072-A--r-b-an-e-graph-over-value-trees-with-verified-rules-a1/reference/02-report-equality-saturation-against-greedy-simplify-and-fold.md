@@ -115,7 +115,27 @@ meaning check (40 cases per root, as `Program.apply` runs it).
 
 ### Compile time
 
-COMPILE_TIME_TABLE
+`node $T/scripts/02-measure.mjs --repeat 3 --only <the 49 projects but chess-search> --out
+$T/various/results/m4-timing.json O2 O2-eq speed speed-eq --variant O2-eqa=O2-eq:simplify,fold,algebra`, then
+`node $T/scripts/08-timing-summary.mjs $T/various/results/m4-timing.json`. Pipelines interleaved per project (the
+order rotates by project), three runs each, median per project; times include every pass's meaning check.
+chess-search is left out of this run for time (its single m3 run: O2 31.9 s, O2-eq 22.5 s, speed 140 s, speed-eq
+165 s, O2-eqa 37.2 s).
+
+| Pipeline | Pipeline time, sum of medians | Rule passes (fold + simplify, or eqsat), sum of medians | Per-project ratio to base, median [p10, p90] |
+|---|---:|---:|---|
+| O2 | 34.5 s | 6.6 s | — |
+| O2-eq | 30.8 s | 6.2 s | 0.96 [0.49, 1.44] |
+| O2-eq + algebra | 38.5 s | 8.3 s | 1.05 [0.68, 1.94] |
+| speed | 63.8 s | 9.7 s | — |
+| speed-eq | 74.6 s | 8.7 s | 1.01 [0.65, 1.47] |
+
+The machine was loaded: the median spread between a project's three runs is about 70% of its median, so the
+pipeline totals do not separate O2 from O2-eq or speed from speed-eq. What does separate: one `eqsat` application
+replaces a `fold` and a `simplify` application, each with its own 40-case meaning check, so the rule passes take
+about as long as before (6.2 s against 6.6 s, 8.7 s against 9.7 s); saturation and extraction themselves are 1.1 s
+(O2-eq) and 2.1 s (speed-eq) of it over the whole corpus (the per-tree telemetry). The algebra table costs about
+3× the saturation time (3.3 s) and makes the rule passes about 27% slower (8.3 s).
 
 ### Value edits by evidence kind (the weakest strength among the rules an edit cites)
 
