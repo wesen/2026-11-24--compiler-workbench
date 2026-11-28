@@ -44,7 +44,7 @@ Keep it current: update an entry when a round finishes, move items between statu
 | A1     | e-graph over value trees with verified rules                                | decision                                                              | L      |
 | C1     | calibrated gate                                                             | prep                                                                  | M      |
 | E1     | incremental checking per function                                           | prep                                                                  | L      |
-| F1–F46 | framework and workbench fixes found by agents                               | 17 open (F1, F7–F12, F15, F18, F22, F28–F32, F45, F46); F27, F33–F44 done | S each |
+| F1–F51 | framework and workbench fixes found by agents                               | 22 open (F1, F7–F12, F15, F18, F22, F28–F32, F45–F51); F27, F33–F44 done; F47–F51 are the consolidation round (IRWB-079) | S each |
 | M1–M5  | agent methodology                                                           | running / ready                                                       | —      |
 
 ---
@@ -523,6 +523,12 @@ Each of these came from evidence in the IRWB-012..018 rounds. Most are small.
 - **F44: adopt the core runtime for incremental checking** _(done: IRWB-069; analyses keyed by function part, 8–146× less analysis per edit; E1 wall time unchanged because the meaning check dominates, see F45)_. E1, in ms per edit, runtime against today: chess 29/40/50 functions 138/201/223 against 390/493/817; full Candela 684 against 18,454. The cell read R3's gate ("per-edit checking cost falls with program size") as absolute cost and moved the runtime to `src/labs/`. On the relative reading it passes. Adopting it means queries keyed by function part on the analysis path (BACKLOG E1).
 - **F45: the meaning check regenerates and digests every case on every check** _(ready, M; IRWB-069)_. `differential.ts` `prepare` is 56% of the meaning check, and 18–22 s of CPU per edit on Candela. Generate and digest cases once per revision; make the meaning check separable by call closure.
 - **F46: the gated Candela 100-case check throws `RangeError: Invalid string length` in `caseDigest`** _(ready, S; IRWB-069 scripts/21)_. It also fails at the base; it is skipped by default (`IRWB_CANDELA=1`).
+
+- **F47: general machinery inside domains** _(consolidation, IRWB-079)_. The e-graph (`src/typed/egraph.ts`, 487 lines, imports only `stdlib/term`), the bit-vector normal forms (`src/typed/rules/decide.ts`, over rule patterns only) and the running error bound (`src/tensor/error-bound.ts`, imports only the Tix model) are standard, domain-independent theory. Move them to `stdlib/term` and `stdlib/num` with one normal-form module over terms (J1 builds a term-generic one in round 6) and a rounding model with `fma` (T11).
+- **F48: verdict strength** _(consolidation, IRWB-079)_. "Inconclusive" is ad hoc in four places (`typed/evaluate.ts`, `backend/run.ts`, `backend/mach-interp.ts`, `typed/mutate.ts`), and J1 adds decide-or-fall-back. Evidence should carry how strong a check was (proved, sampled, inconclusive), with a "first check that decides" combinator and coverage of the decided share.
+- **F49: relation composition along a chain** _(consolidation, IRWB-079)_. Tensor chains tolerance against the origin with exact lowering (split-sum, T10, T11, round 7's tensor cores); Typed's backend chains exact steps. The framework composes correspondences, not relations, so the end-to-end claim exists only in prose.
+- **F50: the meaning check's caches outside the core runtime** _(consolidation, IRWB-079)_. `differential.ts` keeps `REUSE`, `IN_FLIGHT` and `SPECS` with a hand-written key check; the core runtime (F44) serves only the analysis manager, labs and conformance. Case generation as a runtime query keyed by input fingerprints; J2 (IRWB-076) is the starting point.
+- **F51: duplicates and entry points** _(consolidation, IRWB-079)_. Two solver result types (`Solution`, `LocalSolution`); domains call five entry points (`applyTransformation`, `passAlgorithm`, `executeSync`, `applyTransformationSync`, `meaningGate`), and `optimizeTix` builds a strategy plan to run passes in order.
 
 ## 4. Agent methodology
 

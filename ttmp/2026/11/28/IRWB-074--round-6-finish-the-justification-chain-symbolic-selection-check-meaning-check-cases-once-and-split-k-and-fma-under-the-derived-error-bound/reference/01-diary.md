@@ -116,3 +116,24 @@ A fork wrote the round 6 intern guide (about 9,000 words: one section per lane w
 - The `fmaF32` sketch.
 - The Granlund–Montgomery inequality for J1.
 - "48 SMs", inferred from a comment.
+
+## Step 3: launch; a framework-consistency review; guidance to the Opus cells; a consolidation round planned
+
+All seven cells were launched from `r6-base` (`0a6f5d6`): the three Opus cells via the Agent tool, the four Codex cells via `18-launch-r6-codex.sh 10800 r6-j1 r6-j2 r6-t10 r6-t11`. The guide was uploaded to `/ai/2026/11/28/IRWB-074` (`OK: uploaded IRWB-074 Round 6 Intern Guide.pdf`).
+
+The user asked: "are all of these consistent with framework use, or are they starting to diverge and need a consolidation pass or are there patterns that warrant adjustments in the framework itself?" A short survey (greps over `src/`) found the lanes plug in through the one runner, with three kinds of drift:
+- **General machinery inside domains:** the e-graph, the normal forms in `decide.ts`, the error bound.
+- **Framework gaps patched per lane:** verdict strength and fallback, relation composition, caches outside the runtime.
+- **Duplicates:** solver result types, five entry points.
+
+I proposed steering the Opus cells now and restarting J2 on the core runtime. The user answered "ok".
+
+### What I did
+- **Messages to the Opus cells,** placement only, with no change to the task or acceptance:
+  - **J1:** term normal forms in `stdlib/term`; range facts as derivation premises; decided share through `Coverage`, with a named outcome per block.
+  - **T10:** `split-k` as a term rule; state the end-to-end relation of each chain.
+  - **T11:** the exact f32 `fma` in `stdlib/num`; `contract` as a term rule; state the chain's relation.
+- **J2 was not restarted,** although I had proposed it. By the time I looked, the Astra cell had three commits (a design note, cases reused and digested by part, an edit-locality test) and was writing its report from a final E1 run. Killing it would have discarded nearly finished work whose keying and digest work carries over. Moving its cache onto the runtime is now consolidation item F50.
+- **BACKLOG:** added F47–F51 (the consolidation items).
+- **IRWB-079:** created as the consolidation ticket, with a design doc and a diary.
+- **The design pass:** the user asked to "spend a bit more time on the refactor / tightening and create a design doc so that we can address it after round 6 is done", then "maybe use fablel to do a proper pass on consolidation around a core composable elegant framework". Fable writes IRWB-079's design doc: an inventory, a minimal core with its laws, the standard-library dividing rule, a phased migration with lanes, and what round 7 needs. Its brief gives my survey as leads to verify and challenge, and requires each core concept to be justified by at least two uses.
