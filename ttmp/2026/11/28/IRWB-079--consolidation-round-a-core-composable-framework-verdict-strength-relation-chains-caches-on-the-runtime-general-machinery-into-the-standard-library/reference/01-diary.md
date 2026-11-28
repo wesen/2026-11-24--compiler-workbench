@@ -257,3 +257,44 @@ I wrote the design in three parts (inventory; core and library; migration and de
 
 ### Technical details
 - Not run: any suite, the baselines check, any timing. This step changed only files in this ticket.
+
+## Step 6 (coordinator): the file-structure track, the law tests, and phase 0's launch
+
+Steps 1–5 were Fable's, writing the design. From here the coordinator keeps this diary for the round. After explaining the design, I answered the user's question about the large files. They asked: "what large filesl could be split and how, and why are they so big, and do they need to be that big?" Then they asked for it as a ticket update and a launch:
+
+> "ok, create ticket and design doc if you haven't already, or update if you have, and then launch the subagents approprately, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill) (for each subagent too), and write a vault report  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill). Commit and push the bsidian vault when done (go-go-parc vault). when they come back"
+
+### What I did
+- **Measured the files.** `wc -l` over `src/`: 56,514 lines in 184 files, the ten largest 13,807. Then a parser-based probe, `scripts/04-function-lengths.mjs` (TypeScript's `createSourceFile`, every function-like node with a body). Its output at 120 lines is in `scripts/04-function-lengths.out.txt`.
+  - Longest functions: `createWb` 1,082 lines, the strategy interpreter's `executeSteps` 737, `select` 728, `runIRLab` 659, `makeProjects` 571, `makeProgramHandle` 474, the runtime's `executeSteps` 446.
+  - In `analysis-manager.ts`, the transaction path's `beginFrom` is 362 lines and `verifySteps` 162.
+- **Design doc §12, the file-structure track.** Four causes of size (generated data stored as source, one class per layer, factory functions, interpreters with one dispatch), and two rules: delete before splitting, and split early only where it removes an ordering between lanes or the file is data. Six lanes, S1–S6; `select.ts` and `equations.ts` are left alone.
+- **Design doc §13, phase 0 as launched.** Section 9's recommendations are the working defaults. Phase 0 depends only on D2 and D9, and phases 1–5 wait until the user has seen the spike.
+- **Lane 0A,** `tests/framework/c0-laws.test.mjs`: 10 `todo` tests in the names of the §4.7 sketch, plus one passing test that reports the surface.
+  - `all`: Kleene conjunction; weakest strength; associative, commutative and idempotent over every verdict and strength pair and triple.
+  - `firstDecided`: stops at the first decided check, and later checks never run.
+  - `byParts`: reports counts.
+  - `composeRelation`: the five-row table, undefined across observations, associative where defined.
+  - The Tix chain: a certificate with the lowering owed.
+  - The Typed backend: the same artifact, pairs and evidence in both modes, equal to today's stepped image.
+  - The surface: **405** exported names now (Fable's probe said 404 before round 6); target at most 269, as `todo`.
+- **Briefs,** `IRWB-039/scripts/19-write-briefs-c0.py`, reusing the helpers of `12-` as `17-` did:
+  - 0B census (IRWB-080, Terra low): by imports, five tables, re-runnable scripts.
+  - 0C spike (IRWB-081-A Opus, -B Sol low, -C Astra low): additive prototypes; two chains; the "one `Check`" question; flip the law tests it satisfies, adapting only names and paths; the 5% cost gate.
+  - S1 (IRWB-082, Terra low): the evidence tables as JSON, the generators' output step only, records proved identical.
+
+  Every brief points at this design doc and asks for its own investigation-format diary. Each also has the rules: design note first, scripts in the ticket's `scripts/`, no broad kills, no background processes left, no `git stash`, no GPU.
+- **Launcher** `20-launch-c0-codex.sh`: a copy of `18-` with `BASE=c0-base` and no network access.
+
+### Why
+- **A test-first spike:** the law tests come before the spike so that it is judged on the laws, not on its own tests. They are `todo` against the sketch's names, so the spike can rename what's needed and must say so.
+- **The lowering left owed:** this keeps the round off the GPU, which nothing else needs now, and exercises the certificate's `unknown` case.
+- **S1 now:** it is the only split lane that is pure data with an existing test. The other split lanes wait for the deletions they depend on (§12.2).
+
+### What didn't work
+- **zsh word splitting (again):** `$fs` doesn't split in zsh, so suite loops go through `bash -c` (as in IRWB-074 step 2).
+- **`--include=*.ts` in zsh:** the glob fails with "no matches found" unless quoted. I used plain `grep -rln` instead.
+
+### What warrants a second pair of eyes
+- **The surface count:** my test's regex count (405) and Fable's probe (404) use different methods that agree within the one export round 6 added. The census (0B) gives the exact, import-based number.
+- **Provisional names:** the law tests fix the sketch's names (`all`, `firstDecided`, `byParts`, `composeRelation`, `run`, `seq`, `attempt`, `backendChain`). The spike's renames must be reviewed when it is merged.

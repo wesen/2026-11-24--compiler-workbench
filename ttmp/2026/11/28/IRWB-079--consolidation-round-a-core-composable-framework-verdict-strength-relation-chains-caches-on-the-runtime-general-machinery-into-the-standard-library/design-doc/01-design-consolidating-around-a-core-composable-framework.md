@@ -760,3 +760,61 @@ Round 6 merged J1 Opus (IRWB-075-A), J2 Astra (IRWB-076), T10 Opus (IRWB-077-A) 
 - M. Willsey et al. egg: Fast and Extensible Equality Saturation. POPL 2021. G. Nelson, D. C. Oppen. Fast Decision Procedures Based on Congruence Closure. JACM 27(2), 1980.
 - N. J. Higham. *Accuracy and Stability of Numerical Algorithms*, 2nd ed. SIAM, 2002 (§2.2, §3.3, §4.2).
 - C. Fecht, H. Seidl. A Faster Solver for General Systems of Equations. Science of Computer Programming 35(2), 1999.
+
+## 12. The file-structure track (coordinator's addition, after round 6)
+
+The core of section 4 reduces the number of concepts. It does not by itself reduce the size of the files that hold them, and file size has costs of its own here: an agent that must change one method of `analysis-manager.ts` reads 2,130 lines, and two lanes that touch the same file cannot run in parallel. This section measures where the size is, explains why each large file is large, and gives the rule and the lanes for splitting the ones that should be split.
+
+### 12.1 Where the size is
+
+`src/` holds 56,514 lines in 184 files. The ten largest files hold 13,807 lines, a quarter of the total. Probe `scripts/04-function-lengths.mjs` walks every function, method and arrow body with the TypeScript parser and prints those above a threshold (`scripts/04-function-lengths.out.txt`, at 120 lines). The size has four causes, and the right response differs for each.
+
+| Cause | Files (lines) | Needs to be that large? |
+|---|---|---|
+| **Generated data stored as source** | `typed/rules/evidence.ts` (2,086), `typed/rules/evidence-algebra.ts` (1,496) | As data, yes; as TypeScript, no |
+| **One class that owns every responsibility of a layer** | `framework/contracts/analysis-manager.ts` (2,130; the class `AnalysisManager` is about 1,900) | No |
+| **A subsystem written as one factory function** | `workbench/workbench.ts` `createWb` (1,082 lines, 32 inner functions), `labs/lab.ts` `runIRLab` (659), `workbench/projects.ts` `makeProjects` (571), `workbench/programs.ts` `makeProgramHandle` (474) | No |
+| **An interpreter with one dispatch over a closed set of kinds** | `strategy/interpreter.ts` `executeSteps` (737 lines, 19 node kinds), `core/runtime.ts` `executeSteps` (446), `typed/backend/select.ts` `select` (728, 37 cases) | The first two no, the third mostly yes |
+
+**Generated data.** The two evidence files are written by verifier scripts and say "do not edit by hand". Each record names a rule, its version and the fingerprint of its canonical data, and a test fails when a rule no longer matches its record. They are data. As TypeScript they count toward every measure of the source, appear in every search an agent makes over `src/`, and inflate the line count that this round uses to measure progress (section 7.1).
+
+**One class per layer.** `AnalysisManager` holds, in order of its source: the analysis cache with epochs and the queries by function part (lines 219–990); properties, facts and proofs (990–1240); preservation (1242–1407); objectives (1407); correspondence validation (1441–1527); invariants (1527–1633); and the v6 transaction path, whose `beginFrom` alone is 362 lines and `verifySteps` 162 (1633–2108). The cause is structural: the v6 contract layer was one object that owned all shared state (frames, records, caches, epochs), so each new concept became another method on it. Section 8 already names the consequence: three lanes need this file and must be ordered.
+
+**Factories.** `createWb` returns the workbench's API, and every helper it uses is an inner function that closes over the same mutable state (the focus, the snapshot, the pass registry). The pattern makes the state private, but it also makes the whole subsystem one function: no group of helpers can be tested alone, and the smallest change requires reading the factory.
+
+**Interpreters.** A dispatch over a closed set of kinds is a reasonable form for an interpreter, and its size follows the number of kinds. The strategy interpreter dispatches over 19 plan node kinds, of which six have no domain user by section 4.6's text search (`conditional`, `forEach`, `scope`, `parallel`, `verify`, `checkpoint`). The runtime's `executeSteps` is one method that performs every phase of running a task: the replay check, policy, hooks, dependency validation, canonicalization, derivations and storage. `select` has one case per IR operation; that is the classical shape of instruction selection, and its size follows RV32's operations.
+
+### 12.2 The rule: delete before splitting, and split where it unblocks lanes
+
+Most of the oversize is code that phases 1 to 5 delete: the transaction path (D7), the unused node kinds (5C), the two hand-written backend compositions (2B), the pass loops (2D). Splitting that code first would move lines that are about to disappear, and every move is a merge conflict for the lanes running beside it. The track therefore follows two rules:
+
+1. **Delete first.** A file whose oversize is scheduled for deletion is split, if at all, after that deletion.
+2. **Split early only where a split removes an ordering between lanes,** or where the file is pure data. `analysis-manager.ts` is the case of the first kind: split after D7's removal and before phase 3, 3B and 3C can run in parallel. The tensor emitters are a second: T10 and T11 collided in `cuda-source.ts` and `cuda-contraction.ts` in round 6, and round 7's tensor-core lane will touch the same two files.
+
+Every split is a move, not a rewrite: the baselines print `no differences`, the suites pass, the public exports are unchanged (re-exported where they moved), and the lane reports the line counts of the files before and after.
+
+### 12.3 Lanes
+
+| Lane | What | When | Size, cell |
+|---|---|---|---|
+| **S1** | The two evidence tables as JSON next to the rules, loaded through a typed loader; the verifier scripts write JSON; the fingerprint tests unchanged | now (phase 0) | S, Codex Terra low |
+| **S2** | `analysis-manager.ts` split by responsibility into modules that share an explicit state object: the analysis cache with epochs and parts, facts and proofs, preservation, correspondence validation, records and snapshot | after D7's removal of the transaction path, before 3B | M, Sol or Astra medium |
+| **S3** | The strategy interpreter as a table of handlers, one function per node kind; the kinds the census finds unused move to `src/labs/` with their handlers | with 5C, after 0B | S, GLM 5.3 high |
+| **S4** | The runtime's `executeSteps` as named phase functions (replay, policy, hooks, dependencies, canonicalization, derivations, storage), each testable | with 3A | S, Terra low |
+| **S5** | The workbench factories: the closed-over state as one explicit object; the groups of inner functions as modules taking it (builders, strategy API, snapshot and restore, help, API surface) | after 2D and 1D, which edit `programs.ts` | M, GLM 5.3 high and DeepSeek xhigh, chosen by review |
+| **S6** | The tensor emitters: launch and host code, kernel bodies and reductions as separate modules | before round 7's tensor-core lane | S, Sol low |
+| — | `typed/backend/steps.ts` and `typed/passes.ts` | fall out of 2B (one module per step and a chain) and 4A (the rewrite driver replaces the copied loops; passes by family) | — |
+| — | `typed/backend/select.ts`, `typed/backend/equations.ts` | left as they are: one algorithm each, sized by what they implement | — |
+
+## 13. Phase 0 as launched (coordinator, 2026-11-28)
+
+The user asked to launch the round after this design. The decisions of section 9 are taken as the working defaults, which is what phase 0 needs: only D2 (three strengths) shapes the spike's types, and D9 says phase 0 starts now. Phases 1 to 5 begin after the spike reports and the user has seen its result.
+
+| Lane | Ticket | Cells | What |
+|---|---|---|---|
+| 0A | this ticket | coordinator | the law tests as `todo` (`tests/framework/c0-laws.test.mjs`); the surface count as a reported number |
+| 0B | IRWB-080 | Codex Terra low | the census of section 7.2, by imports |
+| 0C | IRWB-081-A, -B, -C | Opus; Codex Sol low; Codex Astra low | the spike on the types, two chains, the 5% cost gate |
+| S1 | IRWB-082 | Codex Terra low | the evidence tables as JSON |
+
+The spike runs without the GPU: the Tix chain ends in the lowering left owed, so its certificate is `unknown` with an owed reason. That is a case the certificate must express, and it keeps the spike off the shared machine.
