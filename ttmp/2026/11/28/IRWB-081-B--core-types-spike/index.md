@@ -18,12 +18,14 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Lane 0C tests evidence, anchored relations and two execution modes on the Typed backend and Tix mlp chains. The implementation is additive. The r0 timing experiment missed the 5% gate, especially in fused mode.
 
 ## Key Links
 
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Prototype design](design-doc/01-prototype-design.md)
+- [Implementation diary](reference/01-diary.md)
+- [Spike report and r0 timing table](reference/02-spike-report.md)
+- [Timing script](scripts/01-backend-cost.mjs) and [raw results](scripts/02-backend-cost.json)
 
 ## Status
 
@@ -43,7 +45,7 @@ See [changelog.md](./changelog.md) for recent changes and decisions.
 
 ## Structure
 
-- design/ - Architecture and design documents
+- design-doc/ - Architecture and design documents
 - reference/ - Prompt packs, API contracts, context summaries
 - playbooks/ - Command sequences and test procedures
 - scripts/ - Temporary code and tooling
