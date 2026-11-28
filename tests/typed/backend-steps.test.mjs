@@ -129,29 +129,33 @@ test('under the IRWB-003 options the coalescing step runs and is accepted', asyn
 });
 
 test('the machine interpreter runs the physical stage as the emulator runs the image', async () => {
-  const src = source('bytecode-vm'),
-    art = Program.fromProject(src).artifact(),
-    st = storeOf(art.value);
-  const got = await B.lowerImageStepped(
-    art,
-    { registers: 3 },
-    { manager: new AnalysisManager(), validate: false },
-  );
-  const physical = got.steps.find(s => s.id === 'rv32.allocate').result.artifact.value;
-  assert.equal(physical.stage, 'physical');
   let n = 0;
-  for (const fn of st.fns.keys())
-    for (const c of E.casesFrom(st, fn, { count: 10, seed: 7, inputs: src.meta?.inputs?.[fn] ?? {} })) {
-      const f = st.fn(fn);
-      const sig = { params: f.params, result: f.result, ...(f.results ? { results: f.results } : {}) };
-      const a = B.runMach(physical, fn, c.args, c.memory, sig),
-        b = B.runImage(got.image, fn, c.args, c.memory, { counts: false, sig });
-      if (a.limit || b.limit) continue;
-      assert.equal(!!a.trap, !!b.trap, `${fn}#${c.n}`);
-      if (!a.trap) assert.deepEqual([a.result, a.steps], [b.result, b.steps], `${fn}#${c.n}`);
-      n++;
-    }
-  assert.ok(n > 20);
+  for (const [id, options] of [
+    ['bytecode-vm', { registers: 3 }],
+    ['regalloc-lab', {}],
+    ['f32-dsp', {}],
+    ['sha-chacha', { registers: 2 }],
+  ]) {
+    const src = source(id),
+      art = Program.fromProject(src).artifact(),
+      st = storeOf(art.value);
+    const got = await B.lowerImageStepped(art, options, { manager: new AnalysisManager(), validate: false });
+    const physical = got.steps.find(s => s.id === 'rv32.allocate').result.artifact.value;
+    assert.equal(physical.stage, 'physical');
+    for (const fn of st.fns.keys())
+      for (const c of E.casesFrom(st, fn, { count: 10, seed: 7, inputs: src.meta?.inputs?.[fn] ?? {} })) {
+        const f = st.fn(fn);
+        const sig = { params: f.params, result: f.result, ...(f.results ? { results: f.results } : {}) };
+        const a = B.runMach(physical, fn, c.args, c.memory, sig),
+          b = B.runImage(got.image, fn, c.args, c.memory, { counts: false, sig });
+        if (a.limit || b.limit) continue;
+        // the same instructions: the same outcome after the same number of them
+        assert.equal(!!a.trap, !!b.trap, `${id} ${fn}#${c.n}`);
+        if (!a.trap) assert.deepEqual([a.result, a.steps], [b.result, b.steps], `${id} ${fn}#${c.n}`);
+        n++;
+      }
+  }
+  assert.ok(n > 50, `${n} cases`);
 });
 
 test('each planted bug is rejected by the check of the step that made it, and traced to a statement', async () => {

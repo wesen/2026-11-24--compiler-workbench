@@ -90,24 +90,16 @@ export function plants(B) {
         coalesceCopies: (sel, fr) => {
           const c = real.coalesceCopies(sel, fr);
           if (!mine(hit, keyOf(sel.code))) return c;
-          // a copy the coalescer kept; later in its block one side is written again and then the other is read,
-          // so the two hold different values at that read
+          // the first copy the coalescer kept: its interference graph has an edge between the two registers
           const code = c.sel.code;
-          let pick = -1;
-          for (let i = 0; i < code.length && pick < 0; i++) {
-            const m = code[i];
-            if (!(m.mv && isVirtual(m.rd) && isVirtual(m.rs1) && m.rd !== m.rs1)) continue;
-            if (sel.fregs.has(m.rd) !== sel.fregs.has(m.rs1)) continue;
-            let written = null;
-            for (let k = i + 1; k < code.length && code[k].op !== 'label' && pick < 0; k++) {
-              const x = code[k];
-              const reads = r => x.rs1 === r || x.rs2 === r;
-              if ((written === 'rd' && reads(m.rs1)) || (written === 'rs' && reads(m.rd))) pick = i;
-              if (x.rd === m.rd) written = written === 'rs' ? 'both' : 'rd';
-              else if (x.rd === m.rs1) written = written === 'rd' ? 'both' : 'rs';
-              if (written === 'both' || ['j', 'jexit', 'ebreak'].includes(x.op)) break;
-            }
-          }
+          const pick = code.findIndex(
+            m =>
+              m.mv &&
+              isVirtual(m.rd) &&
+              isVirtual(m.rs1) &&
+              m.rd !== m.rs1 &&
+              sel.fregs.has(m.rd) === sel.fregs.has(m.rs1),
+          );
           if (pick < 0) return c;
           const { rd, rs1 } = code[pick];
           strike(hit, keyOf(sel.code), `item ${pick}: v${rd - 64} merged into v${rs1 - 64}`);
