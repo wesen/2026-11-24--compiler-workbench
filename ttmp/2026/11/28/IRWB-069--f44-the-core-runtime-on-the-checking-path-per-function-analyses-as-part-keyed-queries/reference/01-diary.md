@@ -491,3 +491,76 @@ The two numbers, 16,384 and 64, and whether the manager should expose them as op
 
 ### Code review instructions
 `src/framework/core/runtime.ts`: `maxRuns`, `_finish`, `forget`.
+
+## Step 11: E1 on the real path, controlled chess, and what it shows
+
+E1 as IRWB-066 defined it (cfg, dominators, loops, the meaning check) costs 4 to 6% less CPU per edit on the new
+default path. With the three dataflow analyses added, the cost per edit is 54 to 56% of the base's. The meaning
+check is 93 to 96% of E1's cost in both builds, and this change does not touch it.
+
+### What I did
+- `scripts/06-e1-real-path.mjs`: IRWB-066's edit stream, controlled chess sizes and equality checks; the arms
+  are the default path (`analyseSync`, `checkInvariant(meaningKept)`) of the base build and of this build, in
+  one process, the order rotating per edit; wall and CPU time of the three E1 analyses, the meaning check and the
+  three dataflow analyses separately. Facts of all six analyses and the verdicts are asserted equal between the
+  builds on every edit.
+- `node scripts/06-e1-real-path.mjs --seeds=7,1103,1907,2203,3301 chess-controlled >
+  various/03-e1-real-path-chess-controlled.jsonl`, then `node scripts/07-summarize-e1.mjs` on it. Medians of 10
+  edits, CPU ms (load average about 30 during the run; wall times are 1.5 to 3 times the CPU times and spread
+  over a factor of 3, so I read the CPU columns):
+
+| Functions | Arm | E1 CPU (min–max) | 3 analyses | meaning | 3 dataflow | six + meaning |
+|---:|---|---:|---:|---:|---:|---:|
+| 29 | base | 616.4 (575.0–1562.5) | 41.3 | 574.3 | 595.0 | 1222.6 |
+| 29 | new | 591.1 (503.2–686.8) | 29.9 | 564.4 | 70.9 | 680.1 |
+| 29 | new / base | 0.959 | | | | 0.556 |
+| 40 | base | 712.3 (669.0–752.0) | 42.6 | 657.8 | 656.4 | 1379.7 |
+| 40 | new | 688.1 (642.5–736.3) | 31.2 | 655.6 | 62.8 | 750.0 |
+| 40 | new / base | 0.966 | | | | 0.544 |
+| 50 | base | 1048.5 (996.1–2643.5) | 65.7 | 970.6 | 941.7 | 1963.0 |
+| 50 | new | 988.6 (924.9–1412.5) | 41.8 | 945.5 | 72.4 | 1061.0 |
+| 50 | new / base | 0.943 | | | | 0.540 |
+
+- A profile of the meaning check alone: `node --cpu-prof --cpu-prof-dir=out/prof3 scripts/09-profile-meaning.mjs
+  chess-search 12` (edits of functions without callers, so one closure changes), then
+  `scripts/04-top-self-time.mjs out/prof3`: `encode contracts/differential.js:90` 28.3%, `encode core/data.js`
+  11.7%, an anonymous function at `differential.js:105` 11.4%, SHA-256 5.0%; the evaluator (`ev`, `call`, `get`)
+  19%.
+
+### Why
+Brief item 3.
+
+### What worked
+The three dataflow analyses stop growing with the program: 595, 656, 942 ms at 29, 40, 50 functions in the base,
+71, 63, 72 ms in the new build. The three E1 analyses go from 41–66 to 30–42 ms; what remains of them is the
+first-request cost of step 2 (validation of the new revision, `partsOf`), which neither build avoids.
+
+### What didn't work
+E1's own measure barely moves, and the reason is not in the analysis path. `differential.ts`'s `prepare` runs on
+every check: it regenerates **all** cases of the program (`spec.cases(...)`, 40 per function, each with its
+memory image) and computes `caseDigest` over all of them (every byte of every memory image as hex text, then a
+hash), to verify that the baseline key still gives the same cases. That is the `encode` at the top of the
+profile: about 55% of the meaning check's time is spent re-deriving and digesting cases, for all functions, on
+every edit. The outcomes are memoized per closure (IRWB-004), so only the edited function's 40 cases are
+evaluated again (the 19%).
+
+### What I learned
+- IRWB-066's prototype was fast because its meaning arm called `meaningKept({ roots: [fn] })` for the one
+  invalidated root, so `prepare` regenerated and digested 40 cases, not 2,000. Its three analyses were never the
+  expensive part. The numbers the brief quotes (138, 201, 223 ms against 390, 493, 817) are mostly that effect.
+- So "queries keyed by function part on the analysis path" (brief item 2) cannot give E1's measured gain. The
+  gain needs the meaning check to skip unaffected roots before `prepare`, or `prepare` not to re-derive every
+  case per check. Both are in `src/framework/contracts/differential.ts` and `src/typed/evaluate.ts`, outside
+  this ticket's scope list.
+
+### What was tricky
+Separating load from effect. CPU time is also inflated by contention (shared caches, hyper-threads): the same
+"today" arm cost 174–265 ms of wall time at 29 functions in step 1, on the idle machine, and 575–1,560 ms of CPU
+here. Ratios within one interleaved run are what I report.
+
+### What warrants a second pair of eyes
+The reading of `prepare`. `src/framework/contracts/differential.ts`, function `prepare`: with a baseline key and
+a kept `reuse`, it calls `spec.cases` and `caseDigest(current)` and throws `baseline-key` if the digest differs.
+
+### Code review instructions
+`node scripts/07-summarize-e1.mjs various/03-e1-real-path-chess-controlled.jsonl` reprints the table.

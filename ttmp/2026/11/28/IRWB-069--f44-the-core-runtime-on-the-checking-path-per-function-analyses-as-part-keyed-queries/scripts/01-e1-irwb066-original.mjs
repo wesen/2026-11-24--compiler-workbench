@@ -7,7 +7,9 @@ const load = path => import(pathToFileURL(resolve(root, path)).href);
 const { installVendor } = await load('tools/node-vendor.mjs');
 const { projectFiles } = await load('tools/corpus.mjs');
 const { candelaInputs, candelaSource, MAX_SOURCE } = await load('tools/candela.mjs');
-const { Compiler } = await load('dist/labs/runtime.js');
+// IRWB-069: IRWB-066's script, unchanged but for this import (the runtime is back in src/framework/core/). Its
+// "today" arm is the default path of whatever build is in dist/; its "runtime" arm is IRWB-066's prototype.
+const { Compiler } = await load('dist/framework/core/runtime.js');
 const { task } = await load('dist/framework/core/types.js');
 const { AnalysisManager, createArtifact } = await load('dist/framework/contracts/index.js');
 const { Program } = await load('dist/typed/program.js');
