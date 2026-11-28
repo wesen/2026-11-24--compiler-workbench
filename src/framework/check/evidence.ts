@@ -11,8 +11,13 @@
  *
  * A check's `run` may answer with a promise; the combinators answer with a value when every part did, so a
  * synchronous driver can run them (core/steps.ts `drive`).
+ *
+ * IRWB-084 (IRWB-083 lane 1A): the laws as phase 0 corrected them (design 13.1, corrections 1 and 2) are stated at
+ * `all` and `firstDecided` and tested in tests/framework/c1-evidence.test.mjs; `toCheckResult` and `verdictOf`
+ * relate evidence to today's `CheckResult`, whose `ok` is the derived view `verdict === 'holds'`.
  */
 import { drive, wait, type Steps } from '../core/steps.js';
+import type { CheckResult } from '../contracts/types.js';
 
 export type Verdict = 'holds' | 'fails' | 'unknown';
 /** Totally ordered: `proved` > `sampled` > `declared`. */
@@ -110,6 +115,21 @@ export function all(claim: string, ...parts: readonly Evidence[]): Evidence {
  * Checks of one claim, strongest first: run them in order and keep the first that is not `unknown`. Sound only
  * when every check is a check of the same claim. None decided: `unknown`, with the last check's strength and
  * every reason. The evidence's parts are the checks that ran.
+ *
+ * Laws (design 13.1, correction 1). Associative, with unit a check that always answers `unknown`; not commutative.
+ * It is NOT monotone in the plain information order (`unknown` below two incomparable decisions): an undecided proof
+ * followed by a sampled `holds` gives holds/sampled, and improving the proof to a counterexample gives fails/proved.
+ * It is monotone in the graded order, where lower strength lies below higher whatever the verdict:
+ *
+ *   e ⊑ e'  iff  e is unknown, or both decide and e.strength < e'.strength, or both decide equally
+ *   (so unknown ⊑ x/sampled ⊑ y/proved, for any verdicts x and y)
+ *
+ * under this precondition: each check decides at one strength only, the checks are listed in non-increasing
+ * strength, and two checks of equal strength never decide differently. Then replacing each check by one whose answer
+ * lies above it gives a result above the old one: improving a check of fixed strength only turns `unknown` into a
+ * decision, so the first deciding check can only move earlier, to one of greater strength (strictly above) or of
+ * equal strength (the same verdict, by the precondition). Two sampled checks over different case sets can break the
+ * precondition. It is documented, not asserted (decision 1A-7: no client needs the assertion yet).
  */
 export function firstDecided<Ctx>(id: string, ...checks: readonly Check<Ctx>[]): Check<Ctx> {
   return {
@@ -169,6 +189,30 @@ export function byParts<Ctx, P>(
       );
     },
   };
+}
+
+/**
+ * Evidence as today's `CheckResult`: `ok` is derived from the verdict, and `evidence` is the producing check's own
+ * record (`detail`), or the evidence itself when it is that record (a differential's tally).
+ */
+export function toCheckResult(e: Evidence): CheckResult {
+  return {
+    ok: e.verdict === 'holds',
+    verdict: e.verdict,
+    ...(e.reason !== undefined ? { reason: e.reason } : {}),
+    evidence: e.detail ?? e,
+  };
+}
+
+/**
+ * The verdict of a `CheckResult`: its `verdict` when its producer set one (`toCheckResult`); otherwise today's
+ * reading, `ok` holds, a tally with no decided case (`evidence.status === 'inconclusive'`) is unknown, and anything
+ * else fails. A domain's hand-written result stays valid.
+ */
+export function verdictOf(r: CheckResult): Verdict {
+  if (r.verdict !== undefined) return r.verdict;
+  if (r.ok) return 'holds';
+  return (r.evidence as { status?: unknown } | undefined)?.status === 'inconclusive' ? 'unknown' : 'fails';
 }
 
 /** A check that answers the same evidence whatever the context: a declaration, or an owed obligation. */

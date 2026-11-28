@@ -320,10 +320,24 @@ export function discardEvidence(prepared: PreparedTransformation | undefined, re
 }
 
 /**
+ * What a publication commits together with the revision: one contract's prepared execution, or a holder of several
+ * (check/application.ts `Publication`, the runner's since IRWB-084). A `PreparedTransformation` is one.
+ */
+export interface Held {
+  commit(): unknown;
+  rollback(reason?: string): void;
+}
+const release = (held: Held | undefined, reason: string) =>
+  held && 'execution' in held
+    ? discardEvidence(held as PreparedTransformation, reason) // already accepted: nothing to roll back
+    : held?.rollback(reason);
+
+/**
  * F33: the one publication point of an accepted application. The revision becomes the store's head and the
- * contract's prepared execution and facts are committed inside that same atomic publication, so the head never
- * outlives the evidence that justified it; without a store the evidence is the whole publication. A store refusal
- * (a stale head, a colliding lineage) propagates as its own `IRError` after the evidence is rolled back.
+ * held records (a contract's prepared execution and facts) are committed inside that same atomic publication, so
+ * the head never outlives the evidence that justified it; without a store the evidence is the whole publication. A
+ * store refusal (a stale head, a colliding lineage) propagates as its own `IRError` after the records are rolled
+ * back.
  *
  * `base` is the head the revision replaces: the input when the output continues its lineage, the output lineage's
  * own head when a cross-IR output has one (IRWB-061), and nothing when the output opens a lineage.
@@ -333,15 +347,15 @@ export function publishAccepted(
   store: IRStore | undefined,
   base: Artifact | undefined,
   after: Artifact,
-  prepared: PreparedTransformation | undefined,
+  held: Held | undefined,
   generation: number | undefined,
 ): void {
-  const acceptance = prepared && {
-    commit: () => void prepared.commit(),
-    rollback: (reason?: string) => prepared.rollback(reason),
+  const acceptance = held && {
+    commit: () => void held.commit(),
+    rollback: (reason?: string) => held.rollback(reason),
   };
   if (!store) {
-    prepared?.commit();
+    held?.commit();
     return;
   }
   try {
@@ -350,7 +364,7 @@ export function publishAccepted(
       ...(acceptance ? { acceptance } : {}),
     });
   } catch (e) {
-    discardEvidence(prepared, `Pass ${pass.id} was not published: ${(e as Error).message}`);
+    release(held, `Pass ${pass.id} was not published: ${(e as Error).message}`);
     throw e;
   }
 }
