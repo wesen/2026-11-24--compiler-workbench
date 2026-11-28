@@ -1,0 +1,19 @@
+✔ congruence: merging a and b merges f(a) and f(b) (11.103766ms)
+✔ saturation reaches the cheaper term greedy order misses; the explanation cites each rule it used (13.06854ms)
+✔ the budget stops saturation, and says which limit did (42.853655ms)
+✔ O2-eq and speed-eq are O2 and speed with each fold, simplify pair replaced by eqsat (3.836457ms)
+✔ eqsat folds what simplify and fold fold, and each edit cites the rules of its explanation (113.106986ms)
+✔ effects: a division is an opaque occurrence (never shared, never dropped by a pure-guarded rule); x / 1 is x (59.200109ms)
+✔ the effect check: an unverified rule that reorders divisions is caught at extraction and refused (8.224944ms)
+✔ the algebra table reaches constants the oriented tables keep apart: (x + 3) + 4 and (x + 5) - 3 (54.072845ms)
+✔ the algebra table: every rule sound, a proof, and its record matches the rule (578.310192ms)
+✔ O2-eq: every pass is accepted on every project, and every eqsat revision's derivation is sound (55985.333652ms)
+✔ speed-eq: every pass is accepted on every project, and every eqsat revision's derivation is sound (140320.282812ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 198352.695977

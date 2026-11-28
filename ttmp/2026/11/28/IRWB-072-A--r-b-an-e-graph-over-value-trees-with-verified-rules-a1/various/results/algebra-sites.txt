@@ -1,0 +1,9 @@
+chess-search s:chessRay.9.value: (15 - ((direction - 4) * 30))  =>  (15 + ((direction - 4) * -30))   (5 -> 4; assoc-mul fold-mul sub-neg)
+chess-search s:chessRay.12.value: (17 - ((direction - 6) * 34))  =>  (17 + ((direction - 6) * -34))   (5 -> 4; assoc-mul fold-mul sub-neg)
+chess-search s:chessKnight.1.value: (14 - (direction * 28))  =>  (14 + (direction * -28))   (4 -> 3; assoc-mul fold-mul sub-neg)
+chess-search s:chessOrder.14.value: (((list + 512) + at) - 1)  =>  (at + (list + 511))   (3 -> 2; assoc-add comm-add fold-add one-mul sub-neg)
+chess-search s:chessOrder.41.value: (((list + 512) + at) - 1)  =>  (at + (list + 511))   (3 -> 2; assoc-add comm-add fold-add one-mul sub-neg)
+
+rule sets of the rewrites that cite an algebra rule:
+    8 assoc-mul fold-mul sub-neg
+    2 assoc-add comm-add fold-add one-mul sub-neg

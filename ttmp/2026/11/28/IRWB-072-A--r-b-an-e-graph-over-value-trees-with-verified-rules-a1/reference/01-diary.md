@@ -411,3 +411,130 @@ The probe's patterns (constant on the right only; `select` handles a constant on
 
 ### Code review instructions
 `node $T/scripts/05-shapes.mjs`.
+
+## Step 11: the final instruction run (m3), the algebra sites, and a test threshold that was a guess
+
+### What I did
+- `node $T/scripts/02-measure.mjs --out $T/various/results/m3.json O2 O2-eq speed speed-eq --variant
+  O2-eqa=O2-eq:simplify,fold,algebra --variant speed-eqa=speed-eq:simplify,fold,algebra` (about 45 minutes at
+  load average 31).
+- `scripts/06-algebra-sites.mjs O2-eq chess-search`: every rewrite whose explanation cites an algebra rule.
+- Ran the typed suite (`node --test tests/typed/*.test.mjs`).
+
+### What worked
+```
+pipeline     instr(7/10)  heldout(1103/20)  value-edits  rejected
+O2               1090271           2366832          183         0
+O2-eq            1090271           2366832          182         0
+speed             789710           1764291          383         0
+speed-eq          789710           1764291          372         0
+O2-eqa           1088448           2363192          193         0
+speed-eqa        788021           1760961          409         0
+```
+With the tie-break, speed-eq equals speed on every project (step 4's loss is gone), and O2-eq equals O2. The algebra
+variant beats both, on one project: chess-search, O2 423,077 → 421,254 (−0.43%; held-out −0.43%) and speed
+278,850 → 277,161 (−0.61%; held-out −0.60%); every other project is unchanged. The sites:
+
+```
+(15 - ((direction - 4) * 30))  =>  (15 + ((direction - 4) * -30))   (5 -> 4; assoc-mul fold-mul sub-neg)
+(14 - (direction * 28))        =>  (14 + (direction * -28))         (4 -> 3; assoc-mul fold-mul sub-neg)
+(((list + 512) + at) - 1)      =>  (at + (list + 511))              (3 -> 2; assoc-add comm-add fold-add one-mul sub-neg)
+```
+The first is exactly the case greedy rewriting cannot take: `sub-neg` makes the tree larger (`x - y` becomes
+`x + y * -1`), and only after `assoc-mul` and `fold-mul` does it pay (`li 15; sub` from a register becomes `addi 15`).
+The second is a constant pair the shapes probe (step 10) missed: it is `(x + #a) + y - #b`, two constants that meet
+only after commutation.
+
+Budget: under the oriented tables no tree comes near it (3 iterations, 27 e-nodes at most, 5,198 and 8,724
+trees); under the algebra table 9 (O2-eqa) and 11 (speed-eqa) trees stop at the node limit (largest 778 e-nodes
+after the iteration that passed 400; at most 8 iterations), in across-calls, algebra, orders, pressure,
+regalloc-lab and chess-search. Saturation and extraction took 1.1 s (O2-eq) and 3.3 s (O2-eqa) over the corpus.
+
+### What didn't work
+The typed suite: 209 pass, 2 fail — my own corpus tests, at `assert.ok(revisions > 50)`: there are 46 (O2-eq)
+and 47 (speed-eq) eqsat revisions. The threshold was a guess, not a measurement; replaced by the measured counts.
+Every assertion before it (no rejected pass, derivations valid) had passed.
+
+### What I learned
+- The answer to the question is "only with laws greedy rewriting cannot use", and then only where a constant is
+  split across a sum or hidden behind a subtraction: 10 rewrites on the corpus's O2-eq run, all in chess-search.
+- The shapes probe looked for one shape; the e-graph found two others. A probe for "where could rules help" is
+  weaker than running the rules.
+
+### What warrants a second pair of eyes
+The budget: 400 e-nodes is 15 times the oriented tables' largest graph; whether the trees it stops lose anything is
+step 12's probe.
+
+### Code review instructions
+`various/results/m3.json`, `m3.txt`, `algebra-sites.txt`.
+
+## Step 12: the node budget, measured
+
+### What I did
+`scripts/07-budget.mjs`: O2-eq with the algebra table at node limits 100, 400 and 1,600 on the five projects whose
+trees stopped in m3 (across-calls, algebra, orders, pressure, regalloc-lab), and at 100 on chess-search
+(`NODES=100`). Rewrote `BUDGET`'s comment in `eqsat.ts` from the numbers (the first version cited a script that
+does not exist and numbers I had not measured; I wrote it before the measurement and should not have).
+
+### What worked
+```
+project        limit  instructions  stops  largest graph  saturation ms
+across-calls     100           640      2            288            137
+across-calls     400           640      2            600            207
+across-calls    1600           640      0            614            659
+algebra          100            20      2            154            140
+algebra          400            20      2            778            617
+algebra         1600            20      2           2361           4821
+orders          1600          1194      1           2154           3242
+pressure        1600           240      0            659            375
+regalloc-lab    1600          2614      0            667            480
+chess-search     100        421254      0             63           1207
+```
+No limit changes any instruction count; time grows by up to 8× from 400 to 1,600. The trees that stop are long
+sums (`algebra`'s `tidy`, 9 nodes, still stops at 2,361 e-nodes: commutativity and associativity over five terms).
+
+### What I learned
+The budget is a time limit, not a quality limit, on this corpus. Kept 400: it is what the corpus run measured.
+
+### What was tricky
+Not lowering the limit to 100 on the strength of six projects: trees elsewhere that saturated between 100 and 400
+e-nodes were not re-measured at 100.
+
+### What warrants a second pair of eyes
+Nothing beyond the numbers.
+
+### Code review instructions
+`various/results/budget.txt`, `budget-chess.txt`.
+
+## Step 13: the derivation's correspondence and the origins' differed by a note
+
+### What I did
+Re-ran `tests/typed/eqsat.test.mjs` with the measured revision counts. The corpus tests now reached the next
+assertion and failed it: `revisionCorrespondence` (from origins) differed from the runner's correspondence (from the
+derivation) on 17 eqsat revisions (call-chain, chess-search, constants, …). A scratch probe printed the first
+difference in `constants`:
+
+```
+origins: {"from":["v:poly.4"],"relation":"eqsat","to":["v:poly.21","v:poly.4"]}
+steps:   {"from":["v:poly.4"],"note":"rebuilt around a changed argument","relation":"eqsat","to":["v:poly.21","v:poly.4"]}
+```
+
+### Why
+The rebuild step carried the note (on the `ActiveRule`), but the made value's origin did not: `Tx.rewrite` puts the
+note on both (`origin(vid, { note })` and the step), my `make` passed no note in its `MakeOptions`.
+
+### What worked
+`make(REBUILT)` passes the note in the options for a rebuilt node; the probe then prints no difference on
+constants, chess-search or orders.
+
+### What I learned
+The derivations test's equality (origins = steps) is a real check on a new pass: it caught a bookkeeping
+difference no other test would have.
+
+### What warrants a second pair of eyes
+Whether rule-made nodes should carry the rule's `note` on their origin as `compileRules` does
+(`provenance(...)`); the algebra and simplify notes are absent from eqsat's records today on both sides, so the two
+correspondences agree, but the workbench shows no note for an eqsat rewrite.
+
+### Code review instructions
+`src/typed/eqsat.ts`, `build`'s `make`.

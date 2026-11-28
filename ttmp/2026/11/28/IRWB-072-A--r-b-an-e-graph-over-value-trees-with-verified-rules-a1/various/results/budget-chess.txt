@@ -1,0 +1,1 @@
+{"id":"chess-search","nodes":100,"instructions":421254,"stops":0,"maxNodes":63,"maxIter":6,"ms":1207}

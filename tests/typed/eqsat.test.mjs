@@ -162,6 +162,8 @@ async function corpus(pipe) {
   return { out, trees };
 }
 
+// the number of eqsat applications that change a project, as measured (scripts/02-measure.mjs)
+const REVISIONS = { 'O2-eq': 46, 'speed-eq': 47 };
 for (const pipe of ['O2-eq', 'speed-eq'])
   test(
     `${pipe}: every pass is accepted on every project, and every eqsat revision's derivation is sound`,
@@ -206,7 +208,7 @@ for (const pipe of ['O2-eq', 'speed-eq'])
               `${id} ${e.id}`,
             );
         }
-      assert.ok(revisions > 50, `${revisions} eqsat revisions`);
+      assert.equal(revisions, REVISIONS[pipe], `${revisions} eqsat revisions`);
       assert.deepEqual(differ, []);
       // no tree hit the budget, and no extracted tree failed the effect check
       assert.deepEqual(

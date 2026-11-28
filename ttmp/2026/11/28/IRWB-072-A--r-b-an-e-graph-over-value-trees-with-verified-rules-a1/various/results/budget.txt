@@ -1,0 +1,15 @@
+{"id":"across-calls","nodes":100,"instructions":640,"stops":2,"maxNodes":288,"maxIter":3,"ms":137}
+{"id":"across-calls","nodes":400,"instructions":640,"stops":2,"maxNodes":600,"maxIter":4,"ms":207}
+{"id":"across-calls","nodes":1600,"instructions":640,"stops":0,"maxNodes":614,"maxIter":6,"ms":659}
+{"id":"algebra","nodes":100,"instructions":20,"stops":2,"maxNodes":154,"maxIter":8,"ms":140}
+{"id":"algebra","nodes":400,"instructions":20,"stops":2,"maxNodes":778,"maxIter":8,"ms":617}
+{"id":"algebra","nodes":1600,"instructions":20,"stops":2,"maxNodes":2361,"maxIter":8,"ms":4821}
+{"id":"orders","nodes":100,"instructions":1194,"stops":1,"maxNodes":162,"maxIter":5,"ms":39}
+{"id":"orders","nodes":400,"instructions":1194,"stops":1,"maxNodes":570,"maxIter":6,"ms":312}
+{"id":"orders","nodes":1600,"instructions":1194,"stops":1,"maxNodes":2154,"maxIter":7,"ms":3242}
+{"id":"pressure","nodes":100,"instructions":240,"stops":2,"maxNodes":181,"maxIter":3,"ms":58}
+{"id":"pressure","nodes":400,"instructions":240,"stops":2,"maxNodes":445,"maxIter":4,"ms":54}
+{"id":"pressure","nodes":1600,"instructions":240,"stops":0,"maxNodes":659,"maxIter":7,"ms":375}
+{"id":"regalloc-lab","nodes":100,"instructions":2614,"stops":2,"maxNodes":189,"maxIter":5,"ms":49}
+{"id":"regalloc-lab","nodes":400,"instructions":2614,"stops":2,"maxNodes":453,"maxIter":5,"ms":73}
+{"id":"regalloc-lab","nodes":1600,"instructions":2614,"stops":0,"maxNodes":667,"maxIter":7,"ms":480}

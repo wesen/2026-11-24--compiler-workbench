@@ -250,9 +250,13 @@ export interface EqsatBudget {
   readonly nodes: number;
 }
 /**
- * The budget per tree. Both limits are above the largest saturation the corpus needs with the simplify and fold
- * tables (the ticket's scripts/02-saturation.mjs: at most 4 iterations and 58 e-nodes over every O2-eq and speed-eq
- * application); with the algebra table they bound the AC blow-up of long sums (see the report).
+ * The budget per tree, from measurement (IRWB-072-A's scripts/02-measure.mjs and 07-budget.mjs). With simplify and
+ * fold every corpus tree saturates within 3 iterations and 27 e-nodes, far inside both limits. With the algebra
+ * table, associativity and commutativity grow a long sum's graph exponentially: 9 of 5,198 trees under O2-eq pass
+ * 400 e-nodes. On the six projects whose trees stop, raising the limit to 1,600 changes no instruction count and
+ * makes saturation up to 8 times slower, and lowering it to 100 changes none either (chess-search's gains included);
+ * 400 is the limit the corpus run measured, with every other tree saturated. 12 iterations is above the 8 any tree
+ * needed at 1,600 e-nodes.
  */
 export const BUDGET: EqsatBudget = { iterations: 12, nodes: 400 };
 
@@ -292,6 +296,7 @@ export interface EqsatOptions {
 const ORIENTED = new Set(['simplify', 'fold', 'identities']);
 
 const FIELDS = ['value', 'cond', 'addr'] as const;
+const REBUILT = 'rebuilt around a changed argument';
 
 /** The spec of an `eqsat` pass over the given rule tables (registered in PASSES by passes.ts). */
 export function eqsatSpec(opts: EqsatOptions): TypedPassSpec {
@@ -424,8 +429,9 @@ function rewriteField(
     const reuse = (orig.vids.get(x.term) ?? []).find(
       v => !used.has(v) && val(v).args.length === kids.length && val(v).args.every((u, i) => u === kids[i]),
     );
-    const make = (): string => {
-      const o: MakeOptions = { from: here, ...(a.type ? { type: a.type } : {}) };
+    // a node rebuilt only because a child changed records what `Tx.rewrite` records: the note on its origin too
+    const make = (note?: string): string => {
+      const o: MakeOptions = { from: here, ...(a.type ? { type: a.type } : {}), ...(note ? { note } : {}) };
       return x.node.op === 'const'
         ? tx.const(a.imm as number, o)
         : tx.make(x.node.op as ValueRec['op'], ...kids, {
@@ -439,7 +445,7 @@ function rewriteField(
       out = reuse;
       for (const app of apps) tx.inPlace({ by: by(app), premises: app.premises }, site, out);
     } else if (apps.length) {
-      out = tx.withRule({ by: by(apps[0]), premises: apps[0].premises, site }, make);
+      out = tx.withRule({ by: by(apps[0]), premises: apps[0].premises, site }, () => make());
       for (const app of apps.slice(1)) tx.inPlace({ by: by(app), premises: app.premises }, site, out);
     } else
       out = tx.withRule(
@@ -447,9 +453,8 @@ function rewriteField(
           by: { decision: 'rebuild' },
           premises: [],
           site: [here],
-          note: 'rebuilt around a changed argument',
         },
-        make,
+        () => make(REBUILT),
       );
     cited.push(...apps.map(p => p.rule));
     return out;

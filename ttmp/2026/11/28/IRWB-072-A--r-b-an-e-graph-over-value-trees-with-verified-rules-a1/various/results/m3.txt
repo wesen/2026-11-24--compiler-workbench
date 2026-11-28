@@ -10,3 +10,55 @@ bytecode-vm                O2=32295/45013 O2-eq=32295/45013 speed=31981/44517 sp
 call-chain                 O2=1050/2100 O2-eq=1050/2100 speed=330/660 speed-eq=330/660 O2-eqa=1050/2100 speed-eqa=330/660
 calls                      O2=651/1304 O2-eq=651/1304 speed=234/467 speed-eq=234/467 O2-eqa=651/1304 speed-eqa=234/467
 checksum                   O2=1410/4134 O2-eq=1410/4134 speed=1251/3669 speed-eq=1251/3669 O2-eqa=1410/4134 speed-eqa=1251/3669
+chess-search               O2=423077/843129 O2-eq=423077/843129 speed=278850/555142 speed-eq=278850/555142 O2-eqa=421254/839489 speed-eqa=277161/551812
+collatz                    O2=7461/20753 O2-eq=7461/20753 speed=4861/13557 speed-eq=4861/13557 O2-eqa=7461/20753 speed-eqa=4861/13557
+constants                  O2=70/140 O2-eq=70/140 speed=70/140 speed-eq=70/140 O2-eqa=70/140 speed-eqa=70/140
+dead-code                  O2=30/60 O2-eq=30/60 speed=30/60 speed-eq=30/60 O2-eqa=30/60 speed-eqa=30/60
+diagnostics                O2=30/60 O2-eq=30/60 speed=30/60 speed-eq=30/60 O2-eqa=30/60 speed-eqa=30/60
+distinct                   O2=340/680 O2-eq=340/680 speed=50/100 speed-eq=50/100 O2-eqa=340/680 speed-eqa=50/100
+div-checks                 O2=162/324 O2-eq=162/324 speed=160/323 speed-eq=160/323 O2-eqa=162/324 speed-eqa=160/323
+div-magic                  O2=769/1549 O2-eq=769/1549 speed=739/1489 speed-eq=739/1489 O2-eqa=769/1549 speed-eqa=739/1489
+early-exit                 O2=631/1046 O2-eq=631/1046 speed=564/935 speed-eq=564/935 O2-eqa=631/1046 speed-eqa=564/935
+f32-dsp                    O2=49030/85060 O2-eq=49030/85060 speed=45209/77583 speed-eq=45209/77583 O2-eqa=49030/85060 speed-eqa=45209/77583
+first-steps                O2=220/440 O2-eq=220/440 speed=80/160 speed-eq=80/160 O2-eqa=220/440 speed-eqa=80/160
+fixed-point                O2=411/822 O2-eq=411/822 speed=251/502 speed-eq=251/502 O2-eqa=411/822 speed-eqa=251/502
+fragments                  O2=2299/5401 O2-eq=2299/5401 speed=2090/4911 speed-eq=2090/4911 O2-eqa=2299/5401 speed-eqa=2090/4911
+gcd                        O2=324/750 O2-eq=324/750 speed=314/730 speed-eq=314/730 O2-eqa=324/750 speed-eqa=314/730
+heat-lab                   O2=8832/26325 O2-eq=8832/26325 speed=7584/22630 speed-eq=7584/22630 O2-eqa=8832/26325 speed-eqa=7584/22630
+histogram                  O2=2292/6744 O2-eq=2292/6744 speed=2036/5990 speed-eq=2036/5990 O2-eqa=2292/6744 speed-eqa=2036/5990
+licm-nested                O2=1678/2930 O2-eq=1678/2930 speed=1631/2834 speed-eq=1631/2834 O2-eqa=1678/2930 speed-eqa=1631/2834
+licm-traps                 O2=153/516 O2-eq=153/516 speed=149/504 speed-eq=149/504 O2-eqa=153/516 speed-eqa=149/504
+lz-roundtrip               O2=34551/73666 O2-eq=34551/73666 speed=26839/57033 speed-eq=26839/57033 O2-eqa=34551/73666 speed-eqa=26839/57033
+match-enum                 O2=251/488 O2-eq=251/488 speed=231/448 speed-eq=231/448 O2-eqa=251/488 speed-eqa=231/448
+my-analysis                O2=200975/615327 O2-eq=200975/615327 speed=200966/615310 speed-eq=200966/615310 O2-eqa=200975/615327 speed-eqa=200966/615310
+my-first-pass              O2=50/100 O2-eq=50/100 speed=50/100 speed-eq=50/100 O2-eqa=50/100 speed-eqa=50/100
+nested-loops               O2=2342/5344 O2-eq=2342/5344 speed=2289/5191 speed-eq=2289/5191 O2-eqa=2342/5344 speed-eqa=2289/5191
+orders                     O2=1194/2334 O2-eq=1194/2334 speed=1127/2203 speed-eq=1127/2203 O2-eqa=1194/2334 speed-eqa=1127/2203
+params-demo                O2=2299/5401 O2-eq=2299/5401 speed=2090/4911 speed-eq=2090/4911 O2-eqa=2299/5401 speed-eqa=2090/4911
+pressure                   O2=240/480 O2-eq=240/480 speed=240/480 speed-eq=240/480 O2-eqa=240/480 speed-eqa=240/480
+ramp                       O2=1040/2443 O2-eq=1040/2443 speed=962/2246 speed-eq=962/2246 O2-eqa=1040/2443 speed-eqa=962/2246
+records                    O2=260/520 O2-eq=260/520 speed=240/480 speed-eq=240/480 O2-eqa=260/520 speed-eqa=240/480
+regalloc-lab               O2=2614/5516 O2-eq=2614/5516 speed=1970/4167 speed-eq=1970/4167 O2-eqa=2614/5516 speed-eqa=1970/4167
+regex-nfa                  O2=40212/71892 O2-eq=40212/71892 speed=31587/56713 speed-eq=31587/56713 O2-eqa=40212/71892 speed-eqa=31587/56713
+sha-chacha                 O2=232820/461965 O2-eq=232820/461965 speed=111277/219171 speed-eq=111277/219171 O2-eqa=232820/461965 speed-eqa=111277/219171
+sort                       O2=5043/8134 O2-eq=5043/8134 speed=4329/6987 speed-eq=4329/6987 O2-eqa=5043/8134 speed-eqa=4329/6987
+start-here                 O2=3871/6932 O2-eq=3871/6932 speed=2550/4441 speed-eq=2550/4441 O2-eqa=3871/6932 speed-eqa=2550/4441
+strength                   O2=1938/3876 O2-eq=1938/3876 speed=1793/3584 speed-eq=1793/3584 O2-eqa=1938/3876 speed-eqa=1793/3584
+strings                    O2=10833/20783 O2-eq=10833/20783 speed=8100/15467 speed-eq=8100/15467 O2-eqa=10833/20783 speed-eqa=8100/15467
+ui-gallery                 O2=1058/2648 O2-eq=1058/2648 speed=606/1545 speed-eq=606/1545 O2-eqa=1058/2648 speed-eqa=606/1545
+value-numbering            O2=3082/6458 O2-eq=3082/6458 speed=3073/6439 speed-eq=3073/6439 O2-eqa=3082/6458 speed-eqa=3073/6439
+wrong-shift                O2=1650/4760 O2-eq=1650/4760 speed=1491/4295 speed-eq=1491/4295 O2-eqa=1650/4760 speed-eqa=1491/4295
+
+pipeline        instr(7/10)   heldout(1103/20)  ms(sum of medians)  value-edits  rejected
+O2                  1090271          2366832              56724          183         0
+O2-eq               1090271          2366832              47948          182         0
+speed                789710          1764291             201108          383         0
+speed-eq             789710          1764291             212017          372         0
+O2-eqa              1088448          2363192              61194          193         0
+speed-eqa            788021          1760961             240977          409         0
+evidence O2: {"proof":71,"by-construction":43,"reduced-width+argument":69}
+evidence O2-eq: {"proof":70,"by-construction":43,"reduced-width+argument":69}
+evidence speed: {"proof":178,"by-construction":104,"reduced-width+argument":83,"exhaustive":18}
+evidence speed-eq: {"proof":169,"by-construction":102,"reduced-width+argument":83,"exhaustive":18}
+evidence O2-eqa: {"proof":70,"by-construction":54,"reduced-width+argument":69}
+evidence speed-eqa: {"proof":169,"by-construction":139,"reduced-width+argument":83,"exhaustive":18}

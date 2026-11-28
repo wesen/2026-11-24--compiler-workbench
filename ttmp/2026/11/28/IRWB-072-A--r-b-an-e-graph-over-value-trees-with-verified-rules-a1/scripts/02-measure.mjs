@@ -73,15 +73,18 @@ async function runOnce(id, pipe, trees) {
   const p = Program.fromProject(projectSource(id, projectFiles(id)));
   if (p.status !== 'ok') return { p, error: p.status };
   const t0 = performance.now();
-  const rejected = [];
+  const rejected = [],
+    passMs = {};
   for (const n of names)
     try {
+      const t = performance.now();
       await p.apply(pass(n));
+      passMs[n] = (passMs[n] ?? 0) + performance.now() - t;
     } catch (e) {
       if (e.code !== 'contractRejected') throw e;
       rejected.push(n);
     }
-  return { p, ms: performance.now() - t0, rejected };
+  return { p, ms: performance.now() - t0, rejected, passMs };
 }
 
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -91,7 +94,8 @@ for (const [k, id] of ids.entries()) {
   res[id] = {};
   const order = pipes.map((_, i) => pipes[(i + k) % pipes.length]);
   const times = Object.fromEntries(pipes.map(x => [x, []]));
-  const last = {};
+  const last = {},
+    rulesMs = {};
   for (let rep = 0; rep < repeat; rep++)
     for (const pipe of order) {
       const trees = [];
@@ -101,6 +105,7 @@ for (const [k, id] of ids.entries()) {
         continue;
       }
       times[pipe].push(r.ms);
+      (rulesMs[pipe] ??= []).push(['fold', 'simplify', 'eqsat'].reduce((s, n) => s + (r.passMs[n] ?? 0), 0));
       last[pipe] = { ...r, trees };
     }
   for (const pipe of pipes) {
@@ -135,6 +140,8 @@ for (const [k, id] of ids.entries()) {
       bytes: a.bytes,
       ms: +median(times[pipe]).toFixed(1),
       msAll: times[pipe].map(x => +x.toFixed(1)),
+      // the rule passes' applications (fold + simplify, or eqsat), each with its meaning check
+      rulesMs: +median(rulesMs[pipe]).toFixed(1),
       rejected: r.rejected,
       valueEdits,
       evidence,
@@ -162,6 +169,7 @@ if (out) {
 }
 // summary
 const sum = (pipe, k) => Object.values(res).reduce((s, r) => s + (r[pipe]?.[k] ?? 0), 0);
+console.log(`\nrule passes (fold+simplify or eqsat), sum of medians, ms:`, pipes.map(x => `${x}=${sum(x, 'rulesMs').toFixed(0)}`).join(' '));
 console.log(`\npipeline        instr(7/10)   heldout(1103/20)  ms(sum of medians)  value-edits  rejected`);
 for (const pipe of pipes)
   console.log(
