@@ -608,3 +608,118 @@ Nothing in particular.
 
 ### Code review instructions
 `node scripts/08-fixed-costs.mjs 7` needs the base build of step 4.
+
+## Step 13: the first version's measurements: Candela, intact chess, and the corpus compile time
+
+The first full set of measurements, on the build of commit `87b8d6c` (before step 14's changes). Raw files:
+`various/first-version/`.
+
+### What I did
+- `node scripts/06-e1-real-path.mjs chess-search candela` (3 seeds, 2 edits each), summarized by script 07. CPU
+  ms per edit, medians of 6:
+
+| Program | Functions | Arm | E1 CPU (min–max) | 3 analyses | meaning | 3 dataflow | six + meaning |
+|---|---:|---|---:|---:|---:|---:|---:|
+| chess-search | 50 | base | 1226.4 (1124.4–1271.0) | 80.8 | 1121.0 | 944.0 | 2164.3 |
+| chess-search | 50 | new | 1139.9 (1107.3–1325.5) | 42.1 | 1095.1 | 29.9 | 1177.6 |
+| chess-search | 50 | new / base | 0.929 | | | | 0.544 |
+| candela | 332 | base | 47572.3 (37292.1–52489.9) | 607.3 | 44086.1 | 19411.8 | 70015.8 |
+| candela | 332 | new | 46712.5 (39278.2–49874.9) | 523.6 | 46175.5 | 167.6 | 47143.3 |
+| candela | 332 | new / base | 0.982 | | | | 0.673 |
+
+- `node scripts/05-corpus-compile-time.mjs 3` (50 projects, O2 and `speed`, both builds, three rounds),
+  summarized by `scripts/10-summarize-compile-time.mjs`: corpus totals new / base in CPU time 1.079, 0.959, 0.995
+  under O2 and 1.030, 1.018, 0.892 under `speed`; per-project ratio (median of the three rounds): median 1.042
+  under O2 with 14 of 50 projects below 1, and 1.044 under `speed` with 8 of 50 below 1.
+- `node scripts/11-analysis-time-in-pipelines.mjs 5 bytecode-vm regex-nfa orders lz-roundtrip f32-dsp`: CPU time
+  inside `analyseSteps` during a compile, per build.
+
+### Why
+Brief item 3: Candela, and the pipelines.
+
+### What worked
+On Candela one edit's three dataflow analyses cost 19.4 s of CPU in the base and 0.17 s in the new build (a
+factor of 116). The corpus totals are within their own round-to-round spread of 1.
+
+### What didn't work
+- Candela's meaning check costs 44 to 46 s of CPU per edit in both builds: step 11's `prepare` over 13,280
+  cases. E1 as defined is therefore 0.98 of the base on Candela.
+- The per-project ratios are not centred on 1. With 36 of 50 and 42 of 50 projects above 1, the small projects
+  (one to four functions, 50 to 500 ms per compile) were systematically about 4% slower. A sign test rejects
+  chance (42 of 50 has a probability below 10^-6 under a fair coin). The totals hide it because chess-search is
+  half of them.
+- The first version of script 11 timed `analyseSteps` in wall time and reported regex-nfa O2 at 1,017 ms in the
+  base and 1,836 ms in the new build. A CPU profile of the same compile
+  (`node --cpu-prof --cpu-prof-dir=out/prof6 scripts/13-profile-pipeline.mjs dist regex-nfa O2 4`, and
+  `out/base/dist`, then `scripts/04-top-self-time.mjs <dir> 16 --under analyseFrom`) showed 2,250 ms against
+  2,264 ms under `analyseFrom` for four compiles: no difference. The wall-time meter was measuring the machine's
+  load. I changed script 11 to CPU time.
+- My own mistake while re-running: `git mv` of four raw output files into `various/first-version/` failed
+  because one of the four was untracked, I had sent its error to `/dev/null`, and the next command started three
+  measurement processes that truncated the files. The complete first-version files were still in the git index
+  (`git add -A` had run in between), and I restored them from it with `git show :<path>`.
+
+### What I learned
+- In a pipeline on a one- or two-function program nearly every request recomputes every part, so the part
+  queries save nothing there and their fixed cost shows. Reuse pays where an edit leaves most functions alone.
+- CPU time of the process includes the garbage collector's and the compiler's threads; a sampling profile of the
+  main thread is the better instrument for "where", and paired medians over many small compiles for "how much".
+
+### What was tricky
+Reading a 4% effect on a machine whose load average moved between 15 and 32 during the run.
+
+### What warrants a second pair of eyes
+The decision to treat a 4% systematic slowdown on small projects as a defect to fix, although the corpus totals
+were within spread: the brief's bound is on the corpus compile time.
+
+### Code review instructions
+`node scripts/10-summarize-compile-time.mjs various/first-version/06-corpus-compile-time.jsonl`.
+
+## Step 14: the runtime's cost per query
+
+The fixed cost of answering one request through the runtime was 0.42 ms on a three-function program; after this
+step it is 0.10 ms. Commit `396ccee`.
+
+### What I did
+`node scripts/03-profile-analyses.mjs call-chain 300 <dist>` showed dominators at 0.44–0.51 ms per request in
+the base and 0.66–0.84 in the new build, on functions of a few statements. A profile
+(`node --cpu-prof --cpu-prof-dir=out/prof8 scripts/03-profile-analyses.mjs call-chain 3000 dist`, then
+`scripts/04-top-self-time.mjs out/prof8 30 --under answerByParts`): 7,483 ms under `answerByParts` for 18,000
+requests, of it `executeSteps` 11.4% of the profile, SHA-256 5.5%, `accept` 2.3%, `_artifact` 1.6%, `forget`
+1.7%. Changes, all in `src/framework/core/runtime.ts` unless said:
+1. `addDependency` scanned both dependency lists, building a key string per element, for every dependency: n²
+   key strings for a task with n dependencies (the combining query has one per part). Now two sets of keys.
+2. A recorded input dependency whose current value is the recorded value (`Object.is`: the same primitive or
+   canonical object) is valid without hashing the value again. Before, every lookup hashed every input it read.
+3. `accept` (a generator for the policy hooks) is entered only when the pass has a policy.
+4. `_artifact` publishes an artifact object once (a `WeakSet`), not on every cache hit.
+5. `forget` no longer scans the cache: the compiler counts how many cache entries hold each artifact and notes
+   the artifacts whose last entry was dropped.
+6. `analysis-manager.ts`: the queries of an analysis on an artifact are kept in one map per (analysis, scope),
+   keyed by part name, so a request builds no task ids or input names for parts it has seen.
+
+### Why
+Step 13's 4%.
+
+### What worked
+`scripts/03-profile-analyses.mjs call-chain 1000`: dominators 0.22–0.26 ms in the base, 0.31–0.34 in the new
+build; loops 0.20–0.24 against 0.25–0.38; all six 3.5–3.9 ms against 1.9–2.5. A second profile (`out/prof9`,
+24,000 requests): 2,405 ms under `answerByParts`, 0.10 ms per request.
+
+### What didn't work
+Nothing failed; 52 runtime and separable tests pass.
+
+### What I learned
+`executeSteps` is still the largest single item (27 microseconds per request of self time, for four tasks). It
+is one large generator with a dozen closures; I did not restructure it.
+
+### What was tricky
+Change 2 relies on what the entry recorded: `InputDependency` keeps the value next to its fingerprint, and
+values are canonical (immutable), so identity implies the same fingerprint.
+
+### What warrants a second pair of eyes
+Change 5: an artifact leaves the database when no kept invocation produced it and no cache entry holds it. With
+`maxRuns` unset nothing is ever removed, as before.
+
+### Code review instructions
+`git show 396ccee -- src/framework/core/runtime.ts`; tests in `tests/framework/runtime-sync.test.mjs`.
