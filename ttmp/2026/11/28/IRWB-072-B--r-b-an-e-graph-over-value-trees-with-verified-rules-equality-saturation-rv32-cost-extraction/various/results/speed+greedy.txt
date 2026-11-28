@@ -1,0 +1,1 @@
+speed+greedy: instructions 785728, held-out 1756974; firings {"mul-add-const":2,"add-const-assoc":16,"mul-sub-const":20,"sub-const-sub":20,"shl-add-const":19,"mul-add-factor-lr":1,"shl-amount-32":11,"and-xor-factor-ll":1,"shru-amount-32":5}

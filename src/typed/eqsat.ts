@@ -195,9 +195,11 @@ export interface EqsatLimits {
   readonly maxIterations: number;
 }
 /**
- * The budget of one region. Measured on the corpus (the ticket's scripts/04-budget.mjs): the instruction counts
- * of `O2+egraph` and `speed+egraph` stop changing at 300 nodes; 8 iterations is where every region that saturates
- * at all has saturated.
+ * The budget of one region, from a measurement (the ticket's scripts/04-budget.sh, on the projects where the pass
+ * rewrites something or stops at a budget). Nodes: the executed instructions of `O2+egraph` are the same at 100,
+ * 300, 1000 and 3000 nodes and worse at 50; those of `speed+egraph` are the same from 300 and 40 worse at 100.
+ * Iterations: 8 gives the counts 16 gives, on both; 4 is worse on both. A region that stops at a budget is still
+ * extracted: every class holds proved equalities at any moment.
  */
 export const EQSAT_LIMITS: EqsatLimits = { maxNodes: 300, maxIterations: 8 };
 
@@ -227,6 +229,11 @@ export const newStats = (): EqsatStats => ({
   predicted: [],
 });
 
+/**
+ * The pass body. Parameters, all for measurement and tests: `maxNodes` and `maxIterations` (the budget), `rules`
+ * (the rules to saturate with, instead of the four tables), and `ties: true` (also rewrite a region whose extracted
+ * term has the same predicted instructions and fewer nodes; measured to change no instruction count on the corpus).
+ */
 export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<string, unknown>> }): void {
   const { st, tx } = ctx;
   const limits: EqsatLimits = {
