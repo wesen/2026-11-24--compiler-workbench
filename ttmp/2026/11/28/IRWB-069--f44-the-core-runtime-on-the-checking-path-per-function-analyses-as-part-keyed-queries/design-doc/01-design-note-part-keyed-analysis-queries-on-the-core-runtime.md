@@ -18,10 +18,11 @@ WhenToUse: ""
 
 # Design note: part-keyed analysis queries on the core runtime
 
-Written at diary step 6, after a first version ran and before the design was fixed: the first attempt (parts as
-restricted artifacts, step 6) failed on a fact about `typed.blocks` that only running it showed, and this note
-records the design that replaced it. The brief asked for the note before any code; the order here was probe,
-note, then the rest of the code.
+The brief asked for this note before any code. I did not keep that order: I tried the design in code first
+(the first attempt, parts as restricted artifacts, failed on a fact about `typed.blocks` that only running it
+showed; diary step 6), and wrote the note when the second design ran and was tested (after diary step 10). It
+records the design as built and the alternatives it was chosen against. The bounds, the cost work and the
+measurements that followed are in the diary and the report.
 
 ## Goal
 
