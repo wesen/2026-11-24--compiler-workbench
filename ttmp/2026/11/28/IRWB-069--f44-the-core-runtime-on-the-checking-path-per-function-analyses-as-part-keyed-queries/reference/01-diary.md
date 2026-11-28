@@ -983,3 +983,65 @@ I did not change `differential.ts`. Whoever does should run this test.
 
 ### Code review instructions
 `node scripts/21-candela-100-case-check.mjs out/base/dist 100` (about a minute).
+
+## Step 19: E1 once more, on the final code and a quiet machine
+
+The other agents' jobs had ended (load average 0.6 to 1.5), so I ran E1 a last time on the final code
+(`f58622f`). These are the numbers in the report.
+
+### What I did
+- `node scripts/06-e1-real-path.mjs --seeds=7,1103,1907,2203,3301 chess-controlled >
+  various/14-e1-real-path-final-chess-controlled.jsonl` and `node scripts/06-e1-real-path.mjs chess-search
+  candela > various/15-e1-real-path-final-chess-candela.jsonl`; `node scripts/07-summarize-e1.mjs` on both:
+
+| Program | Functions | Edits | Arm | E1 wall (min–max) | E1 CPU (min–max) | 3 analyses CPU | meaning CPU | 3 dataflow CPU | six + meaning CPU |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| chess-controlled | 29 | 10 | base | 166.9 (163.0–176.3) | 193.9 (176.6–237.9) | 14.4 | 177.7 | 194.8 | 396.3 |
+| chess-controlled | 29 | 10 | new | 161.7 (153.2–254.9) | 184.8 (161.9–296.0) | 8.6 | 172.7 | 24.9 | 214.3 |
+| chess-controlled | 29 | | new / base | | 0.953 | | | | 0.541 |
+| chess-controlled | 40 | 10 | base | 205.8 (198.7–951.1) | 228.9 (207.2–984.6) | 17.6 | 210.9 | 217.9 | 445.4 |
+| chess-controlled | 40 | 10 | new | 199.4 (189.7–202.2) | 220.1 (198.1–280.8) | 10.4 | 202.7 | 21.0 | 241.8 |
+| chess-controlled | 40 | | new / base | | 0.962 | | | | 0.543 |
+| chess-controlled | 50 | 10 | base | 317.1 (295.9–620.4) | 335.5 (314.9–1036.8) | 20.2 | 314.0 | 319.9 | 655.0 |
+| chess-controlled | 50 | 10 | new | 290.8 (277.4–406.7) | 325.7 (292.6–468.2) | 18.9 | 293.1 | 23.7 | 349.4 |
+| chess-controlled | 50 | | new / base | | 0.971 | | | | 0.533 |
+| chess-search | 50 | 6 | base | 374.1 (352.9–384.5) | 417.6 (376.3–444.5) | 35.2 | 379.2 | 348.9 | 779.0 |
+| chess-search | 50 | 6 | new | 350.8 (337.0–375.2) | 391.7 (357.2–465.6) | 18.9 | 379.6 | 10.1 | 400.1 |
+| chess-search | 50 | | new / base | | 0.938 | | | | 0.514 |
+| candela | 332 | 6 | base | 12586.8 (11192.6–13879.2) | 20620.2 (14366.7–24809.5) | 218.5 | 18372.0 | 8992.6 | 28106.5 |
+| candela | 332 | 6 | new | 12861.0 (11363.9–15139.0) | 21735.4 (18795.9–25584.4) | 181.9 | 21531.8 | 61.4 | 21789.1 |
+| candela | 332 | | new / base | | 1.054 | | | | 0.775 |
+
+- `node scripts/01-e1-irwb066-original.mjs chess-controlled > various/16-e1-irwb066-script-on-final-build.jsonl`
+  and `node scripts/22-summarize-irwb066.mjs` on it: this build's default path 212.9, 226.1, 398.3 ms of wall
+  time at 29, 40, 50 functions; IRWB-066's prototype 69.3, 102.6, 111.2 ms (0.33, 0.45, 0.28). The same
+  summarizer on step 1's file (the base, also on a fairly quiet machine): 216.9, 314.3, 547.7 and 78.0, 128.1,
+  154.3.
+
+### Why
+The earlier E1 runs were at commit `396ccee` and under load. The final code deserves its own run, and with a
+quiet machine the wall times mean something.
+
+### What worked
+The ratios are those of steps 11, 13 and 15; the absolute times are a third of them. Wall and CPU now agree
+(E1 at 29 functions: 167 ms of wall time, 194 ms of CPU in the base).
+
+### What didn't work
+Nothing failed. On Candela the meaning check's CPU read 18.4 s in the base and 21.5 s in the new build
+(medians of 6, ranges 14 to 25 s and 19 to 26 s) although its code is the same in both; the wall times are
+12.6 and 12.9 s. Six edits are too few to say more than "the same".
+
+### What I learned
+IRWB-066's "today" numbers (390, 493, 817 ms) were taken under load as well: the same arm on the same commit
+reads 167, 206, 317 ms here.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+Step 1's file and this step's are not paired (different times of day), so I do not compare "today" between
+them; the paired comparison is the table above.
+
+### Code review instructions
+`node scripts/07-summarize-e1.mjs various/14-e1-real-path-final-chess-controlled.jsonl
+various/15-e1-real-path-final-chess-candela.jsonl`.
