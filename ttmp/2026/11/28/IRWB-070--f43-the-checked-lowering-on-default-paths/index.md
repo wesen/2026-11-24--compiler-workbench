@@ -20,7 +20,12 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+F43: run the lowering's meaning check on the default paths that produce RV32 images and CUDA runs for use. Measured per corpus project at r0, O2 and `speed`; switched the workbench's images (checked once per image, in the background), `tools/reference-check.mjs --o2` (one checking route, 100 cases), `tools/candela-render.mjs --engine image` and `runTixCuda`; Candela in the page, `cudaSource` and the research tools stay pending, with their reasons.
+
+- Design note: `design-doc/01-design-note-the-checked-lowering-on-default-paths.md`
+- Report: `reference/02-report.md`
+- Diary: `reference/01-diary.md`
+- Scripts: `scripts/01-checked-lowering-cost.mjs`, `02-candela-cost.mjs`, `03-tix-run-cost.mjs`; outputs in `various/`
 
 ## Key Links
 
