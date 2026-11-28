@@ -8,8 +8,7 @@
  * first counterexamples. Inconclusive cases (for example a step limit hit by either side) are counted and never
  * treated as a verdict; a check with no decided case fails, because it has established nothing.
  */
-import { fingerprint } from '../core/data.js';
-import { sha256Parts } from '../core/sha256.js';
+import { fingerprint, sha256Parts } from '../core/data.js';
 import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';

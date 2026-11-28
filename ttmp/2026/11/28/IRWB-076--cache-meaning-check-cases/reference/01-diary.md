@@ -143,3 +143,31 @@ The generic regression changes only the case input key and makes the same candid
 - What was tricky — The first gated run loaded the earlier binary before the special-number change. Repeat the gate on the final binary.
 - What warrants a second pair of eyes — The framework test detects accidental sharing of either baseline outcomes or subject verdicts.
 - Code review instructions — Look for the forced disagreement on sample 2 and the generation count of two.
+
+## Step 7 — Repeat E1 on the final implementation
+
+Commit 40a7aa2 contains the last source and test changes. Repeating the benchmark after the f32 change confirmed the decision to keep the existing verdict machinery.
+
+- Prompt Context — Step 1, final-build evidence.
+- What I did — Rebuilt both the compiler and site, checked types, reran the unmodified oracle and paired the final build against the saved baseline. Repeated early suite files whose processes could have loaded the earlier binary.
+- Why — Shared-machine timings fluctuate; facts, verdicts and the measured ratio should reproduce.
+- What worked — Final Candela E1 averaged 47,195.4 to 1,332.8 ms (35.41×). The oracle printed “no differences from” its main.json. The site build reported 50 projects and 17 chapters.
+- What didn't work — The absolute times from the first run did not reproduce; both arms slowed. Both runs exceeded the requested speedup ratio.
+- What I learned — The measured ratio on chess is smaller because its case preparation has a smaller share of E1.
+- What was tricky — Comparisons must pair arms from the same run. Crossing before and after numbers from different runs would conflate load with the change.
+- What warrants a second pair of eyes — Both runs use seed 7 to match the default; they do not measure variation across input seeds.
+- Code review instructions — Compare e1-final.jsonl with the decision-point log and the formula in scripts/03-summarize.mjs.
+
+## Step 8 — Repair the framework import boundary
+
+The framework suite rejected the direct import of the hash implementation. The core data interface already uses precisely that function internally.
+
+- Prompt Context — Step 1, framework suites and scoped core changes.
+- What I did — Re-exported sha256Parts from core/data and imported it there alongside fingerprint. Preserved the layering assertion. Renamed the previous timing log e1-repeat.jsonl to keep all measurements independently reproducible.
+- Why — Contracts depend on core data operations through their public layer. An exception to the layer policy would allow unnecessary dependencies.
+- What worked — The re-export resolves to the same existing function. No hash algorithm changed.
+- What didn't work — node --test tests/framework/layering.test.mjs reported “framework/contracts/differential.ts imports framework/core/sha256.js”.
+- What I learned — The module boundary is enforced on source imports, separately from tsc.
+- What was tricky — The previous step’s “last source” assessment was superseded by this suite failure.
+- What warrants a second pair of eyes — Confirm core/data exposes only the multipart operation needed by the digest.
+- Code review instructions — Inspect the single added export and rerun the original layering test.
