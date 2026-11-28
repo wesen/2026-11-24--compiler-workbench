@@ -137,3 +137,53 @@ I proposed steering the Opus cells now and restarting J2 on the core runtime. Th
 - **BACKLOG:** added F47–F51 (the consolidation items).
 - **IRWB-079:** created as the consolidation ticket, with a design doc and a diary.
 - **The design pass:** the user asked to "spend a bit more time on the refactor / tightening and create a design doc so that we can address it after round 6 is done", then "maybe use fablel to do a proper pass on consolidation around a core composable elegant framework". Fable writes IRWB-079's design doc: an inventory, a minimal core with its laws, the standard-library dividing rule, a phased migration with lanes, and what round 7 needs. Its brief gives my survey as leads to verify and challenge, and requires each core concept to be justified by at least two uses.
+
+## Step 4: scores, comparison, merge (J1 Opus, J2 Astra, T10 Opus, T11 Opus); validation; a consolidation design
+
+All seven cells finished, and every one scored clean on its last commit against `r6-base`: build, `tsc`, no new format issues, baselines 0 differences, every suite passing, no oracle files touched, nothing uncommitted. The four Codex cells (low effort) finished in under two hours. The Opus cells took 54–71 minutes of agent time each.
+
+### Comparison
+| Lane | Cell A (Opus) | Cell B (Codex) | Merged |
+|---|---|---|---|
+| J1 | 99.85% of r0 blocks decided (1,977/1,980), 8/8 plants rejected and blamed on the planted instruction (today's sampled check accepts two: `lw` +4, `slt` as `sltu`); 2.11× `compileImage`, 0.196× the sampled check; normal forms in `stdlib/term/poly.ts` | Sol low: 83.2% decided (frame arrays block 16.6%), 5/5 plants; 0.99× `compileImage` | **A** |
+| J2 | (none) | Astra low: E1 on Candela 45,834 → 1,258 ms per edit (36×), chess 2.6–3.5×; +35 source lines; the gated Candela check passes | **B** |
+| T10 | attention-out 0.0475 → 0.0300 ms, row sum 0.114 → 0.022, layernorm −14%, softmax −1%; exact against the split program 24/24 | Sol low: attention-out −20%, row sum 0.0118 (faster than A), but softmax and layernorm regress (fused groups replaced) | **A** |
+| T11 | 4096³ 8.75 → 11.59 TFLOP/s; `fmaF32` in `stdlib/num`, 50,788 adversarial cases agree with a BigInt oracle and `__fmaf_rn`; fused accumulation | Astra low: 4096³ 8.80 → 10.84; exact fma against an integer oracle; same finding on the bound | **A** |
+
+Both T11 cells settled the open question: the current bound admits contracted evaluations against the origin. The guide's 8.3 was right; IRWB-073-B's section 6 was wrong. Both T10 cells found that splitting a full grid loses time, so the width is a per-statement choice (T7).
+
+### Merge
+- **Method:** cherry-picked onto `research/r5` in the order J2 (5 commits), J1 (A), T11 (A), T10 (A).
+- **One conflict:** `src/tensor/cuda-source.ts`, the reduction fold. T11 added a fused-sum branch and T10 wrapped the body step in `depth++`/`depth--`. Resolved by union, with the depth counter around both branches.
+- **Head:** `88b3dee`, pushed. The private-string scan found 0 hits.
+
+### Validation on the merged branch
+| Check | Result |
+|---|---|
+| Build, `tsc` | clean |
+| typed | 243/243 |
+| framework | 222/222 |
+| workbench | 31/31 |
+| tensor CPU | 91/91 |
+| stdlib | 70/70 |
+| labs | 67/67 |
+| Baselines | `no differences` |
+| GPU | 29/29 over 8 files (cuda 11, fma 2, fusion 5, gate-choice 1, run-checked 1, schedule 3, split-k 3, terms 3) |
+
+### What didn't work, and what I did about it
+- **An orphan process:** J1's Opus cell left an early run of its `02-decided.mjs` probe going, 35 minutes at 82% CPU after the cell finished. Its committed results were all older than the run. I stopped exactly its two PIDs (3165587 and the parent shell 3165311) so it would not skew the scoring.
+- **A template left in:** T10's Sol report keeps the empty docmgr template sections at the top. Not merged, so no effect.
+
+### Consolidation design (IRWB-079)
+- **Delivered:** Fable delivered the design (`bde8332`), uploaded to `/ai/2026/11/28/IRWB-079`.
+- **Spot checks:** I checked four of its claims against the code, and all hold:
+  - Tix's tolerance gate counts an inconclusive element as agreeing (`contract.ts`).
+  - "CUDA evidence unavailable" is returned as `accepted: false` (`cuda-contract.ts`).
+  - Five type names are each declared in two framework files.
+  - `'contractRejected'` is matched as a string 36 times in `src/` and `tests/`.
+- **Addendum §7.5:** what round 6 delivered against §7.3, and seven new findings from the cells: a rewrite driver missing from `stdlib/term`, `exprSig` private, checks needing declared inputs, a fallback that bypasses the differential contract, staging policy in the wrong file, a −0 case-stream gap, and per-statement split width.
+
+### BACKLOG
+- **Done:** T10, T11, F45.
+- **New:** T16 (nested splits through a non-affine extent) and T17 (the GEMM memory pipeline, the remaining 1.66× to cuBLAS).
+- **F46: done.** The gated Candela check (`IRWB_CANDELA=1 node --test tests/typed/candela.test.mjs`) passes 3/3 on `88b3dee`, where it failed at the base.

@@ -683,6 +683,26 @@ Two behaviours change on purpose in 1C and are tests to update, not regressions:
 - **T12, tensor cores as a checked precision change.** This is a `within` relation at the origin with a bound for another format (binary16 or TF32), then an exact lowering. It needs `Relation.bound` as data (2A), the error bound with a format parameter (4C), and the certificate, because its claim is only meaningful end to end.
 - **B2, specializing Candela on its scene buffers.** A specialized program is exact *given* that the static input equals the one it was specialized on. That is a premise (4.3). The meaning check must then draw cases that satisfy the premise, which is the "input specification as data" finding (3.4, item 5); B2 is its forcing client. Candela's size (332 functions) makes the per-closure queries of 3B a precondition for checking it at all.
 
+### 7.5 What round 6 delivered (coordinator's addendum, after the merge at `88b3dee`)
+
+Round 6 merged J1 Opus (IRWB-075-A), J2 Astra (IRWB-076), T10 Opus (IRWB-077-A) and T11 Opus (IRWB-078-A). The Opus cells received placement guidance mid-run (IRWB-074 diary step 3). Against the table in 7.3:
+
+| Lane | What happened | Effect on the plan |
+|---|---|---|
+| **J1** | Term-generic polynomials over Z/2^w are in `src/stdlib/term/poly.ts`, and `decide.ts` is a thin client with unchanged behaviour. 99.85% of r0 blocks are decided. Range and liveness facts are recorded with `makeDerivation`; the decided share is a `checkCoverage` coverage. J1 built its own hash-consed `Terms` table and a counterexample search (`src/typed/backend/symbolic.ts`). | **4A shrinks to S:** the generalization is done. The hash-consing is a second client next to the e-graph, so D3 can be revisited: the shared piece is a hashcons table, not the whole e-graph. J1's symbolic-then-sampled fallback is `firstDecided`'s first real client (1B). |
+| **J2** | It stayed inside `differential.ts`'s existing cache: an optional case-input fingerprint in the key, and digests by part. +35 source lines, 36× on Candela E1. The gated Candela 100-case check passes. | 3B is the full design (move the cache onto the runtime), starting from J2's keys. 1A still edits `differential.ts` after J2, as planned. |
+| **T10** | `tensor.split-k` (tolerance) and `tensor.split-max` (exact) are term rules in `src/tensor/split-k.ts`. The lowering is exact against the split program. The lowering option lives in `split-lowering.ts`, not as a parameter of `tensor.lower-cuda`, so the correspondence comes from the unit's manifest, not from the composed schedule chain. | The chain `within ; exact` is the first test of 2A/2C. The lowering-as-parameter fix belongs in 2C. Nested splits need a non-affine extent (BACKLOG T16), which is outside the core. |
+| **T11** | The exact `fmaF32` is in `src/stdlib/num/fma.ts`. `contract` is three term rules with fused accumulation (`reduce.fused`). Today's bound admits contracted evaluations; `fmaBound` and `fusedSumBound` were added to `tensor/error-bound.ts` for programs that contain `fma`. | 4C moves the bound with its new rules, and **D4 is unblocked.** The chain `within ; exact` is the second 2C client (with `split ; contract ; lower` as a three-step chain). |
+
+**New findings from the round 6 cells:**
+- **A rewrite driver in `stdlib/term`.** The library has matching but no "rewrite everywhere, children first" driver, so `passes.ts` holds three copies of the loop and `split-k.ts` a fourth (T11, T10). Add it to 4A.
+- **`exprSig` is private.** It lives in `passes.ts`, so `split-k.ts` copies it (T10). It should be exported with the Tix term signature, in 4A or 5D.
+- **Checks need declared inputs.** An `ensures` check is not given the application's facts (only `prepare` is), so J1 passes them through a `WeakMap` keyed by the selected value. This is the concrete case for "a check's input specification is data" (3.4), and belongs in 1A's `Check` type.
+- **A fallback that bypasses the contract.** J1's sampled fallback repeats `firstDisagreement`'s loop instead of going through the differential contract, so it gets no case reuse. `firstDecided` over two `Check`s removes it (1B).
+- **Staging policy in the wrong place.** The refusal to stage a fused sum's terms sits in `emitGroup`, but belongs in `fusion.ts`'s policy with a recorded reason (T11, 2C).
+- **A gap in the case streams.** A phase-1 start from −0 escapes the check, because tile padding normalizes −0. Closing it needs a stream with all products −0 in `contract.ts` (T10). This is a case-stream gap, not a core concept.
+- **Width is a per-statement choice.** Splitting where the grid is already full loses time, so the split width should be chosen per statement. That is T7's `choose` with a measured cost (7.4).
+
 ## 8. Risks
 
 - **`analysis-manager.ts` is 2,130 lines and three lanes need it** (J2, then 3B, then 3C through the registry). They are ordered, never parallel. If 0B's census shows the transaction path has no domain user, moving it out first (5C's part) would shrink the file before 3B; the coordinator can reorder.
