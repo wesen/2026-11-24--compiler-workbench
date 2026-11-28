@@ -71,6 +71,21 @@ export const selection: LaunchSelect<VariantArm> = [
 ];
 
 /**
+ * IRWB-077-A: the launch rule of a split kernel's variants (IRWB-077-A scripts/05-attention-out-*.out.jsonl, attention's
+ * out, 1024 x 64 x 1024, medians of 5 benchmark calls per forced variant). A split kernel's term count is its lanes
+ * per chunk (the width), and variant 2 won at 64, 128 and 256 lanes with 1,024, 512 and 256 blocks (0.0321 against
+ * 0.0382, 0.0300 against 0.0363, 0.0301 against 0.0383 for variant 3), so its least term count is 64, the smallest
+ * measured width; at 512 lanes and 128 blocks variant 3 was faster by 3% (0.0410 against 0.0423). The other arms are
+ * today's `selection`.
+ */
+export const splitSelection: LaunchSelect<VariantArm> = [
+  { variant: 1, minBlocks: 16 },
+  { variant: 2, minBlocks: 2, minTerms: 64 },
+  { variant: 3, minBlocks: 1 },
+  { variant: 0, minBlocks: 0 },
+];
+
+/**
  * The fusion decision: the greedy grouping; when it puts a tileable contraction in a block-mode kernel, the
  * grouping in which every tileable contraction starts its own kernel and stays in thread mode (fission, so that
  * the contraction can be tiled).
@@ -159,7 +174,7 @@ export function chooseLoops(s: Schedule, options: { split?: boolean } = {}): Loo
     kernels.push({
       kernel: k.name,
       variants: [plainVariant, ...tiled],
-      select: selection,
+      select: form.split ? splitSelection : selection,
       ...(form.split && { split: true }),
     });
   }

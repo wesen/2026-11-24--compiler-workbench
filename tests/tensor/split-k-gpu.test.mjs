@@ -1,0 +1,52 @@
+// IRWB-077-A (T10): the split strategy's CUDA units checked exactly on the GB10 against the split program, and
+// plants in the fold rejected. Needs the GPU machine (tools/cuda-remote.mjs).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { compileTix } from '../../dist/tensor/index.js';
+import { checkCudaLowering, cudaArtifact } from '../../dist/tensor/cuda-contract.js';
+import { splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';
+import { checkSplitLowering, lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
+
+function split(text, width) {
+  const p = compileTix(text);
+  const inputs = { origin: p.origin, toleranceRule: 'running' };
+  const k = applyTransformationSync(splitKPass, p.current, { params: { width }, inputs }).artifact;
+  return {
+    origin: p.origin,
+    current: applyTransformationSync(splitMaxPass, k, { params: { width }, inputs }).artifact,
+  };
+}
+const corpus = name => readFileSync(new URL(`../../corpus/tensor/${name}/main.tix`, import.meta.url), 'utf8');
+
+test('split units are exact against the split program (width 3: several chunks and short tails per case)', async () => {
+  const features = readFileSync(new URL('./fixtures/schedule-features.tix', import.meta.url), 'utf8');
+  const programs = [...['matmul', 'softmax', 'attention', 'mlp'].map(corpus), features];
+  for (const text of programs) {
+    const q = split(text, 3);
+    // one function at a time: the GPU machine's sshd drops connections past ten pending
+    for (const f of q.current.value.functions)
+      assert.deepEqual(await checkSplitLowering(q, f.name), { accepted: true, relation: 'exact' }, f.name);
+  }
+});
+
+test('a fold in another chunk order is rejected; swapping the first two chunks is the same sum and is not', async () => {
+  const q = split(corpus('matmul'), 3);
+  const unit = lowerSplitCuda(q, 'matmul').value;
+  const index = '(fb * chunks + s)';
+  assert.ok(unit.source.includes(index));
+  const planted = order =>
+    cudaArtifact('matmul', unit.source.replace(index, `(fb * chunks + (${order}))`), unit.kernels);
+  // chunks 1 and 2 exchanged: ((p0 + p2) + p1) rounds differently from ((p0 + p1) + p2)
+  const swapped = await checkCudaLowering(
+    q.current,
+    'matmul',
+    planted('(s == 1 || s == 2) && chunks >= 3 ? 3 - s : s'),
+  );
+  assert.equal(swapped.accepted, false);
+  assert.match(swapped.reason, /expected .* got /);
+  // chunks 0 and 1 exchanged: (0 + p1) + p0 = p1 + p0 = p0 + p1, the same words
+  const same = await checkCudaLowering(q.current, 'matmul', planted('s < 2 && chunks >= 2 ? 1 - s : s'));
+  assert.equal(same.accepted, true);
+});

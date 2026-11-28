@@ -7,7 +7,8 @@
 //   split-today  the split program, today's lowering (a split contraction falls back to scalar code)
 //   split        the split program, the split strategy (split-lowering.ts)
 //   split-vN     the split strategy with contraction variant N forced (--variants)
-//   node 05-bench.mjs [--calls 5] [--variants] [--no-split-today] case[:width[:maxWidth]] ...
+//   node 05-bench.mjs [--calls 5] [--variants] [--no-split-today] case[:sums[:maxes]] ...
+// where sums and maxes are a width for every one-axis reduction, or per statement: `out=256,z=32`.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { seededRandom } from '../../../../../../dist/framework/contracts/index.js';
@@ -62,8 +63,11 @@ for (const spec of names) {
     }),
   );
   const gate = { origin: program.origin, toleranceRule: 'running' };
-  let current = applyTransformationSync(splitKPass, program.current, { params: { width: +w }, inputs: gate }).artifact;
-  if (mw) current = applyTransformationSync(splitMaxPass, current, { params: { width: +mw }, inputs: gate }).artifact;
+  const plan = spec => (spec.includes('=') ? spec.split(',').map(e => e.split('=')).map(([s, n]) => ({ width: +n, statements: [s] })) : [{ width: +spec }]);
+  let current = program.current;
+  for (const [pass, spec] of [[splitKPass, w], [splitMaxPass, mw]])
+    for (const params of spec ? plan(spec) : [])
+      current = applyTransformationSync(pass, current, { params, inputs: gate }).artifact;
   const split = { origin: program.origin, current };
   const units = {
     today: [program, lowerTixCuda(program, fn.name).artifact],
@@ -92,7 +96,7 @@ for (const spec of names) {
       times[side].push(result.gpuMs);
       digests[side].add(digest(result.data));
     }
-  const out = { name, width: +w, ...(mw && { maxWidth: +mw }), shapes, checks };
+  const out = { name, sums: w, ...(mw && { maxes: mw }), shapes, checks };
   for (const s of sides)
     out[s] = { median: +median(times[s]).toFixed(4), calls: times[s].map(t => +t.toFixed(4)), digests: [...digests[s]] };
   console.log(JSON.stringify(out));
