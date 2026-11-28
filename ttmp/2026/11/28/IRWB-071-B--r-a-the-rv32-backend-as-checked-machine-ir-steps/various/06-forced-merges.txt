@@ -1,0 +1,10 @@
+{"functions":64,"kept":59,"bothAccept":3,"bothReject":48,"onlyValidator":8,"onlyRuns":0}
+  functions that coalesce; copies the coalescer kept, each force-merged;
+  bothAccept: validator accepts, no run refutes   bothReject: validator rejects, a run refutes
+  onlyValidator: validator rejects, 40 cases agree   onlyRuns: validator accepts, a run refutes (unsound)
+  bounds-lab/pairs item 19 (addi v5, v3, 0): bothAccept
+  bounds-two/dot item 19 (addi v5, v3, 0): bothAccept
+  bytecode-vm/runVm item 284 (addi v1, v9, 0): bothReject :: runVm: `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`)
+  bytecode-vm/runVm item 291 (addi v1, v9, 0): bothReject :: runVm: `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`)
+  calls/clamp item 9 (addi v0, v2, 0): bothReject :: clamp: `jexit ` needs a0 in a0; followed back to the entry, that is a0 in a2, which on some path nothing puts there
+  calls/clamp item 15 (addi v0, v1, 0): bothReject :: clamp: `jexit ` needs a0 in a0; followed back to the entry, that is a1 in a2, which on some path nothing puts there

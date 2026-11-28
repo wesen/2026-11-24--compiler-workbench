@@ -173,3 +173,47 @@ Wrote `tests/typed/backend-steps-plants.mjs` (ten plants, each one of the real s
 
 ### What warrants a second pair of eyes
 - `locateSelection` does not compare memory per statement: a wrong store is blamed where a local or the control flow first shows it, or at the last statement reached.
+
+## Step 6: the test file, forced merges, the interpreter against the emulator
+
+Wrote `tests/typed/backend-steps.test.mjs` (7 tests) and probes 6 and 7.
+
+### What I did
+- Tests: the four transformations and their ensures; the whole corpus at r0 through the runner (image and correspondence pairs equal to the direct construction; 6 cases per function to keep it near a minute); four projects after O2 with the default 40 cases, and publication to a store; the IRWB-003 options and a two-register budget; the machine interpreter on the physical stage against the emulator on the image; every plant rejected by its own step and traced; the equation validator on hand-written code (a valid merge, an invalid one, a wrong witness, a dropped reload).
+- Probe 6 (`06-forced-merges.mjs`): every copy the coalescer kept is merged anyway, one at a time, and judged twice: by the equation validator and by 40 runs against the evaluator.
+- Probe 7 (`07-interp-vs-emulator.mjs`): the interpreter on the physical stage and the vendored emulator on the image, case by case, including the instruction count.
+
+### What worked
+- Probe 1 under `{chains, coalesce, homes}`: `150 compilations, 405 functions, 0 with a difference or a rejection` (`various/01-identity-irwb003.txt`): the coalescing validator accepts every merge the coalescer makes on the corpus, including the IRWB-034-G case (`a <- s; b <- s` in one register), which needs the exact move rule.
+- Probe 6 on five projects: `{"functions":7,"kept":27,"bothAccept":0,"bothReject":26,"onlyValidator":1,"onlyRuns":0}`. The validator rejects all 27 forced merges; 40 runs refute 26; no merge the validator accepts is refuted.
+- Probe 7 on four projects: `90 cases agree exactly, 0 differ, 0 hit a limit`.
+
+### What didn't work
+- First run of the test file: `✖ the machine interpreter runs the physical stage as the emulator runs the image … assert.ok(n > 20)`: `bytecode-vm` has one function, so ten cases. The test now takes four projects.
+- `✖ each planted bug … coalesce-interfering found no place in regalloc-lab, bytecode-vm, sha-chacha, lz-roundtrip`: my widened pattern still found nothing, because the copies the coalescer keeps interfere across blocks, not within one. Probe 6 showed that every kept copy is a valid plant, so the plant now merges the first kept copy.
+
+### What I learned
+- The interpreter's instruction counts equal the emulator's on every compared case: its control flow, calls and frames are the emulator's, which is evidence for the interpreter as a definition of the machine IR independent of the selection it checks.
+- One forced merge is rejected by the validator and not refuted by 40 runs. Either the cases miss it or the validator is incomplete there; the validator's message names the instruction, so it can be decided by hand (not done in this session; listed in the report).
+
+### What warrants a second pair of eyes
+- The corpus-wide test uses 6 cases per function for selection. The 40-case default runs on four projects after O2 and in probe 2.
+
+## Step 7: where the time goes
+
+First cost numbers (`05-cost.mjs --rounds 2` on four projects) and probe 8.
+
+### What I measured
+- Direct calls, sums over four projects (ms): compile 90, select 31, allocate 41, encode 12; `v.equations` 62, `v.decode` 33, `v.select` 957 (evaluator 269, interpreter 673).
+- Through the runner: `pending` (today's `lowerToImage`) 728, `checked` (today's `lowerImageChecked`) 1866, `stepped-` (four steps, nothing checked) 3297, `stepped` 4090.
+
+### What I learned
+- The validators are not what makes the stepped pipeline slow. With no check at all it costs 4.5 times today's unchecked lowering, and 36 times `compileImage`.
+- Probe 8 (`08-step-overhead.mjs`), `sha-chacha`: selection's function 93 ms, making its output an artifact 200 ms, the pending application 1868 ms; composing the three correspondences 1591 ms. The cost of a step is its publication: freezing and hashing the value, listing entities on both sides, completing and validating the correspondence. (The machine was loaded during this run; the proportions are what matters.)
+- I had composed the correspondences eagerly in `lowerImageStepped`. It is now computed on first use.
+
+### What was tricky
+- Fairness of the arms. `compile`, `select` and `pending` are given the facts; `checked` and the stepped arms compute liveness and ranges through a fresh manager. Added a `facts` arm so the report can say what part of the difference is analysis.
+
+### What warrants a second pair of eyes
+- Whether the runner's cost per cross-IR application (`prepareCross`: both entity lists, `makeCorrespondence` with a canonical text per entry) is something the framework lanes want to reduce; it dominates every measurement of a checked lowering here.

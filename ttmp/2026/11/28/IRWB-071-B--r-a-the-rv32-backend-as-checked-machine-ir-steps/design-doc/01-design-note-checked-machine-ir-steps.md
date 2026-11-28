@@ -100,3 +100,13 @@ Per step and per validator, on the corpus after O2, interleaved with `compileIma
 ## Left out
 
 See Later in the report: symbolic selection validation; the end-to-end `rv32.image-agrees` inside the stepped pipeline (the existing `lowerImageChecked` still runs it); making the stepped pipeline the default.
+
+## As built: what differs from the note above
+
+1. **The dataflow runs over merged steps, not the target's blocks.** A copy removed after a branch and before a label has no block in the target. The validator builds one list of steps (label, main, glue, removed instruction) and takes its blocks from `machineBlocks` on that list's control skeleton.
+2. **`ra`.** As a location of physical code a call destroys it; as a name of the source it survives calls (virtual code has no return address of its own), and in a virtual target it survives as a location too. The note's call rule did not make the distinction; the corpus's first run did (diary step 4).
+3. **Register classes.** The allocation check also verifies that every register field holds a register of the class its instruction reads. Without it a class error made by allocation would surface in the encoder (`[internal] … is not an f register`), one step late.
+4. **Selection is located by a second run, to a statement.** `rv32.mach-agrees` knows a function and a case. On a rejection, `locateSelection` runs the first disagreeing case again on both sides, statement by statement, and blames the first statement after which the locals or the control flow differ. Allocation and encoding problems name single instructions; selection problems name a statement and list its instructions.
+5. **Each equation remembers its first demand** (the instruction and the equation as first stated), because an equation that reaches the entry has been rewritten by every move on the way and is unreadable alone.
+6. **The composed correspondence is computed on first use.** Composition cost more than the three steps' own work (probe 8), and a caller that wants the image does not need it.
+7. **Not built: a strategy plan for the four steps.** `lowerImageStepped` applies them in a fixed order with one conditional (coalescing when a function's variant chose it). A plan would add a declaration of that order and nothing the tests or the measurements use.
