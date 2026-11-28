@@ -1,0 +1,19 @@
+400 cases per function: {"functions":64,"kept":59,"bothAccept":3,"bothReject":48,"onlyValidator":8,"onlyRuns":0}
+  functions that coalesce; copies the coalescer kept, each force-merged;
+  bothAccept: validator accepts, no run refutes   bothReject: validator rejects, a run refutes
+  onlyValidator: validator rejects, 40 cases agree   onlyRuns: validator accepts, a run refutes (unsound)
+  bounds-lab/pairs item 19 (addi v5, v3, 0): bothAccept
+  bounds-two/dot item 19 (addi v5, v3, 0): bothAccept
+  bytecode-vm/runVm item 284 (addi v1, v9, 0): bothReject :: runVm: `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`)
+  bytecode-vm/runVm item 291 (addi v1, v9, 0): bothReject :: runVm: `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`)
+  calls/clamp item 9 (addi v0, v2, 0): bothReject :: clamp: `jexit ` needs a0 in a0; followed back to the entry, that is a0 in a2, which on some path nothing puts there
+  calls/clamp item 15 (addi v0, v1, 0): bothReject :: clamp: `jexit ` needs a0 in a0; followed back to the entry, that is a1 in a2, which on some path nothing puts there
+  chess-search/chessMake item 25 (addi v9, v4, 0): onlyValidator :: chessMake: `sub v4, v4, v53` writes v4, which still holds v4 (needed by `slli v181, v4, 1`)
+  chess-search/chessMake item 347 (addi v32, v33, 0): onlyValidator :: chessMake: `addi v33, v155, 1` writes v33, which still holds v32 (needed by `sh v158, v33, 4`)
+  chess-search/chessMake item 405 (addi v38, v39, 0): onlyValidator :: chessMake: `addi v39, v166, 1` writes v39, which still holds v38 (needed by `sh v63, v39, 4`)
+  chess-search/chessPrepareNode item 182 (addi v16, v15, 0): onlyValidator :: chessPrepareNode: `add v15, v8, v73` writes v15, which still holds v15 (needed by `sh v42, v15, 4`)
+  chess-search/chessSearchStep item 271 (addi v26, v25, 0): onlyValidator :: chessSearchStep: `addi v25, v107, -1` writes v25, which still holds v25 (needed by `call chessInitNode`)
+  heat-lab/sort item 12 (addi v3, v2, 0): onlyValidator :: sort: `addi v2, v2, -1` writes v2, which still holds v2 (needed by `addi v2, v2, 1`)
+  histogram/histogram item 34 (addi v7, v5, 0): bothAccept
+  lz-roundtrip/compress item 188 (addi v25, v4, 0): onlyValidator :: compress: `addi v4, v4, 1` writes v4, which still holds v4 (needed by `add v4, v4, v20`)
+  sort/sort item 12 (addi v3, v2, 0): onlyValidator :: sort: `addi v2, v2, -1` writes v2, which still holds v2 (needed by `addi v2, v2, 1`)

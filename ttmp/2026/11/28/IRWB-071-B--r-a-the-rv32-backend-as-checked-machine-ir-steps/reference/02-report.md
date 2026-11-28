@@ -11,7 +11,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "R-A, cell Fable: the RV32 backend as four checked steps on rv32.mach. Images byte-identical; ten planted bugs each rejected by the step that made them and traced; the equation validator proves allocation and coalescing per function at about the cost of allocation; publication of the intermediate artifacts, not validation, is what the stepped pipeline costs."
+Summary: "R-A, cell Fable: the RV32 backend as four checked steps on rv32.mach. Images byte-identical on 300 compilations; ten planted bugs each rejected by the step that made them and traced; one static validator (Rideau-Leroy equations) proves allocation and coalescing per function at 1.2 times the cost of allocation, 0.5 of a compile; no unsound acceptance in 961 allocation mutants. Publishing the stages, not validating them, is what a stepped lowering costs, so lowerImageValidated runs the same checks in one transformation at 1.11 times today's checked lowering."
 LastUpdated: 2026-11-28T09:50:49.649679185-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -73,10 +73,10 @@ Commands run from the repository root after `npm run build`; `T` is this ticket'
 
 | Claim | Command | Result |
 |---|---|---|
-| The stepped image is `compileImage`'s and the equation and decode validators accept, every corpus project under r0, O2 and `speed`, default options | `node T/scripts/01-stepped-identity.mjs` | IDENTITY_DEFAULT |
-| The same under `{chains, coalesce, homes}` (the coalescing step and its validator run) | `node T/scripts/01-stepped-identity.mjs --options '{"chains":true,"coalesce":true,"homes":true}'` | IDENTITY_003 |
-| Through the runner, every check on, r0 and after O2, whole corpus: same image revision; the composed correspondence relates the same entities as `imageCorrespondence` | `node T/scripts/02-stepped-runner.mjs` | RUNNER |
-| The baselines | `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check` | BASELINES |
+| The stepped image is `compileImage`'s and the equation and decode validators accept, every corpus project under r0, O2 and `speed`, default options | `node T/scripts/01-stepped-identity.mjs` | `150 compilations, 405 functions, 0 with a difference or a rejection` |
+| The same under `{chains, coalesce, homes}` (the coalescing step and its validator run) | `node T/scripts/01-stepped-identity.mjs --options '{"chains":true,"coalesce":true,"homes":true}'` | `150 compilations, 405 functions, 0 with a difference or a rejection` |
+| Through the runner, every check on, r0 and after O2, whole corpus: same image revision; the composed correspondence relates the same entities as `imageCorrespondence` | `node T/scripts/02-stepped-runner.mjs` | `100 lowerings, 0 bad` (`various/02-stepped-runner.txt`); also `tests/typed/backend-steps.test.mjs` |
+| The baselines | `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check` | `no differences from …/various/baselines/main.json` |
 
 "Equals today's `imageCorrespondence`" holds as relations for `lowerImageStepped`: the composed correspondence has the same (source entity, image entity) pairs, the same removed source entities and the same inserted instructions. Its relation names differ (`covered-by > allocated > encoded` where the direct one says `covered-by`), so the canonical texts differ. For `lowerImageValidated` the correspondence is the direct one as canonical text (asserted in the test).
 
@@ -97,8 +97,6 @@ Commands run from the repository root after `npm run build`; `T` is this ticket'
 | `sub` encoded as `add` | regalloc-lab | encode | **encode** | the word at 32 reads `add t0, t0, t1`, not `sub t0, t0, t1` | s:mixer.8 | caught | encode |
 | a branch encoded one instruction short | regalloc-lab | encode | **encode** | the word at 180 reads `blt s7, s2, 0xdc`, not `blt s7, s2, 0xe0` | s:accum.6 | caught | encode |
 
-PLANTS_NOTE
-
 - Ten of ten plants are rejected by the step that made them. The test asserts it, and that nothing of the rejected step or a later one is published.
 - Allocation and encoding rejections name single instructions. Selection rejections name a statement and its instructions (the evaluator has no values finer than statements to compare with). A frame fault traces to the function entity: frame code covers the function, not a statement.
 - **The caller-saved plant passes today's check**: the callee happens not to write `t4`, so all 120 cases agree. The equation validator rejects it without running anything.
@@ -107,18 +105,29 @@ PLANTS_NOTE
 
 `node T/scripts/11-allocation-mutants.mjs --per 3` (`various/11-allocation-mutants*.txt`): per function of the corpus, three mutants of each kind from a seeded generator; each judged by the equation validator and by the vendored emulator on the encoded mutant against the evaluator.
 
-MUTANTS
+| Kind | Mutants | Both reject | Validator rejects, 40 runs agree | Both accept | Validator accepts, a run refutes |
+|---|---|---|---|---|---|
+| `reassign`: one virtual register given another register of its class | 403 | 81 | 38 | 284 | **0** |
+| `drop-glue`: one reload, spill store, save or restore removed | 153 | 111 | 38 | 4 | **0** |
+| `operand`: one operand of one finished instruction replaced | 405 | 309 | 88 | 8 | **0** |
+
+With 400 cases per function (`--cases 400`): reassign 82 / 38 / 284 / 0 of 404, drop-glue 112 / 37 / 4 / 0, operand 323 / 74 / 8 / 0.
 
 - **No mutant the validator accepts is refuted by a run**, at 40 cases and at 400.
 - 284 of 403 reassignments are other valid allocations; the validator accepts all of them. It also accepts 4 dropped reloads (the scratch register still held the value), so a redundant-reload elimination would validate unchanged.
-- The mutants it rejects and the runs do not refute (MUTANTS_ONLY) are bugs on inputs the cases do not reach, or incompleteness of the validator. Ten times the cases refute MUTANTS_MORE more. The ones I read by hand are real bugs (diary step 11: `chessDense`, a shift of the wrong register that differs only for negative arguments; `chessAttacked`, a register overwritten on a path the cases do not take). I did not decide the rest.
+- The mutants it rejects and the runs do not refute (164 of 961 at 40 cases) are of three kinds, which this measurement cannot separate: bugs on inputs the cases do not reach; different computations that happen to give the same result (see the forced merges below); and incompleteness of the validator. Ten times the cases refute 15 more. The ones I read by hand are real bugs (diary step 11: `chessDense`, a shift of the wrong register that differs only for negative arguments; `chessAttacked`, a register overwritten on a path the cases do not take). I did not decide the rest.
 - With the machine interpreter as judge (`--strict`) one mutant is "accepted and refuted": a copy of a call's result into a register that is never read, changed to copy an undefined register. On the target that is harmless. The interpreter refuses every read of an undefined register; the validator proves the observable result equal. They are different properties, and for allocation the validator's is the right one.
 
 ### The coalescing validator against forced merges
 
 `node T/scripts/06-forced-merges.mjs` (`various/06-forced-merges.txt`), corpus at r0 under `{coalesce: true}`: in the 64 functions whose variant coalesces, each of the 59 copies the coalescer kept is merged anyway, one at a time, and judged by the validator and by the machine interpreter on 40 cases.
 
-FORCED
+| | a run refutes it | 40 runs agree |
+|---|---|---|
+| validator rejects | 48 | 8 |
+| validator accepts | **0** | 3 |
+
+The same with 400 cases per function (`--count 400`, `various/06-forced-merges-400.txt`): 48, 8, 0, 3. The 8 are not refuted by ten times the cases. I read one by hand (`heat-lab/sort`, with `scripts/13-show-coalesced.mjs`): merging the inner index of an insertion sort into the outer one makes the outer loop resume from where the inner one stopped. The computation differs at every step and the array still ends sorted. So this class contains mutants that are different computations with the same result, which no translation validator accepts and no run refutes; it is not evidence of incompleteness.
 
 No merge the validator accepts is refuted. It accepts 3 merges the coalescer refused: the coalescer's interference graph is conservative there, and the move rule of the equations is exact.
 
@@ -126,7 +135,12 @@ No merge the validator accepts is refuted. It accepts 3 merges the coalescer ref
 
 `node T/scripts/07-interp-vs-emulator.mjs` (and `--options '{"registers":2}'`): the machine interpreter on the physical stage against the vendored emulator on the image, 10 cases per function, comparing result, trap and instruction count.
 
-INTERP
+| Options | Result |
+|---|---|
+| default | `1349 cases agree exactly, 0 differ, 1 hit a limit` |
+| `{"registers":2}` (spill code everywhere) | `1349 cases agree exactly, 0 differ, 1 hit a limit` |
+
+On allocated code the interpreter is step for step the emulator, which supports it as the definition of the machine IR it is used as on selected code.
 
 ### Cost
 
@@ -214,6 +228,23 @@ The brief asks: if a validator costs more than the step it checks, say so and sa
 | publishing the stages (`lowerImageStepped`) | 3 times the unchecked lowering before any check | 92 % with no check | every stage as a revision that can be shown, diffed and traced | **On demand**: a workbench view or a debugging session, not the default path |
 
 So the arrangement I recommend is `lowerImageValidated`: the step functions, the two static validators, then today's `rv32.image-agrees` as the selection check by elimination. It costs 1.11 times today's checked lowering. On the corpus it gives the same image and the same correspondence text, names the faulty step for every plant, and proves allocation on every compile, which is the question the guide ends its R-A section with.
+
+## Acceptance, on the last commit's code
+
+| Check | Result |
+|---|---|
+| `npm run check` (tsc) | clean |
+| `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check` | `no differences from …/various/baselines/main.json` |
+| `tests/typed/*.test.mjs` | 213 tests, 211 pass, 0 fail, 2 skipped (Candela, behind `IRWB_CANDELA=1`) |
+| `tests/framework/*.test.mjs` | 168 pass, 0 fail |
+| `tests/workbench/*.test.mjs` | 25 tests, 24 pass, 0 fail, 1 skipped (Candela, behind `IRWB_FULL=1`) |
+| `tests/stdlib/*.test.mjs` | 67 pass, 0 fail |
+| `tests/tensor/*.test.mjs` without `*-gpu` | 64 pass, 0 fail |
+| `tests/typed/backend-steps.test.mjs` (in the typed suite) | 11 tests pass |
+| `node tools/build-site.mjs` | not needed: nothing under `src/framework/`, `src/stdlib/` or `src/workbench/` changed |
+| `npm run format:check` | the files of this lane are formatted; it warns about 6 files this lane did not touch (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`) |
+
+Outputs: `various/acceptance-*.txt`.
 
 ## Changes to existing tests
 

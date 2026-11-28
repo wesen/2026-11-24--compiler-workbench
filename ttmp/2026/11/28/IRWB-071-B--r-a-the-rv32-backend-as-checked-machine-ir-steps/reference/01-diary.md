@@ -381,3 +381,36 @@ Ran `05-cost.mjs --rounds 3` over the corpus at r0, then probes 10, 9 and 8 (com
 
 ### What warrants a second pair of eyes
 - The recommendation rests on `validated`/`checked` near 1.1 at r0. Candela (332 functions) is not in this measurement; F43's open question about its cost applies to `lowerImageValidated` as well.
+
+## Step 14: acceptance on the last code, the remaining probes, closing
+
+The chain of step 13 went on, after the cost probes, to the acceptance commands and then to every correctness probe again, all on the build of the last code change (`a9a973c`; later commits change documents and recorded outputs only).
+
+### What I ran and what it gave
+- `npm run check`: clean.
+- `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check`: `no differences from …/various/baselines/main.json`.
+- `node --test tests/typed/*.test.mjs`: `tests 213, pass 211, fail 0, skipped 2` (the two Candela tests behind `IRWB_CANDELA=1`); the 11 tests of `backend-steps.test.mjs` are among the passes.
+- `tests/framework`: 168 pass. `tests/workbench`: 25 tests, 24 pass, 1 skipped (`IRWB_FULL=1`). `tests/stdlib`: 67 pass. `tests/tensor` without `*-gpu`: 64 pass.
+- `npm run format:check`: warns about `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`. `git diff --stat 49603e2` shows none of them changed in this lane; the lane's own files pass `prettier --check`.
+- Probe 1, default and IRWB-003 options: `150 compilations, 405 functions, 0 with a difference or a rejection`, twice.
+- Probe 2, whole corpus through the runner at r0 and after O2, 40 cases: `100 lowerings, 0 bad`.
+- Probe 3: ten plants, each rejected by its step under `lowerImageStepped` and named by its step under `lowerImageValidated`.
+- Probe 6 at 40 and at 400 cases: `{"functions":64,"kept":59,"bothAccept":3,"bothReject":48,"onlyValidator":8,"onlyRuns":0}` both times.
+- Probe 7: `1349 cases agree exactly, 0 differ, 1 hit a limit`, both option sets.
+- Probe 11: no mutant accepted by the validator and refuted by the emulator, at 40 and at 400 cases.
+
+### What I learned
+- The 8 forced merges the validator rejects are not refuted by 400 cases either. I read `heat-lab/sort` by hand (`scripts/13-show-coalesced.mjs`): `v3 <- v2` is the inner index `j = i` of an insertion sort; merging them makes the outer loop continue from `j + 1`. Every intermediate value differs, and the array still ends sorted, because the prefix below is already sorted. So "the validator rejects and no run refutes" has a third explanation beside a missed bug and incompleteness: a different computation with the same result. A translation validator rejects those by design.
+
+### What was tricky
+- Keeping "the last commit holds the acceptance" true while the measurements kept suggesting changes. I restarted the acceptance four times (after the second pass over the validators, after `lowerImageValidated`, after the evidence method, after the decode check). The order that finally worked was: measurements that may suggest code changes first, acceptance after them, on code I no longer intended to touch.
+
+### What warrants a second pair of eyes
+- `equations.ts`: the call rule and the boundary pruning (soundness).
+- `steps.ts`, `lowerImageValidated`: the elimination argument blames selection for anything the static validators accept and the image check rejects, including a violated assumption of the validators.
+- The cost numbers are from a shared, loaded machine and three rounds; the ratios held within a few percent between two runs, and the report states them at that precision.
+
+### Code review instructions
+- Read `reference/02-report.md` first; then `src/typed/backend/steps.ts` (header), `equations.ts` (header, `transfer`), `mach.ts`, `mach-interp.ts`; then the changes in `compile.ts` (`finishAllocated`, `assembleImage`).
+- `npm run build && node --test tests/typed/backend-steps.test.mjs` (about two minutes).
+- `node ttmp/2026/11/28/IRWB-071-B--*/scripts/03-planted-bugs.mjs regalloc-lab bytecode-vm` for the planted-bug table; `…/scripts/11-allocation-mutants.mjs --per 1 regalloc-lab calls` for a small mutant run; `…/scripts/05-cost.mjs --rounds 2 first-steps regalloc-lab` for the cost arms.

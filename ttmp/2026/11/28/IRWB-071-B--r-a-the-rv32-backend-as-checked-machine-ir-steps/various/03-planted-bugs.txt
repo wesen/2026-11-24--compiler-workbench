@@ -4,12 +4,14 @@
    - case mixer#0: statement s:mixer.8 (17 instructions from `add v18, v4, v5`): the run ends differently after it
      output sel:mixer#14 needed by - input - -> statements s:mixer.8
    rv32.image-agrees on the planted image: mixer#0 disagrees
+   lowerImageValidated: rv32.select / rv32.image-agrees
 
 == select-wrong-branch (a fused branch with its condition inverted) on regalloc-lab; planted at accum: item 10
    made by rv32.select; rejected by rv32.select / rv32.mach-agrees
    - case accum#0: statement s:accum.6 (1 instructions from `bge v6, v1, bb:accum.3`): after it, the machine code goes on to s:accum.21, the evaluator to s:accum.7
      output sel:accum#10 needed by - input - -> statements s:accum.6
    rv32.image-agrees on the planted image: accum#0 disagrees
+   lowerImageValidated: rv32.select / rv32.image-agrees
 
 == coalesce-interfering (a copy coalesced although its two registers interfere) on bytecode-vm; planted at item 284: v1 merged into v9
    made by rv32.coalesce; rejected by rv32.coalesce / rv32.equations
@@ -18,58 +20,66 @@
    - `lhu v9, v24, 4` writes v9, which still holds v5 (needed by `addi v9, v9, 2`)
      output coa:runVm#38 needed by coa:runVm#39 input sel:runVm#40 -> statements s:runVm.11
    rv32.image-agrees on the planted image: runVm#0 disagrees
+   lowerImageValidated: rv32.coalesce / rv32.equations
 
 == allocate-two-in-one (two live values given one register) on regalloc-lab; planted at item 7: v5 given a0, where v0 lives
    made by rv32.allocate; rejected by rv32.allocate / rv32.equations
    - `mul a0, a1, a2` writes a0, which still holds v0 (needed by `mul t1, a0, a3`)
      output phy:mixer#3 needed by phy:mixer#21 input sel:mixer#7 -> statements s:mixer.1
    rv32.image-agrees on the planted image: mixer#0 disagrees
+   lowerImageValidated: rv32.allocate / rv32.equations
 
 == allocate-caller-saved-across-call (a value live across a call in a caller-saved register) on regalloc-lab; planted at v0 moved from s1 to t4
    made by rv32.allocate; rejected by rv32.allocate / rv32.equations
    - `call step` the call may destroy t4, which still holds v0 (needed by `add t0, t4, t0`)
      output phy:accum#44 needed by phy:accum#40 input sel:accum#35 -> statements s:accum.14
    rv32.image-agrees on the planted image: not caught
+   lowerImageValidated: rv32.allocate / rv32.equations
 
 == finish-dropped-reload (a spill reload dropped) on regalloc-lab; planted at mixer: item 11 (reload)
    made by rv32.allocate; rejected by rv32.allocate / rv32.equations
    - `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in a3, which on some path nothing puts there
      output phy:mixer#61 needed by phy:mixer#61 input sel:mixer#25 -> statements s:mixer.8
    rv32.image-agrees on the planted image: mixer#0 disagrees
+   lowerImageValidated: rv32.allocate / rv32.equations
 
 == finish-dropped-store (a spill store dropped) on regalloc-lab; planted at mixer: item 3 (store)
    made by rv32.allocate; rejected by rv32.allocate / rv32.equations
    - `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in the slot at 8(sp), which on some path nothing puts there
      output phy:mixer#61 needed by phy:mixer#61 input sel:mixer#25 -> statements s:mixer.8
    rv32.image-agrees on the planted image: mixer#0 disagrees
+   lowerImageValidated: rv32.allocate / rv32.equations
 
 == finish-no-restore (a callee-saved register not restored) on regalloc-lab; planted at accum: item 58 (restore s1)
    made by rv32.allocate; rejected by rv32.allocate / rv32.equations
    - `ret ` needs s1 in s1; followed back to the entry, that is s1 in a0, which on some path nothing puts there
      output phy:accum#66 needed by phy:accum#66 input - -> statements (none; entities fn:accum)
    rv32.image-agrees on the planted image: accum#0 disagrees
+   lowerImageValidated: rv32.allocate / rv32.equations
 
 == encode-wrong-word (sub encoded as add) on regalloc-lab; planted at pc 32
    made by rv32.encode; rejected by rv32.encode / rv32.decodes
    - the word at 32 reads `add t0, t0, t1`, not `sub t0, t0, t1`
      output insn:mixer+0x20 needed by - input phy:mixer#10 -> statements s:mixer.8
    rv32.image-agrees on the planted image: mixer#0 disagrees
+   lowerImageValidated: rv32.encode / rv32.decodes
 
 == encode-wrong-target (a branch encoded one instruction short) on regalloc-lab; planted at pc 180
    made by rv32.encode; rejected by rv32.encode / rv32.decodes
    - the word at 180 reads `blt s7, s2, 0xdc`, not `blt s7, s2, 0xe0`
      output insn:accum+0x44 needed by - input phy:accum#20 -> statements s:accum.6
    rv32.image-agrees on the planted image: accum#0 disagrees
+   lowerImageValidated: rv32.encode / rv32.decodes
 
-| plant | project | made by | rejected by | first problem | statements | rv32.image-agrees |
-|---|---|---|---|---|---|---|
-| select-wrong-opcode | regalloc-lab | rv32.select | same step | case mixer#0: statement s:mixer.8 (17 instructions from `add v18, v4, v5`): the run ends differently after it | s:mixer.8 | mixer#0 disagrees |
-| select-wrong-branch | regalloc-lab | rv32.select | same step | case accum#0: statement s:accum.6 (1 instructions from `bge v6, v1, bb:accum.3`): after it, the machine code goes on to s:accum.21, the evaluator to s | s:accum.6 | accum#0 disagrees |
-| coalesce-interfering | bytecode-vm | rv32.coalesce | same step | `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`) | s:runVm.12 | runVm#0 disagrees |
-| allocate-two-in-one | regalloc-lab | rv32.allocate | same step | `mul a0, a1, a2` writes a0, which still holds v0 (needed by `mul t1, a0, a3`) | s:mixer.1 | mixer#0 disagrees |
-| allocate-caller-saved-across-call | regalloc-lab | rv32.allocate | same step | `call step` the call may destroy t4, which still holds v0 (needed by `add t0, t4, t0`) | s:accum.14 | not caught |
-| finish-dropped-reload | regalloc-lab | rv32.allocate | same step | `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in a3, which on some path nothing puts there | s:mixer.8 | mixer#0 disagrees |
-| finish-dropped-store | regalloc-lab | rv32.allocate | same step | `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in the slot at 8(sp), which on some path nothing puts there | s:mixer.8 | mixer#0 disagrees |
-| finish-no-restore | regalloc-lab | rv32.allocate | same step | `ret ` needs s1 in s1; followed back to the entry, that is s1 in a0, which on some path nothing puts there | fn:accum | accum#0 disagrees |
-| encode-wrong-word | regalloc-lab | rv32.encode | same step | the word at 32 reads `add t0, t0, t1`, not `sub t0, t0, t1` | s:mixer.8 | mixer#0 disagrees |
-| encode-wrong-target | regalloc-lab | rv32.encode | same step | the word at 180 reads `blt s7, s2, 0xdc`, not `blt s7, s2, 0xe0` | s:accum.6 | accum#0 disagrees |
+| plant | project | made by | rejected by | first problem | statements | rv32.image-agrees | lowerImageValidated |
+|---|---|---|---|---|---|---|---|
+| select-wrong-opcode | regalloc-lab | rv32.select | same step | case mixer#0: statement s:mixer.8 (17 instructions from `add v18, v4, v5`): the run ends differently after it | s:mixer.8 | mixer#0 disagrees | rv32.select / rv32.image-agrees |
+| select-wrong-branch | regalloc-lab | rv32.select | same step | case accum#0: statement s:accum.6 (1 instructions from `bge v6, v1, bb:accum.3`): after it, the machine code goes on to s:accum.21, the evaluator to s | s:accum.6 | accum#0 disagrees | rv32.select / rv32.image-agrees |
+| coalesce-interfering | bytecode-vm | rv32.coalesce | same step | `addi v9, v9, 2` writes v9, which still holds v9 (needed by `sw v34, v9, 0`) | s:runVm.12 | runVm#0 disagrees | rv32.coalesce / rv32.equations |
+| allocate-two-in-one | regalloc-lab | rv32.allocate | same step | `mul a0, a1, a2` writes a0, which still holds v0 (needed by `mul t1, a0, a3`) | s:mixer.1 | mixer#0 disagrees | rv32.allocate / rv32.equations |
+| allocate-caller-saved-across-call | regalloc-lab | rv32.allocate | same step | `call step` the call may destroy t4, which still holds v0 (needed by `add t0, t4, t0`) | s:accum.14 | not caught | rv32.allocate / rv32.equations |
+| finish-dropped-reload | regalloc-lab | rv32.allocate | same step | `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in a3, which on some path nothing puts there | s:mixer.8 | mixer#0 disagrees | rv32.allocate / rv32.equations |
+| finish-dropped-store | regalloc-lab | rv32.allocate | same step | `mul t1, t5, t6` needs v0 in t5; followed back to the entry, that is a0 in the slot at 8(sp), which on some path nothing puts there | s:mixer.8 | mixer#0 disagrees | rv32.allocate / rv32.equations |
+| finish-no-restore | regalloc-lab | rv32.allocate | same step | `ret ` needs s1 in s1; followed back to the entry, that is s1 in a0, which on some path nothing puts there | fn:accum | accum#0 disagrees | rv32.allocate / rv32.equations |
+| encode-wrong-word | regalloc-lab | rv32.encode | same step | the word at 32 reads `add t0, t0, t1`, not `sub t0, t0, t1` | s:mixer.8 | mixer#0 disagrees | rv32.encode / rv32.decodes |
+| encode-wrong-target | regalloc-lab | rv32.encode | same step | the word at 180 reads `blt s7, s2, 0xdc`, not `blt s7, s2, 0xe0` | s:accum.6 | accum#0 disagrees | rv32.encode / rv32.decodes |
