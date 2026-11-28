@@ -1,0 +1,3 @@
+regalloc-lab: select fn 5.7 artifact 17.4 graph 0.2 step 66.9 | allocate fn 8.9 artifact 23.5 graph 0.1 step 33.2 | encode fn 7.9 artifact 5.6 graph 0.1 step 29.0 | compose 123.0
+bytecode-vm: select fn 4.6 artifact 24.0 graph 0.2 step 213.5 | allocate fn 17.7 artifact 38.8 graph 0.3 step 109.5 | encode fn 1.6 artifact 21.5 graph 0.1 step 108.2 | compose 245.1
+sha-chacha: select fn 25.2 artifact 105.8 graph 0.3 step 600.1 | allocate fn 46.2 artifact 195.8 graph 0.6 step 202.8 | encode fn 12.7 artifact 239.8 graph 0.3 step 278.3 | compose 3010.9

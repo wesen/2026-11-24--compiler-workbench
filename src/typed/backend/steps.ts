@@ -446,26 +446,33 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
     canonical([mach.program, mach.source, mach.options])
   )
     return { ok: false, reason: 'the image names another program, source revision or options' };
-  const text = (n: number) => decode(image.insns[n].word, image.insns[n].offset).text;
-  const mnemonic = (n: number) => (n < image.insns.length ? text(n).split(' ')[0] : '');
+  // every word is disassembled once, here; nothing below reads the text the image itself records
+  const texts = image.insns.map(x => decode(x.word, x.offset).text);
+  const text = (n: number) => texts[n];
+  const mnemonic = (n: number) => (n < texts.length ? texts[n].slice(0, texts[n].indexOf(' ')) : '');
+  const sameList = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((x, i) => x === b[i]);
   // pass 1: the words each item takes, so every label and entry has its address
   let n = 0;
   const layout = mach.fns.map(f => {
     const entry = 4 * n,
       labels = new Map<string, number>(),
-      at: number[] = [];
+      at: number[] = [],
+      far: boolean[] = [];
     for (const m of f.code) {
       at.push(n);
+      const relaxed = m.op in BR && mnemonic(n) === INVERT[m.op] && mnemonic(n + 1) === 'jal';
+      far.push(relaxed);
       if (m.op === 'label') labels.set(m.name!, 4 * n);
-      else n += m.op in BR && mnemonic(n) === INVERT[m.op] && mnemonic(n + 1) === 'jal' ? 2 : 1;
+      else n += relaxed ? 2 : 1;
     }
-    return { entry, labels, at, words: n - entry / 4 };
+    return { entry, labels, at, far, words: n - entry / 4 };
   });
   if (n !== image.insns.length)
     return { ok: false, reason: `the image has ${image.insns.length} words for ${n} of the machine code` };
   const entries = new Map(mach.fns.map((f, i) => [f.name, layout[i].entry]));
   mach.fns.forEach((f, i) => {
-    const { entry, labels, at, words } = layout[i];
+    const { entry, labels, at, far, words } = layout[i];
     const fail = (k: number, message: string) =>
       problems.push({
         fn: f.name,
@@ -487,14 +494,13 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
             : m.target !== undefined
               ? labels.get(m.target)
               : undefined;
-      const far = m.op in BR && (at[k + 1] ?? n) - w === 2;
-      const want = far
+      const want = far[k]
         ? [assembly({ ...m, op: INVERT[m.op] }, 4 * w + 8), assembly({ op: 'j', covers: [] }, target)]
         : [assembly(m, target)];
       want.forEach((expected, j) => {
         if (text(w + j) !== expected)
           fail(k, `the word at ${4 * (w + j)} reads \`${text(w + j)}\`, not \`${expected}\``);
-        else if (canonical(image.insns[w + j].covers) !== canonical(m.covers))
+        else if (!sameList(image.insns[w + j].covers, m.covers))
           fail(k, `the word at ${4 * (w + j)} covers other entities than its instruction`);
       });
     });
