@@ -13,11 +13,15 @@
 - [x] Planted bugs: ten plants, each rejected at its step and traced (test, probe 3)
 - [x] Forced merges against the coalescing validator (probe 6)
 - [x] The interpreter against the emulator on the physical stage (probe 7)
-- [x] Cost: validators against steps and against today's lowering (probes 5 and 8)
+- [x] Cost: validators against steps and against today's lowering (probes 5, 8, 9, 10)
+- [x] `lowerImageValidated`: the same checks in one transformation, selection by elimination
+- [x] `rv32.end-to-end` inside the stepped pipeline (`endToEnd: true`)
+- [x] Random mutants of allocations against the validator and the emulator (probe 11)
 - [x] Report, diary, acceptance runs
 
 ## Not done (see the report, "Left out" and "Later")
 
-- [ ] The end-to-end `rv32.image-agrees` inside the stepped pipeline
-- [ ] The validators as obligations of the one-step lowering, without intermediate artifacts
-- [ ] Decide by hand the 8 forced merges the validator rejects and no run refutes
+- [ ] Decide the mutants and forced merges the validator rejects and no run refutes (one read by hand: a different computation with the same result)
+- [ ] Symbolic validation of selection
+- [ ] `EnsuresCheck` given the step's correspondence (framework), then drop `MachFn.origin`
+- [ ] Measure `lowerImageValidated` on Candela
