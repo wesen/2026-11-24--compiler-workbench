@@ -8,15 +8,16 @@
 // Each thread keeps one accumulator per output of its m.2 x n.2 patch and adds the terms r = 0, 1, ... in order with
 // __fmul_rn and __fadd_rn, as the scalar code does; tiles are zero beyond the extents, and a zero product added to an
 // accumulator leaves it unchanged (the design's padding argument).
-import type { Affine, Fn, Statement, Tensor } from './model.js';
-import { visit } from './model.js';
+import type { Affine, Extent, Fn, Statement, Tensor } from './model.js';
+import { extentWidth, visit } from './model.js';
 import type { ContractionKernel, Dim, Loop, Variant } from './schedule.js';
-import type { Reduce } from './fusion.js';
+import { outerReductions, type Reduce } from './fusion.js';
 
 type Writer = {
   lines: string[];
   line: (code: string) => void;
   dim: (a: Affine) => string;
+  bound: (e: Extent) => string;
   alias: (id: string, name: string) => void;
   offset: (indices: readonly Affine[], shape: readonly Affine[]) => string;
   scalar: (e: Statement['expr']) => string;
@@ -114,6 +115,7 @@ export function emitContraction(
     ...Array.from(dimensions.values(), d => `I ${d}`),
     ...Array.from(reads, t => `const float* ${tensorName(t)}`),
     ...outputs.map(t => `float* ${t}`),
+    ...(k.split ? ['float* partial'] : []),
   ];
   const global = (e: Extract<Statement['expr'], { kind: 'load' }>, offset: Writer['offset']) =>
     `${tensorName(e.name)}[${offset(e.indices, tensors.get(e.name)!.shape)}]`;
@@ -122,6 +124,18 @@ export function emitContraction(
     ...c.axes.map((a, p) => [a.id, c.shape[p]] as [string, Affine]),
     ...red.axes.map(a => [a.id, a.extent.dim] as [string, Affine]),
   ]);
+  // IRWB-077-A: a split kernel's chunk axis counts its chunks and its lane axis the lanes of the current chunk (the
+  // chunk's index must be bound first); every other axis is its dimension, as before.
+  const split = k.split;
+  const fold = split ? outerReductions(c.expr)[0] : undefined;
+  const chunkExtent = fold?.axes[0].extent,
+    laneExtent = split ? red.axes[0].extent : undefined;
+  const size = (w: { dim: Writer['dim']; bound: Writer['bound'] }, id: string) =>
+    split && id === split.chunk
+      ? `(${w.bound(chunkExtent!)})`
+      : split && id === red.axes[0].id
+        ? w.bound(laneExtent!)
+        : w.dim(extent.get(id)!);
   const position = new Map(c.axes.map((a, p) => [a.id, p]));
   const forms = k.variants.map(variantForm);
   forms.forEach(f => {
@@ -179,13 +193,16 @@ export function emitContraction(
       const w = writer(memberLoad(registers), e => (e === red ? acc : undefined));
       w.enter();
       w.enter();
-      const sizes = (d: Dim) => k.dims[d].map(a => w.dim(extent.get(a)!));
+      const sizes = (d: Dim) => k.dims[d].map(a => size(w, a));
       w.line(`constexpr int BM = ${f.bm}, BN = ${f.bn}, BK = ${f.bk}, TM = ${f.tm}, TN = ${f.tn};`);
       w.line('constexpr int TX = BN / TN, T = (BM / TM) * TX;');
       w.line('__shared__ __align__(16) float As[BK][BM + 4];');
       w.line('__shared__ __align__(16) float Bs[BK][BN + 4];');
+      // a split kernel's lane extent reads the chunk index, so it follows the batch decode
       w.line(
-        `const U extent_m = ${product(sizes('m'))}, extent_n = ${product(sizes('n'))}, extent_r = ${product(sizes('r'))};`,
+        split
+          ? `const U extent_m = ${product(sizes('m'))}, extent_n = ${product(sizes('n'))};`
+          : `const U extent_m = ${product(sizes('m'))}, extent_n = ${product(sizes('n'))}, extent_r = ${product(sizes('r'))};`,
       );
       w.line('const int tx = threadIdx.x % TX, ty = threadIdx.x / TX;');
       const [mx, nx] = f.gridX === 'm' ? ['x', 'y'] : ['y', 'x'];
@@ -201,13 +218,14 @@ export function emitContraction(
         w.line(`U ${prefix}rest = ${value};`);
         for (let i = axes.length - 1; i >= 0; --i) {
           w.line(
-            `const I ${prefix}${i} = static_cast<I>(${i ? `${prefix}rest % static_cast<U>(${w.dim(extent.get(axes[i])!)})` : `${prefix}rest`});`,
+            `const I ${prefix}${i} = static_cast<I>(${i ? `${prefix}rest % static_cast<U>(${size(w, axes[i])})` : `${prefix}rest`});`,
           );
-          if (i) w.line(`${prefix}rest /= static_cast<U>(${w.dim(extent.get(axes[i])!)});`);
+          if (i) w.line(`${prefix}rest /= static_cast<U>(${size(w, axes[i])});`);
           w.alias(axes[i], `${prefix}${i}`);
         }
       };
       if (k.dims.b.length) decode('static_cast<U>(blockIdx.z)', 'b', 'bz');
+      if (split) w.line(`const U extent_r = ${product(sizes('r'))};`);
       w.line('float acc[TM][TN];');
       w.line('#pragma unroll');
       w.line('for (int i = 0; i < TM; ++i)');
@@ -283,20 +301,23 @@ export function emitContraction(
       decode('m', 'm', 'om');
       decode('n', 'n', 'on');
       // The members' axes are the contraction's output axes, by position.
-      for (const id of [...k.dims.b, ...k.dims.m, ...k.dims.n]) {
+      for (const id of [...k.dims.b, ...k.dims.m, ...k.dims.n].filter(id => position.has(id))) {
         const p = position.get(id)!;
         w.line(
           `const I o${p} = ${k.dims.b.includes(id) ? `bz${k.dims.b.indexOf(id)}` : k.dims.m.includes(id) ? `om${k.dims.m.indexOf(id)}` : `on${k.dims.n.indexOf(id)}`};`,
         );
       }
       acc = 'acc[i][j]';
-      epilogue(w, registers, (m, value) => {
-        const at = w.offset(
-          m.axes.map(a => ({ constant: 0, terms: [[a.id, 1]] })),
-          m.shape,
-        );
-        w.line(`${tensorName(m.name)}[${at}] = ${value};`);
-      });
+      // IRWB-077-A: phase 1 of a split kernel stores the chunk's partial; the fold kernel runs the members
+      if (split) w.line('partial[(static_cast<U>(blockIdx.z) * extent_m + m) * extent_n + n] = acc[i][j];');
+      else
+        epilogue(w, registers, (m, value) => {
+          const at = w.offset(
+            m.axes.map(a => ({ constant: 0, terms: [[a.id, 1]] })),
+            m.shape,
+          );
+          w.line(`${tensorName(m.name)}[${at}] = ${value};`);
+        });
       w.leave();
       w.leave();
       w.line('}');
@@ -305,10 +326,60 @@ export function emitContraction(
     lines.push('  }');
   });
   lines.push('}');
+  if (split) lines.push(...foldKernel());
+
+  /**
+   * IRWB-077-A, phase 2 of a split kernel: one thread per output adds the chunks' partials in chunk order from +0,
+   * which is the outer sum of the split program, then computes the members from that value as variant 0 does.
+   */
+  function foldKernel(): string[] {
+    const registers = new Map<string, string>();
+    const w = writer(memberLoad(registers), e => (e === fold ? 'acc' : undefined));
+    w.enter();
+    w.line(`const U count = ${product(c.shape.map(w.dim))};`);
+    w.line('const U thread = static_cast<U>(blockIdx.x) * blockDim.x + threadIdx.x;');
+    w.line('if (thread >= count) return;');
+    w.line('U coordinate = thread;');
+    for (let p = c.axes.length - 1; p >= 0; --p) {
+      w.line(`const I o${p} = coordinate % ${w.dim(c.shape[p])};`);
+      if (p > 0) w.line(`coordinate /= ${w.dim(c.shape[p])};`);
+    }
+    // the flattened batch (without the chunk), m and n of this output, row-major as phase 1 numbers them
+    const flat = (ids: string[]) =>
+      ids.reduce(
+        (prior, id) =>
+          prior
+            ? `(${prior}) * static_cast<U>(${size(w, id)}) + static_cast<U>(o${position.get(id)})`
+            : `static_cast<U>(o${position.get(id)})`,
+        '',
+      ) || 'static_cast<U>(0)';
+    const batch = k.dims.b.filter(id => id !== split!.chunk);
+    w.line(
+      `const U extent_m = ${product(k.dims.m.map(a => size(w, a)))}, extent_n = ${product(k.dims.n.map(a => size(w, a)))};`,
+    );
+    w.line(`const U chunks = ${size(w, split!.chunk)};`);
+    w.line(`const U fb = ${flat(batch)}, fm = ${flat(k.dims.m)}, fn = ${flat(k.dims.n)};`);
+    w.line('float acc = 0.0f;');
+    w.line('for (U s = 0; s < chunks; ++s)');
+    w.line('  acc = __fadd_rn(acc, partial[((fb * chunks + s) * extent_m + fm) * extent_n + fn]);');
+    epilogue(w, registers, (m, value) => w.line(`${tensorName(m.name)}[thread] = ${value};`));
+    return [
+      `// ${name}_fold: phase 2 of ${name}, the chunk partials of ${c.name} added in chunk order (width ${extentWidth(chunkExtent!)})`,
+      `__global__ void __launch_bounds__(256) ${name}_fold(${params.join(', ')}) {`,
+      ...w.lines,
+      '}',
+    ];
+  }
 
   // Host: extents, the grid of each variant, the launch rule (or --variant=N), the launch.
-  const hostDim = (a: Affine) => writer(global).dim(a);
-  const hostSizes = (d: Dim) => product(k.dims[d].map(a => hostDim(extent.get(a)!)));
+  const hostWriter = writer(global);
+  const hostDim = (a: Affine) => hostWriter.dim(a);
+  // A split kernel's lanes per chunk are at most its width (the launch rule's term count): min(width, extent).
+  const hostSize = (id: string) =>
+    split && id === red.axes[0].id
+      ? `std::min<U>(${extentWidth(laneExtent!)}, static_cast<U>(${hostDim(laneExtent!.dim)}))`
+      : size(hostWriter, id);
+  const hostSizes = (d: Dim) => product(k.dims[d].map(a => (split ? hostSize(a) : hostDim(extent.get(a)!))));
   const host = [
     `  const U count_${name} = ${product(c.shape.map(hostDim))};`,
     `  const U extent_m_${name} = ${hostSizes('m')}, extent_n_${name} = ${hostSizes('n')}, extent_b_${name} = ${hostSizes('b')}, extent_r_${name} = ${hostSizes('r')};`,
@@ -336,22 +407,32 @@ export function emitContraction(
         .join(' || ') || 'false'
     }) ? variant_mode : ${rule.endsWith(': ') ? rule + '0' : rule};`,
   );
+  // IRWB-077-A: the partials of a split kernel's tiled variants (allocated outside the timed launches)
+  if (split)
+    host.push(
+      `  DeviceBuffer partial_${name}(variant_${name} ? extent_b_${name} * extent_m_${name} * extent_n_${name} : 0);`,
+    );
   const args = [
     ...dimensions.values(),
     ...Array.from(reads, t => tensorName(t) + '.ptr'),
     ...outputs.map(t => t + '.ptr'),
+    ...(split ? [`partial_${name}.ptr`] : []),
   ].join(', ');
   const launches = forms.map((f, v) => {
     if (f === 'plain')
       return `      if (variant_${name} == ${v}) ${name}<${v}><<<(count_${name} - 1) / 256 + 1, 256>>>(${args});`;
     const t = f as TiledForm;
     const [gx, gy] = t.gridX === 'm' ? ['x', 'y'] : ['y', 'x'];
-    return `      if (variant_${name} == ${v}) ${name}<${v}><<<dim3(static_cast<unsigned>(grid_${gx}_${name}_${v}), static_cast<unsigned>(grid_${gy}_${name}_${v}), static_cast<unsigned>(extent_b_${name})), ${(t.bm / t.tm) * (t.bn / t.tn)}>>>(${args});`;
+    const tiled = `${name}<${v}><<<dim3(static_cast<unsigned>(grid_${gx}_${name}_${v}), static_cast<unsigned>(grid_${gy}_${name}_${v}), static_cast<unsigned>(extent_b_${name})), ${(t.bm / t.tm) * (t.bn / t.tn)}>>>(${args});`;
+    // a split kernel: phase 1 when there is a chunk, then the fold (which gives +0 and the members without one)
+    if (split)
+      return `      if (variant_${name} == ${v}) {\n        if (extent_b_${name}) ${tiled}\n        ${name}_fold<<<(count_${name} - 1) / 256 + 1, 256>>>(${args});\n      }`;
+    return `      if (variant_${name} == ${v}) ${tiled}`;
   });
   return {
     code: lines.join('\n'),
     host,
-    preload: `  if (count_${name}) {\n${forms.map((_, v) => `    check(cudaFuncGetAttributes(&attributes, ${name}<${v}>));`).join('\n')}\n  }`,
+    preload: `  if (count_${name}) {\n${forms.map((_, v) => `    check(cudaFuncGetAttributes(&attributes, ${name}<${v}>));`).join('\n')}${split ? `\n    check(cudaFuncGetAttributes(&attributes, ${name}_fold));` : ''}\n  }`,
     hasWork: `count_${name}`,
     launch: `    if (count_${name}) {\n${launches.join('\n')}\n      check(cudaGetLastError());\n    }`,
   };
