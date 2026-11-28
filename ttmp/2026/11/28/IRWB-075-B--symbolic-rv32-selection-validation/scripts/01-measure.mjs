@@ -30,6 +30,7 @@ let premiseUses = 0;
 let different = 0;
 const reasons = {};
 const failures = [];
+const unmatched = [];
 for (const id of projectIds()) {
   const src = projectSource(id, projectFiles(id));
   const p = Program.fromProject(src);
@@ -60,14 +61,44 @@ for (const id of projectIds()) {
   different += symbolic.problems.length;
   fallbacks += symbolic.fallback.length;
   premiseUses += symbolic.blocks.filter(b => b.premises.length).length;
-  for (const b of symbolic.blocks) if (b.status !== 'exact') reasons[b.reason] = (reasons[b.reason] ?? 0) + 1;
+  for (const b of symbolic.blocks) {
+    if (b.status === 'exact') continue;
+    reasons[b.reason] = (reasons[b.reason] ?? 0) + 1;
+    if (b.reason.startsWith('unmatched')) {
+      const code = selected.fns.find(f => f.name === b.fn).code;
+      const start = code.findIndex(m => m.block === b.block);
+      const end = code.findIndex((m, i) => i > start && m.block);
+      const math = code.slice(start + 1, end < 0 ? code.length : end);
+      const values = [...new Set(math.flatMap(m => m.covers))].map(id => program.value.values[id]);
+      unmatched.push({
+        project: id,
+        block: b.block,
+        opcodes: [...new Set(math.map(m => m.op))],
+        divisions: values.filter(v => v?.op === 'div').map(v => program.value.values[v.args[1]]?.imm ?? null),
+      });
+    }
+  }
   if (symbolic.problems.length || !all.ok || !fallback.ok)
     failures.push({ id, symbolic: symbolic.problems, all: all.ok, fallback: fallback.ok });
 }
 console.log(
   JSON.stringify(
-    { pipeline, projects, blocks, exact, different, fallbacks, premiseUses, reasons, timings, failures },
+    {
+      pipeline,
+      projects,
+      blocks,
+      exact,
+      different,
+      fallbacks,
+      premiseUses,
+      reasons,
+      unmatched,
+      timings,
+      failures,
+    },
     null,
     2,
   ),
 );
+
+assert.deepEqual(failures, [], 'selection evidence failed');

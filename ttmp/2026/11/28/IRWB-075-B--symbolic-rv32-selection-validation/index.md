@@ -20,12 +20,14 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Round 6 J1 tests exact block-local validation of Typed-to-RV32 instruction selection and measures its cost against the sampled selection contract.
 
 ## Key Links
 
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Design note](./design-doc/01-symbolic-selection-validation.md)
+- [Research diary](./reference/01-diary.md)
+- [Research report](./reference/02-selection-validation-research-report.md)
+- [Corpus probe](./scripts/01-measure.mjs)
 
 ## Status
 

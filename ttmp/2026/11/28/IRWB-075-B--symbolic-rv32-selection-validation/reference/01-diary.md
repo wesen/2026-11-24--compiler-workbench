@@ -156,3 +156,47 @@ The final built validator passed all focused tests. The 50-project r0 probe esta
 **What warrants a second pair of eyes.** Check the address model, the prologue's constant-home rule, and the narrow control-flow recognizer before considering a default switch.
 
 **Code review instructions.** Reproduce the plant table and coverage with the commands in the report.
+
+## Step 7 — Commit the implementation and identify the remaining arithmetic
+
+Commit `d3477f0` records the implementation and focused tests. The repeat corpus probe traced all three residual arithmetic blocks to multiply-high division by 7 or 10.
+
+**Prompt Context.** See step 1.
+
+**What I did.** Committed the working implementation, extended `scripts/01-measure.mjs` to print the relevant opcodes and literal divisors, and reran its r0 command.
+
+**Why.** The generic unresolved-term label alone did not identify which construct held back the last three blocks outside frame functions.
+
+**What worked.** The second sweep returned the same coverage and zero failures, with all three remaining sites containing `mulh`.
+
+**What didn't work.** The first Python edit of the probe expected the formatted loop to span two lines and failed with `AssertionError`. The replacement was corrected to match the Prettier output.
+
+**What I learned.** Stack frame arrays account for 307 of 310 unresolved blocks. General magic division would close only three more r0 blocks.
+
+**What was tricky.** Concurrent load materially changed wall times. The report identifies each sweep and gives ratios as well as absolute times.
+
+**What warrants a second pair of eyes.** Compare the two timings as measurements of this checkout rather than a stable performance guarantee.
+
+**Code review instructions.** Read the report's coverage table and reproduce the probe from the ticket's scripts directory.
+
+## Step 8 — Close qualification and record the decision
+
+The final build, baseline oracle, five requested suites, type check and site build all exited successfully. Exact block coverage clears the research threshold.
+
+**Prompt Context.** See step 1.
+
+**What I did.** Ran the baseline oracle and each area's explicit test file list under `node --test --test-concurrency=1`, filtering out `*-gpu.test.mjs`. Ran `npm run check`, `node tools/build-site.mjs`, and the targeted Prettier check. Recorded the results and limitations in the report.
+
+**Why.** The opt-in obligation must preserve existing images, revisions and correspondence records.
+
+**What worked.** The oracle printed `no differences`. Typed passed 242, framework 221, workbench 31, stdlib 67, and non-GPU tensor 75, all with zero failures. TypeScript and the site build succeeded.
+
+**What didn't work.** No final qualification command failed. Two Typed Candela tests and one workbench Candela test were skipped by their existing opt-in conditions.
+
+**What I learned.** Rooted fallback retains sample coverage for the unresolved functions while avoiding most of the full sample cost at r0.
+
+**What was tricky.** The corpus target can prove a block's exact boundary without proving every internal subterm. Diagnostic localization can be less precise on compound tiles.
+
+**What warrants a second pair of eyes.** Revisit the frame-address relation before adding frame proofs and validate multiply-high division independently of the selector.
+
+**Code review instructions.** Read the qualification, plant, coverage and cost tables in the report, then inspect the implementation commit and the nine focused tests.
