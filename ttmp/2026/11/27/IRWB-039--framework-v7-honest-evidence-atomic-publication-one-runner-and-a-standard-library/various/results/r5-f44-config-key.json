@@ -1,0 +1,11 @@
+{
+ "IRWB-069": {
+  "task": "f44",
+  "config": "fa",
+  "model": "fable",
+  "effort": "default",
+  "branch": "r5-f44-fa/irwb-069",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r5-f44-fa-irwb-069",
+  "harness": "claude-code-subagent"
+ }
+}
