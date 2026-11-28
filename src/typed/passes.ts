@@ -52,6 +52,7 @@ import { rotateSpec } from './rotate.js';
 import { promoteSpec } from './promote.js';
 import { websSpec } from './webs.js';
 import { makeInline } from './inline.js';
+import { eqsatSpec } from './eqsat.js';
 import { copyReads, guardPlan, threadTests } from './guards.js';
 import { ssaAnalysis, type SsaFn } from './ssa.js';
 
@@ -1212,6 +1213,8 @@ export const promote = typedPass(promoteSpec);
 export const webs = typedPass(websSpec);
 /** IRWB-003: inlining, a whole-program pass like dfe (src/typed/inline.ts). */
 export const inline = makeInline(revisionCorrespondence);
+/** IRWB-072-B: equality saturation over value trees (src/typed/eqsat.ts, src/typed/egraph.ts). */
+export const eqsat = typedPass(eqsatSpec);
 
 export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   fold,
@@ -1236,6 +1239,7 @@ export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   identities,
   promote,
   webs,
+  eqsat,
 });
 
 /** Compiler Workbench's pipelines, by pass name. */
@@ -1320,6 +1324,64 @@ export const PIPELINES: Readonly<Record<string, readonly string[]>> = Object.fre
     'cfg',
     'subst-mem',
     'identities',
+    'rotate',
+    'cfg',
+  ],
+  /**
+   * IRWB-072-B: O2 with `eqsat` after each `simplify` (the trees the front end wrote) and after the last `subst`
+   * (the trees forward substitution built, which no rewrite pass of O2 sees). `fold` and `simplify` stay: they
+   * rewrite under `div` and `rem`, which are opaque leaves to `eqsat`. O2 itself is unchanged.
+   */
+  'O2+egraph': [
+    'cfg',
+    'fold',
+    'simplify',
+    'eqsat',
+    'constprop',
+    'fold',
+    'simplify',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'bce',
+    'subst',
+    'subst',
+    'eqsat',
+    'dce',
+    'cfg',
+  ],
+  /** IRWB-072-B: `speed` with `eqsat` at the same three places (after each `simplify`, after `identities`). */
+  'speed+egraph': [
+    'inline',
+    'inline',
+    'cfg',
+    'thread',
+    'fold',
+    'simplify',
+    'eqsat',
+    'constprop',
+    'copies',
+    'fold',
+    'simplify',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'thread',
+    'guards',
+    'bce',
+    'subst-mem',
+    'subst-mem',
+    'dce',
+    'cfg',
+    'subst-mem',
+    'identities',
+    'eqsat',
     'rotate',
     'cfg',
   ],

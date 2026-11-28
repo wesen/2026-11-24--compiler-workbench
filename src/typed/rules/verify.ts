@@ -52,7 +52,10 @@ export type MethodName =
   | 'exhaustive-w8'
   | 'random-32'
   | 'f32-special'
-  | 'exhaustive-32';
+  | 'exhaustive-32'
+  // IRWB-072-B: the decision procedures of decide.ts, run by `verifyAlgebraRule` after the methods above
+  | 'symbolic-polynomial'
+  | 'shift-amount-congruence';
 export interface MethodResult {
   readonly method: MethodName;
   readonly verdict: 'pass' | 'fail' | 'n/a';
