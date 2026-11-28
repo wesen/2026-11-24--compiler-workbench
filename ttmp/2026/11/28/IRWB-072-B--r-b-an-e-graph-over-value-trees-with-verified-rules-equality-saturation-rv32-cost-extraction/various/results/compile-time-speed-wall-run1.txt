@@ -1,0 +1,5 @@
+speed, 50 projects, 2 interleaved rounds
+  speed          sum of per-project medians 161394 ms; totals per round 135777, 146931 ms; sum of per-project minima 121314 ms
+  speed+egraph   sum of per-project medians 192688 ms; totals per round 146095, 184877 ms; sum of per-project minima 138284 ms
+  ratio +egraph / base: by medians 1.194; per round 1.076, 1.258
+  of the +egraph time: eqsat applications (with the runner's checks) 13365 ms, the pass body alone 4257 ms

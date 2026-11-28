@@ -215,6 +215,9 @@ export interface EqsatStats {
   ms: number;
   /** Per rewritten region: the instructions the model predicts before and after. */
   predicted: { stmt: string; before: number; after: number }[];
+  /** With the parameter `replay`: rewritten regions whose cited rules were replayed, and those they did not prove. */
+  replayed: number;
+  replayFailed: string[];
 }
 /** Set `stats` to collect what the pass does (measurement scripts and tests); null otherwise. */
 export const eqsatObserver: { stats: EqsatStats | null } = { stats: null };
@@ -227,12 +230,16 @@ export const newStats = (): EqsatStats => ({
   nodes: 0,
   ms: 0,
   predicted: [],
+  replayed: 0,
+  replayFailed: [],
 });
 
 /**
  * The pass body. Parameters, all for measurement and tests: `maxNodes` and `maxIterations` (the budget), `rules`
  * (the rules to saturate with, instead of the four tables), and `ties: true` (also rewrite a region whose extracted
- * term has the same predicted instructions and fewer nodes; measured to change no instruction count on the corpus).
+ * term has the same predicted instructions and fewer nodes; measured to change no instruction count on the corpus),
+ * and `replay: true` (check each rewrite's explanation by saturating a fresh graph with only the rules it cites;
+ * the observer counts the regions replayed and lists those the cited rules did not prove).
  */
 export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<string, unknown>> }): void {
   const { st, tx } = ctx;
@@ -269,20 +276,24 @@ export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<stri
     const leaf = new Map<string, string>(),
       nodeOf = new Map<string, Id>(),
       graph: Graph = new EGraph(analysis);
-    const add = (id: string): Id => {
+    /** Add the region under `id` to `g`; for the pass's own graph, remember each value's node. */
+    const add = (g: Graph, id: string): Id => {
       const x = value(id);
       let n: Id;
       if (isOpaque(x)) {
-        leaf.set(id, optimize(id, 'v'));
-        n = graph.add(OPAQUE, id, []);
+        if (!leaf.has(id)) leaf.set(id, optimize(id, 'v'));
+        n = g.add(OPAQUE, id, []);
       } else if (x.op === 'const')
-        n = graph.add('const', constAttr(x.imm as number, x.type), [], (x.imm as number) | 0);
-      else if (!x.args.length) n = graph.add(x.op, String(x.imm ?? ''), []);
-      else n = graph.add(x.op, '', x.args.map(add));
-      nodeOf.set(id, n);
+        n = g.add('const', constAttr(x.imm as number, x.type), [], (x.imm as number) | 0);
+      else if (!x.args.length) n = g.add(x.op, String(x.imm ?? ''), []);
+      else {
+        const args = x.args.map(a => add(g, a));
+        n = g.add(x.op, '', args);
+      }
+      if (g === graph) nodeOf.set(id, n);
       return n;
     };
-    const root = add(vid);
+    const root = add(graph, vid);
     /** The original tree with its optimized leaves: what the region becomes when extraction changes nothing. */
     const original = (id: string): string => {
       const x = value(id);
@@ -359,6 +370,18 @@ export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<stri
         ...a,
         premises: [...new Set([...(cited.get(`${a.table}/${a.rule}`)?.premises ?? []), ...a.premises])],
       });
+    if (ctx.params.replay === true && stats) {
+      // check the explanation: the cited rules alone, in a fresh graph, prove the two terms equal
+      const names = new Set(cited.keys());
+      const fresh: Graph = new EGraph(analysis);
+      const term = (e: Extracted<Ctx>): Id =>
+        fresh.add(e.node.op, e.node.attr, e.kids.map(term), e.node.constant);
+      const [a, b] = [add(fresh, vid), term(best)];
+      const only = rules.filter(r => names.has(`${TABLE_OF.get(r.name)}/${r.name}`));
+      fresh.saturate(only as readonly TermRule<Guard, Num>[], ruleContext, limits);
+      stats.replayed++;
+      if (fresh.find(a) !== fresh.find(b)) stats.replayFailed.push(current);
+    }
     const site: string[] = [];
     const walk = (id: string): void => {
       site.push(id);

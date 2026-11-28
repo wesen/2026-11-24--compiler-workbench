@@ -541,3 +541,55 @@ The static comparison is per application, right after `eqsat`. It does not follo
 
 ### Code review instructions
 `various/results/budget-O2.txt`, `budget-speed.txt`, `cost-model-O2.txt`, `cost-model-speed.txt`; the scripts re-create them.
+
+## Step 13: compile time, measured twice, and a command I should not have run
+
+Compile time is about 12% higher for `O2+egraph` and 8% for `speed+egraph`, in CPU time over interleaved rounds. The first attempt, in wall time, measured the machine's load instead.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `scripts/08-compile-time.mjs <pipeline> <rounds> <out.json>`: each round compiles every project under both pipelines, alternating the order.
+- First run, wall time: O2 with 3 rounds, `speed` with 2. Kept as `various/results/compile-time-*-wall-run1.*`.
+- Added `process.cpuUsage()` around each pipeline and a `summarize` mode; ran again: O2 with 4 rounds, `speed` with 2.
+- Ran `02-baselines.mjs check`, `npm run check`, `npm run format:check` and `node tools/build-site.mjs` on the build of step 12 while waiting.
+
+### Why
+The guide: "the machine is shared and loaded, so measure interleaved". Interleaving was not enough for wall time here.
+
+### What worked
+```
+O2, 50 projects, 4 interleaved rounds
+  CPU time
+    O2             … totals per round 35486, 26759, 27323, 22378 ms
+    O2+egraph      … totals per round 35007, 35796, 25576, 29393 ms
+    ratio +egraph / base: over all rounds 1.124; per round 0.987, 1.338, 0.936, 1.313 (O2 compiles first in rounds 0, 2, …)
+  inside the +egraph pipeline (wall time): eqsat applications with the runner's checks 8182 ms, the pass body alone 2477 ms
+speed, 50 projects, 2 interleaved rounds
+  CPU time
+    speed          … totals per round 100932, 74936 ms
+    speed+egraph   … totals per round 98503, 91294 ms
+    ratio +egraph / base: over all rounds 1.079; per round 0.976, 1.218 (speed compiles first in rounds 0, 2, …)
+  inside the +egraph pipeline (wall time): eqsat applications with the runner's checks 12992 ms, the pass body alone 4562 ms
+```
+Baselines on that build: `no differences from …/various/baselines/main.json`. `npm run check`: clean. Site: `dist/site built in 1678 ms`.
+
+### What didn't work
+- Wall time, first run: `ratio +egraph / base: by medians 0.909; per round 0.891, 1.027, 0.469`. A pipeline that does strictly more work came out faster. Per project: chess-search under O2 took 45,762, 52,740 and 95,160 ms in the three rounds, under `O2+egraph` 45,971, 46,843 and 26,456 ms. Other agents' jobs come and go (`load average: 28.50` at one point, 13.70 at another).
+- CPU time still shows an order effect: the pipeline that compiles a project first in a round is about 30% slower (ratios 0.987 and 0.936 when O2 goes first, 1.338 and 1.313 when `O2+egraph` does). I report the ratio over all rounds of a balanced design and say it is coarse.
+- `npm run format:check` warns about six files: `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`. None is a file of this lane (their last commits are IRWB-001 to IRWB-045), and I did not reformat them. The seven source files the lane adds or changes pass `prettier --check`.
+- **A mistake.** To stop a suite run of mine I ran `pkill -f "node --test --test-concurrency=2"`. That pattern matches by command line across every process of the user, so it could have killed another agent's test run if one had been started with the same flags. It also killed the shell it ran in (`Exit code 144`), whose command line contained the pattern. A `ps` right after showed no `node --test` process of anyone still running and my two timing processes alive, so I have no evidence that it hit another agent, and no way to prove that it did not. I should have stopped the task by its id, which I then did for three wait loops of mine that could never end (`until ! pgrep -f "node --test --test-concurrency=3"` matches its own shell).
+
+### What I learned
+- On this machine, wall time needs many more rounds than I could afford, and even CPU time needs a balanced order.
+- Most of `eqsat`'s cost is the checking of what it produces, not the saturation: 2.5 s of pass body in 8.2 s of applications under O2.
+
+### What was tricky
+Telling an order effect from a real difference: the per-round ratios alternate, which is the signature of order.
+
+### What warrants a second pair of eyes
+The compile-time figure. The coordinator will re-measure on a quieter machine; the script is ready (`node scripts/08-compile-time.mjs O2 4 <out.json>`).
+
+### Code review instructions
+`various/results/compile-time-O2.txt`, `compile-time-speed.txt`; `node scripts/08-compile-time.mjs summarize various/results/compile-time-O2.json` prints the summary again.
