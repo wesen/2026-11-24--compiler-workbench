@@ -256,11 +256,18 @@ export function validateEquations(input: EquationInput): EquationResult {
   if (problems.size) return done();
 
   // ---- 2. the equations
-  const demand = new Map<number, number>(); // equation -> the target item that first needed it
+  // equation -> the target item that first needed it, and the equation it needed there (substitutions rewrite it)
+  const demand = new Map<number, { readonly at: number; readonly n: number; readonly l: number }>();
+  const neededBy = (k: number) => demand.get(k)?.at;
   const key = (n: number, l: number) => n * M + l;
   const returned = new Set<number>();
   for (const s of S) if (s.op === 'jexit') for (const r of s.uses ?? []) returned.add(r);
   const boundary: number[] = [RA, ...CALLEE_SAVED, ...returned].map(r => key(r, r));
+  /** The boundary at a `ret`: the convention's equations, demanded by that `ret`. */
+  const atReturn = (at: number): Set<number> => {
+    for (const k of boundary) if (!demand.has(k)) demand.set(k, { at, n: Math.floor(k / M), l: k % M });
+    return new Set(boundary);
+  };
   const loc = (l: number) => (l >= SLOT ? `the slot at ${4 * (l - SLOT)}(sp)` : name(l));
   const nm = (n: number) => (n === CSP ? "the caller's sp" : name(n));
 
@@ -277,7 +284,7 @@ export function validateEquations(input: EquationInput): EquationResult {
         });
       if (fixed(l)) return;
       const k = key(n, l);
-      if (!demand.has(k)) demand.set(k, at);
+      if (!demand.has(k)) demand.set(k, { at, n, l });
       E.add(k);
     };
     /** Substitute `to` for `from` in the names (side 0) or the locations (side 1) of every equation. */
@@ -308,7 +315,7 @@ export function validateEquations(input: EquationInput): EquationResult {
             kind: 'overwritten',
             target: at,
             source: s,
-            neededBy: demand.get(k),
+            neededBy: neededBy(k),
             message: `writes ${loc(l)}, which still holds ${nm(kn)}`,
           });
         } else if (kn === n) {
@@ -317,7 +324,7 @@ export function validateEquations(input: EquationInput): EquationResult {
             kind: 'overwritten',
             target: at,
             source: s,
-            neededBy: demand.get(k),
+            neededBy: neededBy(k),
             message: `puts ${nm(n)} in ${loc(l)}, but it is read from ${loc(kl)}`,
           });
         }
@@ -335,7 +342,7 @@ export function validateEquations(input: EquationInput): EquationResult {
       if (kind === 'glue') {
         if (isSlotLoad(t)) subst([[1, t.rd!, slotOf(t)]]);
         else if (isSlotStore(t)) subst([[1, slotOf(t), t.rs2!]]);
-        else if (t.op === 'ret') E = new Set(boundary);
+        else if (t.op === 'ret') E = atReturn(ti);
         else if (t.op === 'addi' && t.rs1 === SP && t.rd === SP)
           continue; // the frame, checked with the skeleton
         else if (frame && t.op === 'addi' && t.rs1 === SP && t.imm === frame.size && t.rd !== undefined)
@@ -350,7 +357,7 @@ export function validateEquations(input: EquationInput): EquationResult {
         continue;
       }
       // main
-      if (t.op === 'ret') E = new Set(boundary);
+      if (t.op === 'ret') E = atReturn(ti);
       if (s.op === 'ebreak') {
         E = new Set();
         continue;
@@ -374,7 +381,7 @@ export function validateEquations(input: EquationInput): EquationResult {
             kind: 'overwritten',
             target: ti,
             source: si,
-            neededBy: demand.get(k),
+            neededBy: neededBy(k),
             message: lost
               ? `the call may destroy ${loc(l)}, which still holds ${nm(n)}`
               : `the source reads ${nm(n)} after a call that does not define it`,
@@ -462,13 +469,18 @@ export function validateEquations(input: EquationInput): EquationResult {
     const n = Math.floor(k / M),
       l = k % M;
     if (n === l && n < 64) continue;
-    const at = demand.get(k) ?? -1;
+    const d = demand.get(k);
+    const at = d?.at ?? -1;
+    const first =
+      d && (d.n !== n || d.l !== l)
+        ? `needs ${nm(d.n)} in ${loc(d.l)}; followed back to the entry, that is `
+        : 'needs ';
     problem({
       kind: 'unestablished',
       target: at,
       source: at >= 0 ? origin[at] : -1,
       neededBy: at,
-      message: `needs ${nm(n)} in ${loc(l)}, but on some path from the entry nothing puts it there`,
+      message: `${first}${nm(n)} in ${loc(l)}, which on some path nothing puts there`,
     });
   }
   return done(solution.iterations, largest);

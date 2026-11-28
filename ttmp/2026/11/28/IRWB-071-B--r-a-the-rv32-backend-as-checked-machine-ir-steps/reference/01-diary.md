@@ -114,3 +114,62 @@ Wrote `design-doc/01-design-note-checked-machine-ir-steps.md` before changing co
 ### What was tricky
 - Where a removed instruction sits among glue. For `v1 <- v2` with both spilled, `finish` emits `flw ft10, slot(v2); fsw ft10, slot(v1)` and no move. The validator places the source-only move after the loads and before the trailing slot stores. Any placement is sound (each sub-step is a valid simulation step); this one is the placement that accepts `finish`'s patterns.
 - A removed move after a branch and before a label has no block of its own in the target. The dataflow therefore runs over the merged step list (labels, mains, glue, removed instructions), with blocks from `machineBlocks` on a control skeleton, not over the target's own blocks.
+
+### What worked (added after the first runs)
+- Probe 1 with default options: `150 compilations, 405 functions, 0 with a difference or a rejection` (`various/01-identity-default.txt`). The stepped image is `compileImage`'s on every corpus project under r0, O2 and speed, and the equation and decode validators accept all 405 functions without a single special case added for the corpus.
+
+### What I learned
+- The equation validator accepted `finish`'s f32 copies with a spilled side, dead definitions written to `zero`, the dropped exit and accesses at the caller's sp on the first run. The rules are few enough that the code paths of `finish` did not need one rule each.
+
+### What warrants a second pair of eyes
+- `equations.ts`, the `define` function and the call rule: these are where soundness lives.
+- `compile.ts`, `finishAllocated`: `origin` must stay parallel to `final` through the jump-removal loop (`origin.pop()` on a removed jump, `final.length = origin.length = exitAt`).
+
+### Code review instructions
+- Start at `src/typed/backend/steps.ts` (header), then `equations.ts` (header, then `transfer`), then `mach.ts`.
+- Run `node ttmp/2026/11/28/IRWB-071-B--*/scripts/01-stepped-identity.mjs first-steps regalloc-lab` (after `npm run build`); expect `6 compilations, … 0 with a difference or a rejection`.
+
+## Step 4: first failure of the equation validator: `ra`
+
+Probe 2 (`scripts/02-stepped-runner.mjs first-steps`, the steps through the runner) rejected every function that calls.
+
+### What didn't work
+- `first-steps r0: StepRejected rv32.allocate rejected by rv32.equations: [contractRejected] twice: \`call scale\` the source reads ra after a call that does not define it [from s:twice.1]`. The first full run of probe 1 showed the same on 31 of 150 compilations, all at calls.
+
+### Why it failed
+- The boundary at `ret` demands `(ra, ra)`. The exit sequence's `lw ra, k(sp)` turns it into `(ra, slot k)`, which then meets the call. I had treated `ra` as caller-saved on both sides. As a *location* of physical code it is (the call writes it). As a *name* of the source it is not: virtual code has no return address of its own; its `ra` means "the address this activation returns to", which a call does not change.
+
+### What I did
+- The call rule now loses a location `ra` only when the target has a frame (physical code), and never loses the name `ra`. After the change probe 2 accepts `first-steps` and `bytecode-vm` at r0 and after O2, with `image true` and equal correspondence pairs (58/58, 53/53, 984/984, 910/910).
+
+### What I learned
+- The validator's first rejection of correct code was a modelling error in the validator, found in one message, at the instruction (`call scale`) and statement (`s:twice.1`) concerned. The localization that the lane is about also debugs the validator.
+
+### What warrants a second pair of eyes
+- That `ra` as a name survives calls is an assumption about the source machine (the interpreter of the virtual stage implements it: it keeps return addresses on the host stack).
+
+## Step 5: planted bugs, and locating a selection disagreement
+
+Wrote `tests/typed/backend-steps-plants.mjs` (ten plants, each one of the real step functions with one fault), `scripts/03-planted-bugs.mjs` (the table, with today's `rv32.image-agrees` run on the same planted image) and `scripts/04-one-plant.mjs`.
+
+### What worked
+- First run on `regalloc-lab`: every allocation, finish and encoding plant was rejected by its own step, with the instruction and its statement, for example `\`mul a0, a1, a2\` writes a0, which still holds v0 (needed by \`mul t1, a0, a3\`)` traced to `s:mixer.1`, and `\`call step\` the call may destroy t4, which still holds v0 (needed by \`add t0, t4, t0\`)` traced to `s:accum.14`.
+- The caller-saved plant is **not caught by `rv32.image-agrees`**: the callee `step` happens not to write `t4`, so all 120 cases agree. The equation validator rejects it without running anything.
+
+### What didn't work
+- Selection plants were rejected by `rv32.mach-agrees` (`39/120 sampled cases disagree`) but with no instruction: a differential check knows a function and a case, not a place.
+- After adding `locateSelection` the problems list was still empty. Cause: the plants were stateful ("strike the first place once"), and locating selects the program again; the second selection was the unplanted one. Not a bug in the pipeline, a flaw in the plants. They now strike one function and strike it again whenever it is compiled again.
+- The dropped-restore message read `needs s1 in a0, but on some path from the entry nothing puts it there`: the equation as rewritten by substitutions on its way to the entry, with no instruction (boundary equations had no demander). Equations now remember the instruction and the equation first demanded, and a `ret` demands its boundary: `\`ret\` needs s1 in s1; followed back to the entry, that is s1 in a0, which on some path nothing puts there`.
+- `coalesce-interfering` found no place on the first three projects: my search for a kept copy was too narrow (it wanted the destination rewritten, then the source read). Widened to either side rewritten and the other read afterwards.
+
+### What I did
+- `locateSelection` (steps.ts): on the first disagreeing case both sides run again, the evaluator with its `observe` hook (statement, locals), the interpreter with a new `observe` option (instruction, register reader). The first statement where the locals' registers differ from the evaluator's locals, or where the two execute different statements, blames the statement executed just before in that activation. `select-wrong-branch` now reports `statement s:accum.6 (… \`bge v6, v1, bb:accum.3\`): after it, the machine code goes on to s:accum.21, the evaluator to s:accum.7`.
+
+### What I learned
+- Selection is localized to a statement, not to an instruction: the evaluator has no values finer than statements to compare with. The allocation and encoding validators blame single instructions.
+
+### What was tricky
+- Statement starts in machine code. An instruction starts a statement when its statement differs from the previous instruction's or a block label lies between; labels inside a statement (division checks, `round`) must not count, so only labels with `block` set reset.
+
+### What warrants a second pair of eyes
+- `locateSelection` does not compare memory per statement: a wrong store is blamed where a local or the control flow first shows it, or at the last statement reached.

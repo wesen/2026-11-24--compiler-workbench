@@ -558,6 +558,93 @@ export function selectionContract(params: ImageCheckParams = {}): Transformation
   return c;
 }
 
+/**
+ * Where selected code first departs from the evaluator on one case: both are run again, the evaluator reporting
+ * each statement it executes with its locals, the interpreter each statement whose first instruction it reaches
+ * with the registers of the locals. The first statement at which the locals differ, or at which the two execute
+ * different statements, blames the statement executed just before in that activation; a run that ends differently
+ * without such a point blames the last statement reached. Stores to memory are not compared per statement, so a
+ * wrong store is blamed at the first statement whose locals or control show it.
+ */
+export function locateSelection(
+  blocks: Artifact<TypedBlocks>,
+  mach: Rv32Mach,
+  c: Case,
+  limits: { readonly limit?: number; readonly imageLimit?: number } = {},
+): StepProblem | undefined {
+  const st = storeOf(blocks.value);
+  const stmtOf = (m: MInsn) => m.covers.find(x => st.get(x)?.kind === 'stmt');
+  // the items that start a statement: the statement differs from the item before, or a block label lies between
+  const starts = new Map<MachFn, Map<number, string>>();
+  for (const f of mach.fns) {
+    const at = new Map<number, string>();
+    let prev: string | undefined;
+    f.code.forEach((m, i) => {
+      if (m.op === 'label') {
+        if (m.block) prev = undefined;
+        return;
+      }
+      const s = stmtOf(m);
+      if (s !== undefined && s !== prev) at.set(i, s);
+      if (s !== undefined) prev = s;
+    });
+    starts.set(f, at);
+  }
+  const coded = new Set([...starts.values()].flatMap(at => [...at.values()]));
+  const expected: { fn: string; stmt: string; locals: Int32Array }[] = [];
+  evaluate(st, c.fn, c.args, c.memory, {
+    limit: limits.limit ?? 2e4,
+    observe: (fn, stmt, locals) => {
+      if (coded.has(stmt) && expected.length < 100000) expected.push({ fn, stmt, locals: locals.slice() });
+    },
+  });
+  let j = 0,
+    blame: { f: MachFn; stmt: string; why: string } | undefined;
+  const lastAt: { f: MachFn; stmt: string }[] = [];
+  const f0 = st.fn(c.fn);
+  runMach(
+    mach,
+    c.fn,
+    c.args,
+    c.memory,
+    { params: f0.params, result: f0.result, ...(f0.results ? { results: f0.results } : {}) },
+    {
+      limit: limits.imageLimit ?? 2e5,
+      observe: (f, index, depth, read) => {
+        const stmt = starts.get(f)!.get(index);
+        if (stmt === undefined || blame) return;
+        const before = lastAt[depth] ?? lastAt[depth - 1];
+        const e = expected[j++];
+        const fnRec = st.fn(f.name);
+        let why: string | undefined;
+        if (!e || e.fn !== f.name || e.stmt !== stmt)
+          why = `the machine code goes on to ${stmt}, the evaluator to ${e ? e.stmt : 'the end'}`;
+        else
+          f.localReg.forEach((r, l) => {
+            const x = read(r);
+            if (why === undefined && x !== undefined && x !== e.locals[l])
+              why = `local ${fnRec.locals[l].name} is ${x} in the machine code and ${e.locals[l]} in the evaluator`;
+          });
+        if (why !== undefined && before) blame = { ...before, why: `after it, ${why}` };
+        else if (why !== undefined) blame = { f, stmt, why };
+        lastAt[depth] = { f, stmt };
+        lastAt.length = depth + 1;
+      },
+    },
+  );
+  const at =
+    blame ??
+    (lastAt.length ? { ...lastAt[lastAt.length - 1], why: 'the run ends differently after it' } : undefined);
+  if (!at) return undefined;
+  const items = at.f.code.flatMap((m, i) => (stmtOf(m) === at.stmt ? [i] : []));
+  return {
+    fn: at.f.name,
+    message: `case ${c.fn}#${c.n}: statement ${at.stmt} (${items.length} instructions from \`${items[0] === undefined ? '' : showInsn(at.f.code[items[0]], at.f.fregs)}\`): ${at.why}`,
+    output: machId(mach.stage, at.f.name, items[0] ?? 0),
+    covers: [at.stmt],
+  };
+}
+
 // -------------------------------------------------------------------------------------------- the transformations
 export interface StepParams {
   readonly options?: BackendOptionsInput;
@@ -719,11 +806,47 @@ function rejected(
       // an entity the chain does not have (the witness named none): the covers below still say where it came from
     }
     if (!entities.length) entities = [...(problem.covers ?? [])];
+    else
+      for (const c of problem.covers ?? [])
+        if (!entities.includes(c) && step === 'rv32.select') entities.push(c);
     return { problem, entities, statements: entities.filter(e => st.get(e)?.kind === 'stmt') };
   });
   const check =
     step === 'rv32.select' ? 'rv32.mach-agrees' : step === 'rv32.encode' ? 'rv32.decodes' : 'rv32.equations';
   return new StepRejected(step, check, traces, error.evidence, error);
+}
+
+/** The first disagreeing case of a rejected selection, located (`locateSelection`). */
+async function locateRejectedSelection(
+  blocks: Artifact<TypedBlocks>,
+  options: BackendOptionsInput,
+  opts: {
+    readonly manager: AnalysisManager;
+    readonly check?: ImageCheckParams;
+    readonly fns?: Partial<StepFunctions>;
+  },
+  needs: typeof FACTS,
+): Promise<StepProblem[]> {
+  const st = storeOf(blocks.value),
+    check = opts.check ?? {};
+  const facts = {
+    liveness: (await opts.manager.analyse(needs.liveness, blocks)).value,
+    ranges: (await opts.manager.analyse(needs.ranges, blocks)).value,
+  };
+  const mach = selectMach(blocks, options, facts, { ...stepFunctions, ...opts.fns }).output;
+  for (const fn of st.fns.keys())
+    for (const c of casesFrom(st, fn, {
+      count: check.count ?? 40,
+      seed: check.seed ?? 7,
+      inputs: check.inputs?.[fn] ?? {},
+    })) {
+      const expected = evaluate(st, c.fn, c.args, c.memory, { limit: check.limit ?? 2e4 }),
+        got = runMach(mach, c.fn, c.args, c.memory, programSig(st, c.fn), { limit: check.imageLimit ?? 2e5 });
+      if (expected.limit || got.limit || agrees(expected, { ...got, counts: null } as RunResult)) continue;
+      const p = locateSelection(blocks, mach, c, check);
+      return p ? [p] : [];
+    }
+  return [];
 }
 
 /**
@@ -766,6 +889,11 @@ export async function lowerImageStepped(
       chain.push(result.correspondence!);
       return result.artifact;
     } catch (e) {
+      if (t.id === 'rv32.select' && e instanceof PassError && e.code === 'contractRejected')
+        (e as { evidence?: unknown }).evidence = {
+          ...(e.evidence as object),
+          problems: await locateRejectedSelection(blocks, options, opts, steps.select.needs),
+        };
       throw rejected(t.id, chain, blocks, e);
     }
   };
