@@ -103,8 +103,10 @@ test('wb.pass: the kernel builder from a project script; applied, listed, and us
 test('wb.compiler and wb.source: declarations with ids and versions, and where each is defined', () => {
   const { wb } = makeWb();
   const c = wb.compiler();
-  // the eleven of Compiler Workbench, bcm and dfe; IRWB-003's rotate, inline; IRWB-037-G's five; IRWB-036-F's promote, webs
-  assert.equal(c.passes.length, 22);
+  // the eleven of Compiler Workbench, bcm and dfe; IRWB-003's rotate, inline; IRWB-037-G's five; IRWB-036-F's promote, webs;
+  // IRWB-072-B's eqsat
+  assert.equal(c.passes.length, 23);
+  assert.match(c.passes.find(x => x.name === 'eqsat').source, /^src\/typed\/eqsat\.ts:\d+$/);
   for (const name of ['thread', 'guards', 'copies', 'subst-mem', 'identities'])
     assert.match(c.passes.find(x => x.name === name).source, /^src\/typed\/passes\.ts:\d+$/, name);
   assert.deepEqual(c.passes.find(x => x.name === 'guards').needs, { ssa: 'typed.ssa@1' });
@@ -117,8 +119,19 @@ test('wb.compiler and wb.source: declarations with ids and versions, and where e
   assert.deepEqual(licm.needs, { loops: 'typed.loops@2' });
   assert.match(licm.source, /^src\/typed\/passes\.ts:\d+$/);
   assert.deepEqual(c.analyses.map(a => a.name), ['cfg', 'dominators', 'loops', 'liveness', 'reaching', 'ranges']);
-  // IRWB-003 adds speed after O2+
-  assert.deepEqual(Object.keys(c.pipelines), ['O0', 'O1', 'O2', 'O2+', 'speed', 'loops', 'checks', 'broken']);
+  // IRWB-003 adds speed after O2+; IRWB-072-B adds the two +egraph pipelines after speed
+  assert.deepEqual(Object.keys(c.pipelines), [
+    'O0',
+    'O1',
+    'O2',
+    'O2+',
+    'speed',
+    'O2+egraph',
+    'speed+egraph',
+    'loops',
+    'checks',
+    'broken',
+  ]);
   const d = wb.source.definition('licm');
   assert.match(d.text, /name: 'licm'/);
   assert.ok(d.from <= d.line && d.line <= d.to);
