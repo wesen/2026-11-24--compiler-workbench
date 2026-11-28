@@ -1,0 +1,12 @@
+{"id":"chess-controlled","functions":29,"statements":936,"values":1937}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","first":"base","cases":1160,"base":{"a3Ms":10.37,"meaningMs":157.26,"dfMs":24.53,"a3Cpu":11.1,"meaningCpu":181.16,"dfCpu":36.29},"new":{"a3Ms":10.32,"meaningMs":57.31,"dfMs":26.03,"a3Cpu":13.09,"meaningCpu":58.91,"dfCpu":37.97}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","first":"new","cases":1160,"base":{"a3Ms":10.12,"meaningMs":190.4,"dfMs":21.89,"a3Cpu":14.9,"meaningCpu":204.72,"dfCpu":39.43},"new":{"a3Ms":8.68,"meaningMs":58.62,"dfMs":37.44,"a3Cpu":9.4,"meaningCpu":64.48,"dfCpu":55.91}}
+{"id":"chess-controlled","functions":40,"statements":1183,"values":2472}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","first":"base","cases":1600,"base":{"a3Ms":12.59,"meaningMs":238.3,"dfMs":26.99,"a3Cpu":16.37,"meaningCpu":263.62,"dfCpu":33.31},"new":{"a3Ms":18.17,"meaningMs":100.03,"dfMs":38.17,"a3Cpu":18.17,"meaningCpu":112.24,"dfCpu":44.95}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","first":"new","cases":1600,"base":{"a3Ms":14.12,"meaningMs":285.26,"dfMs":22.81,"a3Cpu":14.26,"meaningCpu":297.78,"dfCpu":22.8},"new":{"a3Ms":17.6,"meaningMs":92.86,"dfMs":24.68,"a3Cpu":18.02,"meaningCpu":97.64,"dfCpu":24.67}}
+{"id":"chess-controlled","functions":50,"statements":1647,"values":3520}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","first":"base","cases":2000,"base":{"a3Ms":14.46,"meaningMs":268.96,"dfMs":25.76,"a3Cpu":19.4,"meaningCpu":286.15,"dfCpu":37.5},"new":{"a3Ms":13.25,"meaningMs":59.82,"dfMs":20.87,"a3Cpu":27.17,"meaningCpu":120.69,"dfCpu":41.01}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","first":"new","cases":2000,"base":{"a3Ms":14.04,"meaningMs":288.04,"dfMs":19.1,"a3Cpu":17.56,"meaningCpu":308.44,"dfCpu":19.38},"new":{"a3Ms":12.81,"meaningMs":60.48,"dfMs":19.62,"a3Cpu":14.29,"meaningCpu":63.27,"dfCpu":19.81}}
+{"id":"candela","functions":332,"statements":12358,"values":37220}
+{"seed":7,"edit":1,"fn":"fn:cdlRenderSpan","first":"base","cases":13280,"base":{"a3Ms":487.63,"meaningMs":35865.91,"dfMs":118.29,"a3Cpu":484.29,"meaningCpu":40683.91,"dfCpu":138.91},"new":{"a3Ms":422.09,"meaningMs":597.54,"dfMs":112.86,"a3Cpu":499.72,"meaningCpu":659.37,"dfCpu":133.91}}
+{"seed":7,"edit":2,"fn":"fn:cdlRenderSpan","first":"new","cases":13280,"base":{"a3Ms":430.92,"meaningMs":34333.92,"dfMs":115.98,"a3Cpu":423.32,"meaningCpu":39907.09,"dfCpu":123.16},"new":{"a3Ms":372.67,"meaningMs":681.16,"dfMs":141.97,"a3Cpu":364.61,"meaningCpu":561.83,"dfCpu":117.47}}
