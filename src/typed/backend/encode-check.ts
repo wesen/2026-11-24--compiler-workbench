@@ -109,9 +109,10 @@ export function checkEncoding(
   // the image's functions are laid out in the code's order, contiguously (validateImage checks the image itself)
   if (image.fnOrder.join() !== fnOrder.join())
     return { fn: fnOrder[0] ?? '', at: 'image', why: 'the image lays out other functions or another order' };
+  // each function's instructions are contiguous from its entry (validateImage)
   for (const name of fnOrder) {
     const fn = image.fns[name];
-    const insns = image.insns.filter(m => m.fn === name);
+    const insns = image.insns.slice(fn.entry / 4, fn.entry / 4 + fn.insns);
     // relaxation decides per branch whether it is expanded; read it off the image (an expanded branch is followed by
     // a jal zero) and check below that the reading is what the words say
     const list = code[name];

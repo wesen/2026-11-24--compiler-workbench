@@ -1,0 +1,1 @@
+{"reps":5,"total":{"encode":38.6,"v.encode":24.6},"top":[{"id":"chess-search","encode":20.75,"v.encode":12.91},{"id":"sha-chacha","encode":6.26,"v.encode":4.84},{"id":"regex-nfa","encode":1.68,"v.encode":0.92},{"id":"f32-dsp","encode":1.53,"v.encode":1.02},{"id":"lz-roundtrip","encode":1.41,"v.encode":0.83}]}

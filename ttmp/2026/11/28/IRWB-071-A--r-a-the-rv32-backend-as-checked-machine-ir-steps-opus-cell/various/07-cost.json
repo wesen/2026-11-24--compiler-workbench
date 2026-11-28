@@ -1,0 +1,2616 @@
+{
+ "reps": 5,
+ "rows": [
+  {
+   "id": "across-calls",
+   "fns": 2,
+   "insns": 48,
+   "compile": 1.24,
+   "select": 0.26,
+   "allocate": 0.36,
+   "coalesce": 0.26,
+   "v.allocate": 0.92,
+   "v.coalesce": 0.31,
+   "v.select": 10.66,
+   "e2e": 5.67,
+   "steps.pending": 33.92,
+   "spread": {
+    "compile": [
+     1.23,
+     8.92
+    ],
+    "select": [
+     0.16,
+     3.51
+    ],
+    "allocate": [
+     0.27,
+     3.57
+    ],
+    "coalesce": [
+     0.23,
+     0.65
+    ],
+    "v.allocate": [
+     0.74,
+     40.21
+    ],
+    "v.coalesce": [
+     0.23,
+     0.96
+    ],
+    "v.select": [
+     5.08,
+     28.82
+    ],
+    "e2e": [
+     2.49,
+     19.23
+    ],
+    "steps.pending": [
+     28.96,
+     69.17
+    ]
+   }
+  },
+  {
+   "id": "algebra",
+   "fns": 1,
+   "insns": 2,
+   "compile": 0.51,
+   "select": 0.05,
+   "allocate": 0.1,
+   "coalesce": 0,
+   "v.allocate": 0.16,
+   "v.coalesce": 0,
+   "v.select": 1.93,
+   "e2e": 1.21,
+   "steps.pending": 10.66,
+   "spread": {
+    "compile": [
+     0.46,
+     0.62
+    ],
+    "select": [
+     0.04,
+     0.07
+    ],
+    "allocate": [
+     0.09,
+     0.17
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.14,
+     3.31
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     1.73,
+     7.84
+    ],
+    "e2e": [
+     1.12,
+     5.03
+    ],
+    "steps.pending": [
+     7.36,
+     18.04
+    ]
+   }
+  },
+  {
+   "id": "blend",
+   "fns": 1,
+   "insns": 22,
+   "compile": 6.34,
+   "select": 0.23,
+   "allocate": 0.29,
+   "coalesce": 1.44,
+   "v.allocate": 1.02,
+   "v.coalesce": 0.29,
+   "v.select": 14.41,
+   "e2e": 8.1,
+   "steps.pending": 48.57,
+   "spread": {
+    "compile": [
+     3.57,
+     44.01
+    ],
+    "select": [
+     0.19,
+     0.26
+    ],
+    "allocate": [
+     0.25,
+     3.34
+    ],
+    "coalesce": [
+     0.29,
+     2.9
+    ],
+    "v.allocate": [
+     0.52,
+     3.83
+    ],
+    "v.coalesce": [
+     0.25,
+     0.45
+    ],
+    "v.select": [
+     6.23,
+     69.87
+    ],
+    "e2e": [
+     3.85,
+     22.98
+    ],
+    "steps.pending": [
+     28.08,
+     55.69
+    ]
+   }
+  },
+  {
+   "id": "bounds-lab",
+   "fns": 4,
+   "insns": 70,
+   "compile": 10.74,
+   "select": 0.51,
+   "allocate": 0.76,
+   "coalesce": 0.9,
+   "v.allocate": 3,
+   "v.coalesce": 0.7,
+   "v.select": 38.49,
+   "e2e": 28.48,
+   "steps.pending": 167.36,
+   "spread": {
+    "compile": [
+     8.53,
+     20.99
+    ],
+    "select": [
+     0.43,
+     0.67
+    ],
+    "allocate": [
+     0.67,
+     2.63
+    ],
+    "coalesce": [
+     0.76,
+     3.92
+    ],
+    "v.allocate": [
+     1.39,
+     5.14
+    ],
+    "v.coalesce": [
+     0.66,
+     3.77
+    ],
+    "v.select": [
+     29.27,
+     45.63
+    ],
+    "e2e": [
+     13.7,
+     34.57
+    ],
+    "steps.pending": [
+     116.19,
+     180.47
+    ]
+   }
+  },
+  {
+   "id": "bounds-offset",
+   "fns": 1,
+   "insns": 25,
+   "compile": 4.46,
+   "select": 0.23,
+   "allocate": 0.27,
+   "coalesce": 0.3,
+   "v.allocate": 0.72,
+   "v.coalesce": 0.29,
+   "v.select": 20.01,
+   "e2e": 9.05,
+   "steps.pending": 37.18,
+   "spread": {
+    "compile": [
+     3.67,
+     4.63
+    ],
+    "select": [
+     0.17,
+     1.21
+    ],
+    "allocate": [
+     0.27,
+     0.4
+    ],
+    "coalesce": [
+     0.29,
+     0.34
+    ],
+    "v.allocate": [
+     0.53,
+     1.56
+    ],
+    "v.coalesce": [
+     0.24,
+     3.58
+    ],
+    "v.select": [
+     8.12,
+     76.41
+    ],
+    "e2e": [
+     5.05,
+     12.63
+    ],
+    "steps.pending": [
+     32.41,
+     101.93
+    ]
+   }
+  },
+  {
+   "id": "bounds-param",
+   "fns": 1,
+   "insns": 15,
+   "compile": 2.52,
+   "select": 0.16,
+   "allocate": 0.2,
+   "coalesce": 0.21,
+   "v.allocate": 0.4,
+   "v.coalesce": 0.22,
+   "v.select": 6.93,
+   "e2e": 2.83,
+   "steps.pending": 18.99,
+   "spread": {
+    "compile": [
+     2.4,
+     8.84
+    ],
+    "select": [
+     0.11,
+     0.17
+    ],
+    "allocate": [
+     0.18,
+     0.28
+    ],
+    "coalesce": [
+     0.2,
+     0.31
+    ],
+    "v.allocate": [
+     0.35,
+     7.63
+    ],
+    "v.coalesce": [
+     0.17,
+     0.33
+    ],
+    "v.select": [
+     3.88,
+     61.6
+    ],
+    "e2e": [
+     2.58,
+     14.04
+    ],
+    "steps.pending": [
+     18.44,
+     46.03
+    ]
+   }
+  },
+  {
+   "id": "bounds-two",
+   "fns": 1,
+   "insns": 21,
+   "compile": 3.22,
+   "select": 0.2,
+   "allocate": 0.25,
+   "coalesce": 0.29,
+   "v.allocate": 0.47,
+   "v.coalesce": 0.25,
+   "v.select": 6.68,
+   "e2e": 4.16,
+   "steps.pending": 27.14,
+   "spread": {
+    "compile": [
+     2.96,
+     7.93
+    ],
+    "select": [
+     0.14,
+     0.24
+    ],
+    "allocate": [
+     0.21,
+     0.36
+    ],
+    "coalesce": [
+     0.24,
+     0.42
+    ],
+    "v.allocate": [
+     0.45,
+     0.8
+    ],
+    "v.coalesce": [
+     0.2,
+     0.36
+    ],
+    "v.select": [
+     6.18,
+     22.4
+    ],
+    "e2e": [
+     3.87,
+     34.99
+    ],
+    "steps.pending": [
+     24.29,
+     48.85
+    ]
+   }
+  },
+  {
+   "id": "branches",
+   "fns": 2,
+   "insns": 26,
+   "compile": 1.76,
+   "select": 0.17,
+   "allocate": 0.31,
+   "coalesce": 0,
+   "v.allocate": 0.56,
+   "v.coalesce": 0,
+   "v.select": 4.08,
+   "e2e": 2.55,
+   "steps.pending": 32.61,
+   "spread": {
+    "compile": [
+     1.58,
+     5.61
+    ],
+    "select": [
+     0.14,
+     0.2
+    ],
+    "allocate": [
+     0.27,
+     0.39
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.45,
+     1.17
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     3.53,
+     9.1
+    ],
+    "e2e": [
+     2.15,
+     8.4
+    ],
+    "steps.pending": [
+     25.07,
+     46.44
+    ]
+   }
+  },
+  {
+   "id": "bytecode-vm",
+   "fns": 1,
+   "insns": 194,
+   "compile": 86.38,
+   "select": 1.43,
+   "allocate": 4.55,
+   "coalesce": 4.77,
+   "v.allocate": 7.85,
+   "v.coalesce": 2.52,
+   "v.select": 29.18,
+   "e2e": 2.88,
+   "steps.pending": 353.78,
+   "spread": {
+    "compile": [
+     60.87,
+     104.5
+    ],
+    "select": [
+     1.23,
+     5.55
+    ],
+    "allocate": [
+     1.48,
+     7.87
+    ],
+    "coalesce": [
+     1.91,
+     8.01
+    ],
+    "v.allocate": [
+     3.61,
+     12.34
+    ],
+    "v.coalesce": [
+     1.89,
+     6.04
+    ],
+    "v.select": [
+     16.83,
+     49.55
+    ],
+    "e2e": [
+     2.69,
+     14.88
+    ],
+    "steps.pending": [
+     229.8,
+     395.81
+    ]
+   }
+  },
+  {
+   "id": "call-chain",
+   "fns": 3,
+   "insns": 43,
+   "compile": 1.26,
+   "select": 0.2,
+   "allocate": 0.32,
+   "coalesce": 0,
+   "v.allocate": 4.05,
+   "v.coalesce": 0,
+   "v.select": 14.96,
+   "e2e": 7.82,
+   "steps.pending": 45.76,
+   "spread": {
+    "compile": [
+     1.09,
+     19.03
+    ],
+    "select": [
+     0.15,
+     1.94
+    ],
+    "allocate": [
+     0.29,
+     0.35
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.8,
+     8
+    ],
+    "v.coalesce": [
+     0,
+     0.01
+    ],
+    "v.select": [
+     9.03,
+     18.71
+    ],
+    "e2e": [
+     3.53,
+     13.15
+    ],
+    "steps.pending": [
+     27.27,
+     54.37
+    ]
+   }
+  },
+  {
+   "id": "calls",
+   "fns": 3,
+   "insns": 53,
+   "compile": 2.47,
+   "select": 0.29,
+   "allocate": 0.42,
+   "coalesce": 0.27,
+   "v.allocate": 1.66,
+   "v.coalesce": 0.18,
+   "v.select": 14.07,
+   "e2e": 3.7,
+   "steps.pending": 50.31,
+   "spread": {
+    "compile": [
+     2.3,
+     9.24
+    ],
+    "select": [
+     0.26,
+     0.3
+    ],
+    "allocate": [
+     0.4,
+     0.5
+    ],
+    "coalesce": [
+     0.25,
+     0.27
+    ],
+    "v.allocate": [
+     1.06,
+     1.75
+    ],
+    "v.coalesce": [
+     0.16,
+     0.2
+    ],
+    "v.select": [
+     6.73,
+     17.02
+    ],
+    "e2e": [
+     3.6,
+     31
+    ],
+    "steps.pending": [
+     41.97,
+     68.74
+    ]
+   }
+  },
+  {
+   "id": "checksum",
+   "fns": 1,
+   "insns": 13,
+   "compile": 1.87,
+   "select": 0.11,
+   "allocate": 0.18,
+   "coalesce": 0.19,
+   "v.allocate": 0.37,
+   "v.coalesce": 0.17,
+   "v.select": 5.67,
+   "e2e": 3.03,
+   "steps.pending": 16.64,
+   "spread": {
+    "compile": [
+     1.78,
+     1.91
+    ],
+    "select": [
+     0.1,
+     0.14
+    ],
+    "allocate": [
+     0.16,
+     0.28
+    ],
+    "coalesce": [
+     0.17,
+     0.2
+    ],
+    "v.allocate": [
+     0.33,
+     5.39
+    ],
+    "v.coalesce": [
+     0.15,
+     0.2
+    ],
+    "v.select": [
+     4.67,
+     17.76
+    ],
+    "e2e": [
+     2.74,
+     10.67
+    ],
+    "steps.pending": [
+     16.38,
+     52.07
+    ]
+   }
+  },
+  {
+   "id": "chess-search",
+   "fns": 50,
+   "insns": 3269,
+   "compile": 788.5,
+   "select": 78.46,
+   "allocate": 33.29,
+   "coalesce": 46.26,
+   "v.allocate": 120.76,
+   "v.coalesce": 37.4,
+   "v.select": 2335.01,
+   "e2e": 1986.58,
+   "steps.pending": 5635.88,
+   "spread": {
+    "compile": [
+     472.89,
+     1148.4
+    ],
+    "select": [
+     66.94,
+     151.2
+    ],
+    "allocate": [
+     23.93,
+     77.89
+    ],
+    "coalesce": [
+     26.23,
+     88.31
+    ],
+    "v.allocate": [
+     92.07,
+     184.55
+    ],
+    "v.coalesce": [
+     27.61,
+     74.79
+    ],
+    "v.select": [
+     1508.08,
+     3288.21
+    ],
+    "e2e": [
+     867.91,
+     2751.28
+    ],
+    "steps.pending": [
+     5107.04,
+     7027.37
+    ]
+   }
+  },
+  {
+   "id": "collatz",
+   "fns": 1,
+   "insns": 22,
+   "compile": 3.36,
+   "select": 0.22,
+   "allocate": 0.3,
+   "coalesce": 0.42,
+   "v.allocate": 1.18,
+   "v.coalesce": 0.43,
+   "v.select": 23.6,
+   "e2e": 8.57,
+   "steps.pending": 35.75,
+   "spread": {
+    "compile": [
+     3.05,
+     6.82
+    ],
+    "select": [
+     0.17,
+     0.27
+    ],
+    "allocate": [
+     0.25,
+     0.35
+    ],
+    "coalesce": [
+     0.25,
+     0.68
+    ],
+    "v.allocate": [
+     0.93,
+     1.22
+    ],
+    "v.coalesce": [
+     0.42,
+     7.57
+    ],
+    "v.select": [
+     9.87,
+     26.54
+    ],
+    "e2e": [
+     4.07,
+     14.4
+    ],
+    "steps.pending": [
+     24.08,
+     55.93
+    ]
+   }
+  },
+  {
+   "id": "constants",
+   "fns": 1,
+   "insns": 7,
+   "compile": 0.58,
+   "select": 0.06,
+   "allocate": 0.14,
+   "coalesce": 0,
+   "v.allocate": 0.46,
+   "v.coalesce": 0,
+   "v.select": 2.88,
+   "e2e": 1.26,
+   "steps.pending": 10.56,
+   "spread": {
+    "compile": [
+     0.55,
+     0.86
+    ],
+    "select": [
+     0.05,
+     0.08
+    ],
+    "allocate": [
+     0.11,
+     0.16
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.25,
+     0.47
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     2.49,
+     9.53
+    ],
+    "e2e": [
+     1.16,
+     4.22
+    ],
+    "steps.pending": [
+     9.78,
+     22.63
+    ]
+   }
+  },
+  {
+   "id": "dead-code",
+   "fns": 1,
+   "insns": 3,
+   "compile": 0.53,
+   "select": 0.05,
+   "allocate": 0.1,
+   "coalesce": 0,
+   "v.allocate": 0.31,
+   "v.coalesce": 0,
+   "v.select": 2.03,
+   "e2e": 1.24,
+   "steps.pending": 8.48,
+   "spread": {
+    "compile": [
+     0.46,
+     0.67
+    ],
+    "select": [
+     0.04,
+     0.06
+    ],
+    "allocate": [
+     0.08,
+     0.11
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.2,
+     0.33
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     1.96,
+     5.25
+    ],
+    "e2e": [
+     1.19,
+     1.34
+    ],
+    "steps.pending": [
+     8.38,
+     18.17
+    ]
+   }
+  },
+  {
+   "id": "diagnostics",
+   "fns": 1,
+   "insns": 3,
+   "compile": 0.43,
+   "select": 0.04,
+   "allocate": 0.09,
+   "coalesce": 0,
+   "v.allocate": 0.27,
+   "v.coalesce": 0,
+   "v.select": 2.12,
+   "e2e": 1.24,
+   "steps.pending": 5.64,
+   "spread": {
+    "compile": [
+     0.36,
+     0.47
+    ],
+    "select": [
+     0.03,
+     0.06
+    ],
+    "allocate": [
+     0.08,
+     0.13
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.19,
+     0.28
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     1.81,
+     5.03
+    ],
+    "e2e": [
+     1.1,
+     1.3
+    ],
+    "steps.pending": [
+     5.27,
+     11.73
+    ]
+   }
+  },
+  {
+   "id": "distinct",
+   "fns": 2,
+   "insns": 28,
+   "compile": 0.91,
+   "select": 0.11,
+   "allocate": 0.22,
+   "coalesce": 0,
+   "v.allocate": 1.79,
+   "v.coalesce": 0,
+   "v.select": 5.79,
+   "e2e": 2.79,
+   "steps.pending": 18.06,
+   "spread": {
+    "compile": [
+     0.89,
+     4.11
+    ],
+    "select": [
+     0.1,
+     0.13
+    ],
+    "allocate": [
+     0.21,
+     3.28
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.84,
+     6.53
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     4.57,
+     30.48
+    ],
+    "e2e": [
+     2.29,
+     5.88
+    ],
+    "steps.pending": [
+     17.16,
+     69.87
+    ]
+   }
+  },
+  {
+   "id": "div-checks",
+   "fns": 2,
+   "insns": 22,
+   "compile": 2.06,
+   "select": 0.22,
+   "allocate": 0.41,
+   "coalesce": 0.32,
+   "v.allocate": 1.2,
+   "v.coalesce": 0.26,
+   "v.select": 6.3,
+   "e2e": 2.33,
+   "steps.pending": 52.77,
+   "spread": {
+    "compile": [
+     1.93,
+     4.7
+    ],
+    "select": [
+     0.16,
+     2.21
+    ],
+    "allocate": [
+     0.35,
+     0.55
+    ],
+    "coalesce": [
+     0.25,
+     2.11
+    ],
+    "v.allocate": [
+     0.89,
+     2.71
+    ],
+    "v.coalesce": [
+     0.23,
+     3.36
+    ],
+    "v.select": [
+     5.01,
+     12.16
+    ],
+    "e2e": [
+     2.27,
+     8.04
+    ],
+    "steps.pending": [
+     25.81,
+     83.45
+    ]
+   }
+  },
+  {
+   "id": "div-magic",
+   "fns": 2,
+   "insns": 34,
+   "compile": 5.2,
+   "select": 0.24,
+   "allocate": 0.4,
+   "coalesce": 0.29,
+   "v.allocate": 1.62,
+   "v.coalesce": 0.36,
+   "v.select": 10.93,
+   "e2e": 5.53,
+   "steps.pending": 63.15,
+   "spread": {
+    "compile": [
+     3.31,
+     10
+    ],
+    "select": [
+     0.19,
+     3.32
+    ],
+    "allocate": [
+     0.33,
+     6.53
+    ],
+    "coalesce": [
+     0.23,
+     0.33
+    ],
+    "v.allocate": [
+     1.11,
+     2.33
+    ],
+    "v.coalesce": [
+     0.34,
+     3.75
+    ],
+    "v.select": [
+     7.73,
+     26.89
+    ],
+    "e2e": [
+     2.36,
+     6.48
+    ],
+    "steps.pending": [
+     33.2,
+     74.21
+    ]
+   }
+  },
+  {
+   "id": "early-exit",
+   "fns": 1,
+   "insns": 15,
+   "compile": 2.49,
+   "select": 0.15,
+   "allocate": 0.24,
+   "coalesce": 0.26,
+   "v.allocate": 0.83,
+   "v.coalesce": 0.3,
+   "v.select": 15.38,
+   "e2e": 6.03,
+   "steps.pending": 34.63,
+   "spread": {
+    "compile": [
+     2.44,
+     6.69
+    ],
+    "select": [
+     0.14,
+     0.19
+    ],
+    "allocate": [
+     0.23,
+     1.59
+    ],
+    "coalesce": [
+     0.23,
+     0.3
+    ],
+    "v.allocate": [
+     0.55,
+     43.21
+    ],
+    "v.coalesce": [
+     0.24,
+     0.39
+    ],
+    "v.select": [
+     7.17,
+     31.57
+    ],
+    "e2e": [
+     2.71,
+     8.85
+    ],
+    "steps.pending": [
+     18.1,
+     52.1
+    ]
+   }
+  },
+  {
+   "id": "f32-dsp",
+   "fns": 3,
+   "insns": 361,
+   "compile": 156.39,
+   "select": 6.81,
+   "allocate": 6.49,
+   "coalesce": 0,
+   "v.allocate": 34.45,
+   "v.coalesce": 0,
+   "v.select": 106.67,
+   "e2e": 26.9,
+   "steps.pending": 637.04,
+   "spread": {
+    "compile": [
+     112.45,
+     243.14
+    ],
+    "select": [
+     3.49,
+     9.79
+    ],
+    "allocate": [
+     3.81,
+     10.18
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     19.04,
+     46.84
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     84.33,
+     215.98
+    ],
+    "e2e": [
+     21.46,
+     37.41
+    ],
+    "steps.pending": [
+     465.07,
+     805.42
+    ]
+   }
+  },
+  {
+   "id": "first-steps",
+   "fns": 2,
+   "insns": 16,
+   "compile": 0.81,
+   "select": 0.09,
+   "allocate": 0.21,
+   "coalesce": 0,
+   "v.allocate": 0.58,
+   "v.coalesce": 0,
+   "v.select": 6.02,
+   "e2e": 2.74,
+   "steps.pending": 17.78,
+   "spread": {
+    "compile": [
+     0.72,
+     1.24
+    ],
+    "select": [
+     0.08,
+     0.11
+    ],
+    "allocate": [
+     0.15,
+     5.85
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.48,
+     7.61
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     3.48,
+     6.73
+    ],
+    "e2e": [
+     2.17,
+     6.63
+    ],
+    "steps.pending": [
+     14.03,
+     29.07
+    ]
+   }
+  },
+  {
+   "id": "fixed-point",
+   "fns": 2,
+   "insns": 32,
+   "compile": 1.91,
+   "select": 0.21,
+   "allocate": 0.35,
+   "coalesce": 0.26,
+   "v.allocate": 0.96,
+   "v.coalesce": 0.21,
+   "v.select": 7.63,
+   "e2e": 2.48,
+   "steps.pending": 46.86,
+   "spread": {
+    "compile": [
+     1.83,
+     8.89
+    ],
+    "select": [
+     0.2,
+     3.77
+    ],
+    "allocate": [
+     0.31,
+     0.46
+    ],
+    "coalesce": [
+     0.22,
+     0.33
+    ],
+    "v.allocate": [
+     0.89,
+     4.02
+    ],
+    "v.coalesce": [
+     0.19,
+     0.22
+    ],
+    "v.select": [
+     4.78,
+     11.33
+    ],
+    "e2e": [
+     2.41,
+     17.39
+    ],
+    "steps.pending": [
+     26.92,
+     173.5
+    ]
+   }
+  },
+  {
+   "id": "fragments",
+   "fns": 1,
+   "insns": 22,
+   "compile": 3.88,
+   "select": 0.21,
+   "allocate": 0.28,
+   "coalesce": 0.38,
+   "v.allocate": 0.75,
+   "v.coalesce": 0.34,
+   "v.select": 10.06,
+   "e2e": 3.84,
+   "steps.pending": 49.15,
+   "spread": {
+    "compile": [
+     3.35,
+     6.64
+    ],
+    "select": [
+     0.18,
+     0.23
+    ],
+    "allocate": [
+     0.24,
+     0.31
+    ],
+    "coalesce": [
+     0.28,
+     4.65
+    ],
+    "v.allocate": [
+     0.7,
+     0.91
+    ],
+    "v.coalesce": [
+     0.31,
+     0.4
+    ],
+    "v.select": [
+     6.63,
+     17.59
+    ],
+    "e2e": [
+     3.71,
+     9.4
+    ],
+    "steps.pending": [
+     25.49,
+     64.72
+    ]
+   }
+  },
+  {
+   "id": "gcd",
+   "fns": 1,
+   "insns": 9,
+   "compile": 1.03,
+   "select": 0.12,
+   "allocate": 0.21,
+   "coalesce": 0.25,
+   "v.allocate": 0.37,
+   "v.coalesce": 0.16,
+   "v.select": 3.28,
+   "e2e": 1.42,
+   "steps.pending": 15.52,
+   "spread": {
+    "compile": [
+     0.98,
+     4.13
+    ],
+    "select": [
+     0.1,
+     0.14
+    ],
+    "allocate": [
+     0.17,
+     3.3
+    ],
+    "coalesce": [
+     0.22,
+     3.27
+    ],
+    "v.allocate": [
+     0.34,
+     0.4
+    ],
+    "v.coalesce": [
+     0.14,
+     1.03
+    ],
+    "v.select": [
+     2.49,
+     8.77
+    ],
+    "e2e": [
+     1.3,
+     4.43
+    ],
+    "steps.pending": [
+     12.63,
+     31.45
+    ]
+   }
+  },
+  {
+   "id": "heat-lab",
+   "fns": 1,
+   "insns": 60,
+   "compile": 23.51,
+   "select": 0.63,
+   "allocate": 0.67,
+   "coalesce": 0.77,
+   "v.allocate": 1.7,
+   "v.coalesce": 0.8,
+   "v.select": 131.45,
+   "e2e": 90.13,
+   "steps.pending": 127.65,
+   "spread": {
+    "compile": [
+     19,
+     41.99
+    ],
+    "select": [
+     0.48,
+     7.67
+    ],
+    "allocate": [
+     0.6,
+     0.84
+    ],
+    "coalesce": [
+     0.68,
+     0.86
+    ],
+    "v.allocate": [
+     1.64,
+     27.2
+    ],
+    "v.coalesce": [
+     0.76,
+     3.96
+    ],
+    "v.select": [
+     86.06,
+     241.42
+    ],
+    "e2e": [
+     81.53,
+     127.61
+    ],
+    "steps.pending": [
+     97.72,
+     169.04
+    ]
+   }
+  },
+  {
+   "id": "histogram",
+   "fns": 1,
+   "insns": 44,
+   "compile": 16.77,
+   "select": 0.4,
+   "allocate": 0.48,
+   "coalesce": 0.66,
+   "v.allocate": 1.33,
+   "v.coalesce": 0.62,
+   "v.select": 13.84,
+   "e2e": 4.06,
+   "steps.pending": 92.75,
+   "spread": {
+    "compile": [
+     7.02,
+     40.05
+    ],
+    "select": [
+     0.32,
+     0.44
+    ],
+    "allocate": [
+     0.38,
+     0.49
+    ],
+    "coalesce": [
+     0.44,
+     3.7
+    ],
+    "v.allocate": [
+     1.26,
+     1.42
+    ],
+    "v.coalesce": [
+     0.57,
+     6.7
+    ],
+    "v.select": [
+     13.57,
+     27.21
+    ],
+    "e2e": [
+     3.93,
+     13.06
+    ],
+    "steps.pending": [
+     67.88,
+     120.6
+    ]
+   }
+  },
+  {
+   "id": "licm-nested",
+   "fns": 1,
+   "insns": 17,
+   "compile": 8.62,
+   "select": 0.22,
+   "allocate": 0.3,
+   "coalesce": 0,
+   "v.allocate": 0.67,
+   "v.coalesce": 0,
+   "v.select": 197.2,
+   "e2e": 70.71,
+   "steps.pending": 31.19,
+   "spread": {
+    "compile": [
+     4.76,
+     10.86
+    ],
+    "select": [
+     0.21,
+     0.25
+    ],
+    "allocate": [
+     0.26,
+     0.34
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.58,
+     3.98
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     93.47,
+     299.13
+    ],
+    "e2e": [
+     65.01,
+     205.77
+    ],
+    "steps.pending": [
+     25.17,
+     85.92
+    ]
+   }
+  },
+  {
+   "id": "licm-traps",
+   "fns": 1,
+   "insns": 17,
+   "compile": 2.2,
+   "select": 0.14,
+   "allocate": 0.27,
+   "coalesce": 0,
+   "v.allocate": 0.54,
+   "v.coalesce": 0,
+   "v.select": 16.02,
+   "e2e": 5.13,
+   "steps.pending": 16.37,
+   "spread": {
+    "compile": [
+     1.96,
+     4.94
+    ],
+    "select": [
+     0.12,
+     0.15
+    ],
+    "allocate": [
+     0.23,
+     0.34
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.4,
+     6.62
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     8.01,
+     20.45
+    ],
+    "e2e": [
+     4.94,
+     25.08
+    ],
+    "steps.pending": [
+     16.03,
+     56.26
+    ]
+   }
+  },
+  {
+   "id": "lz-roundtrip",
+   "fns": 4,
+   "insns": 325,
+   "compile": 117.78,
+   "select": 2.07,
+   "allocate": 4.43,
+   "coalesce": 7.93,
+   "v.allocate": 18.99,
+   "v.coalesce": 7.45,
+   "v.select": 132.76,
+   "e2e": 64.84,
+   "steps.pending": 469.48,
+   "spread": {
+    "compile": [
+     98.08,
+     146.15
+    ],
+    "select": [
+     2.02,
+     7.51
+    ],
+    "allocate": [
+     2.55,
+     11.92
+    ],
+    "coalesce": [
+     2.34,
+     9.09
+    ],
+    "v.allocate": [
+     13.52,
+     32.63
+    ],
+    "v.coalesce": [
+     5.63,
+     12.23
+    ],
+    "v.select": [
+     101.15,
+     241.12
+    ],
+    "e2e": [
+     40.35,
+     91.2
+    ],
+    "steps.pending": [
+     314.69,
+     764.85
+    ]
+   }
+  },
+  {
+   "id": "match-enum",
+   "fns": 2,
+   "insns": 39,
+   "compile": 3.33,
+   "select": 0.36,
+   "allocate": 0.47,
+   "coalesce": 0.31,
+   "v.allocate": 0.89,
+   "v.coalesce": 0.22,
+   "v.select": 15.87,
+   "e2e": 7.67,
+   "steps.pending": 74.68,
+   "spread": {
+    "compile": [
+     2.82,
+     9.24
+    ],
+    "select": [
+     0.33,
+     0.45
+    ],
+    "allocate": [
+     0.44,
+     2.84
+    ],
+    "coalesce": [
+     0.29,
+     0.4
+    ],
+    "v.allocate": [
+     0.83,
+     8.49
+    ],
+    "v.coalesce": [
+     0.21,
+     0.23
+    ],
+    "v.select": [
+     5.97,
+     46.24
+    ],
+    "e2e": [
+     2.63,
+     8.46
+    ],
+    "steps.pending": [
+     46.75,
+     90.72
+    ]
+   }
+  },
+  {
+   "id": "my-analysis",
+   "fns": 1,
+   "insns": 13,
+   "compile": 1.16,
+   "select": 0.13,
+   "allocate": 0.19,
+   "coalesce": 0,
+   "v.allocate": 0.37,
+   "v.coalesce": 0,
+   "v.select": 81.91,
+   "e2e": 73.56,
+   "steps.pending": 15.78,
+   "spread": {
+    "compile": [
+     1.03,
+     1.24
+    ],
+    "select": [
+     0.11,
+     0.17
+    ],
+    "allocate": [
+     0.17,
+     0.21
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.32,
+     0.64
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     79.26,
+     101.82
+    ],
+    "e2e": [
+     59.12,
+     178.62
+    ],
+    "steps.pending": [
+     14.94,
+     37.27
+    ]
+   }
+  },
+  {
+   "id": "my-first-pass",
+   "fns": 1,
+   "insns": 5,
+   "compile": 0.55,
+   "select": 0.06,
+   "allocate": 0.12,
+   "coalesce": 0,
+   "v.allocate": 0.22,
+   "v.coalesce": 0,
+   "v.select": 2.02,
+   "e2e": 1.18,
+   "steps.pending": 24.86,
+   "spread": {
+    "compile": [
+     0.52,
+     0.61
+    ],
+    "select": [
+     0.05,
+     6.18
+    ],
+    "allocate": [
+     0.11,
+     0.15
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.18,
+     2.4
+    ],
+    "v.coalesce": [
+     0,
+     0.01
+    ],
+    "v.select": [
+     1.92,
+     4.2
+    ],
+    "e2e": [
+     1.16,
+     1.83
+    ],
+    "steps.pending": [
+     7.81,
+     46.16
+    ]
+   }
+  },
+  {
+   "id": "nested-loops",
+   "fns": 1,
+   "insns": 15,
+   "compile": 3.56,
+   "select": 0.17,
+   "allocate": 0.26,
+   "coalesce": 0,
+   "v.allocate": 0.46,
+   "v.coalesce": 0,
+   "v.select": 155.82,
+   "e2e": 158.43,
+   "steps.pending": 43.98,
+   "spread": {
+    "compile": [
+     3.28,
+     10.14
+    ],
+    "select": [
+     0.12,
+     0.22
+    ],
+    "allocate": [
+     0.23,
+     0.27
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.41,
+     9.68
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     133.13,
+     294.12
+    ],
+    "e2e": [
+     95.71,
+     219.3
+    ],
+    "steps.pending": [
+     20.29,
+     54.48
+    ]
+   }
+  },
+  {
+   "id": "orders",
+   "fns": 2,
+   "insns": 33,
+   "compile": 11.57,
+   "select": 0.26,
+   "allocate": 0.38,
+   "coalesce": 0.42,
+   "v.allocate": 0.8,
+   "v.coalesce": 0.32,
+   "v.select": 9.7,
+   "e2e": 10.94,
+   "steps.pending": 69.27,
+   "spread": {
+    "compile": [
+     4.28,
+     19.88
+    ],
+    "select": [
+     0.2,
+     1
+    ],
+    "allocate": [
+     0.33,
+     0.41
+    ],
+    "coalesce": [
+     0.32,
+     3.15
+    ],
+    "v.allocate": [
+     0.68,
+     1.11
+    ],
+    "v.coalesce": [
+     0.31,
+     0.33
+    ],
+    "v.select": [
+     7.8,
+     32.63
+    ],
+    "e2e": [
+     4.4,
+     18.01
+    ],
+    "steps.pending": [
+     46.33,
+     91.05
+    ]
+   }
+  },
+  {
+   "id": "params-demo",
+   "fns": 1,
+   "insns": 22,
+   "compile": 4.36,
+   "select": 0.19,
+   "allocate": 0.27,
+   "coalesce": 0.32,
+   "v.allocate": 0.56,
+   "v.coalesce": 0.3,
+   "v.select": 7.1,
+   "e2e": 7.03,
+   "steps.pending": 28.54,
+   "spread": {
+    "compile": [
+     3.43,
+     27.15
+    ],
+    "select": [
+     0.16,
+     0.23
+    ],
+    "allocate": [
+     0.23,
+     0.31
+    ],
+    "coalesce": [
+     0.29,
+     0.52
+    ],
+    "v.allocate": [
+     0.44,
+     9.1
+    ],
+    "v.coalesce": [
+     0.22,
+     0.34
+    ],
+    "v.select": [
+     6.45,
+     24.77
+    ],
+    "e2e": [
+     3.78,
+     30.75
+    ],
+    "steps.pending": [
+     24.29,
+     68.48
+    ]
+   }
+  },
+  {
+   "id": "pressure",
+   "fns": 1,
+   "insns": 24,
+   "compile": 1.07,
+   "select": 0.18,
+   "allocate": 0.24,
+   "coalesce": 0.32,
+   "v.allocate": 0.53,
+   "v.coalesce": 0.27,
+   "v.select": 4.52,
+   "e2e": 1.54,
+   "steps.pending": 54.35,
+   "spread": {
+    "compile": [
+     1.02,
+     4.77
+    ],
+    "select": [
+     0.16,
+     0.21
+    ],
+    "allocate": [
+     0.2,
+     0.28
+    ],
+    "coalesce": [
+     0.29,
+     0.33
+    ],
+    "v.allocate": [
+     0.5,
+     0.59
+    ],
+    "v.coalesce": [
+     0.25,
+     0.5
+    ],
+    "v.select": [
+     3.51,
+     16.43
+    ],
+    "e2e": [
+     1.35,
+     7.66
+    ],
+    "steps.pending": [
+     25.02,
+     75.23
+    ]
+   }
+  },
+  {
+   "id": "ramp",
+   "fns": 1,
+   "insns": 20,
+   "compile": 8.1,
+   "select": 0.22,
+   "allocate": 0.28,
+   "coalesce": 0.31,
+   "v.allocate": 1.19,
+   "v.coalesce": 0.29,
+   "v.select": 6.65,
+   "e2e": 5.95,
+   "steps.pending": 35.22,
+   "spread": {
+    "compile": [
+     4.19,
+     19.71
+    ],
+    "select": [
+     0.19,
+     0.25
+    ],
+    "allocate": [
+     0.25,
+     0.56
+    ],
+    "coalesce": [
+     0.29,
+     0.33
+    ],
+    "v.allocate": [
+     0.54,
+     4.54
+    ],
+    "v.coalesce": [
+     0.26,
+     0.31
+    ],
+    "v.select": [
+     6.1,
+     15.43
+    ],
+    "e2e": [
+     3.74,
+     14.49
+    ],
+    "steps.pending": [
+     27.62,
+     87.74
+    ]
+   }
+  },
+  {
+   "id": "records",
+   "fns": 2,
+   "insns": 28,
+   "compile": 2.88,
+   "select": 0.23,
+   "allocate": 0.36,
+   "coalesce": 0.28,
+   "v.allocate": 0.68,
+   "v.coalesce": 0.2,
+   "v.select": 5.83,
+   "e2e": 2.93,
+   "steps.pending": 34.36,
+   "spread": {
+    "compile": [
+     1.96,
+     9.17
+    ],
+    "select": [
+     0.22,
+     0.29
+    ],
+    "allocate": [
+     0.3,
+     0.37
+    ],
+    "coalesce": [
+     0.23,
+     0.32
+    ],
+    "v.allocate": [
+     0.65,
+     1.27
+    ],
+    "v.coalesce": [
+     0.19,
+     0.22
+    ],
+    "v.select": [
+     4.75,
+     15.37
+    ],
+    "e2e": [
+     2.31,
+     7.93
+    ],
+    "steps.pending": [
+     33.24,
+     94.99
+    ]
+   }
+  },
+  {
+   "id": "regalloc-lab",
+   "fns": 3,
+   "insns": 87,
+   "compile": 10.7,
+   "select": 0.46,
+   "allocate": 0.69,
+   "coalesce": 2.51,
+   "v.allocate": 1.6,
+   "v.coalesce": 1.65,
+   "v.select": 17.2,
+   "e2e": 6.02,
+   "steps.pending": 96.3,
+   "spread": {
+    "compile": [
+     5.28,
+     24.99
+    ],
+    "select": [
+     0.42,
+     1.77
+    ],
+    "allocate": [
+     0.58,
+     6.72
+    ],
+    "coalesce": [
+     0.59,
+     7.82
+    ],
+    "v.allocate": [
+     1.5,
+     2.86
+    ],
+    "v.coalesce": [
+     0.65,
+     34.68
+    ],
+    "v.select": [
+     11.15,
+     34.32
+    ],
+    "e2e": [
+     5.66,
+     11.36
+    ],
+    "steps.pending": [
+     71.19,
+     1637.88
+    ]
+   }
+  },
+  {
+   "id": "regex-nfa",
+   "fns": 2,
+   "insns": 440,
+   "compile": 2033.92,
+   "select": 6.91,
+   "allocate": 6.65,
+   "coalesce": 8.95,
+   "v.allocate": 16.56,
+   "v.coalesce": 10.52,
+   "v.select": 111.36,
+   "e2e": 32.15,
+   "steps.pending": 1109.38,
+   "spread": {
+    "compile": [
+     274.51,
+     2469.33
+    ],
+    "select": [
+     6.28,
+     11.09
+    ],
+    "allocate": [
+     3.93,
+     12.48
+    ],
+    "coalesce": [
+     3.93,
+     13.08
+    ],
+    "v.allocate": [
+     9.05,
+     29.22
+    ],
+    "v.coalesce": [
+     5.52,
+     11.88
+    ],
+    "v.select": [
+     57.6,
+     141.54
+    ],
+    "e2e": [
+     22.99,
+     66.64
+    ],
+    "steps.pending": [
+     872.48,
+     1196.7
+    ]
+   }
+  },
+  {
+   "id": "sha-chacha",
+   "fns": 5,
+   "insns": 1330,
+   "compile": 199.25,
+   "select": 7.26,
+   "allocate": 6.98,
+   "coalesce": 18.97,
+   "v.allocate": 39.91,
+   "v.coalesce": 26.9,
+   "v.select": 386.7,
+   "e2e": 155.33,
+   "steps.pending": 1531.82,
+   "spread": {
+    "compile": [
+     148.25,
+     271.5
+    ],
+    "select": [
+     6.31,
+     33.16
+    ],
+    "allocate": [
+     6.28,
+     21.15
+    ],
+    "coalesce": [
+     15.95,
+     39.2
+    ],
+    "v.allocate": [
+     31.92,
+     48.12
+    ],
+    "v.coalesce": [
+     14.97,
+     32.81
+    ],
+    "v.select": [
+     221.75,
+     593.27
+    ],
+    "e2e": [
+     111.26,
+     566.05
+    ],
+    "steps.pending": [
+     1348.98,
+     1969.58
+    ]
+   }
+  },
+  {
+   "id": "sort",
+   "fns": 1,
+   "insns": 60,
+   "compile": 22.28,
+   "select": 0.54,
+   "allocate": 0.55,
+   "coalesce": 1.65,
+   "v.allocate": 1.2,
+   "v.coalesce": 0.63,
+   "v.select": 91.38,
+   "e2e": 63.8,
+   "steps.pending": 90.97,
+   "spread": {
+    "compile": [
+     11.88,
+     24.85
+    ],
+    "select": [
+     0.46,
+     0.57
+    ],
+    "allocate": [
+     0.52,
+     0.63
+    ],
+    "coalesce": [
+     0.66,
+     3.75
+    ],
+    "v.allocate": [
+     1.18,
+     2.12
+    ],
+    "v.coalesce": [
+     0.59,
+     0.66
+    ],
+    "v.select": [
+     74.01,
+     120.23
+    ],
+    "e2e": [
+     54.05,
+     91.6
+    ],
+    "steps.pending": [
+     76.1,
+     120.6
+    ]
+   }
+  },
+  {
+   "id": "start-here",
+   "fns": 4,
+   "insns": 78,
+   "compile": 13.68,
+   "select": 0.47,
+   "allocate": 0.72,
+   "coalesce": 0.74,
+   "v.allocate": 1.56,
+   "v.coalesce": 0.62,
+   "v.select": 21.01,
+   "e2e": 15.9,
+   "steps.pending": 118.01,
+   "spread": {
+    "compile": [
+     7.83,
+     16.6
+    ],
+    "select": [
+     0.4,
+     5.65
+    ],
+    "allocate": [
+     0.68,
+     3.68
+    ],
+    "coalesce": [
+     0.59,
+     1.94
+    ],
+    "v.allocate": [
+     1.44,
+     4.8
+    ],
+    "v.coalesce": [
+     0.54,
+     0.65
+    ],
+    "v.select": [
+     15.34,
+     38.44
+    ],
+    "e2e": [
+     10.75,
+     22.39
+    ],
+    "steps.pending": [
+     84.09,
+     123.62
+    ]
+   }
+  },
+  {
+   "id": "strength",
+   "fns": 2,
+   "insns": 29,
+   "compile": 6.66,
+   "select": 0.21,
+   "allocate": 0.4,
+   "coalesce": 0.29,
+   "v.allocate": 0.66,
+   "v.coalesce": 0.22,
+   "v.select": 11.75,
+   "e2e": 6.8,
+   "steps.pending": 49.23,
+   "spread": {
+    "compile": [
+     3.18,
+     17.08
+    ],
+    "select": [
+     0.18,
+     0.35
+    ],
+    "allocate": [
+     0.31,
+     6.42
+    ],
+    "coalesce": [
+     0.24,
+     0.3
+    ],
+    "v.allocate": [
+     0.61,
+     1.33
+    ],
+    "v.coalesce": [
+     0.21,
+     0.24
+    ],
+    "v.select": [
+     7.43,
+     18.88
+    ],
+    "e2e": [
+     4.38,
+     12.99
+    ],
+    "steps.pending": [
+     39.87,
+     98.61
+    ]
+   }
+  },
+  {
+   "id": "strings",
+   "fns": 2,
+   "insns": 57,
+   "compile": 23.52,
+   "select": 0.46,
+   "allocate": 0.59,
+   "coalesce": 0.62,
+   "v.allocate": 3.13,
+   "v.coalesce": 0.65,
+   "v.select": 15.12,
+   "e2e": 11.97,
+   "steps.pending": 83.86,
+   "spread": {
+    "compile": [
+     11.94,
+     35.11
+    ],
+    "select": [
+     0.44,
+     3.58
+    ],
+    "allocate": [
+     0.58,
+     0.87
+    ],
+    "coalesce": [
+     0.59,
+     0.72
+    ],
+    "v.allocate": [
+     1.1,
+     17.47
+    ],
+    "v.coalesce": [
+     0.57,
+     0.73
+    ],
+    "v.select": [
+     10.4,
+     28.18
+    ],
+    "e2e": [
+     5.71,
+     15.89
+    ],
+    "steps.pending": [
+     68.38,
+     139.12
+    ]
+   }
+  },
+  {
+   "id": "ui-gallery",
+   "fns": 2,
+   "insns": 44,
+   "compile": 3.56,
+   "select": 0.23,
+   "allocate": 0.36,
+   "coalesce": 0.24,
+   "v.allocate": 0.86,
+   "v.coalesce": 0.23,
+   "v.select": 11.21,
+   "e2e": 5.65,
+   "steps.pending": 53.47,
+   "spread": {
+    "compile": [
+     3.34,
+     7.83
+    ],
+    "select": [
+     0.21,
+     0.25
+    ],
+    "allocate": [
+     0.24,
+     6.11
+    ],
+    "coalesce": [
+     0.17,
+     0.26
+    ],
+    "v.allocate": [
+     0.84,
+     1.25
+    ],
+    "v.coalesce": [
+     0.23,
+     0.25
+    ],
+    "v.select": [
+     7.11,
+     15.33
+    ],
+    "e2e": [
+     5.08,
+     9.72
+    ],
+    "steps.pending": [
+     36.48,
+     81.98
+    ]
+   }
+  },
+  {
+   "id": "value-numbering",
+   "fns": 1,
+   "insns": 23,
+   "compile": 2.28,
+   "select": 0.14,
+   "allocate": 0.23,
+   "coalesce": 0,
+   "v.allocate": 0.49,
+   "v.coalesce": 0,
+   "v.select": 22.68,
+   "e2e": 16.2,
+   "steps.pending": 33.38,
+   "spread": {
+    "compile": [
+     2.01,
+     5
+    ],
+    "select": [
+     0.13,
+     0.17
+    ],
+    "allocate": [
+     0.22,
+     0.23
+    ],
+    "coalesce": [
+     0,
+     0
+    ],
+    "v.allocate": [
+     0.4,
+     1.68
+    ],
+    "v.coalesce": [
+     0,
+     0
+    ],
+    "v.select": [
+     17.99,
+     34.27
+    ],
+    "e2e": [
+     11.3,
+     21.09
+    ],
+    "steps.pending": [
+     28.5,
+     64.01
+    ]
+   }
+  },
+  {
+   "id": "wrong-shift",
+   "fns": 2,
+   "insns": 23,
+   "compile": 2.22,
+   "select": 0.16,
+   "allocate": 0.26,
+   "coalesce": 0.21,
+   "v.allocate": 0.56,
+   "v.coalesce": 0.18,
+   "v.select": 7.42,
+   "e2e": 7.28,
+   "steps.pending": 31.66,
+   "spread": {
+    "compile": [
+     2.06,
+     4.86
+    ],
+    "select": [
+     0.14,
+     0.16
+    ],
+    "allocate": [
+     0.25,
+     0.27
+    ],
+    "coalesce": [
+     0.18,
+     0.22
+    ],
+    "v.allocate": [
+     0.53,
+     3.6
+    ],
+    "v.coalesce": [
+     0.17,
+     0.2
+    ],
+    "v.select": [
+     6.7,
+     16.81
+    ],
+    "e2e": [
+     4.24,
+     11.37
+    ],
+    "steps.pending": [
+     24.1,
+     47.5
+    ]
+   }
+  }
+ ],
+ "total": {
+  "compile": 3614.4,
+  "select": 112.9,
+  "allocate": 76.9,
+  "coalesce": 102.6,
+  "v.allocate": 282.2,
+  "v.coalesce": 96.5,
+  "v.select": 4181.3,
+  "e2e": 2957.6,
+  "steps.pending": 11790.8
+ }
+}

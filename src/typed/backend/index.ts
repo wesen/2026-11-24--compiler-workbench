@@ -61,7 +61,12 @@ export {
 } from './run.js';
 // IRWB-071-A: the backend as checked steps on the machine IR rv32.mach
 export { MachIR, machAdapter, machEntities, machInsnId, type MachFn, type Rv32Mach } from './mach.js';
-export { validateAssignment, type AssignmentFailure, type AssignmentVerdict, type Where } from './validate.js';
+export {
+  validateAssignment,
+  type AssignmentFailure,
+  type AssignmentVerdict,
+  type Where,
+} from './validate.js';
 export {
   allocateTransformation,
   coalesceTransformation,

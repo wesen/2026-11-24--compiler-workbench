@@ -293,3 +293,36 @@ second script applied half the edits. I re-applied the missing ones (the plant h
 ### What I learned
 The disassembler prints pseudo-instructions (`fmv.s` for `fsgnj.s` with equal sources, `ret`), so `expectedText`
 must produce the same pseudo forms.
+
+## Step 7: the suites, the corpus runs and the cost measurement
+
+### What I did
+- Suites (on commit 26838e9's code, the encode check in place): `tests/framework` + `tests/stdlib` 235/235;
+  `tests/typed` 213 pass, 2 skipped (the Candela tests gated on `IRWB_CANDELA=1`), 0 fail of 215;
+  `tests/workbench` + `tests/tensor` (without `*-gpu`) 88 pass, 1 skipped, 0 fail of 89.
+- Probe 08 over the whole corpus: 400 images, the encoding check rejects none, 1407 ms in total.
+- Probe 07 (`REPS=5`, interleaved, rotating order) → `various/07-cost.json`; probe 09 (encode against its check)
+  → `various/09-encode-cost.json`. Totals over the corpus at O2 (medians): compile 3614 ms, select 113, allocate 77,
+  coalesce 103, encode 39; v.allocate 282 (3.7× its step), v.coalesce 97 (0.94×), v.encode 25 (0.64×), v.select
+  4181 (37×), e2e 2958, the stepwise path with checks pending 11791 (3.3× compile).
+- Probe 09's first run showed v.encode at 1.6× encode on chess-search: `checkEncoding` filtered all image
+  instructions per function (quadratic in functions). It now slices each function's contiguous range; chess-search
+  29.4 → 12.9 ms, the corpus 43.0 → 24.6 ms. Re-ran probe 08 on three projects: no rejection.
+- Wrote `reference/02-report.md`.
+
+### Why
+The decision point asks for each validator against the step it checks; the compile time alone would hide that
+`compileImage` is mostly the solving of liveness and ranges.
+
+### What I learned
+- `compileImage`'s time is 95 % facts: select plus allocate are 190 ms of 3614. Every validator looks large against
+  "the step" and small against "the compile"; the report gives both.
+- The selection check is the costliest and the least needed: with coalescing, allocation and encoding proved, a
+  failing end-to-end check already blames selection by elimination.
+
+### What warrants a second pair of eyes
+The cost of the stepwise path (3.3× compile with checks pending) is framework overhead of intermediate artifacts;
+the recommendation (validators as `ensures` of the single lowering) is not built or measured here.
+
+### Code review instructions
+`REPS=5 node ttmp/2026/11/28/IRWB-071-A--…/scripts/07-cost.mjs > out.json`; read the rows with the spreads.
