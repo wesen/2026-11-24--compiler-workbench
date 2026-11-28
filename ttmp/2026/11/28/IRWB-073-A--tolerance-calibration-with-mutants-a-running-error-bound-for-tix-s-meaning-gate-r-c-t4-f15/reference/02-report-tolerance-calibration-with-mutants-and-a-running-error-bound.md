@@ -25,11 +25,11 @@ Which bug classes hide inside the tolerance of Tix's meaning gate (`|c − r| �
 
 ## 2. Answer in brief
 
-- **Gross bugs do not hide in any tolerance.** Every non-equivalent mutant of the classes the brief names (dropped or duplicated term, off-by-one index or extent, wrong operator, sign error, swapped accumulator, transposed read, and seven wrong split-sum rewrites) is killed by every rule on today's case set, with margins above 10⁴: the fixed bound could be ten thousand times looser and still catch them.
-- **Small relative errors hide in the fixed bound.** A read scaled by `1 + k·2⁻²³` (a wrong scale factor) or a literal off by `k` ulps survives the fixed bound in 100% of mutants at k = 1 and 8, 64% at k = 64, 9% at k = 512 (today's cases). These are the bug classes the tolerance hides, and only these.
-- **A running error bound (F15) halves the miss rate** (22.0% → 10.9% of all non-equivalent mutants today, 19.8% → 10.2% on the large set), entirely in those classes: scaled reads at 8 ulps 100% → 33%, at 64 ulps 64% → 9%, at 512 ulps 9% → 0%. What it still misses is mostly a 1-ulp scale (88%), indistinguishable from one f32 rounding, and reads whose error is attenuated downstream (layernorm's variance under the square root).
+- **Gross bugs do not hide in any tolerance.** Every non-equivalent mutant of the classes the brief names (dropped or duplicated term, off-by-one index or extent, wrong operator, sign error, swapped accumulator, transposed read, and seven wrong split-sum rewrites) is killed by every rule on today's case set, and by a wide margin: each of the 348 has a case whose difference is at least 7×10³ times the fixed bound's allowance (2.6×10⁴ times the running bound's), so the fixed bound could be thousands of times looser and still catch them. The smallest margins belong to bugs in layernorm's variance and softmax's split (a wrong stride: 7.4×10³).
+- **Small relative errors hide in the fixed bound.** A read scaled by `1 + k·2⁻²³` (a wrong scale factor) or a literal off by `k` ulps survives the fixed bound in 100% of mutants at k = 1 and 8, 66% at k = 64, 9% at k = 512 (today's cases). These are the bug classes the tolerance hides, and only these.
+- **A running error bound (F15) halves the miss rate** (21.2% → 10.7% of the 504 non-equivalent mutants on today's cases, 19.2% → 10.1% on the large set), entirely in those classes: scaled reads at 8 ulps 100% → 37%, at 64 ulps 66% → 9%, at 512 ulps 9% → 0%. What it still misses is mostly a 1-ulp scale (89%), indistinguishable from one f32 rounding, and reads whose perturbation is small against the bound where it lands (conv2d's 63-term sums, attention's scores, layernorm's variance under the square root; §5.1).
 - **It rejects nothing correct.** It accepts every pass the gate accepts on the corpus (same revisions), and every one of 823 correct split-sums on random programs, where the fixed bound rejects 73 (7 with a disagreeing case on ill-conditioned inputs, 66 with no comparable case because every reference is NaN). It held on 78,538 random-program cases and every corpus case: no f32 result, origin or candidate, outside its bound.
-- **Cases matter less than the rule.** With k cases drawn from the large set the overall miss rate falls from 61–68% (k = 1) to its floor by k ≈ 32 (fixed 22.2%, running 10.7%); today's 23–30 cases sit at the floor. More cases (16 draws, 441–490 per program) lower the fixed rule's miss rate by only 2 points; the rule, not the case count, decides what hides.
+- **Cases matter less than the rule.** With k cases drawn from the large set the overall miss rate falls from 60–68% (k = 1) to its floor by k ≈ 32 (fixed 21.5%, running 10.5%); today's 21–30 cases per program sit at the floor. More cases (16 draws, 245–490 per program) lower the fixed rule's miss rate by only 2 points; the rule, not the case count, decides what hides.
 - **Cost:** the running rule costs the same as today's (median ratio 0.92–1.10 over the five programs, within the spread); the origin check adds 30–80% (an extra f32 evaluation per case) and changes nothing once the bound is sound.
 
 **Recommendation:** make `{ rule: 'running' }` the tolerance gate's default (without the origin check). Switching the default changes no baseline (§6). It is a coordinator decision; this step keeps the default and adds the rule as an option.
@@ -53,7 +53,64 @@ The derivation of the bound is the design note §4. Its key step: each reduction
 
 ## 5. Measurements
 
-MUTANT_TABLES
+All six corpus programs: 565 mutants (504 non-equivalent, 30 equivalent, 31 legal). Full tables, including every surviving mutant with its killing-case counts and the legal mutants' margins: `various/04-mutant-tables.md`.
+
+### 5.1 Miss rate per class, before (fixed) and after (running), scale 1
+
+Cells: today's case set / large set. `fixed+origin` and `running+origin` are in the full tables; `running+origin` equals `running` everywhere.
+
+| class | mutants (equivalent) | fixed (today's rule) | fixed + origin | running |
+|---|---|---|---|---|
+| dropped term (first or last of an axis) | 28 (0) | 0% / 0% | 0% / 0% | 0% / 0% |
+| duplicated term | 10 (0) | 0% / 0% | 0% / 0% | 0% / 0% |
+| extent + 1 | 12 (2) | 0% / 0% | 0% / 0% | 0% / 0% |
+| off-by-one index | 142 (0) | 0% / 0% | 0% / 0% | 0% / 0% |
+| transposed read | 30 (2) | 0% / 0% | 0% / 0% | 0% / 0% |
+| wrong operator | 27 (2) | 0% / 0% | 0% / 0% | 0% / 0% |
+| sign error | 35 (4) | 0% / 0% | 0% / 0% | 0% / 0% |
+| swapped accumulator (`sum ↔ max`) | 10 (2) | 0% / 0% | 0% / 0% | 0% / 0% |
+| dropped operand of `+`/`−` | 16 (2) | 0% / 0% | 0% / 0% | 0% / 0% |
+| shape + 1 (normalisation) | 3 (0) | 0% / 0% | 0% / 0% | 0% / 0% |
+| split-sum: floor blocks, short tail, unclamped tail, stride 3, no block offset, swapped address, max accumulator | 35 (0) | 0% / 0% | 0% / 0% | 0% / 0% |
+| scaled read, 1 ulp | 35 (4) | 100% / 100% | 100% / 100% | 88.6% / 80.0% |
+| scaled read, 8 ulps | 35 (4) | 100% / 100% | 100% / 85.7% | 37.1% / 37.1% |
+| scaled read, 64 ulps | 35 (4) | 65.7% / 51.4% | 65.7% / 51.4% | 8.6% / 8.6% |
+| scaled read, 512 ulps | 35 (4) | 8.6% / 0% | 8.6% / 0% | 0% / 0% |
+| literal + 1 ulp (mlp) | 4 (0) | 100% / 100% | 100% / 100% | 100% / 100% |
+| literal + 8 ulps | 4 (0) | 100% / 100% | 100% / 100% | 50% / 50% |
+| literal + 64 ulps | 4 (0) | 50% / 25% | 50% / 25% | 25% / 25% |
+| literal + 512 ulps | 4 (0) | 25% / 0% | 25% / 0% | 0% / 0% |
+| **all** | 504 (30) | **21.2% / 19.2%** | 21.2% / 18.3% | **10.7% / 10.1%** |
+
+Mutant counts are non-equivalent mutants; equivalent ones (in parentheses) are excluded. All 30 equivalent mutants come from two identities: softmax's (and attention's) shift-invariance, `exp(x − m)/Σ exp(x − m)` independent of `m` (any mutant of `m`), including reads scaled by `1 + k·2⁻²³` inside that shift (15 in softmax, 15 in attention). Every rule accepts them, which is correct.
+
+What survives `running` at scale 1: scaled reads of 1 ulp (an error the size of one f32 rounding), and, at 8 ulps, reads whose perturbation is small against the bound where they land: conv2d's two reads (sums of up to 63 terms, so `γ(n−1)` is about 60 u), attention's score reads (damped by the exponential and the normalisation), layernorm's variance and `eps` reads (under a square root), and mlp's literal inside `tanh`. At 64 ulps only conv2d's reads and three attention reads survive, and each is killed on some cases (7–12 of 21–30 today), so the gate catches them on part of the input space.
+
+### 5.2 Miss rate against the number of cases (scale 1, all non-equivalent mutants)
+
+k cases drawn uniformly without replacement from each program's large set (exact expectation); today's sets have 21–30 decided cases per program.
+
+| rule | k=1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fixed | 66.6% | 49.2% | 34.3% | 26.3% | 23.1% | 21.5% | 20.8% | 20.3% | 19.8% | 19.2% |
+| fixed + origin | 67.8% | 50.6% | 35.2% | 26.5% | 22.8% | 21.0% | 20.2% | 19.7% | 19.0% | 18.3% |
+| running | 60.2% | 40.1% | 23.3% | 14.8% | 11.6% | 10.5% | 10.2% | 10.1% | 10.1% | 10.1% |
+
+The gross classes are killed by almost any single non-empty case (their k = 8 miss is 0–10%, from empty-extent and tiny cases in the draw, and 0% from k = 32); the per-class curves are in the full tables. Beyond today's count, cases buy little: the floor is set by the rule.
+
+### 5.3 Miss rate and false rejections against the tolerance scale (large set)
+
+A rule scaled by s accepts a case iff its margin ≤ s. Legal (covered): the split itself, commuted operands, conv2d's permuted axes (27); legal reassociated `×`/`+` chains outside a reduction (4, mlp) separately.
+
+| rule | | s = 0.01 | 0.1 | 0.5 | **1** | 2 | 10 | 100 | 10⁴ |
+|---|---|---|---|---|---|---|---|---|---|
+| fixed | miss | 0.4% | 8.5% | 17.7% | **19.2%** | 20.6% | 27.0% | 31.0% | 31.0% |
+| | legal rejected | 26/27 | 3/27 | 0/27 | **0/27** | 0 | 0 | 0 | 0 |
+| running | miss | 0% | 0% | 1.6% | **10.1%** | 11.5% | 17.9% | 25.4% | 31.0% |
+| | legal rejected | 27/27 | 27/27 | 20/27 | **0/27** | 0 | 0 | 0 | 0 |
+
+The fixed bound sits 3× (conv2d) to 10× or more (the other programs) above the corpus's legal errors; the running bound cannot be scaled down at all without rejecting legal passes, which is what a nearly attained worst-case bound looks like. No scale of the fixed bound reaches the running rule's trade-off: at s = 0.1, where its miss rate (8.5%) first drops below running's at s = 1 (10.1%), it rejects 3 of the 27 legal corpus mutants, and at s = 1 it already rejects 9% of correct split-sums on random programs (§5.4). The 4 reassociated-chain mutants were accepted by every rule at s = 1, though §4.4 of the design note does not cover them.
+
 
 ### 5.4 False rejections and soundness
 

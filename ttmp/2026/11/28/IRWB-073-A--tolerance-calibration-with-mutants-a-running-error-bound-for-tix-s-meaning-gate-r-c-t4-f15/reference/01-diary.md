@@ -194,3 +194,15 @@ WhenToUse: ""
 **What worked.** Running/fixed median ratio 0.92–1.10 (within spreads); the origin check adds 30–80%. The baselines result with the switched default is recorded in the report §6.
 
 **What warrants a second pair of eyes.** That the experiment's edit is not in any commit (`git diff` of `src/tensor/contract.ts` against the last commit is empty after the revert).
+
+## Step 10 — conv2d in shards, the final tables, the report
+
+**What I did.** The conv2d run was CPU-starved (7 CPU-minutes in 30 minutes elapsed on the shared machine; about 28 CPU-seconds per mutant). Killed it, added an optional shard argument to `03-mutant-margins.mjs` (`conv2d 4 i/4`, mutants with index ≡ i mod 4; `04` reads every JSON file), ran four shards (11–12 mutants each, about 400 s). Regenerated `various/04-mutant-tables.md` over all six programs (565 mutants: 504 non-equivalent, 30 equivalent, 31 legal) and wrote the report (`reference/02-report-...md`). Re-ran build, baselines, the tensor suite and `npm run check` on the final source.
+
+**What I learned.**
+- conv2d adds nothing new to the gross classes (all killed); its scaled reads survive the running bound at 8 ulps and partly at 64, because a 63-term sum has a bound of about 60 u: the bound's width grows with the reduction length, so long reductions hide larger relative errors.
+- Under the fixed bound the smallest killing margin of any gross mutant is 7.4×10³ (softmax, `split-wrong-stride`); under running 2.6×10⁴. I first wrote "above 10⁴" in the report from table C at s = 10⁴; the per-mutant query corrected it.
+
+**What was tricky.** At s = 10⁴ the fixed rule's miss is 31.0%, above the small-relative classes' share (27.8%): a few gross mutants have largest margins between 7×10³ and 10⁴. The report states the per-mutant minimum instead of the table's coarse column.
+
+**Code review instructions.** Report §2 and §5 against `various/04-mutant-tables.md`.
