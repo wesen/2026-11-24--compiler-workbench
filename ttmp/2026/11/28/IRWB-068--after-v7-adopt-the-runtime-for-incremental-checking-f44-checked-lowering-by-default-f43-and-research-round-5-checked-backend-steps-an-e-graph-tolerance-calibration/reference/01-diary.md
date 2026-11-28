@@ -99,3 +99,51 @@ The fork delivered the guide (7,737 words) and six findings that changed the bri
 ### What warrants a second pair of eyes
 - **R-A and F44 meet at the analysis manager.** R-A goes through `needs`, and F44 changes the manager's internals. Expect a merge conflict only if R-A adds an analysis definition.
 - **Only F43 holds the GPU.** If the coordinator runs a GPU suite while F43 runs, results conflict.
+
+## Step 3: eight cells scored; five merged; checks green with GPU 24/24
+
+All eight cells exited and scored clean on their commits, and none touched the coordinator's tickets. In each research lane I chose one cell by review, and I merged the five chosen cells onto `research/r5` without conflicts. Every suite, the baselines, the site build and the GPU suite pass.
+
+### Prompt Context
+**User prompts (verbatim), during this step:**
+- "cut down on fable, you can use sol / astra if needed" (recorded in memory; applies from round 6)
+- "what's the progress since we last talked?"
+- "and in the big picture of research?"
+- "ok, do 1, 2, then : - the tensor stages (split-K, FMA, autotuning, tensor cores), all now unblocked by the error bound; - specializing Candela (B2)."
+
+**Commit (code):** cherry-picks of `r5-f44-fa/irwb-069`, `r5-f43-op/irwb-070`, `r5-ra-fa/irwb-071-b`, `r5-rb-fa/irwb-072-b` and `r5-rc-fa/irwb-073-b`.
+
+### What I did
+- Scored all eight with `BASEREF=r5-base scripts/07-score-lanes.sh` (labs included). Each: build ok, tsc ok, no new Prettier issues, baselines 0 differences, oracle 0, dirty 0.
+- Chose, by review:
+
+  | Lane | Opus | Fable | Merged |
+  |---|---|---|---|
+  | R-A | 7 plants; exact checks for coalescing, allocation and encoding; mutation soundness study (1,620 accepted, 85 harmless survivors); selection sampled, blamed to a function | 10 of 10 plants, one of which `rv32.image-agrees` misses; a machine-IR interpreter locates selection to a statement; `lowerImageValidated` at 1.11× today's checked lowering | Fable |
+  | R-B | 16 proven laws: −0.17% O2, −0.21% `speed`; a ring decision procedure | 40 laws: −1.54% O2, −0.99% `speed`; the directed-table baseline gets 80% of it; two decision procedures; 129 of 129 citations replay as proofs | Fable |
+  | R-C | 504 mutants; miss rate 21.2% → 10.7%; 823 random programs, all accepted; recommends making `running` the default | 903 mutants; 22.1% → 10.4%; structural survivors traced to a missing large-magnitude input stream; the bound in its own module (`error-bound.ts`) | Fable |
+
+  In R-C both cells reached the same result. Fable's separate error-bound module is what T11 (FMA) extends next round.
+- F44 (Fable) and F43 (Opus) were single cells; I merged both after reading their reports.
+- Checks on `research/r5`:
+  - tsc clean; Prettier flags 6 pre-existing files;
+  - suites: typed 233, framework 221, workbench 31, stdlib 67, labs 67, tensor CPU 72;
+  - baselines `no differences`; site builds;
+  - **GPU 24/24**, which includes F43's new `run-checked-gpu` test.
+
+### What didn't work
+- **Two cells used broad process kills,** against the "kill only exact PIDs" rule. IRWB-073-B ran `pkill -f "02-mutant-kills.mjs"` and IRWB-072-B ran `pkill -f "node --test --test-concurrency=2"`. Neither found evidence of hitting another lane, and all eight cells finished. From round 6 the briefs forbid it.
+- **Two cells wrote their design note after the first working code,** IRWB-069 and IRWB-072-B. Both say so in their diaries.
+
+### What I learned
+- **F44's brief rested on a wrong premise,** mine: IRWB-066's E1 advantage came mostly from asking the meaning check for one root, not from part-keyed analysis queries. With analyses keyed by function part, analysis cost per edit drops 8–146×. E1's wall time stays at 0.92–1.02×, because `differential.ts` regenerates and digests every case on every check: 56% of the meaning check in a profile, and 18–22 s of CPU per edit on Candela. That is round 6's lane J2.
+- F44 also found a defect that predates it: the gated Candela 100-case check throws `RangeError: Invalid string length` in `caseDigest`, and `scripts/21-candela-100-case-check.mjs` reproduces it at the base.
+
+### What should be done in the future
+- Round 6 (the user's items 1 and 2):
+  - J1: symbolic per-block checking of instruction selection;
+  - J2: meaning-check cases generated and digested once per revision, the Candela `caseDigest` crash fixed, and the meaning check by closure;
+  - T10: split-K and parallel reductions;
+  - T11: FMA contraction, with its error-bound rule.
+- Round 7: T7 autotuning, T12 tensor cores, B2 Candela specialization.
+- Decisions: make the `running` tolerance rule the default (both R-C cells recommend it; two `passes.test.mjs` assertions change); and whether `lowerImageValidated` becomes F43's checked lowering.
