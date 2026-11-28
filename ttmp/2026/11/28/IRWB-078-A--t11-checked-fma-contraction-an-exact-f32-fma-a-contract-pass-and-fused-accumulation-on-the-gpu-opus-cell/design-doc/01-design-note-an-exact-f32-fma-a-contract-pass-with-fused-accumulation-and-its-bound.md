@@ -97,11 +97,12 @@ The lowering's own check, `tensor.cuda-meaning`, is unchanged: it compares words
 
 ## 8. Changes while building
 
-(Filled in as the work proceeds.)
+- **`fmaF32` lives in `src/stdlib/num/fma.ts`**, not `evaluate.ts`, on the coordinator's placement rule (diary step 4): it is domain-independent IEEE arithmetic, exported from the library index and tested in `tests/stdlib/fma.test.mjs` with the oracle. The Tix evaluator imports it. `src/stdlib/` therefore changed, so `node tools/build-site.mjs` is part of the acceptance.
+- **The `fma-add` rules have a template right-hand side** (`{ op: 'fma', args: [x, y, z] }`), built through the term library's `instantiate` with a `Build` for Tix expressions; only `fused-sum` keeps a domain function, because it marks a node that carries binders.
+- **The coordinator asked that the report state each chain's end-to-end relation** explicitly, without composing relations in the framework; the report does so in its section 2.
 
 ## Later
 
 - `x·y − z` and `z − x·y` as `fma` (exact rewrites; no corpus use).
 - Register `contract` in `optimizeTix`'s pass table (`index.ts`).
 - Term staging of fused reductions as operand pairs, decided in `fusion.ts`.
-- `fmaF32` belongs in `src/stdlib/num` (domain-independent IEEE arithmetic); its second use would be Typed's RV32F `fmadd.s`.

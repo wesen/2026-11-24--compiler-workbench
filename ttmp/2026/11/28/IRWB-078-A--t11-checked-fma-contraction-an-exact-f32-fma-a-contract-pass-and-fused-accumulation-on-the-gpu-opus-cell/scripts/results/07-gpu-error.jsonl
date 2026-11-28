@@ -1,0 +1,7 @@
+{"name":"matmul-512","elements":262144,"exact":{"maxScaled":1.19e-7,"medianScaled":1.21e-8},"contracted":{"maxScaled":1.5e-7,"medianScaled":1.13e-8},"K":512,"gammaK":0.0000305,"differ":0.846}
+{"name":"matmul-2048","elements":4194304,"exact":{"maxScaled":1.68e-7,"medianScaled":1.2e-8},"contracted":{"maxScaled":1.62e-7,"medianScaled":1.17e-8},"K":2048,"gammaK":0.000122,"differ":0.893}
+{"name":"matmul-4096","elements":16777216,"exact":{"maxScaled":1.15e-7,"medianScaled":1.15e-8},"contracted":{"maxScaled":1.22e-7,"medianScaled":1.1e-8},"K":4096,"gammaK":0.000244,"differ":0.911}
+{"name":"attention-out","elements":65536,"exact":{"maxScaled":1.26e-7,"medianScaled":1.19e-8},"contracted":{"maxScaled":1.38e-7,"medianScaled":1.15e-8},"K":1024,"gammaK":0.000061,"differ":0.873}
+{"name":"attention-score","elements":1048576,"exact":{"maxScaled":1.45e-7,"medianScaled":1.3e-8},"contracted":{"maxScaled":1.14e-7,"medianScaled":1.21e-8},"K":64,"gammaK":0.00000381,"differ":0.726}
+{"name":"mlp-h","elements":1048576,"exact":{"maxScaled":1.57e-7,"medianScaled":1.13e-8},"contracted":{"maxScaled":1.54e-7,"medianScaled":1.07e-8},"K":256,"gammaK":0.0000153,"differ":0.683}
+{"name":"mlp-y","elements":262144,"exact":{"maxScaled":1.4e-7,"medianScaled":1.17e-8},"contracted":{"maxScaled":1.26e-7,"medianScaled":1.16e-8},"K":1024,"gammaK":0.000061,"differ":0.817}
