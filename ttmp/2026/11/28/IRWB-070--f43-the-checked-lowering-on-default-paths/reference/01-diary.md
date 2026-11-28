@@ -140,3 +140,17 @@ The Tix cost (`various/04-tix-run-cost.log`, three interleaved pairs per program
 
 **Code review instructions.** `node --test tests/workbench/checked-lowering.test.mjs tests/workbench/candela.test.mjs`.
 
+## Step 7: acceptance runs, the GPU suites, and the doc formatter
+
+**What I did.** Ran the typed and tensor (non-GPU) suites, then every `*-gpu.test.mjs` file one at a time (they call `runTixCuda`, which now checks), the baselines check, `npm run check` and `node tools/build-site.mjs`; re-ran the workbench suite after the last source change.
+
+**What worked.** typed 200 pass / 0 fail (202, 2 skipped); tensor 64/64; framework 168/168; stdlib 67/67; workbench 31 pass / 0 fail (1 skipped); GPU: cuda 11, fusion 5, gate-choice 1, run-checked 1, schedule 3, terms 3, all pass; baselines `no differences`; tsc clean; site builds.
+
+**What didn't work.** The re-run of the workbench suite failed `site.test.mjs`'s `the reference, the divergences and the book are wrapped at 72 columns`: my paragraph in `DIVERGENCES.md` fit 72 columns but was not wrapped the way `tools/format-docs.mjs` wraps (`would change 1 of 19 files`). `node tools/format-docs.mjs` rewrapped it; the suite passes.
+
+**What I learned.** The bundled Markdown has its own formatter and the site test checks its output, not only the width.
+
+**What warrants a second pair of eyes.** The GPU suites took about 7 minutes in all with the check on `runTixCuda`; I have no timing of them before this step to compare with.
+
+**Code review instructions.** Read `reference/02-report.md` §2 (the path table) and `src/workbench/checked.ts`, then the `compile` hunk of `src/workbench/programs.ts` and `runCudaUnit` in `src/tensor/index.ts`.
+
