@@ -175,6 +175,14 @@ export interface PartsReport {
  */
 const QUERY_CACHE = 16384,
   QUERY_RUNS = 64;
+const PARTITION_REFS = new WeakMap<object, VersionRef>();
+/** A partition's id and version as one canonical object per partition (it is in every `analysis.computed` event). */
+const partitionRef = (partition: Partition<any, any>): VersionRef => {
+  let ref = PARTITION_REFS.get(partition);
+  if (!ref)
+    PARTITION_REFS.set(partition, (ref = immutable({ id: partition.id, version: partition.version })));
+  return ref;
+};
 const PART_QUERY = 'contracts.analysis.part',
   WHOLE_QUERY = 'contracts.analysis.whole',
   QUERY_VALUE = 'contracts.analysis.value';
@@ -314,7 +322,7 @@ export class AnalysisManager {
         `Analysis ${definition.id} was requested inside a part query`,
       );
     const analysis = definitionRef(definition),
-      partition = { id: separation.partition.id, version: separation.partition.version },
+      partition = partitionRef(separation.partition),
       scope = `${partition.id}@${partition.version}/${subject.kind}@${subject.schemaVersion}/${subject.id}`,
       name = `${analysis.id}@${analysis.version}${params === null ? '' : `?${fingerprint(params)}`}`,
       wholeId = `${name}/${scope}`;

@@ -1,5 +1,5 @@
 // IRWB-069: how much of a pipeline's compile time is spent answering analyses, base build against this build.
-//   node 11-analysis-time-in-pipelines.mjs [rounds=3] [project ...]      default projects: a spread of sizes
+//   [PIPES=O2,speed] node 11-analysis-time-in-pipelines.mjs [rounds=3] [project ...]   default: a spread of sizes
 // `AnalysisManager.prototype.analyseSteps` (the runner's entry for `needs` and preservation checks) is wrapped to
 // accumulate the process's CPU time (wall time is several times larger and far noisier on the loaded machine) and
 // to count requests and record computations; Typed's analyses answer synchronously, so the wrapped generator runs
@@ -51,7 +51,7 @@ const median = xs => [...xs].sort((a, b) => a - b)[(xs.length - 1) >> 1];
 const samples = {};
 for (let round = 0; round < +rounds; round++)
   for (const [i, id] of ids.entries())
-    for (const pipe of ['O2', 'speed']) {
+    for (const pipe of (process.env.PIPES ?? 'O2,speed').split(',')) {
       const heads = {};
       for (const build of (round + i) % 2 ? ['base', 'new'] : ['new', 'base']) {
         const { Program, projectSource, meter } = builds[build];

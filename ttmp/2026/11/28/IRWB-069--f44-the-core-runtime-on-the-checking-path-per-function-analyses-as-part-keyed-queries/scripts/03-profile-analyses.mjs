@@ -20,7 +20,16 @@ setVendor({
   typedWasm: globalThis.typedWasm,
   typedRv32Interp: globalThis.typedRv32Interp,
 });
-const origin = Program.fromProject(projectSource(project, projectFiles(project))).artifact();
+let origin;
+if (project === 'candela') {
+  const { candelaSource, MAX_SOURCE } = await load('tools/candela.mjs');
+  const { ingest } = await load(`${dist}/typed/lift.js`);
+  origin = createArtifact(
+    BlocksIR,
+    project,
+    ingest(project, candelaSource(), { tape: true, maxSourceLength: MAX_SOURCE }).toNative(),
+  );
+} else origin = Program.fromProject(projectSource(project, projectFiles(project))).artifact();
 const sites = Object.values(origin.value.values).filter(
   x => x.op === 'add' && !x.type && x.args.length === 2 && x.args[0] !== x.args[1],
 );

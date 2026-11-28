@@ -42,8 +42,8 @@ import {
   type Digraph,
 } from '../stdlib/index.js';
 import { BlocksIR, blocksAdapter, storeOf } from './ir.js';
-import type { BlockRec, StmtRec, Store, TypedBlocks, ValueRec, WorkFn } from './model.js';
-import { assembleParts, partHash, partsOf, type FunctionPart } from './parts.js';
+import { Store, type BlockRec, type StmtRec, type TypedBlocks, type ValueRec, type WorkFn } from './model.js';
+import { partHash, partsOf, type FunctionPart } from './parts.js';
 
 export const MIN = -2147483648,
   MAX = 2147483647;
@@ -155,6 +155,29 @@ export interface FunctionView {
   readonly st: Store;
   readonly f: WorkFn;
 }
+/**
+ * The store of one part: its records in tables of their own. The records are the program's frozen records; only
+ * the tables are new, and they are plain objects (a `typed.blocks` value holding one function of a program that
+ * calls others is not a valid program, so it is never made an artifact or validated).
+ */
+function functionView(p: FunctionPart): FunctionView {
+  const table = <T extends { id: string }>(records: readonly T[]) =>
+    Object.fromEntries(records.map(r => [r.id, r])) as Record<string, T>;
+  const st = Store.view({
+    formatVersion: 1,
+    program: 'part',
+    rev: 0,
+    counters: {},
+    fnOrder: [p.name],
+    fns: { [p.name]: p.fn },
+    blocks: table(p.blocks),
+    stmts: table(p.stmts),
+    values: table(p.values),
+    ops: table(p.ops),
+    frontEnd: {},
+  } as unknown as TypedBlocks);
+  return { st, f: st.fn(p.name) };
+}
 const SUBJECT_PARTS = new WeakMap<FunctionPart, SubjectPart<() => FunctionView>>();
 /**
  * A program's functions as the parts of a separable analysis. A part's fingerprint is its `partHash`. Its content
@@ -175,18 +198,7 @@ export const functionsPartition: Partition<TypedBlocks, () => FunctionView> = {
         part = {
           name: p.name,
           fingerprint,
-          content: () => {
-            if (!view) {
-              const st = storeOf(
-                assembleParts(
-                  { revision: '', program: 'part', rev: 0, fnOrder: [p.name], hashes: [fingerprint] },
-                  () => [p.fn, p.blocks, p.stmts, p.values, p.ops],
-                ),
-              );
-              view = { st, f: st.fn(p.name) };
-            }
-            return view;
-          },
+          content: () => (view ??= functionView(p)),
         };
         SUBJECT_PARTS.set(p, part);
       }
