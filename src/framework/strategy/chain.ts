@@ -169,9 +169,6 @@ interface Made {
   readonly after: Artifact;
   readonly correspondence: EntityCorrespondence;
   readonly app: Application<any, any>;
-  /** The store generation and head the publication is checked against (as the runner computes them). */
-  readonly generation: number | undefined;
-  readonly head: Artifact | undefined;
 }
 
 const ref = (a: Artifact): RevisionRef => ({ artifact: a.id, revision: a.revision });
@@ -193,7 +190,6 @@ function* make(
   const t = s.transformation;
   const params = s.params ?? ctx.params,
     inputs = { ...(ctx.inputs ?? {}), origin };
-  let generation = ctx.store?.generation(before.id);
   let result;
   try {
     result = yield* runTransformation(t as Transformation<any, any, any>, before, {
@@ -210,13 +206,6 @@ function* make(
   if (!result.changed) return 'unchanged';
   const after = result.artifact as Artifact,
     correspondence = result.correspondence!;
-  let head: Artifact | undefined;
-  if (isCross(t)) {
-    if (ctx.store?.revisions(after.id).length) {
-      head = ctx.store.head(after.id);
-      generation = ctx.store.generation(after.id);
-    }
-  } else if (after.id === before.id) head = before;
   const facts: Record<string, unknown> = {};
   for (const [name, def] of Object.entries((t.needs ?? {}) as Record<string, AnalysisDefinition<any, any>>))
     facts[name] = (yield* ctx.manager!.analyseSteps(def, before)).value;
@@ -241,7 +230,7 @@ function* make(
       },
     publication: new Publication(),
   };
-  return { step: s, optional, before, after, correspondence, app, generation, head };
+  return { step: s, optional, before, after, correspondence, app };
 }
 
 /** Every obligation of a step on its application, stopping at the first failure; owed when external. */
@@ -263,13 +252,34 @@ function* checkAll(
   return all(id, ...parts);
 }
 
-function publish(m: Made, ctx: RunContext, held: readonly Publication[]): void {
+/**
+ * The one publication point of `m`'s candidate, continuing the lineage of `from` (the step's input stepwise, the
+ * chain's input fused), with every held record committed inside it (F33). The head and generation are the
+ * runner's: a cross-IR output advances its own lineage's head when it has one; a same-IR output advances `from`.
+ */
+function publish(m: Made, from: Artifact, ctx: RunContext, held: readonly Publication[]): void {
+  const store = ctx.store,
+    t = m.step.transformation,
+    after = m.after;
+  let head: Artifact | undefined, generation: number | undefined;
+  if (store) {
+    store.retain(from);
+    if (isCross(t)) {
+      if (store.revisions(after.id).length) {
+        head = store.head(after.id);
+        generation = store.generation(after.id);
+      }
+    } else if (after.id === from.id) {
+      head = from;
+      generation = store.generation(from.id);
+    }
+  }
   const records = {
     execution: { status: 'prepared' },
     commit: () => held.forEach(p => p.commit()),
     rollback: (reason?: string) => held.forEach(p => p.rollback(reason ?? 'not published')),
   } as unknown as PreparedTransformation;
-  publishAccepted(m.step.transformation, ctx.store, m.head, m.after, records, m.generation);
+  publishAccepted(t, store, head, after, records, generation);
 }
 
 function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome> {
@@ -369,7 +379,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome>
       const settled = settle(made, yield* ownChecks(made), [made.app.publication]);
       if (settled === 'skipped') continue;
       if (settled !== 'kept') return settled;
-      publish(made, ctx, [made.app.publication]);
+      publish(made, made.before, ctx, [made.app.publication]);
     }
     current = made.after;
   }
@@ -416,7 +426,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome>
     // stepwise: the steps are published; the spanning checks' records are committed now
     if (!fused) publication.commit();
   }
-  if (fused && contributed.length) publish(contributed[contributed.length - 1], ctx, held);
+  if (fused && contributed.length) publish(contributed[contributed.length - 1], input, ctx, held);
   const cert = certificate(current, spanEvidence);
   return {
     status: contributed.length ? 'accepted' : 'unchanged',

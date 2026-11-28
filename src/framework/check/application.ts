@@ -271,8 +271,12 @@ export function contractCheck(
             };
           }
           app.publication.hold(prepared);
+          const parts = prepared.execution.checks.map(fromCheckEvidence);
+          const counted = parts.filter(p => p.counts);
           return {
-            ...all(def.id, ...prepared.execution.checks.map(fromCheckEvidence)),
+            ...all(def.id, ...parts),
+            // the contract's one counted condition (a differential's cases) is the contract's decided share
+            ...(counted.length === 1 ? { counts: counted[0].counts } : {}),
             method: 'contract',
             detail: { execution: prepared.execution.id, status: prepared.execution.status },
           };
