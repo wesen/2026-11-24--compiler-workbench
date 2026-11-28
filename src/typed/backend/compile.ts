@@ -80,7 +80,30 @@ export function finish(
   code: readonly MInsn[],
   alloc: Allocation,
   leaf: boolean,
-  layout: { readonly fregs?: ReadonlySet<number>; readonly outgoing?: number; readonly arrays?: number } = {},
+  layout: FrameLayout = {},
+): Finished {
+  const done = finishCode(f, code, alloc, leaf, layout);
+  return { ...done, code: relaxBranches(done.code) };
+}
+
+/** What `finish` reads of a selection besides its code: the f class, and the frame's outgoing and array areas. */
+export interface FrameLayout {
+  readonly fregs?: ReadonlySet<number>;
+  readonly outgoing?: number;
+  readonly arrays?: number;
+}
+
+/**
+ * IRWB-071-A: `finish` before branch relaxation, the output of the machine-IR allocation step. Every instruction
+ * made for an input instruction (its rewrite, its spill code, the caller-sp address) records that instruction's
+ * index as `origin`; frame and exit code records none.
+ */
+export function finishCode(
+  f: WorkFn,
+  code: readonly MInsn[],
+  alloc: Pick<Allocation, 'assign' | 'spilled'>,
+  leaf: boolean,
+  layout: FrameLayout = {},
 ): Finished {
   const { assign, spilled } = alloc;
   const fregs = layout.fregs ?? new Set<number>();
@@ -94,13 +117,19 @@ export function finish(
   if (frame > 2032) fail('frameTooLarge', `${f.name}: a frame of ${frame} bytes does not fit 12-bit offsets`);
   const saveAt = new Map(saved.map((r, i) => [r, frame - 4 - 4 * i]));
   const out: MInsn[] = [];
+  // the index of the input instruction being rewritten; every instruction pushed for it records it as origin
+  let k = -1;
+  const push = (x: MInsn) => {
+    if (x.op !== 'label') x.origin = k;
+    out.push(x);
+  };
   const isFloat = (r: number) => (r >= 64 ? fregs.has(r) : physClass(r) === 'f');
   const load = (r: number) => (isFloat(r) ? 'flw' : 'lw'),
     storeOp = (r: number) => (isFloat(r) ? 'fsw' : 'sw');
   const phys = (r: number | undefined, scratch: number, m: MInsn): number | undefined => {
     if (r === undefined || r < 64) return r;
     if (spilled.has(r)) {
-      out.push({ op: load(r), rd: scratch, rs1: SP, imm: slots.get(r)!, covers: m.covers, spill: 'reload' });
+      push({ op: load(r), rd: scratch, rs1: SP, imm: slots.get(r)!, covers: m.covers, spill: 'reload' });
       return scratch;
     }
     return assign.get(r);
@@ -114,6 +143,7 @@ export function finish(
     spill: 'store',
   });
   for (const m of code) {
+    k++;
     if (m.op === 'label') {
       out.push(m);
       if (m.name === 'entry' && frame) {
@@ -137,7 +167,7 @@ export function finish(
       if (from !== null || to !== null) {
         if (from !== null && to !== null) {
           if (from !== to) {
-            out.push({
+            push({
               op: 'flw',
               rd: FT10,
               rs1: SP,
@@ -145,12 +175,12 @@ export function finish(
               covers: m.covers,
               spill: 'reload',
             });
-            out.push(store(to, m));
+            push(store(to, m));
           }
         } else if (from !== null) {
           const rd = m.rd < 64 ? m.rd : assign.get(m.rd)!;
-          out.push({ op: 'flw', rd, rs1: SP, imm: slots.get(from)!, covers: m.covers, spill: 'reload' });
-        } else out.push(store(to!, m, m.rs1 < 64 ? m.rs1 : assign.get(m.rs1)!));
+          push({ op: 'flw', rd, rs1: SP, imm: slots.get(from)!, covers: m.covers, spill: 'reload' });
+        } else push(store(to!, m, m.rs1 < 64 ? m.rs1 : assign.get(m.rs1)!));
         continue;
       }
     }
@@ -168,7 +198,7 @@ export function finish(
     }
     if (n.mv && n.rd === n.rs1) {
       // coalesced; a spilled destination still needs its store
-      if (spillDef !== null) out.push(store(spillDef, m));
+      if (spillDef !== null) push(store(spillDef, m));
       continue;
     }
     if (n.rd === undefined && m.rd !== undefined) {
@@ -181,12 +211,12 @@ export function finish(
       if (fits12(at)) n.imm = at;
       else {
         const base = n.op === 'sw' || n.op === 'fsw' ? T5 : T6;
-        out.push({ op: 'addi', rd: base, rs1: SP, imm: frame, covers: m.covers, note: "the caller's sp" });
+        push({ op: 'addi', rd: base, rs1: SP, imm: frame, covers: m.covers, note: "the caller's sp" });
         n.rs1 = base;
       }
     }
-    out.push(n);
-    if (spillDef !== null) out.push(store(spillDef, m));
+    push(n);
+    if (spillDef !== null) push(store(spillDef, m));
   }
   // the exit sequence, and jumps to the next label removed
   out.push({ op: 'label', name: 'exit', covers: [] });
@@ -228,7 +258,7 @@ export function finish(
   if (!final.some(m => m.target === 'exit') && before && ['ret', 'j', 'ebreak'].includes(before.op))
     final.length = exitAt;
   return {
-    code: relaxBranches(final),
+    code: final,
     frame,
     saved,
     spills: slots.size,
@@ -272,7 +302,13 @@ export function relaxBranches(code: readonly MInsn[]): MInsn[] {
       const over = `far${far++}`;
       next.push(
         { ...m, op: INVERT[m.op], target: over },
-        { op: 'j', target: m.target, covers: m.covers, note: 'a branch target beyond ±4 KiB' },
+        {
+          op: 'j',
+          target: m.target,
+          covers: m.covers,
+          note: 'a branch target beyond ±4 KiB',
+          ...(m.origin !== undefined ? { origin: m.origin } : {}),
+        },
         { op: 'label', name: over, covers: [] },
       );
       changed = true;
@@ -298,7 +334,7 @@ export interface FnCompilation {
   readonly choice?: VariantChoice;
 }
 
-function compileFunction(
+export function compileFunction(
   st: Store,
   f: WorkFn,
   o: BackendOptions,
@@ -328,13 +364,13 @@ function compileFunction(
 }
 
 /** A function's signature by type class (i32 or f32), as an image records it. */
-const sigOf = (f: WorkFn): ImageSig => ({
+export const sigOf = (f: WorkFn): ImageSig => ({
   params: f.params.map(typeClass),
   result: typeClass(f.result),
   ...(f.results ? { results: f.results.map(typeClass) } : {}),
 });
 
-const factsFor = (blocks: Artifact<TypedBlocks>, o: BackendOptions, facts: BackendFacts) => ({
+export const factsFor = (blocks: Artifact<TypedBlocks>, o: BackendOptions, facts: BackendFacts) => ({
   liveness: facts.liveness ?? livenessAnalysis.solveArtifact(blocks),
   ranges: o.useRanges ? (facts.ranges ?? rangesAnalysis.solveArtifact(blocks)) : null,
 });
@@ -349,40 +385,83 @@ export function compileImage(
   const st = storeOf(blocks.value);
   const { liveness, ranges } = factsFor(blocks, o, facts);
   const perFn = [...st.fns.values()].map(f => compileFunction(st, f, o, liveness, ranges));
-  // lay out functions in order, then encode with every label known
+  return encodeImage(
+    {
+      program: blocks.value.program,
+      source: { artifact: blocks.id, revision: blocks.revision },
+      options: o,
+    },
+    perFn.map(x => ({
+      name: x.f.name,
+      code: x.fin.code,
+      frame: x.fin.frame,
+      saved: x.fin.saved,
+      spills: x.fin.spills,
+      regs: x.fin.regs,
+      vregs: x.sel.vregs,
+      leaf: x.leaf,
+      sig: sigOf(x.f),
+    })),
+    c => st.has(c),
+  );
+}
+
+/** One finished function, as the encoder reads it: relaxed physical code and the allocation facts an image records. */
+export interface EncodeFn {
+  readonly name: string;
+  readonly code: readonly MInsn[];
+  readonly frame: number;
+  readonly saved: readonly number[];
+  readonly spills: number;
+  readonly regs: readonly number[];
+  readonly vregs: number;
+  readonly leaf: boolean;
+  readonly sig: ImageSig;
+}
+
+/**
+ * Lay out finished functions in order, then encode every instruction with every label and entry known. `keep`
+ * filters `covers` to the ids of the source revision. IRWB-071-A: split out of `compileImage` so the machine-IR
+ * encode step runs the same code.
+ */
+export function encodeImage(
+  head: Pick<Rv32Image, 'program' | 'source' | 'options'>,
+  perFn: readonly EncodeFn[],
+  keep: (id: string) => boolean = () => true,
+): Rv32Image {
   let pc = 0;
   const entries: Record<string, number> = {},
     labelAts = new Map<string, Map<string, number>>(),
     pcs = new Map<string, number[]>();
   for (const x of perFn) {
-    entries[x.f.name] = pc;
+    entries[x.name] = pc;
     const at = new Map<string, number>(),
       list: number[] = [];
-    for (const m of x.fin.code) {
+    for (const m of x.code) {
       if (m.op === 'label') at.set(m.name!, pc);
       else {
         list.push(pc);
         pc += 4;
       }
     }
-    labelAts.set(x.f.name, at);
-    pcs.set(x.f.name, list);
+    labelAts.set(x.name, at);
+    pcs.set(x.name, list);
   }
   const bytes = new Uint8Array(pc),
     view = new DataView(bytes.buffer);
   const insns: ImageInsn[] = [],
     fns: Record<string, ImageFn> = {};
   for (const x of perFn) {
-    const name = x.f.name,
+    const name = x.name,
       at = labelAts.get(name)!,
       list = pcs.get(name)!;
     let count = 0;
-    for (const m of x.fin.code) {
+    for (const m of x.code) {
       if (m.op === 'label') continue;
       const mpc = list[count];
       const word = encodeOne(m, mpc, at, entries) >>> 0;
       view.setUint32(mpc, word, true);
-      const covers = m.covers.filter(c => c && st.has(c));
+      const covers = m.covers.filter(c => c && keep(c));
       const why = m.spill
         ? `spill ${m.spill}`
         : m.note || m.why || (m.mv ? 'copy' : m.zero !== undefined ? 'zero a local' : undefined);
@@ -414,25 +493,25 @@ export function compileImage(
       entry: entries[name],
       bytes: count * 4,
       insns: count,
-      frame: x.fin.frame,
-      saved: x.fin.saved.map(r => REGS[r]),
-      spills: x.fin.spills,
-      regs: x.fin.regs.map(r => REGS[r]),
-      vregs: x.sel.vregs,
+      frame: x.frame,
+      saved: x.saved.map(r => REGS[r]),
+      spills: x.spills,
+      regs: x.regs.map(r => REGS[r]),
+      vregs: x.vregs,
       leaf: x.leaf,
       // the calling convention, for functions a caller cannot call as integers in a0-a7 with a result in a0
-      ...(needsConvention(sigOf(x.f)) ? { sig: sigOf(x.f) } : {}),
+      ...(needsConvention(x.sig) ? { sig: x.sig } : {}),
     };
   }
   return {
     formatVersion: 1,
-    program: blocks.value.program,
-    source: { artifact: blocks.id, revision: blocks.revision },
-    options: o,
+    program: head.program,
+    source: head.source,
+    options: head.options,
     bytes: pc,
     code: toBase64(bytes),
     entries,
-    fnOrder: perFn.map(x => x.f.name),
+    fnOrder: perFn.map(x => x.name),
     fns,
     insns,
   };

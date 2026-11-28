@@ -246,6 +246,12 @@ export interface MInsn {
   pins?: boolean;
   /** Physical registers read besides rs1 and rs2: a call's argument registers, a return's result registers. */
   uses?: number[];
+  /**
+   * IRWB-071-A: the index, in the code a step read, of the instruction this one came from (coalescing, allocation,
+   * relaxation set it; frame and exit code has none). Provenance for the machine-IR steps' correspondence and the
+   * validators' alignment; the encoder ignores it.
+   */
+  origin?: number;
 }
 
 export const R3: Readonly<Record<string, readonly [number, number]>> = {
