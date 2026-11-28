@@ -1,0 +1,802 @@
+/**
+ * IRWB-071-B: the backend as four checked steps on `rv32.mach` (mach.ts), next to `compileImage` (compile.ts),
+ * which is unchanged. Each step is a cross-IR transformation on the framework's runner, with its correspondence
+ * and its own `ensures`:
+ *
+ *   rv32.select    typed.blocks -> mach (selected)    rv32.mach-agrees: the machine interpreter against the evaluator
+ *                                                     on generated cases (sampled)
+ *   rv32.coalesce  mach (selected) -> (coalesced)     rv32.equations (equations.ts), locations = virtual registers
+ *                  only when a function's variant chose coalescing
+ *   rv32.allocate  mach (virtual) -> (physical)       rv32.equations, locations = physical registers and frame slots
+ *   rv32.encode    mach (physical) -> rv32.image      rv32.decodes: every word disassembles to its instruction
+ *
+ * The step functions are the backend's own (`select`, `coalesceCopies`, `allocate`, `finishAllocated`,
+ * `relaxBranches`, `assembleImage`), so the image is `compileImage`'s, byte for byte. `StepFunctions` lets a test
+ * replace one of them with a faulty one, to see which step's check rejects it.
+ *
+ * `lowerImageStepped` applies the steps and composes their correspondences; the composition relates the same
+ * entities as `imageCorrespondence`. When a step's check rejects, `StepRejected` names the step, the instructions
+ * the validator blames, and the source statements they trace to through the correspondences of the steps before.
+ */
+import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
+import { defineTransformation } from '../../framework/contracts/definitions.js';
+import { differential } from '../../framework/contracts/differential.js';
+import type { CheckResult, TransformationDefinition } from '../../framework/contracts/types.js';
+import { canonical } from '../../framework/core/data.js';
+import type { Artifact } from '../../framework/core/types.js';
+import {
+  composeCorrespondence,
+  invertCorrespondence,
+  traceEntity,
+  type CorrespondenceEntry,
+  type EntityCorrespondence,
+  type IRStore,
+} from '../../framework/ir/index.js';
+import { PassError } from '../../framework/passes/define-pass.js';
+import {
+  applyTransformation,
+  transformation,
+  type CrossTransformation,
+  type TransformationResult,
+} from '../../framework/passes/transformation.js';
+import { livenessAnalysis, liveView, rangesAnalysis, rangeView } from '../analyses.js';
+import { agrees, casesFrom, evaluate, hash, outcome, rng, type Case, type RunResult } from '../evaluate.js';
+import { needsConvention, type CallSignature } from '../ilp32f.js';
+import { BlocksIR, blocksAdapter, storeOf } from '../ir.js';
+import type { Store, TypedBlocks } from '../model.js';
+import { coalesceCopies } from './coalesce.js';
+import {
+  assembleImage,
+  compileFunction,
+  finishAllocated,
+  relaxBranches,
+  sigOf,
+  type BackendFacts,
+  type Lowered,
+} from './compile.js';
+import { BR, INVERT, REGS, decode, encodeOne, operandClasses, physClass, type MInsn } from './encode.js';
+import { validateEquations, type EquationProblem } from './equations.js';
+import { blockFrequencies } from './frequency.js';
+import { ImageIR, imageAdapter, type Rv32Image } from './image.js';
+import {
+  MachIR,
+  machAdapter,
+  machId,
+  plainInsn,
+  regName,
+  showInsn,
+  type MachFn,
+  type MachStage,
+  type Rv32Mach,
+} from './mach.js';
+import { runMach, type MachRun } from './mach-interp.js';
+import { checkBackendOptions, type BackendOptions, type BackendOptionsInput } from './options.js';
+import { allocate } from './regalloc.js';
+import type { ImageCheckParams } from './run.js';
+import { select, type Selection } from './select.js';
+
+/** The functions the steps call; a test replaces one to plant a bug. */
+export interface StepFunctions {
+  readonly select: typeof select;
+  readonly coalesceCopies: typeof coalesceCopies;
+  readonly allocate: typeof allocate;
+  readonly finishAllocated: typeof finishAllocated;
+  readonly encodeOne: typeof encodeOne;
+}
+export const stepFunctions: StepFunctions = { select, coalesceCopies, allocate, finishAllocated, encodeOne };
+
+const selectionOf = (f: MachFn): Selection => ({
+  code: f.code as MInsn[],
+  localReg: f.localReg,
+  hints: new Map(f.hints),
+  vregs: f.vregs,
+  fregs: new Set(f.fregs),
+  outgoing: f.outgoing,
+  arrays: f.arrays,
+});
+const header = (m: Rv32Mach, stage: MachStage, fns: MachFn[]): Rv32Mach => ({
+  formatVersion: 1,
+  program: m.program,
+  source: m.source,
+  options: m.options,
+  stage,
+  fns,
+});
+export interface StepOutput<T> {
+  readonly output: T;
+  readonly correspondence: CorrespondenceEntry[];
+}
+
+// ---------------------------------------------------------------------------------------------- the step functions
+/**
+ * Selection. Under the IRWB-003 options the variant of each function is the one `compileFunction` chooses by its
+ * estimate (an untrusted decision: the checks below see only its result); the selection is then made again with
+ * that choice, which `select` determines.
+ */
+export function selectMach(
+  blocks: Artifact<TypedBlocks>,
+  options: BackendOptionsInput,
+  facts: Required<Pick<BackendFacts, 'liveness'>> & BackendFacts,
+  fns: StepFunctions = stepFunctions,
+): StepOutput<Rv32Mach> {
+  const o = checkBackendOptions(options),
+    st = storeOf(blocks.value);
+  const ranges = o.useRanges ? (facts.ranges ?? null) : null;
+  const covering = new Map<string, string[]>();
+  const entries: CorrespondenceEntry[] = [];
+  const out: MachFn[] = [...st.fns.values()].map(f => {
+    let opts: BackendOptions = o,
+      homes: ReadonlySet<string> | undefined,
+      freq: Record<string, number> | undefined;
+    if (o.chains || o.coalesce || o.homes) {
+      const choice = compileFunction(st, f, o, facts.liveness, ranges).choice!;
+      opts = { ...o, chains: choice.chains } as BackendOptions;
+      if (choice.homes.length) homes = new Set(choice.homes);
+      if (choice.coalesce) freq = Object.fromEntries(blockFrequencies(st, f).block);
+    }
+    const sel = fns.select({
+      st,
+      f,
+      o: opts,
+      live: liveView(facts.liveness, st, f.name),
+      ranges: ranges ? rangeView(ranges, st, f.name) : null,
+      homes,
+    });
+    const code = sel.code.map(m => plainInsn({ ...m, covers: m.covers.filter(c => c && st.has(c)) }));
+    code.forEach((m, i) => {
+      for (const c of m.covers) covering.set(c, [...(covering.get(c) ?? []), machId('selected', f.name, i)]);
+    });
+    entries.push({ from: [f.id], to: [`fn:${f.name}`], relation: 'retained' });
+    const sig = sigOf(f);
+    return {
+      name: f.name,
+      id: f.id,
+      code,
+      localReg: [...sel.localReg],
+      hints: [...sel.hints].sort((a, b) => a[0] - b[0]),
+      vregs: sel.vregs,
+      fregs: [...sel.fregs].sort((a, b) => a - b),
+      outgoing: sel.outgoing,
+      arrays: sel.arrays,
+      ...(needsConvention(sig) ? { sig } : {}),
+      ...(freq ? { coalesce: freq } : {}),
+    };
+  });
+  for (const [from, to] of covering) entries.push({ from: [from], to, relation: 'covered-by' });
+  return {
+    output: {
+      formatVersion: 1,
+      program: blocks.value.program,
+      source: { artifact: blocks.id, revision: blocks.revision },
+      options: o,
+      stage: 'selected',
+      fns: out,
+    },
+    correspondence: entries,
+  };
+}
+
+/** Whether a selected value has a function whose variant coalesces (the coalescing step applies only then). */
+export const wantsCoalescing = (m: Rv32Mach): boolean =>
+  m.stage === 'selected' && m.fns.some(f => f.coalesce);
+
+/** Coalescing: the functions whose variant chose it; the others pass unchanged. */
+export function coalesceMach(m: Rv32Mach, fns: StepFunctions = stepFunctions): StepOutput<Rv32Mach> {
+  const entries: CorrespondenceEntry[] = [];
+  const out = m.fns.map((f): MachFn => {
+    const { coalesce, ...rest } = f;
+    let code = f.code,
+      origin: readonly number[] = f.code.map((_, i) => i),
+      more: Partial<MachFn> = {};
+    if (coalesce) {
+      const c = fns.coalesceCopies(selectionOf(f), { block: new Map(Object.entries(coalesce)), edges: [] });
+      code = c.sel.code.map(plainInsn);
+      origin = c.origin;
+      more = { localReg: [...c.sel.localReg], hints: [...c.sel.hints].sort((a, b) => a[0] - b[0]) };
+    }
+    origin.forEach((i, k) =>
+      entries.push({
+        from: [machId(m.stage, f.name, i)],
+        to: [machId('coalesced', f.name, k)],
+        relation: 'renamed',
+      }),
+    );
+    return { ...rest, ...more, code, origin: [...origin] };
+  });
+  return { output: header(m, 'coalesced', out), correspondence: entries };
+}
+
+/** Allocation: linear scan, then the physical code with spill code and the frame, before branch relaxation. */
+export function allocateMach(m: Rv32Mach, fns: StepFunctions = stepFunctions): StepOutput<Rv32Mach> {
+  const entries: CorrespondenceEntry[] = [];
+  const out = m.fns.map((f): MachFn => {
+    const sel = selectionOf(f);
+    const leaf = !sel.code.some(x => x.op === 'call');
+    const alloc = fns.allocate(sel.code, sel.hints, m.options, leaf, sel.fregs);
+    const fin = fns.finishAllocated(f, sel.code, alloc, leaf, sel);
+    const groups = new Map<number, string[]>();
+    fin.origin.forEach((i, k) => {
+      // frame code realizes no instruction: it belongs to the function (the prologue sits in the entry label's group)
+      const of = i >= 0 && f.code[i].op === 'label' && fin.code[k].op !== 'label' ? -1 : i;
+      groups.set(of, [...(groups.get(of) ?? []), machId('physical', f.name, k)]);
+    });
+    for (const [i, to] of groups)
+      entries.push(
+        i < 0
+          ? { from: [`fn:${f.name}`], to: [`fn:${f.name}`, ...to], relation: 'retained' }
+          : { from: [machId(m.stage, f.name, i)], to, relation: 'allocated' },
+      );
+    const { origin: _o, coalesce: _c, ...rest } = f;
+    return {
+      ...rest,
+      code: fin.code.map(plainInsn),
+      leaf,
+      frame: fin.frame,
+      saved: [...fin.saved],
+      spills: fin.spills,
+      regs: [...fin.regs],
+      origin: fin.origin,
+    };
+  });
+  return { output: header(m, 'physical', out), correspondence: entries };
+}
+
+/** For each item of `code`, how many items of its relaxed form it became (a far branch: three). */
+function relaxedSpans(code: readonly MInsn[], relaxed: readonly MInsn[]): number[] {
+  let c = 0;
+  return code.map(m => {
+    const n = m.op in BR && relaxed[c].op !== m.op ? 3 : 1;
+    c += n;
+    return n;
+  });
+}
+
+/** Encoding: branch relaxation, layout in function order, and every instruction encoded. */
+export function encodeMach(m: Rv32Mach, fns: StepFunctions = stepFunctions): StepOutput<Rv32Image> {
+  const relaxed = m.fns.map(f => relaxBranches(f.code));
+  const image = assembleImage(
+    m,
+    m.fns.map((f, i) => ({
+      name: f.name,
+      code: relaxed[i],
+      frame: f.frame!,
+      saved: f.saved!,
+      spills: f.spills!,
+      regs: f.regs!,
+      vregs: f.vregs,
+      leaf: f.leaf!,
+      ...(f.sig ? { sig: f.sig } : {}),
+    })),
+    () => true,
+    fns.encodeOne,
+  );
+  const entries: CorrespondenceEntry[] = [];
+  let n = 0; // the next instruction of the image
+  m.fns.forEach((f, i) => {
+    const spans = relaxedSpans(f.code, relaxed[i]);
+    f.code.forEach((x, k) => {
+      if (x.op === 'label') return;
+      const words = spans[k] === 3 ? 2 : 1;
+      entries.push({
+        from: [machId('physical', f.name, k)],
+        to: image.insns.slice(n, n + words).map(e => e.id),
+        relation: 'encoded',
+      });
+      n += words;
+    });
+  });
+  return { output: image, correspondence: entries };
+}
+
+// --------------------------------------------------------------------------------------------------- the validators
+/** A problem a validator found, with the entities to trace: an item of the step's input, and of its output. */
+export interface StepProblem {
+  readonly fn: string;
+  readonly message: string;
+  /** The entity of the step's input (the instruction before the step) the problem is about, when there is one. */
+  readonly input?: string;
+  /** The entity of the candidate at fault, and the one whose operand needed what was lost. */
+  readonly output?: string;
+  readonly neededBy?: string;
+  /** The typed.blocks ids the instruction at fault covers (its statement last). */
+  readonly covers?: readonly string[];
+}
+const verdict = (problems: StepProblem[], evidence: Record<string, unknown>): CheckResult =>
+  problems.length
+    ? { ok: false, reason: `${problems[0].fn}: ${problems[0].message}`, evidence: { ...evidence, problems } }
+    : { ok: true, evidence };
+
+/**
+ * `rv32.equations` on two stages of one program: per function, the equation validator on the code before and
+ * after, with the candidate's `origin` as its witness. Assurance: a proof for each function, under the validator's
+ * stated assumptions; no cases are run.
+ */
+export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
+  const problems: StepProblem[] = [];
+  const physical = after.stage === 'physical';
+  let visits = 0,
+    equations = 0;
+  if (canonical(before.fns.map(f => f.name)) !== canonical(after.fns.map(f => f.name)))
+    return { ok: false, reason: 'the functions differ' };
+  after.fns.forEach((t, i) => {
+    const s = before.fns[i];
+    const show = (m: MInsn | undefined, f: MachFn) => (m ? showInsn(m, f.fregs) : '?');
+    const add = (p: EquationProblem): void => {
+      const item = p.target >= 0 ? t.code[p.target] : p.source >= 0 ? s.code[p.source] : undefined;
+      problems.push({
+        fn: t.name,
+        message:
+          (p.target >= 0
+            ? `\`${show(t.code[p.target], t)}\` `
+            : p.source >= 0
+              ? `\`${show(s.code[p.source], s)}\` `
+              : '') +
+          p.message +
+          (p.neededBy !== undefined && p.neededBy !== p.target
+            ? ` (needed by \`${show(t.code[p.neededBy], t)}\`)`
+            : ''),
+        ...(p.source >= 0 ? { input: machId(before.stage, s.name, p.source) } : {}),
+        ...(p.target >= 0 ? { output: machId(after.stage, t.name, p.target) } : {}),
+        ...(p.neededBy !== undefined ? { neededBy: machId(after.stage, t.name, p.neededBy) } : {}),
+        ...(item ? { covers: item.covers } : {}),
+      });
+    };
+    if (physical)
+      t.code.forEach((m, k) => {
+        // a register field must hold a register of the class its instruction reads it as
+        const cls = operandClasses(m.op);
+        [m.rd, m.rs1, m.rs2].forEach((r, j) => {
+          if (m.op !== 'label' && r !== undefined && cls[j] !== undefined && physClass(r) !== cls[j])
+            add({
+              kind: 'mismatch',
+              target: k,
+              source: t.origin![k],
+              message: `${REGS[r]} is not an ${cls[j]} register`,
+            });
+        });
+      });
+    const r = validateEquations({
+      source: s.code,
+      target: t.code,
+      origin: t.origin ?? [],
+      ...(physical ? { frame: { size: t.frame!, privateFrom: 4 * s.outgoing + s.arrays } } : {}),
+      name: x => regName(x, s.fregs),
+    });
+    visits += r.visits;
+    equations = Math.max(equations, r.equations);
+    r.problems.forEach(add);
+  });
+  return verdict(problems, {
+    method: 'proof',
+    validator: 'equations',
+    functions: after.fns.length,
+    visits,
+    equations,
+  });
+}
+
+const ROUNDING = ['rne', 'rtz', 'rdn', 'rup', 'rmm'];
+/** A physical instruction at `pc` as the disassembler writes it; `target` is its branch, jump or call address. */
+export function assembly(m: MInsn, target?: number): string {
+  const R = (r: number | undefined) => REGS[r ?? -1] ?? '?';
+  const hex = (n: number | undefined) => '0x' + (n ?? NaN).toString(16);
+  switch (m.op) {
+    case 'ret':
+    case 'ebreak':
+      return m.op;
+    case 'j':
+      return `jal zero, ${hex(target)}`;
+    case 'call':
+      return `jal ra, ${hex(target)}`;
+    case 'lui':
+      return `lui ${R(m.rd)}, ${hex(m.imm! & 0xfffff)}`;
+    case 'lw':
+    case 'lhu':
+    case 'flw':
+      return `${m.op} ${R(m.rd)}, ${m.imm}(${R(m.rs1)})`;
+    case 'sw':
+    case 'sh':
+    case 'fsw':
+      return `${m.op} ${R(m.rs2)}, ${m.imm}(${R(m.rs1)})`;
+    case 'slli':
+    case 'srli':
+    case 'srai':
+      return `${m.op} ${R(m.rd)}, ${R(m.rs1)}, ${m.imm! & 31}`;
+    case 'fsgnj.s':
+    case 'fsgnjn.s':
+    case 'fsgnjx.s':
+      if (m.rs1 === m.rs2)
+        return `${{ 'fsgnj.s': 'fmv.s', 'fsgnjn.s': 'fneg.s', 'fsgnjx.s': 'fabs.s' }[m.op]} ${R(m.rd)}, ${R(m.rs1)}`;
+  }
+  if (m.op in BR) return `${m.op} ${R(m.rs1)}, ${R(m.rs2)}, ${hex(target)}`;
+  const regs = [m.rd, m.rs1, ...(m.rs2 !== undefined ? [m.rs2] : [])];
+  const args = regs
+    .map(R)
+    .concat(m.imm !== undefined ? [String(m.imm)] : [], m.rm !== undefined ? [ROUNDING[m.rm]] : []);
+  return `${m.op} ${args.join(', ')}`;
+}
+
+/**
+ * `rv32.decodes`: the image is the physical code, laid out in function order. Each word, read by the disassembler,
+ * is its instruction's text; a conditional branch may instead be its inverse over the next word, a jump to its
+ * target (branch relaxation). Assurance: exhaustive over the image's words; it trusts the disassembler, not the
+ * encoder.
+ */
+export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
+  const problems: StepProblem[] = [];
+  if (canonical(image.fnOrder) !== canonical(mach.fns.map(f => f.name)))
+    return { ok: false, reason: 'the image lays out other functions than the machine code has' };
+  const text = (n: number) => decode(image.insns[n].word, image.insns[n].offset).text;
+  const mnemonic = (n: number) => (n < image.insns.length ? text(n).split(' ')[0] : '');
+  // pass 1: the words each item takes, so every label and entry has its address
+  let n = 0;
+  const layout = mach.fns.map(f => {
+    const entry = 4 * n,
+      labels = new Map<string, number>(),
+      at: number[] = [];
+    for (const m of f.code) {
+      at.push(n);
+      if (m.op === 'label') labels.set(m.name!, 4 * n);
+      else n += m.op in BR && mnemonic(n) === INVERT[m.op] && mnemonic(n + 1) === 'jal' ? 2 : 1;
+    }
+    return { entry, labels, at, words: n - entry / 4 };
+  });
+  if (n !== image.insns.length)
+    return { ok: false, reason: `the image has ${image.insns.length} words for ${n} of the machine code` };
+  const entries = new Map(mach.fns.map((f, i) => [f.name, layout[i].entry]));
+  mach.fns.forEach((f, i) => {
+    const { entry, labels, at, words } = layout[i];
+    const fail = (k: number, message: string) =>
+      problems.push({
+        fn: f.name,
+        message,
+        input: machId('physical', f.name, k),
+        output: image.insns[at[k]]?.id,
+        covers: f.code[k].covers,
+      });
+    if (image.entries[f.name] !== entry || image.fns[f.name]?.insns !== words)
+      problems.push({ fn: f.name, message: `entry or size differs from the layout of its code` });
+    f.code.forEach((m, k) => {
+      if (m.op === 'label') return;
+      const w = at[k],
+        target =
+          m.op === 'call'
+            ? entries.get(m.callee!)
+            : m.target !== undefined
+              ? labels.get(m.target)
+              : undefined;
+      const far = m.op in BR && (at[k + 1] ?? n) - w === 2;
+      const want = far
+        ? [assembly({ ...m, op: INVERT[m.op] }, 4 * w + 8), assembly({ op: 'j', covers: [] }, target)]
+        : [assembly(m, target)];
+      want.forEach((expected, j) => {
+        if (text(w + j) !== expected)
+          fail(k, `the word at ${4 * (w + j)} reads \`${text(w + j)}\`, not \`${expected}\``);
+        else if (canonical(image.insns[w + j].covers) !== canonical(m.covers))
+          fail(k, `the word at ${4 * (w + j)} covers other entities than its instruction`);
+      });
+    });
+  });
+  return verdict(problems, { method: 'exhaustive', validator: 'decode', words: n });
+}
+
+type MachPorts = { program: typeof BlocksIR; mach: typeof MachIR };
+const programSig = (st: Store, fn: string): CallSignature => {
+  const f = st.fn(fn);
+  return { params: f.params, result: f.result, ...(f.results ? { results: f.results } : {}) };
+};
+const describeOutcome = (r: RunResult | MachRun): string =>
+  r.fault ? `fault: ${r.trap}` : String(outcome(r as RunResult));
+const machContracts = new Map<string, TransformationDefinition<any, any>>();
+/**
+ * The contract of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
+ * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled.
+ */
+export function selectionContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
+  const count = params.count ?? 40,
+    seed = params.seed ?? 7,
+    inputs = params.inputs ?? {},
+    limit = params.limit ?? 2e4,
+    imageLimit = params.imageLimit ?? 2e5;
+  const key = canonical({ count, seed, inputs, limit, imageLimit });
+  let c = machContracts.get(key);
+  if (!c) {
+    const check = differential<MachPorts, Case, RunResult | MachRun>({
+      id: 'rv32.mach-agrees',
+      version: `1+${hash(key)}`,
+      description: `every function of the machine code agrees with the evaluator on ${count} generated cases (seed ${seed})`,
+      inputs: { program: BlocksIR, mach: MachIR },
+      baseline: 'program',
+      subject: 'mach',
+      count,
+      seed,
+      random: rng,
+      cases: ({ program }) => {
+        const st = storeOf(program.value);
+        return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+      },
+      run: (side, art, c, ports) =>
+        side === 'baseline'
+          ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
+          : runMach(
+              (art as Artifact<Rv32Mach>).value,
+              c.fn,
+              c.args,
+              c.memory,
+              programSig(storeOf((ports.program as Artifact<TypedBlocks>).value), c.fn),
+              { limit: imageLimit },
+            ),
+      inconclusive: r => r.limit,
+      compare: (expected, got, c) =>
+        agrees(expected as RunResult, { ...got, counts: null } as RunResult)
+          ? true
+          : {
+              ok: false,
+              reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
+            },
+      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+      maxCounterexamples: 5,
+    });
+    c = defineTransformation({
+      id: 'rv32.select',
+      version: check.version,
+      description: 'the selected machine code computes what the typed.blocks revision computes',
+      inputs: { program: BlocksIR },
+      outputs: { mach: MachIR },
+      correspondence: [
+        { id: 'covers', from: 'program', to: 'mach', relation: 'covered-by', coverage: 'nonempty' },
+      ],
+      ensures: [
+        {
+          invariant: check,
+          bindings: { program: { from: 'inputs', port: 'program' }, mach: { from: 'outputs', port: 'mach' } },
+        },
+      ],
+    });
+    machContracts.set(key, c);
+  }
+  return c;
+}
+
+// -------------------------------------------------------------------------------------------- the transformations
+export interface StepParams {
+  readonly options?: BackendOptionsInput;
+}
+const FACTS = { liveness: livenessAnalysis, ranges: rangesAnalysis };
+const MACH = { ir: MachIR, adapter: machAdapter };
+
+export interface BackendSteps {
+  readonly select: CrossTransformation<TypedBlocks, Rv32Mach, typeof FACTS, StepParams>;
+  readonly coalesce: CrossTransformation<Rv32Mach, Rv32Mach, {}, StepParams>;
+  readonly allocate: CrossTransformation<Rv32Mach, Rv32Mach, {}, StepParams>;
+  readonly encode: CrossTransformation<Rv32Mach, Rv32Image, {}, StepParams>;
+}
+
+/** The four steps, with `check`'s cases for selection and `fns` as their step functions. */
+export function backendSteps(check: ImageCheckParams = {}, fns: StepFunctions = stepFunctions): BackendSteps {
+  const edits = (o: StepOutput<Rv32Mach>) => o.output.fns.reduce((n, f) => n + f.code.length, 0);
+  return {
+    select: transformation<TypedBlocks, Rv32Mach, typeof FACTS, StepParams>({
+      id: 'rv32.select',
+      version: '1',
+      description: 'Select machine instructions on virtual registers for a typed.blocks revision',
+      from: { ir: BlocksIR, adapter: blocksAdapter },
+      to: MACH,
+      needs: FACTS,
+      relation: 'exact',
+      prepare({ before, params, facts }) {
+        const out = selectMach(before, params?.options ?? {}, facts, fns);
+        return { ...out, outputId: `mach:${before.value.program}:selected`, edits: edits(out) };
+      },
+      bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { mach: candidate } }),
+      obligations: { ensures: [selectionContract(check)] },
+    }),
+    coalesce: transformation<Rv32Mach, Rv32Mach, {}, StepParams>({
+      id: 'rv32.coalesce',
+      version: '1',
+      description: 'Coalesce register copies in the functions whose variant chose it',
+      from: MACH,
+      to: MACH,
+      relation: 'exact',
+      eligible: ({ before }) =>
+        wantsCoalescing(before.value) ? { ok: true } : { ok: false, reason: 'no function coalesces' },
+      prepare({ before }) {
+        const out = coalesceMach(before.value, fns);
+        return { ...out, outputId: `mach:${before.value.program}:coalesced`, edits: edits(out) };
+      },
+      obligations: {
+        ensures: [
+          {
+            id: 'rv32.equations',
+            check: ({ before, candidate }) => checkEquations(before.value, candidate.value),
+          },
+        ],
+      },
+    }),
+    allocate: transformation<Rv32Mach, Rv32Mach, {}, StepParams>({
+      id: 'rv32.allocate',
+      version: '1',
+      description: 'Allocate registers and build frames: virtual machine code to physical',
+      from: MACH,
+      to: MACH,
+      relation: 'exact',
+      eligible: ({ before }) =>
+        before.value.stage !== 'physical' ? { ok: true } : { ok: false, reason: 'already allocated' },
+      prepare({ before }) {
+        const out = allocateMach(before.value, fns);
+        return { ...out, outputId: `mach:${before.value.program}:physical`, edits: edits(out) };
+      },
+      obligations: {
+        ensures: [
+          {
+            id: 'rv32.equations',
+            check: ({ before, candidate }) => checkEquations(before.value, candidate.value),
+          },
+        ],
+      },
+    }),
+    encode: transformation<Rv32Mach, Rv32Image, {}, StepParams>({
+      id: 'rv32.encode',
+      version: '1',
+      description: 'Relax branches, lay the functions out and encode them',
+      from: MACH,
+      to: { ir: ImageIR, adapter: imageAdapter },
+      relation: 'exact',
+      eligible: ({ before }) =>
+        before.value.stage === 'physical' ? { ok: true } : { ok: false, reason: 'not allocated' },
+      prepare({ before }) {
+        const out = encodeMach(before.value, fns);
+        return { ...out, outputId: `img:${before.value.program}`, edits: out.output.insns.length };
+      },
+      obligations: {
+        ensures: [
+          {
+            id: 'rv32.decodes',
+            check: ({ before, candidate }) => checkEncoding(before.value, candidate.value),
+          },
+        ],
+      },
+    }),
+  };
+}
+
+// ------------------------------------------------------------------------------------------------- the pipeline
+/** A blamed instruction traced to the typed.blocks revision. */
+export interface StepTrace {
+  readonly problem: StepProblem;
+  /** The statements the instruction came from, through the correspondences of the steps before the rejected one. */
+  readonly statements: readonly string[];
+  /** Every typed.blocks entity it came from. */
+  readonly entities: readonly string[];
+}
+/** A step's check rejected its candidate: which step, what it blames, and where that came from in the source. */
+export class StepRejected extends Error {
+  constructor(
+    readonly step: string,
+    readonly check: string,
+    readonly traces: readonly StepTrace[],
+    readonly evidence: unknown,
+    cause: unknown,
+  ) {
+    super(
+      `${step} rejected by ${check}: ${(cause as Error).message}` +
+        (traces[0]?.statements.length ? ` [from ${traces[0].statements.join(', ')}]` : ''),
+    );
+    this.name = 'StepRejected';
+    this.cause = cause;
+  }
+}
+
+export interface SteppedLowering extends Lowered {
+  /** Each step applied, in order, with its result (candidate, correspondence, obligations). */
+  readonly steps: readonly { readonly id: string; readonly result: TransformationResult<any, any> }[];
+  /** The correspondences of the steps, typed.blocks first; `correspondence` is their composition. */
+  readonly chain: readonly EntityCorrespondence[];
+}
+
+/** Trace an entity of the artifact `chain` ends at back to the entities of the revision it starts from. */
+export function traceBack(chain: readonly EntityCorrespondence[], entity: string): string[] {
+  if (!chain.length) return [entity];
+  const last = chain[chain.length - 1];
+  const trace = traceEntity({ ...last.to, entity }, [...chain].reverse().map(invertCorrespondence));
+  return trace.current.map(r => r.entity);
+}
+
+function rejected(
+  step: string,
+  chain: readonly EntityCorrespondence[],
+  blocks: Artifact<TypedBlocks>,
+  error: unknown,
+): unknown {
+  if (!(error instanceof PassError) || error.code !== 'contractRejected') return error;
+  const st = storeOf(blocks.value);
+  const problems = ((error.evidence as { problems?: StepProblem[] } | undefined)?.problems ?? []).slice(0, 8);
+  const traces = problems.map((problem): StepTrace => {
+    let entities: string[] = [];
+    try {
+      entities = problem.input ? traceBack(chain, problem.input) : [];
+    } catch {
+      // an entity the chain does not have (the witness named none): the covers below still say where it came from
+    }
+    if (!entities.length) entities = [...(problem.covers ?? [])];
+    return { problem, entities, statements: entities.filter(e => st.get(e)?.kind === 'stmt') };
+  });
+  const check =
+    step === 'rv32.select' ? 'rv32.mach-agrees' : step === 'rv32.encode' ? 'rv32.decodes' : 'rv32.equations';
+  return new StepRejected(step, check, traces, error.evidence, error);
+}
+
+/**
+ * The lowering as checked steps: select, coalesce (when chosen), allocate, encode, each applied by the runner
+ * with its `ensures`, published to `store` when given. The image is `compileImage`'s; the correspondence is the
+ * composition of the steps'. With `validate: false` the steps are pending applications: the same image, no check.
+ */
+export async function lowerImageStepped(
+  blocks: Artifact<TypedBlocks>,
+  options: BackendOptionsInput = {},
+  opts: {
+    readonly manager: AnalysisManager;
+    readonly check?: ImageCheckParams;
+    readonly store?: IRStore;
+    readonly id?: string;
+    readonly fns?: Partial<StepFunctions>;
+    readonly validate?: boolean;
+  },
+): Promise<SteppedLowering> {
+  const steps = backendSteps(opts.check, { ...stepFunctions, ...opts.fns });
+  const pending =
+    opts.validate === false ? { pending: { reason: 'lowerImageStepped: validate is off' } } : {};
+  const store = opts.validate === false ? undefined : opts.store;
+  const applied: { id: string; result: TransformationResult<any, any> }[] = [],
+    chain: EntityCorrespondence[] = [];
+  const run = async <In, Out>(
+    t: CrossTransformation<In, Out, any, StepParams>,
+    input: Artifact<In>,
+    outputId?: string,
+  ): Promise<Artifact<Out>> => {
+    try {
+      const result = await applyTransformation(t, input, {
+        manager: opts.manager,
+        store,
+        params: { options },
+        outputId,
+        ...pending,
+      });
+      applied.push({ id: t.id, result });
+      chain.push(result.correspondence!);
+      return result.artifact;
+    } catch (e) {
+      throw rejected(t.id, chain, blocks, e);
+    }
+  };
+  let mach = await run(steps.select, blocks);
+  if (wantsCoalescing(mach.value)) mach = await run(steps.coalesce, mach);
+  mach = await run(steps.allocate, mach);
+  const image = await run(steps.encode, mach, opts.id);
+  return {
+    image,
+    correspondence: chain
+      .slice(1)
+      .reduce((a, b) => composeCorrespondence(a, b, { maxPairs: 10_000_000 }), chain[0]),
+    steps: applied,
+    chain,
+  };
+}
+
+/** The pairs of a correspondence as a set of `from -> to` lines, with `from ->` for a removed entity and `-> to`
+ *  for an inserted one: what two correspondences must share to relate the same entities, whatever their relation names. */
+export function correspondencePairs(c: EntityCorrespondence): Set<string> {
+  const out = new Set<string>(),
+    mappedFrom = new Set<string>(),
+    mappedTo = new Set<string>();
+  for (const e of c.entries)
+    for (const from of e.from)
+      for (const to of e.to) {
+        out.add(`${from} -> ${to}`);
+        mappedFrom.add(from);
+        mappedTo.add(to);
+      }
+  for (const id of c.sourceEntities) if (!mappedFrom.has(id)) out.add(`${id} ->`);
+  for (const id of c.targetEntities) if (!mappedTo.has(id)) out.add(`-> ${id}`);
+  return out;
+}

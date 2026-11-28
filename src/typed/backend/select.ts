@@ -386,7 +386,17 @@ export function select({ st, f, o, live, ranges, homes, onConst }: SelectContext
     });
     emit(
       'call',
-      { callee: name, argc: regs.length, uses: locs.filter(l => l.cls !== 'stack').map(physOf) },
+      {
+        callee: name,
+        argc: regs.length,
+        uses: locs.filter(l => l.cls !== 'stack').map(physOf),
+        // IRWB-071-B: the registers the call defines (its result, or a record result's leaf registers)
+        defs: sig.results
+          ? resultLocations(sig.results)
+              .filter(l => l.cls !== 'stack')
+              .map(physOf)
+          : [typeClass(sig.result) === 'f32' ? FA0 : A0],
+      },
       id,
     );
     calls++;

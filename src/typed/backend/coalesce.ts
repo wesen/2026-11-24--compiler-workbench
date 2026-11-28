@@ -23,6 +23,8 @@ export interface Coalesced {
   readonly sel: Selection;
   /** How many copies were removed. */
   readonly removed: number;
+  /** IRWB-071-B: for each item of the coalesced code, the index of the item of the input it came from. */
+  readonly origin: readonly number[];
 }
 
 export function coalesceCopies(sel: Selection, fr: Frequencies | null = null): Coalesced {
@@ -133,8 +135,9 @@ export function coalesceCopies(sel: Selection, fr: Frequencies | null = null): C
   }
   const ren = (r: number | undefined) => (r === undefined || r < 64 ? r : find(r));
   let removed = 0;
-  const out: MInsn[] = [];
-  for (const m of code) {
+  const out: MInsn[] = [],
+    origin: number[] = [];
+  for (const [i, m] of code.entries()) {
     const n: MInsn = { ...m };
     if (m.op !== 'label') {
       if (m.rd !== undefined) n.rd = ren(m.rd);
@@ -146,6 +149,7 @@ export function coalesceCopies(sel: Selection, fr: Frequencies | null = null): C
       continue;
     }
     out.push(n);
+    origin.push(i);
   }
   const outHints = new Map<number, number>();
   for (const [r, p] of hints) if (!outHints.has(find(r))) outHints.set(find(r), p);
@@ -157,5 +161,6 @@ export function coalesceCopies(sel: Selection, fr: Frequencies | null = null): C
       localReg: sel.localReg.map(r => find(r)),
     },
     removed,
+    origin,
   };
 }
