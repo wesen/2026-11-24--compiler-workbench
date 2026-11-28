@@ -160,3 +160,31 @@ test('the split unit: phase 1 stores chunk partials, phase 2 folds them in chunk
   // the accumulation of each chunk is today's line (T11's), unchanged
   assert.match(source, /acc\[i\]\[j\] = __fadd_rn\(acc\[i\]\[j\], __fmul_rn\(a\[i\], b\[j\]\)\);/);
 });
+
+test('a one-statement kernel with a split reduction runs on warp lanes; others are refused with the reason', () => {
+  const rowSum = 'fn r(x: f32[N,C]): f32[N] { s[i] = sum(j) x[i,j]; return s; }';
+  const split = splitProgram(rowSum, 32);
+  const fn = split.current.value.functions[0];
+  const { schedule } = scheduleSplitFunction(fn, true);
+  assert.deepEqual(
+    schedule.value.kernels.map(k => k.warp),
+    [true],
+  );
+  const { source } = lowerSplitCuda(split, 'r').value;
+  assert.match(
+    source,
+    /const U thread = \(static_cast<U>\(blockIdx\.x\) \* blockDim\.x \+ threadIdx\.x\) \/ 32;/,
+  );
+  assert.match(source, /__shfl_sync\(0xffffffffu, v1, static_cast<int>\(t\)\);\n\s+v0 = __fadd_rn\(v0, q\);/);
+  assert.match(source, /if \(lane == 0\) result\[thread\] = v0;/);
+  assert.match(source, /k0<<<\(t1\.size \* 32 - 1\) \/ 256 \+ 1, 256>>>/);
+  // today's lowering of the same program: one thread per row, as before
+  assert.doesNotMatch(cudaSource(split, 'r'), /__shfl_sync/);
+  // an unsplit row sum, and a fused kernel, are not warp kernels
+  const plain = compileTix(rowSum).current.value.functions[0];
+  assert.match(S.warpViolation(S.initialSchedule(plain).value, 'k0'), /has no outermost split reduction/);
+  const softmax = splitProgram(corpusText('softmax'), 32).current.value.functions[0];
+  const fused = scheduleSplitFunction(softmax, true).schedule.value;
+  assert.match(S.warpViolation(fused, 'k0'), /has 4 statements, not one/);
+  assert.equal(S.warpPass.eligible({ before: { value: fused }, params: { kernels: ['k0'] } }).ok, false);
+});

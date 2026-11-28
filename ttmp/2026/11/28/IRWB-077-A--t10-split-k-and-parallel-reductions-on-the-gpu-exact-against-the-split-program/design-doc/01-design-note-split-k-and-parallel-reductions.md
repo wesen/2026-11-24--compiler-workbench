@@ -95,6 +95,22 @@ chunk fastest). The lane extent `min(C, K − C·s)` is computed after the chunk
 `<name>_fold` folds and runs the epilogue. The host allocates the partial buffer outside the timed region, skips
 phase 1 when there are no chunks, and launches both kernels in order. The accumulation line (T11's) is not touched.
 
+### 3.6 Added after the first measurements (diary steps 5 and 6)
+
+- **A launch rule for split kernels** (`splitSelection`, strategy.ts). Its term count is the lanes per chunk, and
+  variant 2 starts at 64 lanes instead of 256. Measured on attention-out: variant 2 was fastest at 64, 128 and 256
+  lanes.
+- **Warp lanes for one-statement kernels.** Today a split reduction in a one-statement kernel (a row sum alone, or a
+  one-statement rows kernel) is printed as stage-2 code: one thread per element, so the split gains nothing.
+  `warpPass` (schedule.ts, a plan pass like `fusePass`; decision `chooseWarps`, a fifth and sixth node of
+  `splitSchedulePlan`) marks such kernels. The emitter (`kernelWriter`'s reduce case, `emitKernel`; cuda-source.ts)
+  then prints one warp per element. Round by round, lane `t` computes chunk `base + t`'s partial in order from the
+  reduction's start value, and every lane folds the round's partials in chunk order with `__shfl_sync`. That is the
+  program's order exactly, so this needs no dependence argument. Only outermost split reductions use the lanes,
+  because a shuffle inside a lane's own loop would diverge. *Simplest alternative:* put the statement in block mode
+  (`fusion.ts`, not this lane's file), which would use the existing term pass. A warp needs no shared memory and no
+  barrier.
+
 ### 3.5 The check chain
 
 ```text
