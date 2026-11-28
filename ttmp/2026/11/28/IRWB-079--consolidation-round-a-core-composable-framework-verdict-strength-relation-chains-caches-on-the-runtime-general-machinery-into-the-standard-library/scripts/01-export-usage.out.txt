@@ -1,0 +1,79 @@
+
+== framework: 404 exported names
+used by both domains: 58
+used by exactly one domain: 84
+used by neither domain: 262
+  of those, used outside the layer only by tests: 23
+  of those, mentioned by no other file at all: 75
+file	total	both	one	neither
+src/framework/contracts/analysis-manager.ts	8	1	4	3
+src/framework/contracts/definitions.ts	16	3	3	10
+src/framework/contracts/differential.ts	14	4	5	5
+src/framework/contracts/effects.ts	1	0	0	1
+src/framework/contracts/registry.ts	1	0	0	1
+src/framework/contracts/types.ts	45	2	3	40
+src/framework/core/data.ts	9	2	5	2
+src/framework/core/query.ts	1	0	0	1
+src/framework/core/records.ts	11	0	0	11
+src/framework/core/runtime.ts	7	1	1	5
+src/framework/core/sha256.ts	4	0	1	3
+src/framework/core/steps.ts	5	1	0	4
+src/framework/core/types.ts	24	4	1	19
+src/framework/dataflow/analysis.ts	9	0	4	5
+src/framework/dataflow/scoped.ts	3	0	2	1
+src/framework/ir/adapters.ts	10	2	1	7
+src/framework/ir/attribution.ts	7	0	4	3
+src/framework/ir/common.ts	12	3	0	9
+src/framework/ir/correspondence.ts	10	2	5	3
+src/framework/ir/derivation.ts	12	3	3	6
+src/framework/ir/diff.ts	3	0	1	2
+src/framework/ir/index.ts	1	0	1	0
+src/framework/ir/readers.ts	2	0	0	2
+src/framework/ir/store.ts	2	0	1	1
+src/framework/ir/transactions.ts	1	0	1	0
+src/framework/ir/traversal.ts	11	2	4	5
+src/framework/ir/types.ts	35	3	3	29
+src/framework/ir/view.ts	1	0	1	0
+src/framework/passes/bridge.ts	4	1	0	3
+src/framework/passes/define-pass.ts	16	2	1	13
+src/framework/passes/transformation.ts	31	4	6	21
+src/framework/strategy/builders.ts	20	13	5	2
+src/framework/strategy/editing.ts	8	2	3	3
+src/framework/strategy/interpreter.ts	8	0	3	5
+src/framework/strategy/ir.ts	46	1	9	36
+src/framework/strategy/registry.ts	1	1	0	0
+src/framework/strategy/serialization.ts	2	0	2	0
+src/framework/strategy/validation.ts	3	1	1	1
+
+names mentioned by no other file: Separation (src/framework/contracts/analysis-manager.ts), SeparableAnalysis (src/framework/contracts/analysis-manager.ts), PartsReport (src/framework/contracts/analysis-manager.ts), CaseComparison (src/framework/contracts/differential.ts), DifferentialSpec (src/framework/contracts/differential.ts), setDifferentialReuse (src/framework/contracts/differential.ts), differentialStats (src/framework/contracts/differential.ts), runDifferentialAsync (src/framework/contracts/differential.ts), DefinitionBase (src/framework/contracts/types.ts), PortType (src/framework/contracts/types.ts), PortSelector (src/framework/contracts/types.ts), CorrespondenceRequirement (src/framework/contracts/types.ts), CachePolicy (src/framework/contracts/types.ts), TransformationBodyResult (src/framework/contracts/types.ts), AnalysisDependency (src/framework/contracts/types.ts), PropertyDependency (src/framework/contracts/types.ts), ResourceDependency (src/framework/contracts/types.ts), InputDependency (src/framework/core/records.ts), TaskDependency (src/framework/core/records.ts), KindDescriptor (src/framework/core/records.ts), CompilerOptions (src/framework/core/runtime.ts), RunOptions (src/framework/core/runtime.ts), artifactKey (src/framework/core/runtime.ts), Sha256 (src/framework/core/sha256.ts), sha256Portable (src/framework/core/sha256.ts), sha256Implementation (src/framework/core/sha256.ts), PassPolicyResult (src/framework/core/types.ts), PassPolicyCacheCandidate (src/framework/core/types.ts), PassPolicyReuse (src/framework/core/types.ts), ReadSet (src/framework/dataflow/analysis.ts), DataflowSpec (src/framework/dataflow/analysis.ts), RegionFacts (src/framework/dataflow/analysis.ts), readsTouched (src/framework/dataflow/analysis.ts), compareRelations (src/framework/ir/adapters.ts), CreditLink (src/framework/ir/attribution.ts), CreditSide (src/framework/ir/attribution.ts), CreditGroup (src/framework/ir/attribution.ts), DerivationRelation (src/framework/ir/derivation.ts), LocalityPolicy (src/framework/ir/derivation.ts), relationFilter (src/framework/ir/traversal.ts), BridgeOptions (src/framework/passes/bridge.ts), metricsAlgorithm (src/framework/passes/bridge.ts), undeclaredWrites (src/framework/passes/define-pass.ts), EligibleContext (src/framework/passes/transformation.ts), EnsuresContext (src/framework/passes/transformation.ts), Ensures (src/framework/passes/transformation.ts), Obligations (src/framework/passes/transformation.ts), TransformationSpec (src/framework/passes/transformation.ts), IRSide (src/framework/passes/transformation.ts), ContractPorts (src/framework/passes/transformation.ts), CrossSpec (src/framework/passes/transformation.ts), ObligationEvidence (src/framework/passes/transformation.ts), ApplyOptions (src/framework/passes/transformation.ts), insertBefore (src/framework/strategy/editing.ts), StrategyRejected (src/framework/strategy/interpreter.ts), StrategyCancelled (src/framework/strategy/interpreter.ts), StrategyFault (src/framework/strategy/interpreter.ts), ApplyNode (src/framework/strategy/ir.ts), SequenceNode (src/framework/strategy/ir.ts), ParallelNode (src/framework/strategy/ir.ts), ForkNode (src/framework/strategy/ir.ts), ChooseNode (src/framework/strategy/ir.ts), ConditionalNode (src/framework/strategy/ir.ts), RepeatNode (src/framework/strategy/ir.ts), ForEachNode (src/framework/strategy/ir.ts), RequireNode (src/framework/strategy/ir.ts), VerifyNode (src/framework/strategy/ir.ts), CheckpointNode (src/framework/strategy/ir.ts), AttemptNode (src/framework/strategy/ir.ts), ScopeNode (src/framework/strategy/ir.ts), NodeKind (src/framework/strategy/ir.ts), CandidateEvaluation (src/framework/strategy/ir.ts), SelectionDecision (src/framework/strategy/ir.ts), ExecutionStatus (src/framework/strategy/ir.ts), PlanValidationError (src/framework/strategy/validation.ts)
+
+names used only by tests: Dependency (framework/contracts/types.ts), validateOnce (framework/core/data.ts), Dependency (framework/core/records.ts), Registry (framework/core/types.ts), flowGraphOf (framework/dataflow/analysis.ts), AdapterRegistry (framework/ir/adapters.ts), deserializeIR (framework/ir/adapters.ts), checkCoverage (framework/ir/correspondence.ts), byText (framework/ir/derivation.ts), validateDerivation (framework/ir/derivation.ts), correspondenceFromDerivation (framework/ir/derivation.ts), flowSuccessors (framework/ir/traversal.ts), flowPredecessors (framework/ir/traversal.ts), analysisAlgorithm (framework/passes/bridge.ts), Needs (framework/passes/define-pass.ts), Requires (framework/passes/transformation.ts), isCross (framework/passes/transformation.ts), definePass (framework/passes/transformation.ts), isTransformation (framework/passes/transformation.ts), applyNativePassSync (framework/passes/transformation.ts), forEach (framework/strategy/builders.ts), Literal (framework/strategy/ir.ts), Rejection (framework/strategy/ir.ts)
+
+== stdlib: 196 exported names
+used by both domains: 27
+used by exactly one domain: 108
+used by neither domain: 61
+  of those, used outside the layer only by tests: 14
+  of those, mentioned by no other file at all: 2
+file	total	both	one	neither
+src/stdlib/affine/directions.ts	6	1	3	2
+src/stdlib/affine/distances.ts	2	0	2	0
+src/stdlib/affine/forms.ts	7	6	1	0
+src/stdlib/flow/liveness.ts	6	0	2	4
+src/stdlib/flow/solve-for.ts	4	0	2	2
+src/stdlib/flow/solve.ts	6	0	3	3
+src/stdlib/graph/digraph.ts	3	0	3	0
+src/stdlib/graph/dominators.ts	4	0	4	0
+src/stdlib/graph/loops.ts	2	0	1	1
+src/stdlib/graph/orders.ts	2	0	1	1
+src/stdlib/index.ts	95	13	52	30
+src/stdlib/lattice/lattices.ts	13	0	9	4
+src/stdlib/num/binary32.ts	7	1	4	2
+src/stdlib/num/minmax.ts	5	0	2	3
+src/stdlib/term/terms.ts	16	5	9	2
+src/stdlib/term/types.ts	5	1	3	1
+src/stdlib/term/verify.ts	13	0	7	6
+
+names mentioned by no other file: LocalSolution (src/stdlib/index.ts), Rhs (src/stdlib/term/types.ts)
+
+names used only by tests: LiveGraph (stdlib/flow/liveness.ts), reachableBlocks (stdlib/flow/liveness.ts), reachableBlocks (stdlib/index.ts), BITS (stdlib/index.ts), LiveGraph (stdlib/index.ts), I32_MAX (stdlib/index.ts), I32_MIN (stdlib/index.ts), structuralEqual (stdlib/index.ts), structuralHash (stdlib/index.ts), I32_MIN (stdlib/lattice/lattices.ts), I32_MAX (stdlib/lattice/lattices.ts), BITS (stdlib/num/binary32.ts), structuralHash (stdlib/term/terms.ts), structuralEqual (stdlib/term/terms.ts)
