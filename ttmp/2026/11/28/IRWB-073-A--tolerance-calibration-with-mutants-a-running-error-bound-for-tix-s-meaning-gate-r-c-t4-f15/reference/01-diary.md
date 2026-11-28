@@ -55,3 +55,80 @@ WhenToUse: ""
 **What warrants a second pair of eyes.** That reading of the brief.
 
 **Code review instructions.** Nothing to review yet; `scripts/01-gate-probe.mjs` reproduces the probe (`node <ticket>/scripts/01-gate-probe.mjs` from the worktree root after `npm run build`).
+
+## Step 2 — the design note
+
+**Prompt Context.** Step 1's task: write a short design note before changing code.
+
+**What I did.** Wrote `design-doc/01-design-note-...md`: the question, the supported input domain, the four rules (fixed; fixed + origin check; running; running + origin check), the derivation of the running bound (model, per-node propagation table, why the sum bound holds for every reassociation, the constants), the mutant classes and the measurement method (margins, exact subsampling for case counts, scales). Committed `b92eec9`.
+
+**Why.** The bound must be sound for *every* legal candidate (any reassociation of any `sum`), and the gate does not know which reassociation a pass made. That decided the central choice before any code: Higham's *a priori* order-free bound `γ(n−1)·Σ|x|` for each reduction, not his running bound over the origin's partial sums (§3.3), which is tighter but specific to one order and so would reject legal split-sums. The "running" part is the per-element propagation through every other operation, computed beside the f64 reference.
+
+**What I learned.** Every constant can be argued: `ū = 2⁻²⁴(1 + 2⁻²⁶)` absorbs the reference's own rounding and the libm's; `SLACK = 1 + 2⁻²⁷` absorbs the bound's own f64 arithmetic (≤ 2²⁴ roundings of 2⁻⁵²); the cut-offs `e ≤ |·|/2` (÷, √, log) keep the bound's two subtractions well conditioned, and past them the element is not judgeable anyway. The guide's constant `c` is 1.
+
+**What was tricky.** The product of two f32 numbers is exact in f64, and the f32 sum is `fround` of an f64 sum of two f32 values; both are single correctly rounded f32 operations. The underflow term `η` is needed only for `× ÷ √` and the transcendental functions (underflowed sums are exact).
+
+**What warrants a second pair of eyes.** §4.3 (the depth argument for split-sum: `(k−1) + (m−1) ≤ n−1` because each accumulator starts at an exact `0 +`), and §4.4: reassociating binary chains outside reductions is *not* covered.
+
+**Code review instructions.** Read §4 of the design note against `src/tensor/evaluate.ts` (`propagate`, `rounded`, the `reduce` case).
+
+## Step 3 — the running bound in the evaluator, the rules on the gate
+
+**Prompt Context.** Design note §3–§4.
+
+**What I did.**
+- `src/tensor/evaluate.ts`: the interpreter body became `run(fn, inputs, precision, sampling, track)`; `evaluate` calls it with `track = false` (unchanged behaviour: the only additions on that path are `if (track)` tests). `referenceWithBound(fn, inputs, sampling)` runs it in f64 with `track = true`: `scalar` leaves the bound of the value it returns in a local `err`, statements store a bound array beside each tensor, and the result carries `bound`. `propagate` and `rounded` implement the table of design note §4.2.
+- `src/tensor/contract.ts`: `ToleranceOptions { rule, originCheck, draws, tiny }`; `cases()` takes them (default: today's stream list and today's skip of non-finite references); `toleranceReference` builds the reference for the non-default rules (with the bound for `running`; `inconclusive` when no element can be judged, or with `originCheck` when the origin's own f32 fails the rule). `compare` became the exported `judge(ref, got, relation, options)` returning `{ ok, margin, reason }`: the verdict computed by direct comparisons (so today's verdicts are bit-for-bit today's), the margin for measurement. `gateCases(origin, baseline, relation, options)` is exported and used by `meaningGate` itself, so a measurement judges exactly the gate's cases. The gate passes the framework's existing `inconclusive` hook; the coverage rule also requires a non-inconclusive case.
+- `src/tensor/passes.ts`: `tixMeaning` reads `inputs.tolerance` and passes it to `meaningGate` (the one place the gate is configured).
+- Committed `d7b1c3b`.
+
+**Why.** One interpreter path: the bound is a by-product of the f64 reference evaluation, not a second evaluator. Margins rather than verdicts make one evaluation per mutant give the miss rate at every tolerance scale.
+
+**What worked.** `npm run build` clean; `tests/tensor/passes.test.mjs` 7/7; `02-baselines.mjs check`: `no differences` (1 min 56 s).
+
+**What didn't work.** First build: `src/tensor/evaluate.ts(219,31): error TS2353: Object literal may only specify known properties, and 'bound' does not exist in type 'BufferValue'.` Fixed by building a `BoundedValue` explicitly.
+
+**What I learned.** The `differential` spec's per-outcome `inconclusive` hook is enough for the origin check: the flag rides on the reference outcome.
+
+**What was tricky.** Preserving today's verdict exactly: a margin `d/allowed` can round to exactly 1 when `d` exceeds `allowed` by less than an ulp, so the verdict is `d <= allowed` computed directly, never `margin <= 1`.
+
+**What warrants a second pair of eyes.** `judge`'s non-finite handling: identical non-finite values agree under every non-default rule; under `fixed` a non-finite reference with a different candidate fails (and with `originCheck` an origin that differs makes the case inconclusive); under `running` an element with `E = ∞` is skipped.
+
+**Code review instructions.** `git show d7b1c3b -- src/tensor`; check that with `options = {}` every branch reduces to the old code (stream list, skip, comparison, reason text, invariant id).
+
+## Step 4 — soundness probe, a slow program, and a coverage rule fixed
+
+**Prompt Context.** Design note §4.3's claim: for every legal candidate, `|f − r| ≤ E`.
+
+**What I did.** `scripts/02-bound-soundness.mjs`: for the six corpus programs and the four test programs that run split-sum under tolerance, the origin's f32 and the inline + split-sum candidate's f32, judged under each rule on today's set and on a large set (`draws = 16`, `tiny`; `draws = 4` for conv2d). Output in `various/02-bound-soundness.txt`.
+
+**What worked.** The running bound holds everywhere: largest margin 0.971 (layernorm), 0.968 (mlp), 0.833 (matmul), 1.000 for the ill-conditioned test program (its error is one rounding at 2²⁴, within `ū·2²⁴ ≈ 1.00000007`). The fixed bound's headroom on the corpus is large (largest margin 0.38, conv2d; ≤ 0.09 elsewhere): it is 10–100 times looser than it needs to be there. Today's verdicts reproduced (ill-conditioned and NaN programs rejected under `fixed`).
+
+**What didn't work.**
+- The first run did not finish in 120 s and then not in several minutes: conv2d's cases sit near the evaluator's 10⁶-step limit (about 0.1 s per evaluation; 2.2 s for today's gate, 7–22 s on a large set). It is not visible in today's gate because split-sum leaves conv2d unchanged, so its gate never runs. I use `draws = 4` for conv2d's large set.
+- `pkill -f 02-bound-soundness` killed my own shell (exit 144): its command line contained the pattern. Not repeated.
+- The `test:nan` program (every reference NaN) was rejected under `running` with "No comparable case": I had marked a case inconclusive when every element's bound is infinite, which includes elements whose reference is NaN. Such elements can still be decided by identity (F15: identical non-finite values agree), so a case is now inconclusive only when every element has an infinite bound *at a finite reference*.
+
+**What I learned.** The origin check alone is fragile on the ill-conditioned program: on today's set every non-empty case is inconclusive, so the gate rejects ("No comparable case"); on the large set 108 cases are decided and it accepts. The verdict depends on the case count. The running bound accepts on both.
+
+**What warrants a second pair of eyes.** Margins of 0.97 mean the bound is close to tight on single roundings near a power of two: sound, but with no slack for an error in the derivation; the soundness test pins it.
+
+**Code review instructions.** `node <ticket>/scripts/02-bound-soundness.mjs` (about 3 minutes; conv2d dominates).
+
+## Step 5 — the mutant generator and the tests
+
+**Prompt Context.** Brief item 1 (mutants by class, of the passes and of the programs) and the acceptance's "your tests".
+
+**What I did.**
+- `tests/tensor/mutants.mjs`: `programMutants` (one change at one site of the inlined program: drop the last or first term of a reduction axis, extent + 1, duplicate a term, swapped accumulator, index ± 1, transposed read, sign error, wrong operator, dropped operand of `+`/`−`, a literal + 1/8/64 ulps, shape + 1), `passMutants` (split-sum done wrongly at every site: floor block count, short tail, unclamped tail, stride 3, no block offset, swapped block/lane address, max outer accumulator), `legalMutants` (commuted operands, reversed axes of a multi-axis sum, reassociated binary chains). On the corpus: 410 mutants, all valid IR.
+- `tests/tensor/tolerance.test.mjs`, 7 tests: the bound holds for origin and candidate on the corpus; every pass accepted today is accepted under every rule with the same revision; the evidence names the rule and the default is unchanged (15 cases); identical non-finite values agree (NaN program) and the ill-conditioned program (rejected today; no comparable case with the origin check; accepted by `running`); scale covariance (F22: a zero result at Σ|x| ≈ 1.5e-6 is accepted by `fixed`, rejected by `running`); the bound's shape (3γ·Σ|x| for a cancelling 4-term sum; ∞ for a square root of a possibly negative value); the generator covers every class.
+- `scripts/03-mutant-margins.mjs <program> [draws]` and `scripts/04-mutant-tables.mjs`.
+- Committed `d5022fb`.
+
+**What worked.** 7/7 tests; the matmul run of `03` (27 mutants, 15 s): every non-equivalent mutant killed by every rule; its cross-check against `meaningGate` agreed.
+
+**What didn't work.** The F22 test first used inputs scaled by 2⁻²⁰: `AssertionError: the fixed bound accepts it` — Σx = 13·2⁻²⁰ ≈ 1.2e-5 is above the absolute term 2e-6, so the fixed bound rejects zero there. At 2⁻²⁴ the fixed bound is vacuous, as F22 says.
+
+**What warrants a second pair of eyes.** Pass mutants are built by rewriting split-sum's *output* (`rewriteSplits`), not by editing the rule's source; they model a buggy rule that rewrites every site.
+
+**Code review instructions.** `node --test tests/tensor/tolerance.test.mjs`.

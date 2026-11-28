@@ -61,6 +61,8 @@ function substituteIndex(e, id, k) {
 }
 /** One ulp of x in f32 (for a normal x). */
 const ulp32 = x => 2 ** (Math.floor(Math.log2(Math.abs(x))) - 23);
+/** The perturbations in f32 ulps: 1 and 8 are below the fixed bound's relative term (2e-5 ≈ 168 ulps), 512 above. */
+const ULPS = [1, 8, 64, 512];
 const SWAP = { '+': '-', '-': '+', '*': '/', '/': '*', max: 'min', min: 'max' };
 
 export function* programMutants(module) {
@@ -117,6 +119,14 @@ export function* programMutants(module) {
           };
       }
       yield { cls: 'sign-error', site: where, module: replace({ kind: 'op', op: 'neg', args: [e] }) };
+      // a read off by a relative k·2⁻²³ (a wrong scale factor, an approximate conversion): the class a relative
+      // tolerance is most likely to hide
+      for (const k of ULPS)
+        yield {
+          cls: `scaled-read+${k}ulp`,
+          site: where,
+          module: replace({ kind: 'op', op: '*', args: [e, literal(Math.fround(1 + k * 2 ** -23))] }),
+        };
     }
     if (e.kind === 'op') {
       if (SWAP[e.op])
@@ -132,7 +142,7 @@ export function* programMutants(module) {
     if (e.kind === 'literal') {
       const x = Math.fround(Number(e.text));
       if (x !== 0 && Number.isFinite(x))
-        for (const k of [1, 8, 64])
+        for (const k of ULPS)
           yield {
             cls: `constant+${k}ulp`,
             site: where,

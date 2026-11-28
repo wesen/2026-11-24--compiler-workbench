@@ -142,6 +142,7 @@ test('the mutant generator: every class appears on the corpus, every mutant is v
     'swapped-accumulator',
     'dropped-operand',
     'constant+1ulp',
+    'scaled-read+8ulp',
     'shape+1',
     'split-floor-blocks',
     'split-short-tail',

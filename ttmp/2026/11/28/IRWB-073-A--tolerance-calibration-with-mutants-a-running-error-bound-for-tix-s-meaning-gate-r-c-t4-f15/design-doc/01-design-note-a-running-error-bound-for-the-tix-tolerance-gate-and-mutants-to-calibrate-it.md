@@ -35,7 +35,7 @@ Tix's `split-sum` reassociates sums, so its meaning gate (`meaningGate(origin, '
 |---|---|---|---|
 | (a) `fixed` (today, the default) | `2e-6 + 2e-5·|r|` | case skipped | not looked at |
 | (c) `fixed` + `originCheck` | as (a) | kept; identical non-finite values agree | a case where the origin's f32 fails the rule is *inconclusive* |
-| (b) `running` | `E·(1 + 2⁻²⁷)`, `E` the running bound of §4 | kept; identical non-finite values agree; an element with `E = ∞` is not compared | — |
+| (b) `running` | `E·(1 + 2⁻²⁷)`, `E` the running bound of §4 | kept; identical non-finite values agree; an element with `E = ∞` is not compared, and a case is inconclusive when every element has `E = ∞` at a finite reference | — |
 | (b+c) `running` + `originCheck` | as (b) | as (b) | as (c): with a sound `E` this never fires; it is a self-check |
 
 The options live on the gate: `meaningGate(origin, relation, { rule, originCheck, draws, streams })`; `tixMeaning` (the obligation every Tix pass carries) reads them from the application's `inputs.tolerance`. With no options the gate is today's, character for character, so `optimizeTix`, the plans and the baselines are untouched.
