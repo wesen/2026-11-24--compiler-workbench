@@ -22,6 +22,7 @@
  *      call      an equation on a caller-saved physical register is an error, unless it is (r, r) for a register
  *                the call defines; add (u, u) for the argument registers
  *      ret       the boundary: (r, r) for the callee-saved registers, ra and the function's result registers
+ *                (those that either code writes; for any other, (r, r) holds everywhere)
  *      trap      nothing is needed after it
  *    At the entry only (p, p) for a physical register p may remain: both machines start in one state.
  *
@@ -262,7 +263,17 @@ export function validateEquations(input: EquationInput): EquationResult {
   const key = (n: number, l: number) => n * M + l;
   const returned = new Set<number>();
   for (const s of S) if (s.op === 'jexit') for (const r of s.uses ?? []) returned.add(r);
-  const boundary: number[] = [RA, ...CALLEE_SAVED, ...returned].map(r => key(r, r));
+  // (r, r) for a register that neither code ever writes holds at every point: it is left out of the boundary, so
+  // the sets carry the few registers a function touches instead of all 27 the convention names
+  const written = new Set<number>();
+  for (const code of [S, T])
+    for (const m of code) {
+      if (m.op !== 'label' && m.rd !== undefined) written.add(m.rd);
+      if (m.op === 'call') written.add(RA);
+    }
+  const boundary: number[] = [RA, ...CALLEE_SAVED, ...returned]
+    .filter(r => written.has(r))
+    .map(r => key(r, r));
   /** The boundary at a `ret`: the convention's equations, demanded by that `ret`. */
   const atReturn = (at: number): Set<number> => {
     for (const k of boundary) if (!demand.has(k)) demand.set(k, { at, n: Math.floor(k / M), l: k % M });
@@ -390,7 +401,7 @@ export function validateEquations(input: EquationInput): EquationResult {
         for (const r of s.uses ?? []) add(r, r, ti, si);
         continue;
       }
-      if (isMove(s) && isMove(t)) {
+      if (isMove(s) && isMove(t) && t.op === s.op) {
         subst(
           t.rd === ZERO
             ? [[0, s.rd!, s.rs1!]]

@@ -217,3 +217,40 @@ First cost numbers (`05-cost.mjs --rounds 2` on four projects) and probe 8.
 
 ### What warrants a second pair of eyes
 - Whether the runner's cost per cross-IR application (`prepareCross`: both entity lists, `makeCorrespondence` with a canonical text per entry) is something the framework lanes want to reduce; it dominates every measurement of a checked lowering here.
+
+## Step 8: corpus-wide results of probes 3, 6 and 7; a first acceptance run
+
+Ran, in the background and one after the other: the acceptance commands on the build of commit `e2a5d0c`-era code (before step 9; the final run is in step 10), and probes 6, 7 and 3 over the corpus.
+
+### What I measured
+- Probe 6, whole corpus (`various/06-forced-merges.txt`): `{"functions":64,"kept":59,"bothAccept":3,"bothReject":48,"onlyValidator":8,"onlyRuns":0}`.
+- Probe 7 (`various/07-interp-vs-emulator*.txt`): `1349 cases agree exactly, 0 differ, 1 hit a limit`, with default options and with `{"registers":2}`.
+- Probe 3 (`various/03-planted-bugs.txt`): ten plants, ten rejected by the step that made them.
+- Baselines on that build: `no differences from …/various/baselines/main.json`.
+
+### What I learned
+- The validator accepts 3 merges the coalescer refused (`bounds-lab/pairs item 19 (addi v5, v3, 0)` and two more) and no run refutes them. The coalescer's interference graph is conservative; the equations are exact for moves. A validator can be more permissive than the heuristic it checks without being less safe.
+- `calls/clamp item 9 (addi v0, v2, 0)` forced: `\`jexit\` needs a0 in a0; followed back to the entry, that is a0 in a2, which on some path nothing puts there`. The message is the right diagnosis: after the merge the returned value would be whatever the third parameter held.
+
+### What was tricky
+- I had misjudged the time. I believed the session was three and a half hours old and had started cutting scope (no end-to-end check in the stepped pipeline, no look at the validator's speed). `date` said 10:28; the ticket was created at 09:50. I went back to the items I had cut.
+
+## Step 9: a second pass over the validators
+
+With the time recovered I re-read `equations.ts` and `steps.ts` for what a faulty step could still get past them, and profiled the validator.
+
+### What I did
+- **Move rule:** it applied whenever both sides were copies, even of different opcodes (`addi` against `fsgnj.s`). Now it requires the same opcode; otherwise the general rule reports the mismatch.
+- **Carried facts:** `checkEquations` now rejects a step that changes a function's id, outgoing words, array bytes, register count, f-register set or signature, or the value's program, source revision or options. `checkEncoding` does the same for the image's header and each function's signature. A step that corrupted the signature would have changed how `runImage` calls the function, with every instruction still validated.
+- **Boundary:** `(r, r)` for a register neither code writes holds everywhere, so it is left out of the `ret` boundary. Before, every function carried all 27 convention equations through every instruction.
+- **End to end:** `lowerImageStepped(…, { endToEnd: true })` applies a fifth transformation, `rv32.end-to-end`, from the revision to the finished image, whose `ensures` is the lowering's own contract (`rv32.image-agrees`). Its `prepare` makes nothing; it returns the image with the correspondence its `covers` declare.
+- Probe 9 (`09-equations-bench.mjs`): the validator against `allocateMach` over the corpus, repeated, for profiling.
+
+### Why
+- The end-to-end check through the encoding step's own `ensures` does not work: a contract among a step's `ensures` is verified with that step's correspondence, which here runs from machine code to the image, while the contract's `covers` requirement runs from the program to the image. A separate application from the revision has the right ports and the right correspondence.
+
+### What I measured
+- Probe 9 before the boundary change, whole corpus at r0, machine loaded: `50 projects, 135 functions, 9728 physical items, 3458 block visits, largest equation set 61`, `allocate+finish 138.7 ms (min 72.6)   equations 132.5 ms (min 83.4)   ratio 0.96`. The profile attributes 3.6 % of the run to `plainInsn`, which is my step wrapper's cleaning of instructions for JSON, inside the `allocate` arm; so against the bare `allocate` and `finish` the validator costs somewhat more than the step. (After the change: step 10.)
+
+### What warrants a second pair of eyes
+- The boundary pruning: `written` collects `rd` of every item of both codes, and `ra` for a call. If a way to write a register exists that is neither, the pruning is unsound. In `MInsn` there is none: `encodeOne` writes only `rd`, and a call's link register.
