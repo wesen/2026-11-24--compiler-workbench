@@ -540,7 +540,7 @@ E1's own measure barely moves, and the reason is not in the analysis path. `diff
 every check: it regenerates **all** cases of the program (`spec.cases(...)`, 40 per function, each with its
 memory image) and computes `caseDigest` over all of them (every byte of every memory image as hex text, then a
 hash), to verify that the baseline key still gives the same cases. That is the `encode` at the top of the
-profile: about 55% of the meaning check's time is spent re-deriving and digesting cases, for all functions, on
+profile: 56% of the meaning check's time is spent re-deriving and digesting cases, for all functions, on
 every edit. The outcomes are memoized per closure (IRWB-004), so only the edited function's 40 cases are
 evaluated again (the 19%).
 
