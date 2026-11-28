@@ -68,6 +68,33 @@ The clauses have separate operational meanings:
 
 A preservation declaration is not accepted as its own evidence. Required transfer rules are versioned parts of the analysis definition; redefining their implementation requires a new definition version.
 
+## Separable analyses (IRWB-069)
+
+An analysis whose result on a subject is assembled from its results on independent parts of the subject (for a
+program: its functions) can say so:
+
+```ts
+const cfg = separable(defineAnalysis({ id, version, input, output, run }), {
+  partition,                       // { id, version, parts(subject) -> [{ name, fingerprint, content }] }
+  part: (content, params) => ...,  // the analysis of one part: a function of that part's content and the parameters
+  combine: results => ...,         // [[name, result], ...] in the partition's order -> the result on the subject
+});
+```
+
+The law `run(subject) = combine(parts(subject).map(p => [p.name, part(p.content)]))` is the definition's own to
+keep (test it). The manager answers such an analysis through the core runtime (`core/runtime.ts`, the manager's
+`queries`): one query per part, which reads the part's fingerprint as a tracked input, and one query that
+requires the part queries and combines them. A revision that changed one part recomputes one part query; when
+that query gives the value it gave before, the combining query is a cache hit too (early cutoff) and the record's
+value is the earlier object. The `analysis.computed` event carries `parts`: the partition, the runtime run, the
+number of parts, the names of the parts whose query ran, and whether the results were combined again. Records,
+keys, `hasAnalysis`, transfer and invalidation are per revision, as for any analysis; an invalidated record is
+recomputed from the part queries, which are functions of content and stay valid.
+
+Supported: no declared effects (`separable` refuses them) and a synchronous `part` (a promise is an error where it
+is returned). A part need not be disjoint from the others: a partition by call closure makes an edit to a callee
+change its callers' fingerprints (tests/framework/separable-analysis.test.mjs).
+
 ## Analysis manager API
 
 `new AnalysisManager(registry?, resourcePort?)` retains reusable analyses, facts, executions and evidence.

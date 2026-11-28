@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Step-by-step diary of IRWB-069 (F44): the runtime back in the core, a synchronous path in it, separable analyses answered by part-keyed queries, measurements."
 LastUpdated: 2026-11-28T09:48:44.049285503-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -18,22 +18,476 @@ WhenToUse: ""
 
 # Diary
 
-## Goal
+Ticket IRWB-069, branch `r5-f44-fa/irwb-069`, base `49603e2`. All paths are relative to the worktree. Scripts are
+in this ticket's `scripts/`; raw outputs in `various/`. The machine is shared: its load average was 1.3 at the
+start and 31 from step 9 on, so wall times after that are several times the CPU times.
 
-<!-- What is the purpose of this reference document? -->
+## Step 1: the brief, the guide, the ticket, and E1 as IRWB-066 left it
 
-## Context
+I read the brief and the intern guide (sections 0 to 2, 7 to 10), created the ticket, and ran IRWB-066's
+benchmark unchanged to have its numbers on this machine today.
 
-<!-- Provide background context needed to use this reference -->
+### Prompt Context
 
-## Quick Reference
+> **Your task: F44, adopt the core runtime for incremental checking.** The user approved it after IRWB-066's E1
+> benchmark [...]. 1. **Back into the core:** move the runtime from `src/labs/` to `src/framework/core/` (with
+> its tests), keeping the labs and conformance code working. 2. **On the real checking path:** the analysis
+> manager (`src/framework/contracts/analysis-manager.ts`) answers per-function analyses through queries keyed by
+> function part (content-addressed), with early cutoff, so an edit to one function re-checks only what depends
+> on it. Typed's per-function analyses (`src/typed/analyses.ts`) are the first client. 3. **Measure:** re-run E1
+> on the real path (copy IRWB-066's benchmark into your ticket and point it at the default path), cost per edit
+> against program size, before and after; and the corpus compile time under O2 and `speed` before and after (it
+> must not get slower by more than the run-to-run spread).
 
-<!-- Provide copy/paste-ready content, API contracts, or quick-look tables -->
+Acceptance: my evidence (E1 before and after, corpus compile times, tests that an edit to one function does not
+recompute another's analyses and that a change that affects another function does), baselines `no differences`,
+the five suites, `npm run check`, the site build. Scope: `src/framework/core/`, `analysis-manager.ts`,
+`src/labs/`, `src/typed/analyses.ts`, the runtime's tests, the benchmark.
 
-## Usage Examples
+### What I did
+- `docmgr ticket create --ticket IRWB-069 ...`, then `docmgr doc add` for this diary and the design note.
+- Read `src/labs/{runtime,query,records}.ts`, `analysis-manager.ts` (1,871 lines), `src/typed/analyses.ts`,
+  `src/typed/parts.ts`, `src/framework/core/{data,steps,types}.ts`, `src/framework/dataflow/analysis.ts`, and
+  IRWB-066's `scripts/01-e1.mjs`.
+- `npm run build`, then copied the benchmark to `scripts/01-e1-irwb066-original.mjs` and ran
+  `node scripts/01-e1-irwb066-original.mjs chess-controlled` (output: `various/01-e1-original-base-chess.jsonl`).
 
-<!-- Show how to use this reference in practice -->
+### Why
+The benchmark's "today" arm is the default path I am to change, so its numbers at the base are the "before".
 
-## Related
+### What worked
+The run reproduced IRWB-066's shape: today 174 to 265 ms at 29 functions, 243 to 405 at 40, 375 to 1,170 at 50;
+the prototype 72 to 81, 90 to 192, 113 to 231.
 
-<!-- Link to related documents or resources -->
+### What didn't work
+Nothing failed.
+
+### What I learned
+- The runtime is asynchronous only (`run.require` returns a promise); the checking path is synchronous.
+- `meaningKept` already memoizes a case's outcome on the candidate by `closureKey` (IRWB-004), so the "today"
+  arm's meaning check is already incremental by closure. E1's "today" cost is not mostly the meaning check
+  recomputing everything.
+- `typed/evaluate.ts` and `contracts/differential.ts` are not in the brief's scope list; the guide's proposal
+  part 3 (meaning check per closure as runtime tasks) is therefore not in this ticket.
+
+### What was tricky
+The guide's file list for F44 includes `src/typed/parts.ts`; the brief's scope list does not. I did not need to
+change it.
+
+### What warrants a second pair of eyes
+My reading that the brief's three numbered items bound the work, and that the meaning check stays as it is.
+
+### Code review instructions
+Nothing to review yet. `scripts/01-e1-irwb066-original.mjs` is a byte copy of IRWB-066's script.
+
+## Step 2: where one edit's cost goes on the default path
+
+A probe timed each of the six analyses and the meaning check separately after one-function edits of
+chess-search, at the base commit.
+
+### What I did
+`scripts/02-where-the-time-goes.mjs` (per call) and later `scripts/03-profile-analyses.mjs` (a stream of edits,
+analyses only, for `--cpu-prof`). `node scripts/02-where-the-time-goes.mjs chess-search`:
+
+```
+cold  cfg 35.9  dominators 8.0  loops 6.1  liveness 33.7  reaching 138.7  ranges 391.1  meaning 864.3
+edit  cfg 27.6  dominators 4.8  loops 5.6  liveness 111.9 reaching 84.1   ranges 313.1  meaning 545.5   (ms)
+```
+
+### Why
+To know which part of the checking cost the brief's item 2 can reach before designing it.
+
+### What worked
+The split is stable over six edits: the three dataflow analyses cost 400 to 500 ms per edit, the three E1
+measures (cfg, dominators, loops) about 35 ms, the meaning check 440 to 810 ms (the edited function,
+`chessAcceptScore`, has callers, so many closures change).
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+- E1 as IRWB-066 defined it (cfg, dominators, loops, meaning) leaves out the analyses that cost the most. A
+  pass that needs liveness or ranges pays for them on every new revision; I measure them as a separate column.
+- The dataflow analyses call `openIR(subject, adapter)` in `solveArtifact`, which validates the artifact and
+  projects the whole program's entity graph, before solving each function.
+- The first analysis asked of a new revision pays about 20 ms that the others do not (`snapshotArtifact`:
+  `validateArtifact` validates the value once per validator, and `createArtifact` in the benchmark had validated
+  it outside `validateOnce`).
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+Whether E1's three analyses are the right measure of "the real path". I report both.
+
+### Code review instructions
+Run `node scripts/02-where-the-time-goes.mjs chess-search out/base/dist` (the base build is made in step 4).
+
+## Step 3: the runtime back in `src/framework/core/`
+
+The reverse of IRWB-066's move (commit `8087cf6`), read from `git show 8087cf6 --stat -M`. Commit `61b694c`.
+
+### What I did
+- `git mv src/labs/{runtime,query,records}.ts src/framework/core/`; `git mv src/labs/conformance/01-runtime.ts
+  src/conformance/`; `git mv tests/labs/{pass-policy,run-extensions,runtime-review,runtime}.test.mjs
+  tests/framework/`.
+- Imports: the three files now import `./types.js` and `./data.js`; `src/labs/lab.ts` and `src/labs/types.ts`
+  import from `../framework/core/`; `src/framework/core/index.ts` exports `records`, `runtime`, `query` again.
+- `tests/framework/conformance.test.mjs` runs `01-runtime` again and `tests/labs/conformance.test.mjs` no longer
+  does; the layering test's name is "the core runtime imports no higher framework layer" again.
+- Removed the stale `dist/labs/{runtime,query,records}.*` and `dist/labs/conformance/01-runtime.*` so that no
+  test could pass by importing an old build product.
+
+### Why
+Brief item 1.
+
+### What worked
+`node --test tests/framework/*.test.mjs tests/labs/*.test.mjs`: 276 pass, 0 fail.
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+IRWB-066 renamed `tests/framework/core.test.mjs` and `core-review.test.mjs` to `tests/labs/runtime*.test.mjs` and
+moved their SHA-256 tests to `tests/framework/core-data.test.mjs`. I kept the new names (`runtime.test.mjs`,
+`runtime-review.test.mjs`) and `core-data.test.mjs`.
+
+### What was tricky
+`src/labs/lab.ts` lists source paths for the site in v6's layout (`'src/core/runtime.ts'`, next to
+`'src/contracts/analysis-manager.ts'`). I restored the string IRWB-066 had replaced instead of writing the real
+path, to keep the list in one convention.
+
+### What warrants a second pair of eyes
+The test file names: a coordinator script that expects `tests/framework/core.test.mjs` would not find it.
+
+### Code review instructions
+`git show 61b694c --stat -M`: only renames and import lines.
+
+## Step 4: a build of the base commit inside the worktree
+
+For before/after numbers on a loaded shared machine, both builds have to run in one process, interleaved.
+
+### What I did
+```
+mkdir -p out/base && git archive 49603e2 src tsconfig.json | tar -x -C out/base
+ln -sfn ../../node_modules out/base/node_modules && (cd out/base && ../../node_modules/.bin/tsc -p tsconfig.json)
+```
+`out/` is in `.gitignore`. The scripts load `out/base/dist/...` and `dist/...` side by side.
+
+### Why
+Two runs at different times differ by the machine's load more than by the change.
+
+### What worked
+Both builds load in one process.
+
+### What didn't work
+The first two-build run failed:
+`Error: noVendor: typedWasm is not loaded (see vendor/ds-js-os/VENDOR.json and setVendor)` from
+`out/base/dist/typed/vendor.js`. `tools/node-vendor.mjs` installs the vendored scripts into `dist/typed/vendor.js`
+only. Fix: after `installVendor()`, each script calls the other build's `setVendor` with the same globals.
+
+### What I learned
+`git archive` reads the commit this branch is based on, so this uses no other branch or worktree.
+
+### What was tricky
+Nothing else.
+
+### What warrants a second pair of eyes
+The two builds share one process: one heap, one garbage collector. A build that allocates more slows the other.
+
+### Code review instructions
+The three-line recipe above is repeated in the header of `scripts/05-corpus-compile-time.mjs`.
+
+## Step 5: a synchronous path in the runtime
+
+`CompilationRun.execute` became a generator, `executeSteps`, driven by `driveAsync` for the existing `require`
+and by `driveSync` for a new `requireSync`. New API: `Compiler.runSync`, `CompilationRun.requireSync`,
+`PassContext.requireNow`.
+
+### What I did
+- Split `resolve` into `admit` (the one-definition-per-task check, cycle check, wait edge) and the two drivers'
+  bookkeeping (`resolve`, `resolveSync`).
+- In `execute`: every `await x` became `yield x` (or `yield*` for the two inner helpers, `withContext` and
+  `accept`, now generators). The one place that differs by driver is the revalidation of a recorded task
+  dependency: `sync ? this.resolveSync(...) : yield this.resolve(...)`.
+- `ctx.requireNow(task)`: resolves the child before returning and records the request and the dependency as
+  `ctx.require` does.
+
+### Why
+The analysis manager's real path is `analyseSync`. `core/steps.ts` is the framework's concept for code written
+once for both callers; a second synchronous copy of `execute` would duplicate about 400 lines of cache validation.
+
+### What worked
+All 109 runtime, policy, conformance and labs tests passed unchanged after the conversion
+(`node --test tests/framework/{runtime,runtime-review,pass-policy,run-extensions,conformance}.test.mjs
+tests/labs/*.test.mjs`).
+
+### What didn't work
+Nothing failed. I had expected the tests that depend on scheduling order (dependency cycles between
+independently scheduled roots, "run failure drains concurrent work") to notice that `yield*` removes the inner
+`async` functions' extra microtask turns; they did not.
+
+### What I learned
+`driveSync` closes a generator with `return()` when a step yields a promise: `finally` blocks run, `catch` blocks
+do not. So when the synchronous path refuses an asynchronous task, `executeSteps`' own `catch` (which writes
+`record.error` and calls `policy.failed`) is skipped; the invocation record keeps its initial status `failed`
+without an error text, and `resolveSync` records the failure for the run.
+
+### What was tricky
+`withContext` and `accept` were arrow functions using `this`; as `function*` they capture the run in a local
+(`const run = this`).
+
+### What warrants a second pair of eyes
+- The microtask timing of the asynchronous path changed (fewer turns). The tests pass; a policy that depends on
+  the exact number of turns between hooks would see a difference.
+- The refused-asynchronous case skips `policy.failed`.
+
+### Code review instructions
+`git diff 61b694c d226971 -- src/framework/core/runtime.ts`: read `admit`, `resolveSync`, then search for
+`yield` in `executeSteps`. Tests: `tests/framework/runtime-sync.test.mjs`.
+
+## Step 6: separable analyses; the first design failed on a fact about `typed.blocks`
+
+The first design gave an analysis no new function: the manager ran the analysis's own `run` on the subject
+restricted to one part. It failed immediately, and the design that replaced it is the one in the design note.
+
+### What I did
+- First version: `Partition.parts(subject)` returned `{ name, fingerprint, restrict(): Artifact<S> }`, and the
+  part query called `definition.run(closedContext, part.restrict(), params)`. For Typed, `restrict()` was
+  `createArtifact(BlocksIR, ..., assembleParts(<one function>))`.
+- After the failure: `Separation` has `part(content, params)`; `Partition.parts` returns
+  `{ name, fingerprint, content }`. For Typed the content is a thunk giving `{ st, f }`: a `Store` built from the
+  part's records that holds the one function. `byFunction({ id, version, description, fact })` defines both the
+  whole-program `run` (`perFunction(a.value, fact)`) and the part analysis (`fact(f, st)`) from one `fact`.
+- `src/framework/dataflow/analysis.ts`: the body of `solveArtifact`'s loop became `solveRegion(region)`, exported
+  on the analysis object; `solveArtifact` calls it per region. `regionsByFunction` uses it for one function.
+
+### Why
+Reusing `run` on a restricted subject would have made the law hold by construction. It cannot work for an IR
+whose validity is not closed under restriction.
+
+### What worked
+With `part(content)`: `node scripts/02-where-the-time-goes.mjs chess-search` after an edit gave liveness 4.8,
+reaching 17.0, ranges 37.8 ms (from 112, 84, 313).
+
+### What didn't work
+`node scripts/02-where-the-time-goes.mjs chess-search` with the first version:
+
+```
+CompileError: typed.cfg@1/typed.functions@1/typed.blocks@1/chess_search: typed.cfg@1/typed.functions@1/
+typed.blocks@1/chess_search/chessSearch: typed.blocks: value v:chessSearch.5: call of an unknown function
+chessStartSearch
+    [cause]: BlocksError ... at checkTypes (dist/typed/ir.js:178) at Object.validateBlocks [as validate]
+    at createArtifact (dist/framework/contracts/definitions.js:213) at Object.restrict (dist/typed/analyses.js:146)
+```
+
+`validateBlocks` type-checks every `call` against its callee's signature. A program restricted to one function
+is not a valid `typed.blocks` value. Building the artifact envelope without validating would not help: the
+dataflow `run` calls `openIR`, which validates again and projects the graph.
+
+### What I learned
+- IRWB-066's prototype avoided this by never making an artifact: it built a `Store` from `assembleParts` and
+  called `cfgOf`, `dominatorsOf` and `loopsOf` directly. That is what `part(content)` now does, inside the
+  framework's definition of the analysis.
+- With `part` separate from `run`, the law is a claim, not a construction; `tests/typed/analyses-by-part.test.mjs`
+  checks it on every revision of four projects' pipelines.
+
+### What was tricky
+Typing `separable` so that a dataflow analysis keeps its `spec`, `decode` and `solveArtifact`: it returns
+`D & { separable }` for the definition type `D`, and copies the object (the dataflow object has a null
+prototype, which the copy keeps).
+
+### What warrants a second pair of eyes
+- `src/framework/dataflow/analysis.ts` is outside the brief's scope list. The change is a refactor with no
+  behaviour change (`solveArtifact` gives the same result through `solveRegion`), and the alternative was a copy
+  of the framework's solution encoding in `typed/analyses.ts`.
+- The claim that none of the six analyses reads anything outside its function. I read `cfgOf`, `dominatorsOf`,
+  `loopsOf`, the three transfer functions, `evalRange`, `refine`, `regions` and the boundaries: a `call` value is
+  never followed, and `evalRange` gives it the full interval. The part store has only the one function, so a
+  read of another function's record would throw (`Store.get` of an unknown id) and the tests would fail.
+
+### Code review instructions
+`src/framework/contracts/analysis-manager.ts`: the block comment "IRWB-069 (F44): analyses answered part by
+part", `separable`, `registerQueries`, `answerByParts`, and the three changed lines in `analyseFrom`.
+`src/typed/analyses.ts`: `functionsPartition`, `byFunction`, `regionsByFunction`.
+
+## Step 7: first numbers, a profile, and the runtime's hot path
+
+The first working version cut the six analyses from 575 to 95 ms per edit on chess-search; a CPU profile showed
+where the 95 went, and four changes brought it to 46, of which 22 is the first-request cost of step 2.
+
+### What I did
+`node scripts/03-profile-analyses.mjs chess-search 40 <dist>` (40 edits, six analyses each, ms per edit):
+
+| build | cfg | dominators | loops | liveness | reaching | ranges | all six |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| base (`out/base/dist`) | 25.8 | 5.0 | 5.5 | 111.1 | 133.1 | 294.9 | 575.3 |
+| first version | 25.3 | 3.7 | 3.4 | 5.7 | 19.0 | 38.4 | 95.5 |
+| after the four changes | 21.9 | 1.7 | 1.6 | 2.7 | 7.2 | 11.1 | 46.2 |
+
+`node --cpu-prof --cpu-prof-dir=out/prof scripts/03-profile-analyses.mjs chess-search 100 dist` and
+`scripts/04-top-self-time.mjs out/prof` gave, for the first version: `update crypto/hash` 20.0%, `finiteJson
+dataflow/analysis.js` 15.6%, `build core/data.js` (immutable) 11.4%. The changes:
+1. `analyseFrom` validates the output with `validateOnce` (IRWB-004's helper): the dataflow output validator
+   walked the whole combined result on every request, although on early cutoff it is the same object as before.
+2. The manager keeps the canonical task objects of the part queries and of the last combining query per
+   analysis and artifact, so `immutable(task)` and the task's identity text are not rebuilt per request.
+3. `Compiler.setInputs` sets all inputs with one copy, treats an input set to its current value as no change,
+   and runs share one canonical snapshot of the inputs until an input changes. (`setInput` copied the whole
+   input record per key: n copies of n keys per request.)
+4. The cache is indexed by task (`_candidates` filtered and sorted the whole cache per lookup) and kept in
+   least-recently-used order (`_store` scanned the whole cache for the oldest entry).
+
+### Why
+"The corpus compile time must not get slower": the runtime's per-query overhead is paid on every request for a
+new revision, for every part, hit or miss.
+
+### What worked
+The second profile's top entries are the benchmark's own `createArtifact` (20.9% in SHA-256 of the edited
+program) and `validateBlocks`; the manager's share of SHA-256 is 3.9% (the record id, a hash over the value) and
+the runtime's `executeSteps` 2.2%.
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+The record id (`analysis-<hash of key, value, epoch, deps, generation>`) hashes the canonical text of the whole
+value on every new record, cutoff or not. Hashing the value's cached fingerprint instead would remove it, and
+would change every record id; I left the ids as they are.
+
+### What was tricky
+Keeping the cache's behaviour identical under the new order: `_touch` moves an entry to the end of the map only
+if the map still holds that entry (an entry can be evicted between being listed as a candidate and being
+touched).
+
+### What warrants a second pair of eyes
+`validateOnce` assumes a deterministic validator (its stated contract). It now applies to every analysis's
+output, separable or not.
+
+### Code review instructions
+`src/framework/core/runtime.ts`: `setInputs`, `beginRun` (`inputSnapshot`), `_candidates`, `_touch`, `drop`,
+`_store`, `SIGNATURES`. `analysis-manager.ts`: `partQueries`, `wholeQueries`.
+
+## Step 8: the baselines
+
+### What I did
+`node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check` (3 min 1 s):
+
+```
+no differences from .../various/baselines/main.json
+timing: inline on attention 0.562 -> 2.716 ms per application
+```
+
+### Why
+Acceptance; and the first evidence that the part-wise answers equal the whole-program ones on the whole corpus
+(a different liveness or ranges fact would change an image or an edit record).
+
+### What worked
+No differences.
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+The script's informational timing line (Tix `inline` on attention) read 2.7 ms against a recorded 0.56. The
+check ran while my tests ran and under the other agents' load; step 12 measures it interleaved.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+The timing line, until step 12.
+
+### Code review instructions
+Run the command above after `npm run build`.
+
+## Step 9: the tests, and a test that was too slow
+
+### What I did
+- `tests/framework/separable-analysis.test.mjs` (6 tests, a toy IR): one edit recomputes one part and never
+  calls the whole-subject `run`; early cutoff (a reordered body with the same sum: the part query runs, the
+  combining query is `cached`, the value is the earlier object, and the runtime's record says `Read input
+  changed`); an earlier revision asked again reuses every part; a partition by call closure, where an edit to a
+  callee recomputes its callers and not an unrelated function; parameters, added and removed parts, the
+  asynchronous entry point, the empty program; the refusals.
+- `tests/typed/analyses-by-part.test.mjs` (3 tests): the law on every revision of O2 and `speed` for blend,
+  call-chain and bytecode-vm and of O2 for regex-nfa, through the pipeline's own manager and a fresh one; E1's
+  edit on chess-search recomputes the edited function for all six analyses, with `combined: false`; an edit that
+  changes a constant changes `ranges` for that function only (the other 49 functions' facts are the earlier
+  objects), a second edit recomputes the second function only, and a revision that differs in two functions
+  recomputes both.
+- `tests/framework/layering.test.mjs`: `contracts/analysis-manager.ts` may import `core/runtime.js`.
+
+### Why
+Acceptance: "tests that an edit to one function does not recompute another function's analyses, and that a
+change that does affect another function does."
+
+### What worked
+All pass. The framework suite with labs and stdlib: 349 pass, 0 fail.
+
+### What didn't work
+The first version of the law test included chess-search under O2 and `speed`:
+`timeout 110 node --test tests/typed/analyses-by-part.test.mjs` printed
+`'Promise resolution is still pending but the event loop has already resolved'` (the timeout killing the run).
+A direct timing (`runPipeline` with a fresh manager) showed why: blend O2 1.1 s, call-chain speed 1.4 s,
+bytecode-vm speed 3.9 s, regex-nfa O2 7.9 s and speed 12.2 s, chess-search **O1 39.6 s**. The pipelines' meaning
+checks dominate; chess-search under `speed` took 88 to 127 s in step 12's first run. I took chess-search out of
+the law test (its 50 functions are in the two incremental tests, at r0) and regex-nfa's `speed`.
+
+### What I learned
+- `uptime` during this step: load average 31 on 8 cores (other agents' test suites). The test file took 82 s of
+  wall time for 26 s of CPU.
+- "A change that does affect another function" has no instance among Typed's six analyses, because none is
+  interprocedural. The framework test shows it with a closure partition; the Typed test shows two edited
+  functions.
+
+### What was tricky
+Reading what a request did: the `analysis.computed` event's `parts` (`computed` names, `combined`), through
+`manager.snapshot().events`.
+
+### What warrants a second pair of eyes
+The existing test I changed: `tests/framework/layering.test.mjs` asserted that contracts imports only
+`core/data`, `core/types` and `core/steps`. This step is meant to change that for the analysis manager; the
+assertion still holds for every other file of strategy, contracts and ir.
+
+### Code review instructions
+`node --test tests/framework/separable-analysis.test.mjs tests/framework/runtime-sync.test.mjs
+tests/typed/analyses-by-part.test.mjs` (the last takes about 30 s of CPU).
+
+## Step 10: bounds for a long-lived manager
+
+Commit `d226971` held the working path. This step bounds what the runtime retains.
+
+### What I did
+- `CompilerOptions.maxRuns`: the database keeps the newest runs' records, invocations and derivations, and the
+  artifacts they or the cache refer to; trimmed in batches at twice the bound. Default: all, as before.
+- The manager's runtime: `maxCacheEntries: 16384`, `maxRuns: 64`, each derived in a comment
+  (`analysis-manager.ts`, `QUERY_CACHE`, `QUERY_RUNS`).
+- `tests/framework/runtime-sync.test.mjs` (6 tests): the synchronous path, early cutoff on it, the refusals,
+  `setInputs`, `maxRuns`, eviction order.
+
+### Why
+One request for a new revision is one run of n + 1 invocation records. During step 9's corpus run the process
+reached 2.2 GB (both builds in it, so not attributable); the arithmetic alone says a pipeline on Candela
+(332 functions, six analyses, about 100 revisions) would retain about 10^5 invocation records per compile
+without a bound. The default cache of 2,048 entries cannot hold two Candela revisions' 1,998 part results.
+
+### What worked
+12 tests pass (`runtime-sync` and `separable-analysis`).
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+Run ids were `run-<number of retained runs + 1>`; with trimming that would repeat ids, so they come from a
+counter now (the same ids when nothing is trimmed).
+
+### What was tricky
+Which artifacts to keep when forgetting runs: those a kept invocation produced, and those a cache entry holds
+(a hit returns the entry's artifact, and `compiler.artifact(ref)` should still find it).
+
+### What warrants a second pair of eyes
+The two numbers, 16,384 and 64, and whether the manager should expose them as options.
+
+### Code review instructions
+`src/framework/core/runtime.ts`: `maxRuns`, `_finish`, `forget`.
