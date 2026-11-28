@@ -227,8 +227,10 @@ export class AnalysisManager {
   private partsNow:
     | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
     | undefined;
-  private readonly partQueries = new Map<string, Task<PartQuery>>();
-  private readonly wholeQueries = new Map<string, Task<WholeQuery>>();
+  private readonly partQueries = new Map<
+    string,
+    { parts: Map<string, Task<PartQuery>>; whole?: Task<WholeQuery> }
+  >();
   private serial = 0;
   constructor(registry = new ContractRegistry(), resources: ResourcePort = new MemoryResources()) {
     if (!resources || typeof resources.read !== 'function' || typeof resources.commit !== 'function')
@@ -314,7 +316,12 @@ export class AnalysisManager {
     const analysis = definitionRef(definition),
       partition = { id: separation.partition.id, version: separation.partition.version },
       scope = `${partition.id}@${partition.version}/${subject.kind}@${subject.schemaVersion}/${subject.id}`,
-      name = `${analysis.id}@${analysis.version}${params === null ? '' : `?${fingerprint(params)}`}`;
+      name = `${analysis.id}@${analysis.version}${params === null ? '' : `?${fingerprint(params)}`}`,
+      wholeId = `${name}/${scope}`;
+    // the queries of this analysis on this artifact, kept between requests: the canonical task objects (and so
+    // their identity texts) and the input names are made once per part, not once per request
+    let known = this.partQueries.get(wholeId);
+    if (!known) this.partQueries.set(wholeId, (known = { parts: new Map() }));
     const now = {
         byInput: new Map<string, SubjectPart<unknown>>(),
         computed: [] as string[],
@@ -323,40 +330,36 @@ export class AnalysisManager {
       inputs: Record<string, string> = {},
       tasks: Task<PartQuery>[] = [];
     for (const part of separation.partition.parts(subject)) {
-      const input = `part:${scope}/${part.name}`;
+      let query = known.parts.get(part.name);
+      if (!query) {
+        const input = `part:${scope}/${part.name}`;
+        query = immutable(
+          task(`${wholeId}/${part.name}`, PART_QUERY, { analysis, part: part.name, input, params }),
+        );
+        known.parts.set(part.name, query);
+      }
+      const input = query.params.input;
       if (now.byInput.has(input))
         throw new ContractError('partition', `Partition ${partition.id} names part ${part.name} twice`);
       now.byInput.set(input, part);
       inputs[input] = part.fingerprint;
-      const id = `${name}/${scope}/${part.name}`;
-      let query = this.partQueries.get(id);
-      if (!query)
-        this.partQueries.set(
-          id,
-          (query = immutable(task(id, PART_QUERY, { analysis, part: part.name, input, params }))),
-        );
       tasks.push(query);
     }
     // the combining query of the previous request, when the parts have the names they had (the usual case: a
-    // revision has its predecessor's functions); its task object, and so its identity text, is then reused
-    const wholeId = `${name}/${scope}`,
-      last = this.wholeQueries.get(wholeId);
-    let whole = last;
+    // revision has its predecessor's functions)
+    let whole = known.whole;
     if (
-      !last ||
-      last.params.parts.length !== tasks.length ||
-      last.params.parts.some((t, i) => t !== tasks[i])
+      !whole ||
+      whole.params.parts.length !== tasks.length ||
+      whole.params.parts.some((t, i) => t !== tasks[i])
     )
-      this.wholeQueries.set(
-        wholeId,
-        (whole = immutable(task(wholeId, WHOLE_QUERY, { analysis, parts: tasks }))),
-      );
+      known.whole = whole = immutable(task(wholeId, WHOLE_QUERY, { analysis, parts: tasks }));
     this.queries.setInputs(inputs);
     this.partsNow = now;
     try {
       const { value, run } = this.queries.runSync(
         `${name} of ${subject.id}@${subject.revision}`,
-        run => run.requireSync<R>(whole!).value,
+        run => run.requireSync<R>(whole).value,
         { trace: 'summary' },
       );
       return {
