@@ -191,7 +191,7 @@ test('parameters, added and removed parts, and the asynchronous entry point', as
   assert.deepEqual(manager.analyseSync(local, program({})).value, {});
 });
 
-test('what is not supported is refused: declared effects, an asynchronous part, a part named twice', () => {
+test('what is not supported is refused: declared effects, an asynchronous part, a part named twice; errors', () => {
   const { manager } = fixture();
   const reads = defineEffect({ id: 'toy.read', version: '1', description: 'r', resource: 'toy', access: 'read', type: Sums });
   const plain = (id, effects = []) =>
@@ -205,6 +205,9 @@ test('what is not supported is refused: declared effects, an asynchronous part, 
     partition: { id: 'toy.twice', version: '1', parts: () => [1, 2].map(() => ({ name: 'x', fingerprint: 'a', content: 0 })) },
   });
   assert.throws(() => manager.analyseSync(twice, program(base())), /names part x twice/);
+  // an error of the part analysis reaches the caller as itself, not wrapped by the runtime
+  const failing = separable(plain('toy.failing'), { ...sep, part: f => { if (f.tag === 'g') throw new RangeError('g is out of range'); return 0; } });
+  assert.throws(() => manager.analyseSync(failing, program(base())), e => e instanceof RangeError && e.message === 'g is out of range');
   // a failed request leaves the manager usable
   const { local } = fixture();
   assert.deepEqual(manager.analyseSync(local, program(base())).value, { f: 3, g: 3, h: 10 });
