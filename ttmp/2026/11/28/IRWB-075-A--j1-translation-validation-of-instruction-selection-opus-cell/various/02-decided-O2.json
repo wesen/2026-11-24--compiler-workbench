@@ -1,0 +1,316 @@
+{
+ "tally": {
+  "equal": 1520,
+  "different": 0,
+  "inconclusive": 3
+ },
+ "reasons": {
+  "a backward branch inside the block (a loop)": 3
+ },
+ "premises": {
+  "ranges": 2,
+  "liveness": 106
+ },
+ "rows": [
+  {
+   "id": "across-calls",
+   "equal": 4,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "algebra",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "blend",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "bounds-lab",
+   "equal": 26,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "bounds-offset",
+   "equal": 11,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "bounds-param",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "bounds-two",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "branches",
+   "equal": 15,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "bytecode-vm",
+   "equal": 54,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "call-chain",
+   "equal": 6,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "calls",
+   "equal": 12,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "checksum",
+   "equal": 5,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "chess-search",
+   "equal": 778,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "collatz",
+   "equal": 11,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "constants",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "dead-code",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "diagnostics",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "distinct",
+   "equal": 4,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "div-checks",
+   "equal": 10,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "div-magic",
+   "equal": 10,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "early-exit",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "f32-dsp",
+   "equal": 79,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "first-steps",
+   "equal": 4,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "fixed-point",
+   "equal": 10,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "fragments",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "gcd",
+   "equal": 5,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "heat-lab",
+   "equal": 23,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "histogram",
+   "equal": 14,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "licm-nested",
+   "equal": 8,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "licm-traps",
+   "equal": 5,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "lz-roundtrip",
+   "equal": 52,
+   "different": 0,
+   "inconclusive": 1
+  },
+  {
+   "id": "match-enum",
+   "equal": 17,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "my-analysis",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "my-first-pass",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "nested-loops",
+   "equal": 8,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "orders",
+   "equal": 9,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "params-demo",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "pressure",
+   "equal": 2,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "ramp",
+   "equal": 8,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "records",
+   "equal": 10,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "regalloc-lab",
+   "equal": 11,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "regex-nfa",
+   "equal": 104,
+   "different": 0,
+   "inconclusive": 1
+  },
+  {
+   "id": "sha-chacha",
+   "equal": 37,
+   "different": 0,
+   "inconclusive": 1
+  },
+  {
+   "id": "sort",
+   "equal": 23,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "start-here",
+   "equal": 24,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "strength",
+   "equal": 10,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "strings",
+   "equal": 29,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "ui-gallery",
+   "equal": 11,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "value-numbering",
+   "equal": 5,
+   "different": 0,
+   "inconclusive": 0
+  },
+  {
+   "id": "wrong-shift",
+   "equal": 7,
+   "different": 0,
+   "inconclusive": 0
+  }
+ ]
+}
