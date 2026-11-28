@@ -12,7 +12,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "T10 Opus cell: split-k/split-max passes, two-phase split-K and warp-lane reductions, exact against the split program on the GPU."
 LastUpdated: 2026-11-28T14:06:19.243338255-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -22,7 +22,15 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Research lane T10 (round 6, IRWB-074). Built: `split-k`/`split-max` passes (src/tensor/split-k.ts), a split-aware
+schedule strategy (`splitSchedulePlan`), two-phase split-K contraction kernels and warp-lane split reductions,
+checked exactly against the split program (`tensor.cuda-meaning`). attention-out 0.047 → 0.030 ms (cuBLAS 0.0216);
+row sum 0.114 → 0.022 ms. Status: done; see the report.
+
+- Design note: `design-doc/01-design-note-split-k-and-parallel-reductions.md`
+- Diary: `reference/01-diary.md`
+- Report: `reference/02-report-split-k-and-parallel-reductions.md`
+- Scripts and their outputs: `scripts/`
 
 ## Key Links
 

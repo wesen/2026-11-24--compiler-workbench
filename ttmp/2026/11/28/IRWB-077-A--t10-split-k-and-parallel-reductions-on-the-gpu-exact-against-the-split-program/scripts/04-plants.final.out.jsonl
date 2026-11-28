@@ -1,0 +1,6 @@
+{"name":"unplanted","accepted":true,"relation":"exact"}
+{"name":"reversed-fold","accepted":false,"reason":"{\"fn\":\"matmul\",\"seed\":20,\"shapeValues\":[7,7,7],\"stream\":\"signed\",\"variant\":1}: At [0,0], expected 0.25220122933387756 (0x3e812085), got 0.2522011697292328 (0x3e812083)"}
+{"name":"equivalent-fold-start","accepted":true}
+{"name":"equivalent-swap-01","accepted":true}
+{"name":"swapped-chunks","accepted":false,"reason":"{\"fn\":\"matmul\",\"seed\":20,\"shapeValues\":[7,7,7],\"stream\":\"signed\",\"variant\":1}: At [0,0], expected 0.25220122933387756 (0x3e812085), got 0.2522011995315552 (0x3e812084)"}
+{"name":"leaf-start","accepted":true}
