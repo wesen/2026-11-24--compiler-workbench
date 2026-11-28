@@ -110,3 +110,5 @@ export {
   type SelectionValidation,
 } from './select-check.js';
 export { Normalizer, Terms, magicDivisor, evaluateRaw, valuation, type Sym } from './symbolic.js';
+// IRWB-081-A: the four steps as one term (a prototype of the core's seq)
+export { backendChain, symbolicSelection, TYPED_RUN, type BackendChainOptions } from './chain.js';

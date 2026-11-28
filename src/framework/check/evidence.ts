@@ -1,0 +1,184 @@
+/**
+ * IRWB-081-A (IRWB-079 lane 0C, a prototype): evidence, the one record every check returns, and the three ways to
+ * combine it. Design doc IRWB-079 section 4.3.
+ *
+ *   - `Verdict` is Kleene's strong three-valued logic: `unknown` is "not decided" (a step limit, an expression
+ *     outside a decision procedure, an obligation owed), ordered below both decisions.
+ *   - `Strength` is how the verdict was reached: `proved` > `sampled` > `declared`.
+ *   - `all` is Kleene conjunction (associative, commutative, idempotent; unit holds/proved; fails absorbs).
+ *   - `firstDecided` runs checks of one claim in order and stops at the first that decides.
+ *   - `byParts` checks one claim per part and conjoins the parts, with the decided share as `counts`.
+ *
+ * A check's `run` may answer with a promise; the combinators answer with a value when every part did, so a
+ * synchronous driver can run them (core/steps.ts `drive`).
+ */
+import { drive, wait, type Steps } from '../core/steps.js';
+
+export type Verdict = 'holds' | 'fails' | 'unknown';
+/** Totally ordered: `proved` > `sampled` > `declared`. */
+export type Strength = 'proved' | 'sampled' | 'declared';
+
+export interface Counts {
+  readonly unit: string;
+  readonly holds: number;
+  readonly fails: number;
+  readonly unknown: number;
+}
+export interface Evidence {
+  /** The claim's id, e.g. `rv32.equations`. */
+  readonly claim: string;
+  readonly verdict: Verdict;
+  /** The strength of the verdict that was reached. */
+  readonly strength: Strength;
+  /** How, for reports: `sampled`, `exact`, `exhaustive`, `symbolic`, `all`, ... */
+  readonly method: string;
+  /** Facts the verdict rests on (range facts, a validator's stated assumptions). */
+  readonly premises: readonly string[];
+  readonly counts?: Counts;
+  /** A counterexample when the verdict is `fails`. */
+  readonly witness?: unknown;
+  /** What this evidence was combined from. */
+  readonly parts?: readonly Evidence[];
+  /** Why `unknown`, or how it failed, in one line. */
+  readonly reason?: string;
+  /** The producing check's own record (a differential's tally, a validator's problems), unchanged. */
+  readonly detail?: unknown;
+}
+export interface Check<Ctx> {
+  readonly id: string;
+  readonly version: string;
+  run(ctx: Ctx): Evidence | Promise<Evidence>;
+}
+
+const RANK: Record<Strength, number> = { declared: 0, sampled: 1, proved: 2 };
+export const strongest = (a: Strength, b: Strength): Strength => (RANK[a] >= RANK[b] ? a : b);
+export const weakest = (a: Strength, b: Strength): Strength => (RANK[a] <= RANK[b] ? a : b);
+export const atLeast = (s: Strength, min: Strength): boolean => RANK[s] >= RANK[min];
+
+/**
+ * The strength a method name supports, for evidence that records a method but no strength (today's `CheckResult`
+ * evidence and `Assurance`). F34's rule: a method that is not known to be exact counts as sampled, never as proved.
+ */
+export function strengthOfMethod(method: string | undefined): Strength {
+  switch (method) {
+    case 'exact':
+    case 'exhaustive':
+    case 'proof':
+    case 'proved':
+    case 'checked-exact':
+    case 'symbolic':
+      return 'proved';
+    case 'declared':
+      return 'declared';
+    default:
+      return 'sampled';
+  }
+}
+
+const union = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
+
+/**
+ * Kleene conjunction of evidence for one claim. The verdict is `fails` if some part fails, `holds` if every part
+ * holds, else `unknown`. The strength is taken over the parts that decided the verdict: for `holds` and `unknown`
+ * the weakest of them (a chain of three proofs and one sampled step is a sampled chain); for `fails` the strongest
+ * of the failing parts, since one proved counterexample refutes a conjunction whatever the others say. The
+ * premises are the union; the reason is the first deciding part's. `all(claim)` of no parts is holds/proved.
+ */
+export function all(claim: string, ...parts: readonly Evidence[]): Evidence {
+  const failing = parts.filter(p => p.verdict === 'fails'),
+    open = parts.filter(p => p.verdict === 'unknown');
+  const verdict: Verdict = failing.length ? 'fails' : open.length ? 'unknown' : 'holds';
+  const deciding = failing.length ? failing : open.length ? open : parts;
+  const strength = !deciding.length
+    ? 'proved'
+    : failing.length
+      ? deciding.map(p => p.strength).reduce(strongest)
+      : deciding.map(p => p.strength).reduce(weakest);
+  const reason = verdict === 'holds' ? undefined : deciding.find(p => p.reason)?.reason;
+  return {
+    claim,
+    verdict,
+    strength,
+    method: 'all',
+    premises: union(parts.map(p => p.premises)),
+    parts,
+    ...(reason !== undefined ? { reason } : {}),
+  };
+}
+
+/**
+ * Checks of one claim, strongest first: run them in order and keep the first that is not `unknown`. Sound only
+ * when every check is a check of the same claim. None decided: `unknown`, with the last check's strength and
+ * every reason. The evidence's parts are the checks that ran.
+ */
+export function firstDecided<Ctx>(id: string, ...checks: readonly Check<Ctx>[]): Check<Ctx> {
+  return {
+    id,
+    version: checks.map(c => `${c.id}@${c.version}`).join('|'),
+    run(ctx: Ctx) {
+      return drive(
+        (function* (): Steps<Evidence> {
+          const tried: Evidence[] = [];
+          for (const c of checks) {
+            const e = yield* wait(c.run(ctx));
+            tried.push(e);
+            if (e.verdict !== 'unknown') return { ...e, claim: id, parts: tried };
+          }
+          const last = tried.at(-1);
+          return {
+            claim: id,
+            verdict: 'unknown',
+            strength: last?.strength ?? 'declared',
+            method: 'first-decided',
+            premises: union(tried.map(e => e.premises)),
+            parts: tried,
+            reason: tried.map(e => `${e.claim}: ${e.reason ?? 'unknown'}`).join('; ') || 'no check',
+          };
+        })(),
+      );
+    },
+  };
+}
+
+/**
+ * One claim per part (a function, a block, a case): `check` runs on `[ctx, part]` for every part, and the results
+ * are conjoined with `all`, with the decided share as `counts` in `unit`.
+ */
+export function byParts<Ctx, P>(
+  id: string,
+  parts: (ctx: Ctx) => readonly P[],
+  check: Check<readonly [Ctx, P]>,
+  unit: string,
+): Check<Ctx> {
+  return {
+    id,
+    version: `${check.id}@${check.version}/${unit}`,
+    run(ctx: Ctx) {
+      return drive(
+        (function* (): Steps<Evidence> {
+          const each: Evidence[] = [];
+          for (const p of parts(ctx)) each.push(yield* wait(check.run([ctx, p] as const)));
+          const counts: Counts = {
+            unit,
+            holds: each.filter(e => e.verdict === 'holds').length,
+            fails: each.filter(e => e.verdict === 'fails').length,
+            unknown: each.filter(e => e.verdict === 'unknown').length,
+          };
+          return { ...all(id, ...each), method: `by-${unit}`, counts };
+        })(),
+      );
+    },
+  };
+}
+
+/** A check that answers the same evidence whatever the context: a declaration, or an owed obligation. */
+export function declared(claim: string, verdict: Verdict, reason?: string): Evidence {
+  return {
+    claim,
+    verdict,
+    strength: 'declared',
+    method: 'declared',
+    premises: [],
+    ...(reason !== undefined ? { reason } : {}),
+  };
+}
