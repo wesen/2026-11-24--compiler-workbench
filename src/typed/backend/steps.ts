@@ -53,6 +53,7 @@ import { allocate, type Allocation } from './regalloc.js';
 import { imageAgrees, runImage, type ImageCheckParams, type ImageRun } from './run.js';
 import { select, type Selection } from './select.js';
 import { validateAssignment, type AssignmentVerdict, type Where } from './validate.js';
+import { checkEncoding } from './encode-check.js';
 import type { VariantHooks } from './variants.js';
 
 /** Test-only mutations of a step's output, to plant a bug where a step would make it. */
@@ -65,6 +66,7 @@ export interface Plant {
     code: readonly MInsn[],
   ) => Pick<Allocation, 'assign' | 'spilled'>;
   readonly allocated?: (fn: string, code: MInsn[]) => MInsn[];
+  readonly encoded?: (image: Rv32Image) => Rv32Image;
 }
 
 /** One step's parameters: the backend options, the check's parameters and its manager, a planted bug. */
@@ -295,7 +297,7 @@ function assignmentValid(mode: 'virtual' | 'physical'): EnsuresCheck<Rv32Mach, S
           };
           return {
             ok: false,
-            reason: `${name}: ${f.why} (at ${at.id}${need ? `, needed by ${need.id}` : ''})`,
+            reason: `rv32.assignment-valid: ${name}: ${f.why} (at ${at.id}${need ? `, needed by ${need.id}` : ''})`,
             evidence: { method: 'exact', validator: 'rideau-leroy', rejection },
           };
         }
@@ -309,6 +311,34 @@ function assignmentValid(mode: 'virtual' | 'physical'): EnsuresCheck<Rv32Mach, S
           steps,
           widest,
         },
+      };
+    },
+  };
+}
+
+// ---------- rv32.encoding-faithful ----------
+function encodingFaithful(): EnsuresCheck<Rv32Mach, StepParams, Rv32Image> {
+  return {
+    id: 'rv32.encoding-faithful',
+    check({ before, candidate }): CheckResult {
+      const v = before.value;
+      const f = checkEncoding(
+        v.fnOrder,
+        Object.fromEntries(v.fnOrder.map(n => [n, v.fns[n].code])),
+        candidate.value,
+      );
+      if (!f)
+        return { ok: true, evidence: { method: 'exact', validator: 'decode', functions: v.fnOrder.length } };
+      const insn = candidate.value.insns.find(m => m.id === f.at);
+      const rejection: AssignmentRejection = {
+        fn: f.fn,
+        at: { entity: insn ? f.at : `fn:${f.fn}`, side: 'output', covers: insn?.covers ?? [] },
+        why: f.why,
+      };
+      return {
+        ok: false,
+        reason: `rv32.encoding-faithful: ${f.fn}: ${f.why} (at ${f.at}${f.want ? `: reads "${f.got}", expected "${f.want}"` : ''})`,
+        evidence: { method: 'exact', validator: 'decode', failure: f, rejection },
       };
     },
   };
@@ -513,7 +543,7 @@ export function encodeTransformation(): Step<Rv32Mach, Rv32Image> {
     from: MACH,
     to: { ir: ImageIR, adapter: imageAdapter },
     relation: 'exact',
-    prepare({ before }) {
+    prepare({ before, params }) {
       const v = before.value;
       if (v.stage !== 'physical') throw new PassError('badResult', 'typed.encode reads physical code');
       const perFn = v.fnOrder.map(name => {
@@ -531,7 +561,8 @@ export function encodeTransformation(): Step<Rv32Mach, Rv32Image> {
           sig: f.sig,
         };
       });
-      const output = encodeImage({ program: v.program, source: v.source, options: v.options }, perFn);
+      let output = encodeImage({ program: v.program, source: v.source, options: v.options }, perFn);
+      if (params?.plant?.encoded) output = params.plant.encoded(output);
       // image instructions are the non-label instructions of the relaxed code, in order
       const outputs: Record<string, { id: string; origin?: number }[]> = {};
       let n = 0;
@@ -543,6 +574,7 @@ export function encodeTransformation(): Step<Rv32Mach, Rv32Image> {
     },
     obligations: {
       ensures: [
+        encodingFaithful(),
         invariantCheck<Rv32Mach, Rv32Image>(
           'rv32.image-agrees',
           async (manager, _before, candidate, params, inputs) => {

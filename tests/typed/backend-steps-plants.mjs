@@ -1,6 +1,20 @@
 // IRWB-071-A: planted backend bugs, one per step, for tests/typed/backend-steps.test.mjs and the lane's probe 05.
 // Each plant mutates one step's output (steps.ts `Plant`), chosen by the code's structure, never by the validator.
 import { intervals } from '../../dist/typed/backend/regalloc.js';
+import { decode, fromBase64, toBase64 } from '../../dist/typed/backend/index.js';
+
+/** The image with instruction `index`'s word replaced, its record kept self-consistent (validateImage). */
+const rewordAt = (image, index, word) => {
+  const code = fromBase64(image.code),
+    m = image.insns[index];
+  new DataView(code.buffer, code.byteOffset, code.byteLength).setUint32(m.offset, word >>> 0, true);
+  const text = decode(word >>> 0, m.offset).text;
+  return {
+    ...image,
+    code: toBase64(code),
+    insns: image.insns.map((x, i) => (i === index ? { ...x, word: word >>> 0, text } : x)),
+  };
+};
 
 const INVERT = { beq: 'bne', bne: 'beq', blt: 'bge', bge: 'blt', bltu: 'bgeu', bgeu: 'bltu' };
 const isVCopy = m => m.mv && m.rd >= 64 && m.rs1 >= 64 && m.rd !== m.rs1;
@@ -114,6 +128,23 @@ export const PLANTS = [
         return x && r
           ? { ...alloc, assign: new Map([...alloc.assign].map(([v, q]) => [v, v === x.reg ? r : q])) }
           : alloc;
+      },
+    },
+  },
+  {
+    // an encoder that swaps the rs1 and rs2 fields of a conditional branch (a wrong comparison direction)
+    bug: 'encoding: the register fields of a branch swapped',
+    project: 'sort',
+    options: {},
+    step: 'typed.encode',
+    plant: {
+      encoded: image => {
+        const i = image.insns.findIndex(m => ['blt', 'bge', 'bltu', 'bgeu'].includes(m.op));
+        if (i < 0) return image;
+        const w = image.insns[i].word,
+          rs1 = (w >>> 15) & 31,
+          rs2 = (w >>> 20) & 31;
+        return rewordAt(image, i, (w & ~(0x3ff << 15)) | (rs2 << 15) | (rs1 << 20));
       },
     },
   },

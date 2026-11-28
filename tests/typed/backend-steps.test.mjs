@@ -59,7 +59,12 @@ test('the four steps are cross-IR transformations; selection needs liveness and 
   assert.ok(steps.slice(1).every(t => Object.keys(t.needs).length === 0));
   assert.deepEqual(
     steps.map(t => t.obligations.ensures.map(e => e.id)),
-    [['rv32.mach-agrees'], ['rv32.assignment-valid'], ['rv32.assignment-valid'], ['rv32.image-agrees']],
+    [
+      ['rv32.mach-agrees'],
+      ['rv32.assignment-valid'],
+      ['rv32.assignment-valid'],
+      ['rv32.encoding-faithful', 'rv32.image-agrees'],
+    ],
   );
 });
 
@@ -117,7 +122,13 @@ test("with every check, the steps accept the backend's output, publish it and re
   assert.equal(ensures['typed.select'].evidence.assurance, 'checked-sampled');
   assert.equal(ensures['typed.allocate'].evidence.method, 'exact');
   assert.equal(ensures['typed.allocate'].evidence.validator, 'rideau-leroy');
-  assert.equal(ensures['typed.encode'].evidence.assurance, 'checked-sampled');
+  const encodeChecks = got.steps.at(-1).result.obligations.filter(o => o.phase === 'ensures');
+  assert.deepEqual(
+    encodeChecks.map(o => o.id),
+    ['rv32.encoding-faithful', 'rv32.image-agrees'],
+  );
+  assert.equal(encodeChecks[0].evidence.method, 'exact');
+  assert.equal(encodeChecks[1].evidence.assurance, 'checked-sampled');
   // the coalesce step runs when a function's variant choice coalesces
   const co = await S.lowerImageInSteps(
     program('gcd').artifact(),
@@ -185,15 +196,17 @@ for (const p of PLANTS)
       assert.match(rejected.reason, /rv32\.mach-agrees: \d+\/\d+ sampled cases disagree/);
       return;
     }
-    // the equation validator names the instruction that needs the lost value, and it traces to a statement
+    // the exact validators (equations, decoding) name the instruction that needs the lost value, or the word that
+    // reads wrong, and it traces to a statement
     assert.equal(rejected.evidence.method, 'exact');
-    const need = rejected.trace.neededBy;
-    assert.match(need.entity, /^mi:/);
+    const point = rejected.trace.neededBy ?? rejected.trace.at;
+    assert.match(point.entity, p.step === 'typed.encode' ? /^insn:/ : /^mi:/);
     assert.ok(
-      need.statements.length > 0 && need.statements.every(s => st.has(s) && s.startsWith('s:')),
-      JSON.stringify(need),
+      point.statements.length > 0 && point.statements.every(s => st.has(s) && s.startsWith('s:')),
+      JSON.stringify(point),
     );
     // the trace through the correspondences agrees with the instruction's own covers
-    const covers = rejected.evidence.rejection.neededBy.covers.filter(c => c.startsWith('s:'));
-    assert.deepEqual([...need.statements].sort(), [...new Set(covers)].sort());
+    const { rejection } = rejected.evidence;
+    const covers = (rejection.neededBy ?? rejection.at).covers.filter(c => c.startsWith('s:'));
+    assert.deepEqual([...point.statements].sort(), [...new Set(covers)].sort());
   });

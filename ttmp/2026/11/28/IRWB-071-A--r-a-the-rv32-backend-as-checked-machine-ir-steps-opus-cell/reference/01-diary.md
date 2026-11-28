@@ -233,3 +233,63 @@ EnsuresContext" (see the report's framework notes).
 
 ### Code review instructions
 `steps.ts`: `originEntries`, `referenceImage`, `machAgrees`, then the four step definitions and `lowerImageInSteps`.
+
+## Step 5: the planted-bug fixture and the test file; the first full run
+
+`tests/typed/backend-steps-plants.mjs` holds the plants (each a mutation of one step's output through the test-only
+`Plant` parameter, chosen by the code's structure: the first branch, the first `add`, the copy the coalescer kept,
+the last reload, the first pair of overlapping intervals, the first interval that spans a call).
+`tests/typed/backend-steps.test.mjs` checks the steps' declarations, the whole corpus at r0 and O2 (pending: image
+revision and correspondence relation equal to `lowerToImage`'s), the IRWB-003 options, a fully checked and published
+run, the validator over five larger projects under four option sets, the reference allocation's validity, and one
+test per plant: today's end-to-end check rejects the planted image (the bug is real), the stepwise path rejects it at
+the expected step, nothing is published, and for the exact validators the blamed instruction traces to statements
+that equal its own `covers`.
+
+### What I did
+- Probe 05 (`scripts/05-planted-bugs.mjs`) prints the table for the report.
+- Probe 06 (`scripts/06-find-coalesce-plant.mjs`) lists where coalescing happens: my first plant project
+  (regalloc-lab) had no copy left after coalescing, so the plant was a no-op and was accepted, correctly; gcd keeps
+  two interfering copies, so the plant moved there.
+- Background run of probe 04 with every check over the whole corpus (old encode step, before step 6):
+  **400 lowerings** (50 projects × r0/O2 × 4 option sets), **0 differences, 0 rejections**.
+- `node --test tests/typed/backend-steps.test.mjs`: 12/12 pass (221 s; the whole-corpus test is 169 s of it).
+- Commit 7e02da2.
+
+### What didn't work
+- The first trace was always null: an `EnsuresCheck`'s evidence reaches `PassError.evidence` directly, not under
+  `.evidence`.
+- The across-a-call plant first gave the value `t0`, which another value already used; the validator rejected it,
+  but as "t0 is overwritten", not as the call. The plant now picks a caller-saved register no value of the function
+  uses, and the rejection reads "the call destroys t2, which holds v0".
+
+### What I learned
+A plant must be checked to be a bug (the end-to-end assertion in each test): two of my first candidates were not.
+
+### What warrants a second pair of eyes
+The selection plants are rejected by a sampled check, which localizes to the function and the failing cases only.
+
+### Code review instructions
+`node --test tests/typed/backend-steps.test.mjs`; `node ttmp/2026/11/28/IRWB-071-A--…/scripts/05-planted-bugs.mjs`.
+
+## Step 6: an exact check for the encode step (encode-check.ts)
+
+The design note left the encoder checked only end to end. With time left I added `rv32.encoding-faithful`: every
+image word, read back by the disassembler `decode` (independent code from `encodeOne`), must give the text the
+physical instruction predicts (`expectedText`), with targets resolved from the code's own labels and the image's
+entries; an expanded branch must read as the inverted branch over the next word plus `jal zero` to its target. It
+runs before `rv32.image-agrees` in the encode step's `ensures`. A seventh plant swaps a branch's rs1/rs2 fields.
+
+### What I did
+- `src/typed/backend/encode-check.ts` (new); `steps.ts`: the check, the `encoded` plant hook, reason prefixes.
+- Probe 08 (`scripts/08-encoding-corpus.mjs`): the check on the whole corpus (see step 7 for the result).
+- Probe 05: the branch plant is rejected by `typed.encode`: `reads "blt t2, t1, 0x18", expected "blt t1, t2,
+  0x18"`, at `insn:sort+0xc`, traced to `s:sort.3 (br_if)`; end to end it is "38/40 sampled cases disagree".
+
+### What didn't work
+A scripted edit asserted on an `obligations` block that prettier had reflowed, and aborted before writing; the
+second script applied half the edits. I re-applied the missing ones (the plant hook) and checked with grep.
+
+### What I learned
+The disassembler prints pseudo-instructions (`fmv.s` for `fsgnj.s` with equal sources, `ret`), so `expectedText`
+must produce the same pseudo forms.
