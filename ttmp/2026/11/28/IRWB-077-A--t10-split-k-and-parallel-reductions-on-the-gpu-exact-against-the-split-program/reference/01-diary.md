@@ -309,3 +309,32 @@ printed as before, inside one lane.
 
 `git show 217a4ae`. Run `node scripts/08-warp-relations.mjs` (correctness) and
 `node scripts/05-bench.mjs row-sum:8` (timed).
+
+## Step 7: final widths, acceptance on the final code, the report
+
+### What I did
+
+- Row sums at widths 4 and 16 (`05-warp-rows-2.out.jsonl`): 0.0271 and 0.0320 ms. Width 8 (0.0224) stays the best.
+  Row max at width 4: 0.0494, against 0.0291 at width 8.
+- Correctness on the final code (217a4ae build): `03-corpus-relations.final.out.jsonl` 24/24 exact;
+  `06-features-relations.final.out.jsonl` 12/12 exact; `04-plants.final.out.jsonl` rejects reversed-fold and
+  swapped-chunks, accepts the two equivalent plants, and accepts leaf-start (the known gap).
+- Acceptance: the baselines print `No differences` (after the warp change). `npm run check` exits 0. The suites,
+  one file at a time (`scripts/09-suites.final.out.txt`): typed 43 files 233 pass, framework 27/221, workbench 6/31,
+  stdlib 9/67, tensor (non-GPU) 14/83, 0 failures. I did not change `src/framework`, `src/stdlib` or
+  `src/workbench`, so `tools/build-site.mjs` was not required.
+- Wrote `reference/02-report-split-k-and-parallel-reductions.md`.
+
+### What didn't work
+
+My first two suite runs were stopped by me (task ids `bmzuaoivf`, `b6uwxsafs`) because I changed the code under
+them. The last run is on the final source.
+
+### What warrants a second pair of eyes
+
+The report's §5 items 5 and 6, which describe the limits of the check's case set for split programs.
+
+### Code review instructions
+
+Read the report §2 (the composed relation) and §4 (the tables). Then run
+`node scripts/07-table.mjs scripts/05-*.out.jsonl`.
