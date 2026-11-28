@@ -1,0 +1,57 @@
+---
+Title: Diary
+Ticket: IRWB-073-A
+Status: active
+Topics:
+    - tensor
+    - verification
+    - research
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-11-28T09:55:29.462872883-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary — IRWB-073-A: tolerance calibration with mutants (R-C, T4, F15)
+
+## Step 1 — the ticket, the brief, the reading, a first probe
+
+**Prompt Context.** Research lane R-C (Opus cell). The task, quoted once from the brief:
+
+> ## Your task: R-C, tolerance calibration with mutants (BACKLOG T4, with F15)
+> Tix's `split-sum` reassociates a sum, so its meaning gate accepts results within a tolerance (`src/tensor/contract.ts`; the bound is the fixed `|c − r| ≤ 2e-6 + 2e-5·|r|` of BACKLOG F15, checked against the origin's f64 on sampled cases). A tolerance loose enough to accept legal reassociation may also accept real bugs.
+>
+> **The question:** which bug classes hide inside the tolerance, and how does the miss rate depend on the tolerance and on the number of cases?
+> 1. **Mutants:** mutants of the Tix passes and of the lowered programs by bug class (for example a dropped term, a duplicated term, an off-by-one index or extent, a wrong operator, a sign error, a swapped accumulator), applied to the corpus programs.
+> 2. **Miss rate** per class, against the current bound and the number of cases.
+> 3. **F15:** replace the fixed bound by one derived from the computation (a running first-order error bound in the style of Higham's analysis of summation), or add "inconclusive when the origin itself fails the bound"; treat identical non-finite values as agreeing. Every pass the gate accepts today on the corpus must still be accepted.
+> 4. Measure the miss rate again under the new rule.
+>
+> CPU only: the gate runs against the interpreter. Do not run the GPU tests.
+>
+> Acceptance: the mutant table (class, count, miss rate before and after, at each case count); the corpus acceptance unchanged; the derivation of the bound in the design note; `02-baselines.mjs check` prints `no differences`; the typed, framework, workbench, stdlib and tensor (non-GPU) suites pass; `npm run check` clean. Scope: `src/tensor/contract.ts`, `src/tensor/evaluate.ts`, `src/tensor/passes.ts` only where the gate is configured, mutant generators under `tests/tensor/` and the ticket's `scripts/`, tests. Keep existing pipelines, options and baselines unchanged: new behaviour goes into a new option.
+
+**What I did.** Read the intern guide (IRWB-068 design doc, §0, §1, §6–§10), BACKLOG T1/T4/F15/F21/F22, then `src/tensor/contract.ts`, `evaluate.ts`, `model.ts`, `ir.ts`, `passes.ts`, `index.ts` (`optimizeTix`), `src/framework/contracts/differential.ts` (the `differential` spec, `inconclusive` hook, `tally`), and `tests/tensor/passes.test.mjs`. Created the ticket with docmgr (`docmgr ticket create --ticket IRWB-073-A ...`), the design note and this diary (`docmgr doc add`). Built (`npm run build`, clean) and wrote `scripts/01-gate-probe.mjs`: inline then split-sum on each corpus program under today's gate.
+
+**Why.** The bound has to be sound for every legal candidate the gate sees, so I needed the exact evaluation semantics (how f32 is emulated, how a reduction accumulates, what a split candidate's loops are) before deriving anything.
+
+**What worked.** The probe: split-sum is accepted on attention, layernorm, matmul, mlp, softmax (5–35 ms per gate, 15 cases for a one-symbol sum); conv2d is unchanged (its `sum(c,dy,dx)` has three axes, outside split-sum's guard).
+
+**What didn't work.** `T=ttmp/2026/11/28/IRWB-073-A--*; ls -R $T` printed `ls: cannot access 'ttmp/2026/11/28/IRWB-073-A--*'`: zsh does not glob in a plain assignment. I use `$(ls -d ...)` from here on.
+
+**What I learned.**
+- The f32 evaluator is `Math.fround` of the f64 operation. For `+ − × ÷ √` that is the correctly rounded f32 result (double rounding is innocuous when 53 ≥ 2·24 + 2); `exp`, `log`, `tanh` are V8's libm (about 1 ulp of f64) then rounded.
+- `width = 4`, so the sampled sizes 3, 4, 7 and the mixed sizes (up to 11) exercise one partial block, one full block, and two or three blocks with a tail: split-sum's block structure is exercised.
+- The `differential` spec already has an `inconclusive(outcome)` hook and counts inconclusive cases; a check with no decided case fails. "Inconclusive when the origin fails the bound" fits it with no framework change, as a flag on the reference outcome.
+- Two existing tests pin today's behaviour that the new rule would change: `(16777216+x)-16777216` under split-sum is rejected (the origin's own f32 fails the fixed bound) and `sqrt(-1)*x` has no comparable case (every reference is NaN and skipped). Both are correct rejections under today's rule and stay as they are, because the default rule does not change.
+
+**What was tricky.** The brief says both "replace the fixed bound" and "keep existing options unchanged: new behaviour goes into a new option". I resolve it by adding the derived rule as an option of the gate (default: today's rule), measuring both, checking that switching the default would change no corpus verdict, and recommending the switch for the coordinator to make.
+
+**What warrants a second pair of eyes.** That reading of the brief.
+
+**Code review instructions.** Nothing to review yet; `scripts/01-gate-probe.mjs` reproduces the probe (`node <ticket>/scripts/01-gate-probe.mjs` from the worktree root after `npm run build`).
