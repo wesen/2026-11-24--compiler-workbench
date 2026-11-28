@@ -351,3 +351,63 @@ at equal cost), only the prediction is; the re-run after m2 finishes says how mu
 
 ### Code review instructions
 `node $T/scripts/04-cost-model.mjs O2-eq`.
+
+## Step 9: a measurement run killed, and the cost model re-measured
+
+### What I did
+- Stopped the exploratory run m2 (7 pipelines; it had reached 12 projects in about 25 minutes on a machine at
+  load average 31), because steps 8's `treeCost` and the per-position explanation changed the code it measured.
+  Rebuilt, re-ran the hand-made tests (9 pass), committed `be6782c`, and started the final run m3 (O2, O2-eq,
+  speed, speed-eq, and the algebra variants O2-eqa and speed-eqa) on the final code.
+- Re-ran `scripts/04-cost-model.mjs O2-eq` (`various/results/cost-model.txt`).
+
+### What didn't work
+`pkill -f 02-measure.mjs` killed my own shell too (its command line contains the pattern): exit code 144, and the
+build in the same command never ran. Re-ran the build separately.
+
+### What worked
+The cost model after `treeCost`:
+`{"stmts":182,"exact":161,"better":17,"worse":4,"predicted":75,"actual":85,"wrongSign":1}` — 161 of 182 rewritten
+statements predicted exactly; 17 save more than predicted (chess-search's `chessMake` and friends: 2 predicted,
+3 in the image, a register move the model does not count), 4 save less.
+
+### What I learned
+The one wrong sign is instructive: div-magic's `sevenths`, `x / (0 - 3)`. Folding the divisor to `-3` lets
+`select` use division by a magic number (`mulh`, shifts, a negation), 4 static instructions more than a `div`
+behind a range-proved zero test. The model costs every division alike. Greedy `fold` makes the same edit, so
+O2-eq and O2 agree on it; it is a blind spot of both, not a difference.
+
+### What was tricky
+Reading "predicted 0, image -4": a rewrite chosen at equal model cost (fewer nodes) that the backend then lowers
+worse.
+
+### What warrants a second pair of eyes
+Whether division by a constant should cost more than division by a register in the model (it trades executed
+instructions for cycles, which this project does not measure).
+
+### Code review instructions
+`node $T/scripts/04-cost-model.mjs O2-eq` and `… speed-eq`.
+
+## Step 10: where would the algebra table have work? (shapes probe)
+
+### What I did
+`scripts/05-shapes.mjs`: count nodes `op(op(x, #a), #b)` (op associative) and `(x ± #a) ± #b` in every tree eqsat
+sees under O2-eq and in the final O2 revisions. Then a scratch look at the most frequent node shapes of the final
+O2 revisions of chess-search, sha-chacha, strength and lz-roundtrip.
+
+### What worked
+Both counts are **zero** on the whole corpus. The frequent shapes are `x << #`, `x + #`, `x + (y << #)`, `geu`,
+`caddr`; the nested sums that exist have a variable inside: `((key + t15) + 6000)`, `((inv + at) - 1)`,
+`(((h + sum1) + choice) + k)`.
+
+### What I learned
+There is nothing for reassociation to fold: two constants never meet in one tree. The front end and `constprop`
+fold constants across statements, and the trees are small (largest 31 nodes). So the algebra table can only
+rearrange trees, never shrink them, and the "locally worse step that enables a better one" does not occur in
+this corpus at the tree level.
+
+### What warrants a second pair of eyes
+The probe's patterns (constant on the right only; `select` handles a constant on the left as an immediate too).
+
+### Code review instructions
+`node $T/scripts/05-shapes.mjs`.

@@ -1,0 +1,12 @@
+across-calls               O2=640/1280 O2-eq=640/1280 speed=240/480 speed-eq=240/480 O2-eqa=640/1280 speed-eqa=240/480
+algebra                    O2=20/40 O2-eq=20/40 speed=20/40 speed-eq=20/40 O2-eqa=20/40 speed-eqa=20/40
+blend                      O2=1925/3454 O2-eq=1925/3454 speed=1750/3140 speed-eq=1750/3140 O2-eqa=1925/3454 speed-eqa=1750/3140
+bounds-lab                 O2=5333/8266 O2-eq=5333/8266 speed=4817/7444 speed-eq=4817/7444 O2-eqa=5333/8266 speed-eqa=4817/7444
+bounds-offset              O2=1364/2870 O2-eq=1364/2870 speed=1285/2708 speed-eq=1285/2708 O2-eqa=1364/2870 speed-eqa=1285/2708
+bounds-param               O2=502/1086 O2-eq=502/1086 speed=449/972 speed-eq=449/972 O2-eqa=502/1086 speed-eqa=449/972
+bounds-two                 O2=810/1204 O2-eq=810/1204 speed=706/1048 speed-eq=706/1048 O2-eqa=810/1204 speed-eqa=706/1048
+branches                   O2=139/285 O2-eq=139/285 speed=139/285 speed-eq=139/285 O2-eqa=139/285 speed-eqa=139/285
+bytecode-vm                O2=32295/45013 O2-eq=32295/45013 speed=31981/44517 speed-eq=31981/44517 O2-eqa=32295/45013 speed-eqa=31981/44517
+call-chain                 O2=1050/2100 O2-eq=1050/2100 speed=330/660 speed-eq=330/660 O2-eqa=1050/2100 speed-eqa=330/660
+calls                      O2=651/1304 O2-eq=651/1304 speed=234/467 speed-eq=234/467 O2-eqa=651/1304 speed-eqa=234/467
+checksum                   O2=1410/4134 O2-eq=1410/4134 speed=1251/3669 speed-eq=1251/3669 O2-eqa=1410/4134 speed-eqa=1251/3669

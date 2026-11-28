@@ -1217,7 +1217,12 @@ export const inline = makeInline(revisionCorrespondence);
  * IRWB-072-A: equality saturation over each value tree with simplify's and fold's tables, extracted by RV32 cost
  * (src/typed/eqsat.ts). It stands in for a `fold, simplify` pair in O2-eq and speed-eq.
  */
-export const eqsat = typedPass(eqsatSpec({ tables: [SIMPLIFY_RULES, FOLD_RULES] }));
+export const eqsat = typedPass(
+  eqsatSpec({
+    name: 'eqsat',
+    tables: [SIMPLIFY_RULES, FOLD_RULES],
+  }),
+);
 
 export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   fold,
