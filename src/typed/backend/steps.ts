@@ -378,8 +378,11 @@ export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
     equations = Math.max(equations, r.equations);
     r.problems.forEach(add);
   });
+  // `exact`: the framework's word for a checker that decides (assuranceOf: 'checked-exact'); what it decides here
+  // is a proof obligation per function, not an outcome on cases
   return verdict(problems, {
-    method: 'proof',
+    method: 'exact',
+    assurance: 'a proof per function by translation validation, under the assumptions of equations.ts',
     validator: 'equations',
     functions: after.fns.length,
     visits,

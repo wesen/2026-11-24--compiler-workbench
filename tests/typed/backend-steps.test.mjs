@@ -16,7 +16,7 @@ import { plants } from './backend-steps-plants.mjs';
 
 await installVendor();
 const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager, assuranceOf } = await import('../../dist/framework/contracts/index.js');
 const { createIRArtifact, IRStore } = await import('../../dist/framework/ir/index.js');
 const { isCross } = await import('../../dist/framework/passes/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
@@ -100,8 +100,13 @@ test('after O2, with the default 40 cases, and published to a store', async () =
   // every step recorded its obligation's evidence; allocation's is a proof by the equation validator
   const allocation = got.steps.find(s => s.id === 'rv32.allocate').result;
   assert.equal(allocation.obligations[0].id, 'rv32.equations');
-  assert.equal(allocation.obligations[0].evidence.method, 'proof');
-  assert.equal(got.steps.at(-1).result.obligations[0].evidence.method, 'exhaustive');
+  // the assurance each step records: allocation's and encoding's checks decide (exact), selection's samples
+  assert.equal(allocation.obligations[0].evidence.validator, 'equations');
+  assert.equal(assuranceOf(allocation.obligations[0].evidence), 'checked-exact');
+  assert.equal(assuranceOf(got.steps.at(-1).result.obligations[0].evidence), 'checked-exact');
+  const agreed = got.steps[0].result.obligations[0].evidence.find(c => c.phase === 'ensures');
+  assert.equal(agreed.definition.id, 'rv32.mach-agrees');
+  assert.equal(assuranceOf(agreed.evidence), 'checked-sampled');
 });
 
 test('under the IRWB-003 options the coalescing step runs and is accepted', async () => {
