@@ -68,3 +68,102 @@ See Step 1. The user requires reproducible import evidence and a comparison with
 
 ### Code review instructions
 - Run `node ttmp/2026/11/28/IRWB-080--import-usage-census/scripts/01-census.mjs`, inspect JSON and report against representative imports and call sites.
+
+## Step 3: Check import forms and expand dynamic destructuring
+
+Inspection of tools found destructuring from dynamic imports, which static import declarations alone do not cover. The probe now resolves those binding names through the imported module's exports.
+
+### Prompt Context
+See Step 1. The coordinator needs a rerunnable census, including tools.
+
+### What I did
+- Inspected dynamic-import sites and added support for destructured `await import()` and `require()`.
+- Regenerated the report and data; the overall domain count remains 348 of 516.
+
+### Why
+- Tool users would otherwise be omitted. Namespace and computed access remain a review issue.
+
+### What worked
+- `node .../scripts/01-census.mjs` completed successfully and the domain counts remained stable.
+
+### What didn't work
+- No new command failure observed.
+
+### What I learned
+- The six domain builder omissions match the guide: parallel, conditional, forEach, verify, checkpoint, and scope. Tests exercise all of them.
+
+### What was tricky
+- A literal `kind` value or runtime member name is not enough to identify its receiver.
+
+### What warrants a second pair of eyes
+- Runtime and literal rows are candidate locations, not exact semantic use; the import table should not alone authorize deletion.
+
+### Code review instructions
+- Inspect dynamic destructuring in the visitor and compare the report with `tools/parity.mjs`.
+
+## Step 4: Acceptance checks and transaction path
+
+The build, static type check, and baseline check passed. I also added candidate call sites for the manager's `execute` transaction body and verification methods after reading their implementations.
+
+### Prompt Context
+See Step 1. The user requires unchanged corpus baselines and non-GPU tests.
+
+### What I did
+- Ran `npm run build` followed by the specified `02-baselines.mjs check`.
+- Ran `npm run check` and started all requested non-GPU test files.
+- Added transaction-body and verification method names to the parser output.
+
+### Why
+- `execute` calls `beginTransformation`, invokes the definition body, then verifies; simply searching `beginTransformation` misses its callers.
+
+### What worked
+- Build and check exited 0; baseline output included `no differences from .../various/baselines/main.json`.
+
+### What didn't work
+- No failures observed in these completed commands. The suite is still running at this step.
+
+### What I learned
+- Distinguishing manager `execute` from strategy `execute` requires receiver identity, so the script labels the locations as candidates.
+
+### What was tricky
+- Long corpus checks and tests compete for resources; their results must not be inferred before completion.
+
+### What warrants a second pair of eyes
+- Inspect the candidate receiver at each transaction call before asserting that it invokes the manager.
+
+### Code review instructions
+- Read `src/framework/contracts/analysis-manager.ts` around `execute` and the matching report rows.
+
+## Step 5: Diagnose sandbox test failures
+
+The suite completed with four failing files. An individual run exposed the expected sandbox restriction; rerunning those four outside the sandbox passed.
+
+### Prompt Context
+See Step 1. The user specifically directs escalation when spawned Node processes fail with EPERM.
+
+### What I did
+- Ran `node --test` over all requested non-GPU files: 99 passed, 4 failed, 103 total.
+- Ran `node tests/typed/format.test.mjs`: `Error: spawnSync /home/manuel/.nvm/versions/node/v24.18.0/bin/node EPERM`.
+- Reran `node --test tests/typed/format.test.mjs tests/typed/reference-check.test.mjs tests/workbench/candela.test.mjs tests/workbench/site.test.mjs` with escalation: 15 passed, 0 failed, 1 skipped.
+- Added validation and precision limitations to the report.
+
+### Why
+- The aggregate reporter showed file failures without underlying diagnostics; direct execution showed the sandbox error.
+
+### What worked
+- All four failing files passed outside the sandbox; the skip was the existing `IRWB_FULL=1` gated test.
+
+### What didn't work
+- The sandbox suite failed those four files. The escalation resolved them; no source changes were made.
+
+### What I learned
+- The census still has candidate-only runtime and literal rows and must not be presented as deletion-grade exact evidence.
+
+### What was tricky
+- The aggregate run counts files, while the escalated rerun counts individual tests; they cannot be added as if they had identical units.
+
+### What warrants a second pair of eyes
+- Finish receiver-aware attribution and computed-access resolution before deletion decisions.
+
+### Code review instructions
+- Review `reference/03-report.md`, the JSON, and `scripts/01-census.mjs`; repeat the listed acceptance commands as needed.
