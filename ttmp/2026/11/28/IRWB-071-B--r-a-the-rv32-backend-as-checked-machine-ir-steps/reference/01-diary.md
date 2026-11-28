@@ -254,3 +254,36 @@ With the time recovered I re-read `equations.ts` and `steps.ts` for what a fault
 
 ### What warrants a second pair of eyes
 - The boundary pruning: `written` collects `rd` of every item of both codes, and `ra` for a call. If a way to write a register exists that is neither, the pruning is unsound. In `MInsn` there is none: `encodeOne` writes only `rd`, and a call's link register.
+
+## Step 10: the checks without the artifacts (`lowerImageValidated`)
+
+The cost numbers of step 7 say the validators are cheap and the published stages are not. So I built the other arrangement the numbers suggest and measured it, instead of only recommending it.
+
+### What I did
+- `lowerImageValidated(blocks, options, { manager, check, store, fns, endToEnd })` in `steps.ts`: one cross-IR transformation, `rv32.lower-validated`, from the revision to the image. Its `prepare` runs the four step functions in memory and keeps the stages in a closure; its `ensures` are `rv32.equations` (coalescing, then allocation) and `rv32.decodes` on those stages, then the lowering's own contract (`rv32.image-agrees`). Its correspondence is `coverEntries`, so it is today's `imageCorrespondence` as canonical text, not only as pairs.
+- Selection has no check of its own in this arrangement. It is found **by elimination**: allocation and coalescing are proved, encoding is checked word by word, so an image that passes those and disagrees with the evaluator was selected wrongly (or breaks a stated assumption). The disagreeing case is then run on the selected code by the machine interpreter and located (`locateSelection`). The interpreter is used only on a failure.
+- Test: three projects give the direct construction's revision and correspondence and publish to a store; every plant (except the coalescing one, on a project that does not coalesce) is named by the step that made it.
+- Probe 3 prints, per plant, what `lowerImageValidated` names; probe 5 has the arms `validated-` and `validated`; probe 10 gives the per-function ratio of the equation validator to the bare `allocate` and `finish`.
+
+### Why
+- The standing instruction says to build one path for each job. This is a second arrangement of the same step functions and the same validators, not a second validator; it exists because the brief's decision point asks which checks are worth keeping, and the answer depends on what they cost without publication.
+
+### What worked
+- `✔ lowerImageValidated: the same image and checks in one transformation; plants named by step`. The selection plants come back as `StepRejected` with step `rv32.select`, check `rv32.image-agrees`, and the statement.
+
+### What didn't work
+- A first idea was to add the validators to today's `typed.lower-rv32` through `TransformationOptions.ensures`. Two obstacles: the application's obligations run after the transformation's own, so `rv32.image-agrees` would reject first and name no step; and `compileImage` keeps no stages, so the obligation would have to compile again. A transformation of its own, created per call so its closure can hold the stages, has neither problem.
+- I tried to stop leftover test processes with `pkill -f "tests/typed/.*test.mjs"` after stopping a background run. The permission system refused it, rightly: other agents run the same test files on this machine. I listed node processes whose working directory is my worktree instead; there were none.
+
+### What I learned
+- The elimination argument turns today's end-to-end check into a selection check, at no extra cost on the success path. It is only as strong as the validators' assumptions; a violated assumption would be blamed on selection.
+
+### What was tricky
+- `rejected()` traced a problem's input entity through the chain of step correspondences. In the one-transformation arrangement there is no chain; it now falls back to the instruction's `covers`, which is where the correspondences come from in the first place.
+
+### What warrants a second pair of eyes
+- `lowerImageValidated` creates a transformation object per call (the closure over `stages`). The framework's records key on id and version, both fixed, so this is not visible there; but a cache keyed on the object identity of a transformation would miss.
+
+### Code review instructions
+- `src/typed/backend/steps.ts`: `lowerImageValidated`, then `firstDisagreement` and `locateSelection`.
+- `node --test --test-name-pattern="lowerImageValidated" tests/typed/backend-steps.test.mjs`.
