@@ -1,0 +1,4 @@
+manager/new: median 0.0021 ms CPU each (min 0.0008, max 0.0052, 7 rounds)
+manager/base: median 0.0024 ms CPU each (min 0.0006, max 0.0083, 7 rounds)
+inline/new: median 2.4756 ms CPU each (min 2.2242, max 3.2512, 7 rounds)
+inline/base: median 2.2232 ms CPU each (min 1.9349, max 3.2239, 7 rounds)
