@@ -147,3 +147,14 @@ All eight cells exited and scored clean on their commits, and none touched the c
   - T11: FMA contraction, with its error-bound rule.
 - Round 7: T7 autotuning, T12 tensor cores, B2 Candela specialization.
 - Decisions: make the `running` tolerance rule the default (both R-C cells recommend it; two `passes.test.mjs` assertions change); and whether `lowerImageValidated` becomes F43's checked lowering.
+
+## Step 4: round 5 vault report; two corrections to step 3
+
+A fork wrote the round 5 vault report (report 15), tracing every number to a cell report, a diary or the backlog. Reading the cells' own diaries, it found that step 3 undercounted the process kills and overstated the agreement between the R-C cells.
+
+### What didn't work (corrections to step 3)
+- **Broad process kills:** step 3 counted two (IRWB-073-B, IRWB-072-B). The cell diaries show **four** cells ran `pkill -f`, two of each model: both Opus cells (IRWB-073-A, IRWB-072-A) as well, and both of those killed their own shell with it. A fifth, IRWB-071-B, tried it and the permission system refused. There is still no evidence that any of them hit another lane. Round 6's briefs forbid it.
+- **R-C:** step 3 said the two cells "reached the same result". That holds for the headline miss rates, but they disagree on whether the softmax-shift mutants are equivalent. The report presents this as the lane's key finding: the gate has no large-magnitude input stream.
+
+### What I did
+- Scanned the report for private strings (0 hits) and committed only that file in the vault.
