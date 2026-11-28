@@ -57,7 +57,7 @@ import {
 import { BR, INVERT, REGS, decode, encodeOne, operandClasses, physClass, type MInsn } from './encode.js';
 import { validateEquations, type EquationProblem } from './equations.js';
 import { blockFrequencies } from './frequency.js';
-import { ImageIR, imageAdapter, type Rv32Image } from './image.js';
+import { ImageIR, coverEntries, imageAdapter, type Rv32Image } from './image.js';
 import {
   MachIR,
   machAdapter,
@@ -72,7 +72,7 @@ import {
 import { runMach, type MachRun } from './mach-interp.js';
 import { checkBackendOptions, type BackendOptions, type BackendOptionsInput } from './options.js';
 import { allocate } from './regalloc.js';
-import type { ImageCheckParams } from './run.js';
+import { loweringContract, type ImageCheckParams } from './run.js';
 import { select, type Selection } from './select.js';
 
 /** The functions the steps call; a test replaces one to plant a bug. */
@@ -318,8 +318,17 @@ export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
     equations = 0;
   if (canonical(before.fns.map(f => f.name)) !== canonical(after.fns.map(f => f.name)))
     return { ok: false, reason: 'the functions differ' };
+  if (
+    canonical([before.program, before.source, before.options]) !==
+    canonical([after.program, after.source, after.options])
+  )
+    return { ok: false, reason: 'the program, source revision or options changed' };
   after.fns.forEach((t, i) => {
     const s = before.fns[i];
+    // what the step carries and may not change: the frame areas of the source, the signature, the register count
+    const carried = (f: MachFn) => canonical([f.id, f.outgoing, f.arrays, f.vregs, f.fregs, f.sig ?? null]);
+    if (carried(s) !== carried(t))
+      problems.push({ fn: t.name, message: "the function's signature, areas or registers changed" });
     const show = (m: MInsn | undefined, f: MachFn) => (m ? showInsn(m, f.fregs) : '?');
     const add = (p: EquationProblem): void => {
       const item = p.target >= 0 ? t.code[p.target] : p.source >= 0 ? s.code[p.source] : undefined;
@@ -426,6 +435,11 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
   const problems: StepProblem[] = [];
   if (canonical(image.fnOrder) !== canonical(mach.fns.map(f => f.name)))
     return { ok: false, reason: 'the image lays out other functions than the machine code has' };
+  if (
+    canonical([image.program, image.source, image.options]) !==
+    canonical([mach.program, mach.source, mach.options])
+  )
+    return { ok: false, reason: 'the image names another program, source revision or options' };
   const text = (n: number) => decode(image.insns[n].word, image.insns[n].offset).text;
   const mnemonic = (n: number) => (n < image.insns.length ? text(n).split(' ')[0] : '');
   // pass 1: the words each item takes, so every label and entry has its address
@@ -456,6 +470,8 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
       });
     if (image.entries[f.name] !== entry || image.fns[f.name]?.insns !== words)
       problems.push({ fn: f.name, message: `entry or size differs from the layout of its code` });
+    if (canonical(image.fns[f.name]?.sig ?? null) !== canonical(f.sig ?? null))
+      problems.push({ fn: f.name, message: `the image records another signature than the machine code` });
     f.code.forEach((m, k) => {
       if (m.op === 'label') return;
       const w = at[k],
@@ -816,6 +832,41 @@ function rejected(
   return new StepRejected(step, check, traces, error.evidence, error);
 }
 
+const endToEnds = new Map<
+  string,
+  CrossTransformation<TypedBlocks, Rv32Image, {}, { image: Artifact<Rv32Image> }>
+>();
+/**
+ * `rv32.end-to-end`: the image the steps made, as the output of one transformation from the revision, with the
+ * lowering's contract (`rv32.image-agrees`) as its `ensures`. It makes nothing: `prepare` returns the image it is
+ * given, with the correspondence its `covers` declare, so the contract is verified and recorded as for
+ * `typed.lower-rv32`. It is applied without a store: the encoding step already published the image.
+ */
+function endToEnd(check: ImageCheckParams = {}) {
+  const contract = loweringContract(check);
+  let t = endToEnds.get(contract.version);
+  if (!t) {
+    t = transformation<TypedBlocks, Rv32Image, {}, { image: Artifact<Rv32Image> }>({
+      id: 'rv32.end-to-end',
+      version: '1',
+      description: 'The image of the checked steps agrees with the revision it was lowered from',
+      from: { ir: BlocksIR, adapter: blocksAdapter },
+      to: { ir: ImageIR, adapter: imageAdapter },
+      relation: 'exact',
+      prepare: ({ before, params }) => ({
+        output: params.image.value,
+        outputId: params.image.id,
+        correspondence: coverEntries(before, params.image.value, params.image.id),
+        edits: 0,
+      }),
+      bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
+      obligations: { ensures: [contract] },
+    });
+    endToEnds.set(contract.version, t);
+  }
+  return t;
+}
+
 /** The first disagreeing case of a rejected selection, located (`locateSelection`). */
 async function locateRejectedSelection(
   blocks: Artifact<TypedBlocks>,
@@ -864,6 +915,11 @@ export async function lowerImageStepped(
     readonly id?: string;
     readonly fns?: Partial<StepFunctions>;
     readonly validate?: boolean;
+    /**
+     * Also run today's end-to-end check, `rv32.image-agrees`, on the finished image against the revision
+     * (`rv32.end-to-end`): the emulator on the bytes, independent of the machine interpreter and its arithmetic.
+     */
+    readonly endToEnd?: boolean;
   },
 ): Promise<SteppedLowering> {
   const steps = backendSteps(opts.check, { ...stepFunctions, ...opts.fns });
@@ -901,6 +957,19 @@ export async function lowerImageStepped(
   if (wantsCoalescing(mach.value)) mach = await run(steps.coalesce, mach);
   mach = await run(steps.allocate, mach);
   const image = await run(steps.encode, mach, opts.id);
+  if (opts.endToEnd && opts.validate !== false) {
+    try {
+      const result = await applyTransformation(endToEnd(opts.check), blocks, {
+        manager: opts.manager,
+        params: { image },
+      });
+      applied.push({ id: 'rv32.end-to-end', result });
+    } catch (e) {
+      throw e instanceof PassError && e.code === 'contractRejected'
+        ? new StepRejected('rv32.end-to-end', 'rv32.image-agrees', [], e.evidence, e)
+        : e;
+    }
+  }
   // composed on first use: a caller that only wants the image does not pay for relating every entity to it
   let composed: EntityCorrespondence | undefined;
   return {

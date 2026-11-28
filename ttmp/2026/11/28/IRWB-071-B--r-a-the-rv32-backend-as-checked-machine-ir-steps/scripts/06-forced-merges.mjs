@@ -5,7 +5,7 @@
 //   - the machine interpreter against the evaluator on the function's 40 cases (rv32.mach-agrees by hand).
 // Reported: how many forced merges each rejects. A merge the validator accepts and a run refutes would be an
 // unsoundness; a merge it rejects that no run refutes is either a bug the 40 cases miss or an incompleteness.
-//   node <ticket>/scripts/06-forced-merges.mjs [ids...]
+//   node <ticket>/scripts/06-forced-merges.mjs [--count N] [ids...]     N cases per function (default 40)
 import { installVendor } from '../../../../../../tools/node-vendor.mjs';
 import { projectIds, projectFiles } from '../../../../../../tools/corpus.mjs';
 await installVendor();
@@ -15,7 +15,10 @@ const { storeOf } = await import('../../../../../../dist/typed/ir.js');
 const { livenessAnalysis, rangesAnalysis } = await import('../../../../../../dist/typed/analyses.js');
 const E = await import('../../../../../../dist/typed/evaluate.js');
 const B = await import('../../../../../../dist/typed/backend/index.js');
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : projectIds();
+const argv = process.argv.slice(2);
+const ci = argv.indexOf('--count');
+const count = ci >= 0 ? +argv.splice(ci, 2)[1] : 40;
+const ids = argv.length ? argv : projectIds();
 const isV = r => r !== undefined && r >= 64;
 const tally = { functions: 0, kept: 0, bothAccept: 0, bothReject: 0, onlyValidator: 0, onlyRuns: 0 };
 const examples = [];
@@ -31,7 +34,7 @@ for (const id of ids) {
     if (!sel.fns[fi].coalesce) continue;
     tally.functions++;
     const fregs = new Set(f.fregs);
-    const cases = E.casesFrom(st, f.name, { count: 40, seed: 7, inputs: src.meta?.inputs?.[f.name] ?? {} });
+    const cases = E.casesFrom(st, f.name, { count, seed: 7, inputs: src.meta?.inputs?.[f.name] ?? {} });
     const fr = st.fn(f.name), sig = { params: fr.params, result: fr.result, ...(fr.results ? { results: fr.results } : {}) };
     const expected = cases.map(c => E.evaluate(st, c.fn, c.args, c.memory, { limit: 2e4 }));
     f.code.forEach((m, pick) => {
@@ -54,11 +57,11 @@ for (const id of ids) {
       }
       const kind = v.ok ? (refuted ? 'onlyRuns' : 'bothAccept') : refuted ? 'bothReject' : 'onlyValidator';
       tally[kind]++;
-      if (examples.length < 6 || kind === 'onlyRuns') examples.push(`${id}/${f.name} item ${pick} (${B.showInsn(m, f.fregs)}): ${kind}${v.ok ? '' : ' :: ' + v.reason}`);
+      if (examples.length < 6 || kind === 'onlyRuns' || kind === 'onlyValidator' || kind === 'bothAccept') examples.push(`${id}/${f.name} item ${pick} (${B.showInsn(m, f.fregs)}): ${kind}${v.ok ? '' : ' :: ' + v.reason}`);
     });
   }
 }
-console.log(JSON.stringify(tally));
+console.log(`${count} cases per function: ` + JSON.stringify(tally));
 console.log('  functions that coalesce; copies the coalescer kept, each force-merged;');
 console.log('  bothAccept: validator accepts, no run refutes   bothReject: validator rejects, a run refutes');
 console.log('  onlyValidator: validator rejects, 40 cases agree   onlyRuns: validator accepts, a run refutes (unsound)');

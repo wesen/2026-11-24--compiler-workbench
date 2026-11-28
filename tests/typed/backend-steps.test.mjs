@@ -201,6 +201,20 @@ test('each planted bug is rejected by the check of the step that made it, and tr
   }
 });
 
+test('with endToEnd the finished image also passes rv32.image-agrees, recorded as a fifth application', async () => {
+  const src = source('regalloc-lab'),
+    art = Program.fromProject(src).artifact(),
+    check = { inputs: src.meta?.inputs };
+  const got = await B.lowerImageStepped(art, {}, { manager: new AnalysisManager(), check, endToEnd: true });
+  assert.deepEqual(
+    got.steps.map(s => s.id),
+    ['rv32.select', 'rv32.allocate', 'rv32.encode', 'rv32.end-to-end'],
+  );
+  const last = got.steps.at(-1).result;
+  assert.equal(last.artifact.revision, got.image.revision);
+  assert.equal(last.obligations[0].id, 'typed.lower-rv32'); // the lowering's own contract: rv32.image-agrees
+});
+
 test('the equation validator on hand-written code', () => {
   const V = n => 64 + n,
     A0 = 10,
