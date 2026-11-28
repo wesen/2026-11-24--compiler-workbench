@@ -5,8 +5,8 @@ export type { Affine } from '../stdlib/affine/forms.js';
 export { add, constant, plain, substitute, value, variable } from '../stdlib/affine/forms.js';
 export type Extent =
   | { kind: 'dim'; dim: Affine }
-  | { kind: 'blocks'; dim: Affine; rounding: 'ceil' | 'floor' }
-  | { kind: 'tail'; dim: Affine; block: string };
+  | { kind: 'blocks'; dim: Affine; rounding: 'ceil' | 'floor'; width?: number }
+  | { kind: 'tail'; dim: Affine; block: string; width?: number };
 export interface Axis {
   id: string;
   extent: Extent;
@@ -36,7 +36,15 @@ export interface Fn {
 export interface Module {
   functions: Fn[];
 }
+/** The default split width: a `blocks` or `tail` extent without its own `width` splits by this. */
 export const width = 4;
+/**
+ * IRWB-074: the width a split extent splits by, its own or the default. A `blocks` axis and the `tail` axis bound
+ * by it carry the same width (the IR check requires it), so a split need not be the default width.
+ */
+export function extentWidth(extent: Extent): number {
+  return extent.kind === 'dim' ? 1 : (extent.width ?? width);
+}
 export function mapExpr(e: Expr, f: (e: Expr) => Expr): Expr {
   if (e.kind === 'op') e = { ...e, args: e.args.map(x => mapExpr(x, f)) };
   if (e.kind === 'reduce') e = { ...e, body: mapExpr(e.body, f) };

@@ -1,4 +1,4 @@
-import { plain, value, width, type Axis, type Expr, type Fn, type Op } from './model.js';
+import { extentWidth, plain, value, type Axis, type Expr, type Fn, type Op } from './model.js';
 import { minmax, NUMBERS } from '../stdlib/num/minmax.js';
 import { constantBound, opBound, sumBound } from './error-bound.js';
 
@@ -64,11 +64,12 @@ export function evaluate(
     }
     const { id, extent } = axes[i],
       dim = value(extent.dim, shapes);
+    const w = extentWidth(extent);
     const n =
       extent.kind === 'blocks'
-        ? Math[extent.rounding](dim / width)
+        ? Math[extent.rounding](dim / w)
         : extent.kind === 'tail'
-          ? Math.min(width, dim - width * indices.get(extent.block)!)
+          ? Math.min(w, dim - w * indices.get(extent.block)!)
           : dim;
     for (let j = 0; j < n; j++) {
       tick();

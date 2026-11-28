@@ -1,8 +1,8 @@
 import { outerReductions, unfusedPlan, type FusionGroup, type FusionPlan, type Reduce } from './fusion.js';
 import {
+  extentWidth,
   plain,
   visit,
-  width,
   type Affine,
   type Expr,
   type Extent,
@@ -232,11 +232,12 @@ function kernelWriter(
     );
   const bound = (extent: Extent) => {
     const n = dim(extent.dim);
+    const w = extentWidth(extent);
     if (extent.kind === 'blocks')
-      return `${n} / ${width}${extent.rounding === 'ceil' ? ` + (${n} % ${width} != 0)` : ''}`;
+      return `${n} / ${w}${extent.rounding === 'ceil' ? ` + (${n} % ${w} != 0)` : ''}`;
     if (extent.kind === 'tail') {
-      const remaining = `(${n} - ${width}LL * ${index(extent.block)})`;
-      return `(${remaining} < ${width}LL ? ${remaining} : ${width}LL)`;
+      const remaining = `(${n} - ${w}LL * ${index(extent.block)})`;
+      return `(${remaining} < ${w}LL ? ${remaining} : ${w}LL)`;
     }
     return n;
   };

@@ -1,6 +1,16 @@
 import { defineIR } from '../framework/contracts/index.js';
 import { defineAdapter, type IREntity, type IRRelation } from '../framework/ir/index.js';
-import { plain, visit, type Affine, type Axis, type Expr, type Fn, type Module } from './model.js';
+import {
+  extentWidth,
+  plain,
+  visit,
+  type Affine,
+  type Axis,
+  type Expr,
+  type Extent,
+  type Fn,
+  type Module,
+} from './model.js';
 
 function requireIR(condition: unknown, reason: string): asserts condition {
   if (!condition) throw Error(reason);
@@ -26,6 +36,7 @@ function validateFn(fn: Fn) {
     tensors.set(t.name, t.shape);
   };
   fn.params.forEach(declare);
+  const extents = new Map<string, Extent>();
   function bind(axes: Axis[], outer: Set<string>) {
     const scope = new Set(outer);
     requireIR(axes.length, 'Missing axes');
@@ -39,6 +50,14 @@ function validateFn(fn: Fn) {
           (e.kind === 'tail' && scope.has(e.block)),
         'Invalid reduction bound',
       );
+      // IRWB-074: a split width is a positive integer, and a tail splits by its block's width
+      if (e.kind !== 'dim' && e.width !== undefined)
+        requireIR(Number.isInteger(e.width) && e.width > 0, 'Invalid split width');
+      if (e.kind === 'tail') {
+        const block = extents.get(e.block)!;
+        requireIR(block.kind === 'blocks' && extentWidth(block) === extentWidth(e), 'Invalid split width');
+      }
+      extents.set(a.id, e);
       scope.add(a.id);
     }
     return scope;

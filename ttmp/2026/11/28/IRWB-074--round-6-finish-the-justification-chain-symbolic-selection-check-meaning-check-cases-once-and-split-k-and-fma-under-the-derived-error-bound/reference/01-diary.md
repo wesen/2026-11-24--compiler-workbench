@@ -79,3 +79,40 @@ Round 6 covers the user's items 1 and 2: finishing the justification chain, then
 
 ### What I learned
 - Any heredoc that writes a program must be quoted (`<<'EOF'`), with values passed by argument or environment. I used `\`` escapes for most backticks and missed two strings. The same unquoted-heredoc mistake caused the IRWB-064 anchor failure in step 2 of that ticket. From now on, generator scripts are written with quoted heredocs only.
+
+## Step 2: the intern guide; seven findings; a per-extent split width before launch
+
+A fork wrote the round 6 intern guide (about 9,000 words: one section per lane with the theory, today's code by line, a proposed design, acceptance and decision points). Before writing, it read the code each lane touches, and it reported seven findings. Three changed T10's and T11's scope. I checked the two line references against the code, then applied all seven: one coordinator commit to the tensor model, the rest in the briefs.
+
+### Findings and what I did
+1. **T10 couldn't express split-K.** The split width was a global `width = 4` in `model.ts`, read by `evaluate.ts`, `cuda-source.ts` and `passes.ts`, and those files belong to T11. **Done on `r6-base`:**
+   - An optional `width` on `blocks`/`tail` extents, read through `extentWidth`.
+   - `ir.ts` checks that it is a positive integer and that a tail's width equals its block's.
+   - An absent field leaves the JSON unchanged, so the baselines don't move.
+   - Covered by `tests/tensor/split-width.test.mjs` (3 tests).
+
+   T10 writes its `split-k` pass in its own module. Today's guard admits only whole `dim` axes, so the brief now explains how splits fail to nest and how `contractionForm` refuses split programs.
+2. **T11's GEMM speed-up needs a fused accumulation.** In `sum(k) a*b` the addition is implicit in `reduce`. T11's scope now includes the accumulation line of `cuda-contraction.ts` (about line 264, `acc = __fadd_rn(acc, __fmul_rn(a, b))`) and the `sum` fold in `cuda-source.ts`. T10's brief says to leave that line alone.
+3. **T11 may not need a new rule to check against the origin.** The guide (section 8.3) and IRWB-073-B's report (section 6) disagree. The brief has the cell settle it by a test first. An FMA rule is still needed to bound programs that contain `fma`.
+4. **J2: the reuse-key re-check is the cost.** Verdict replay per call closure already exists (since IRWB-004). What grows is `prepare` regenerating and digesting the cases on every reuse, to check the reuse key (`differential.ts` around 233–236). The brief now orders the work: item 1, then a measurement, then item 3 only if needed.
+5. **J1 needs normal forms over terms.** `polynomial` in `decide.ts` reads rule patterns only, so the cell needs a term-generic version.
+6. **J1 is exact only relative to range facts.** The brief asks for those facts to be recorded as the check's premises.
+7. **Stale ticket ID:** every brief's header said "this round is ticket IRWB-059". The generator now replaces it (and asserts the old text is present).
+
+### Validation
+| Check | Result |
+|---|---|
+| Build, `tsc`, prettier | clean |
+| Tensor CPU | 75/75 (72 + 3) |
+| Typed | 233/233 |
+| Baselines | `no differences` |
+
+### What didn't work
+- My first Python edit to `17-write-briefs-r6.py` aborted on one anchor: the original line is `4. Behind the new pass:` with no bold. The script asserts before writing, so the file was untouched. The generator ran once on the old text, and I regenerated after the corrected edit.
+- The tensor suite printed nothing the first time: zsh does not word-split `$fs`. I reran it under `bash -c`.
+
+### Unverified claims in the guide (it says so)
+- Its FMA-bound argument (8.3).
+- The `fmaF32` sketch.
+- The Granlund–Montgomery inequality for J1.
+- "48 SMs", inferred from a comment.
