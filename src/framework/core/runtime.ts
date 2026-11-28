@@ -15,7 +15,7 @@ import {
   type Registry,
   type Task,
 } from './types.js';
-import { canonical, fingerprint, immutable } from './data.js';
+import { canonical, fingerprint, immutable, revisionOf } from './data.js';
 import { driveAsync, driveSync, type Steps } from './steps.js';
 import type {
   CacheChange,
@@ -56,6 +56,9 @@ interface CacheEntry {
   used: number;
 }
 
+/** An immutable copy of a list a cache entry keeps; the empty list is one shared object (IRWB-069). */
+const NONE: readonly never[] = immutable([]);
+const listOf = <T>(items: T[]): T[] => (items.length ? immutable(items) : (NONE as unknown as T[]));
 /** IRWB-069: the identity text of a canonical task, made once per task object. */
 const SIGNATURES = new WeakMap<Task, string>();
 
@@ -1028,7 +1031,8 @@ export class CompilationRun {
         kind: pass.kind,
         schemaVersion: kind.version,
         contentHash,
-        revision: fingerprint({ kind: pass.kind, schemaVersion: kind.version, value }),
+        // `fingerprint({ kind, schemaVersion, value })`, hashed from its pieces (data.ts)
+        revision: revisionOf(pass.kind, kind.version, value),
         value,
       });
       if (policy) yield* accept(artifact, false);
@@ -1061,11 +1065,11 @@ export class CompilationRun {
           kind: pass.kind,
           artifact,
           dependencies: immutable(passDependencies),
-          decisions: immutable(passDecisions),
-          diagnostics: immutable(passDiagnostics),
-          metrics: immutable(passMetrics),
-          checkpoints: immutable(passCheckpoints),
-          derivations: immutable(passDerivations),
+          decisions: listOf(passDecisions),
+          diagnostics: listOf(passDiagnostics),
+          metrics: listOf(passMetrics),
+          checkpoints: listOf(passCheckpoints),
+          derivations: listOf(passDerivations),
           originInvocation: record.id,
           trace: this.state.trace,
           used: 0,

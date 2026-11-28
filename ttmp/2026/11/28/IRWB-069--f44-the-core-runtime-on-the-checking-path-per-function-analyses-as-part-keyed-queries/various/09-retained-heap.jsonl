@@ -1,0 +1,4 @@
+{"dist":"out/base/dist","project":"regex-nfa","pipe":"speed","revisions":19,"heapBeforeMiB":12.2,"heapAfterMiB":58.8,"retainedMiB":46.7,"analysisRecords":25,"events":82}
+{"dist":"dist","project":"regex-nfa","pipe":"speed","revisions":19,"heapBeforeMiB":12.3,"heapAfterMiB":63.1,"retainedMiB":50.8,"analysisRecords":25,"events":82,"runtimeRuns":22,"runtimeInvocations":66,"runtimeArtifacts":40}
+{"dist":"out/base/dist","project":"chess-search","pipe":"O2","revisions":11,"heapBeforeMiB":43.3,"heapAfterMiB":219.8,"retainedMiB":176.5,"analysisRecords":15,"events":47}
+{"dist":"dist","project":"chess-search","pipe":"O2","revisions":11,"heapBeforeMiB":43.4,"heapAfterMiB":225.1,"retainedMiB":181.7,"analysisRecords":15,"events":47,"runtimeRuns":14,"runtimeInvocations":714,"runtimeArtifacts":345}

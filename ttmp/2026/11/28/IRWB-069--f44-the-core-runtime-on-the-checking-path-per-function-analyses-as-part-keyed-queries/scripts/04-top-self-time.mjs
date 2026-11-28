@@ -63,3 +63,28 @@ if (process.argv[4] === '--under') {
   for (const [k, v] of [...selfUnder].sort((a, b) => b[1] - a[1]).slice(0, +rows || 14))
     console.log(`${((v / total) * 100).toFixed(1)}% ${k}`);
 }
+// With `--callers NAME ANCESTOR`: self time of NAME by its nearest ancestor that is not NAME, for samples under
+// ANCESTOR.
+if (process.argv[4] === '--callers') {
+  // further arguments: function names to look through (e.g. `immutable` when NAME is its inner `build`)
+  const [name, ancestor, ...through] = process.argv.slice(5);
+  const skip = new Set(through);
+  const parent = new Map();
+  for (const n of p.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const by = new Map();
+  p.samples.forEach((id, i) => {
+    if (byId.get(id).callFrame.functionName !== name) return;
+    let at = id,
+      caller,
+      under = false;
+    while (parent.has(at)) {
+      at = parent.get(at);
+      const f = byId.get(at).callFrame;
+      if (!caller && f.functionName !== name && !skip.has(f.functionName)) caller = `${f.functionName} ${f.url.split('/').slice(-1)[0]}:${f.lineNumber}`;
+      if (f.functionName === ancestor) under = true;
+    }
+    if (under) by.set(caller, (by.get(caller) ?? 0) + p.timeDeltas[i]);
+  });
+  console.log(`-- ${name} under ${ancestor}, by caller`);
+  for (const [k, v] of [...by].sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log(`${(v / 1000).toFixed(1)} ms ${k}`);
+}
