@@ -16,6 +16,7 @@ import {
   type Task,
 } from './types.js';
 import { canonical, fingerprint, immutable } from './data.js';
+import { driveAsync, driveSync, type Steps } from './steps.js';
 import type {
   CacheChange,
   CacheExplanation,
@@ -55,6 +56,9 @@ interface CacheEntry {
   used: number;
 }
 
+/** IRWB-069: the identity text of a canonical task, made once per task object. */
+const SIGNATURES = new WeakMap<Task, string>();
+
 export interface CompilerOptions {
   maxCacheEntries?: number;
 }
@@ -90,7 +94,12 @@ export class Compiler implements Registry {
   private readonly policies = new Map<string, AnyPolicy>();
   private readonly policyHistory = new Set<string>();
   private inputs: Record<string, unknown> = {};
+  /** The canonical snapshot of `inputs` a run records, made once per change of the inputs (IRWB-069). */
+  private inputSnapshot: Record<string, unknown> | undefined;
+  /** Entries by key, least recently used first (IRWB-069: `_touch` moves an entry to the end). */
   private readonly cache = new Map<string, CacheEntry>();
+  /** The cache's entries by logical task (IRWB-069: a lookup reads one task's entries, not the whole cache). */
+  private readonly byTask = new Map<string, Set<CacheEntry>>();
   private readonly lostEntries = new Map<string, string>();
   private readonly artifacts = new Map<string, Artifact>();
   private readonly runRecords: RunRecord[] = [];
@@ -183,12 +192,21 @@ export class Compiler implements Registry {
   }
 
   setInput(key: string, value: unknown): this {
-    assert(key.length > 0, 'Input key must be nonempty');
-    this.inputs = { ...this.inputs, [key]: immutable(value) };
-    return this;
+    return this.setInputs({ [key]: value });
   }
+  /** Set several inputs. An input set to the value it has (the same primitive or canonical object) is no change. */
   setInputs(inputs: Record<string, unknown>): this {
-    for (const [key, value] of Object.entries(inputs)) this.setInput(key, value);
+    let next: Record<string, unknown> | undefined;
+    for (const [key, value] of Object.entries(inputs)) {
+      assert(key.length > 0, 'Input key must be nonempty');
+      const captured = immutable(value);
+      if (Object.hasOwn(this.inputs, key) && Object.is(this.inputs[key], captured)) continue;
+      (next ??= { ...this.inputs })[key] = captured;
+    }
+    if (next) {
+      this.inputs = next;
+      this.inputSnapshot = undefined;
+    }
     return this;
   }
   getInputs(): Record<string, unknown> {
@@ -201,7 +219,7 @@ export class Compiler implements Registry {
       label,
       startedAt: Date.now(),
       status: 'running',
-      inputs: immutable(this.inputs),
+      inputs: (this.inputSnapshot ??= immutable(this.inputs)),
       roots: [],
       trace: options.trace ?? 'full',
     };
@@ -234,13 +252,32 @@ export class Compiler implements Registry {
     }
   }
 
+  /** IRWB-069: `run` for an action that answers without waiting (it uses `requireSync`). */
+  runSync<T>(
+    label: string,
+    action: (run: CompilationRun) => T,
+    options: RunOptions = {},
+  ): { value: T; run: CompilationRun } {
+    const run = this.beginRun(label, options);
+    let value: T;
+    try {
+      value = action(run);
+    } catch (error) {
+      run.markFailed(error);
+      run.finish();
+      throw error;
+    }
+    run.finish();
+    return { value, run };
+  }
+
   /** Explicit eviction is distinct from semantic invalidation and retained in explanations. */
   evict(taskId?: string): number {
     assert(this.active === 0, 'Cannot evict while a run is active');
     let n = 0;
     for (const [key, entry] of this.cache)
       if (!taskId || entry.task.id === taskId) {
-        this.cache.delete(key);
+        this.drop(entry);
         this.lostEntries.set(entry.task.id, 'Entry was explicitly evicted');
         n++;
       }
@@ -306,25 +343,40 @@ export class Compiler implements Registry {
     this.derivationRecords.push(immutable(record));
   }
   _candidates(taskId: string): CacheEntry[] {
-    return [...this.cache.values()].filter(e => e.task.id === taskId).sort((a, b) => b.used - a.used);
+    return [...(this.byTask.get(taskId) ?? [])].sort((a, b) => b.used - a.used);
   }
   _lost(taskId: string): string | undefined {
     return this.lostEntries.get(taskId);
   }
   _touch(entry: CacheEntry): void {
     entry.used = ++this.tick;
+    if (this.cache.get(entry.key) === entry) {
+      this.cache.delete(entry.key);
+      this.cache.set(entry.key, entry);
+    }
+  }
+  private drop(entry: CacheEntry): void {
+    this.cache.delete(entry.key);
+    const entries = this.byTask.get(entry.task.id);
+    entries?.delete(entry);
+    if (entries && !entries.size) this.byTask.delete(entry.task.id);
   }
   _store(entry: CacheEntry): void {
     if (this.maxCacheEntries === 0) {
       this.lostEntries.set(entry.task.id, 'Cache capacity is zero');
       return;
     }
-    this._touch(entry);
+    const replaced = this.cache.get(entry.key);
+    if (replaced) this.drop(replaced);
+    entry.used = ++this.tick;
     this.cache.set(entry.key, entry);
+    let entries = this.byTask.get(entry.task.id);
+    if (!entries) this.byTask.set(entry.task.id, (entries = new Set()));
+    entries.add(entry);
     this.lostEntries.delete(entry.task.id);
     while (this.cache.size > this.maxCacheEntries) {
-      const oldest = [...this.cache.values()].reduce((a, b) => (a.used < b.used ? a : b));
-      this.cache.delete(oldest.key);
+      const oldest: CacheEntry = this.cache.values().next().value!;
+      this.drop(oldest);
       this.lostEntries.set(oldest.task.id, 'Entry was evicted by the LRU capacity limit');
     }
   }
@@ -416,6 +468,23 @@ export class CompilationRun {
     }
   }
 
+  /**
+   * IRWB-069: `require` for a caller that cannot wait (the analysis manager's synchronous path). The task and
+   * everything it requires must answer with values.
+   */
+  requireSync<T>(task: Task): Artifact<T> {
+    try {
+      assert(!this.closing, 'This compilation run is closing');
+      const artifact = this.resolveSync(task);
+      if (!this.state.roots.some(r => artifactKey(r) === artifactKey(artifact)))
+        this.state.roots.push(ref(artifact));
+      return artifact as Artifact<T>;
+    } catch (error) {
+      this.failed = true;
+      throw error;
+    }
+  }
+
   finish(): void {
     if (this.closed) return;
     assert(this.pending.size === 0, 'Await all task requests before finishing the run');
@@ -444,11 +513,14 @@ export class CompilationRun {
     return [...(this.waitEdges.get(from) ?? [])].some(next => this.reaches(next, to, seen));
   }
 
-  private async resolve(request: Task, parent?: string): Promise<Artifact> {
+  /** Admit a request: one definition per logical task in a run, no dependency cycle, and the wait edge. */
+  private admit(request: Task, parent?: string): Task {
     assert(!this.closed, 'This compilation run has finished');
     const task = immutable(request);
     assert(typeof task.id === 'string' && task.id.length > 0, 'Task logical id is required');
-    const signature = canonical({ pass: task.pass, params: task.params });
+    let signature = SIGNATURES.get(task);
+    if (signature === undefined)
+      SIGNATURES.set(task, (signature = canonical({ pass: task.pass, params: task.params })));
     const existing = this.taskRequests.get(task.id);
     assert(
       !existing || existing === signature,
@@ -461,6 +533,11 @@ export class CompilationRun {
       edges.add(task.id);
       this.waitEdges.set(parent, edges);
     }
+    return task;
+  }
+
+  private async resolve(request: Task, parent?: string): Promise<Artifact> {
+    const task = this.admit(request, parent);
     try {
       const completed = this.completed.get(task.id);
       if (completed) return completed;
@@ -485,7 +562,39 @@ export class CompilationRun {
     }
   }
 
-  private async execute(task: Task): Promise<Artifact> {
+  /**
+   * IRWB-069: `resolve` for a caller that cannot wait (steps.ts). The task, its policy hooks and everything it
+   * requires must answer with values; the first promise is refused by `driveSync` and the task fails.
+   */
+  private resolveSync(request: Task, parent?: string): Artifact {
+    const task = this.admit(request, parent);
+    try {
+      const completed = this.completed.get(task.id);
+      if (completed) return completed;
+      if (this.failures.has(task.id)) throw this.failures.get(task.id);
+      assert(!this.pending.has(task.id), `Task ${task.id} is being computed asynchronously; await it`);
+      try {
+        const result = driveSync(this.executeSteps(task, true), `Task ${task.id}`);
+        this.completed.set(task.id, result);
+        return result;
+      } catch (error) {
+        this.failures.set(task.id, error);
+        throw error;
+      }
+    } finally {
+      if (parent) this.waitEdges.get(parent)?.delete(task.id);
+    }
+  }
+
+  private execute(task: Task): Promise<Artifact> {
+    return driveAsync(this.executeSteps(task, false));
+  }
+
+  /**
+   * One invocation, written once for both drivers: each `yield` is where the asynchronous driver awaits. With
+   * `sync`, a recorded task dependency is revalidated through `resolveSync`.
+   */
+  private *executeSteps(task: Task, sync: boolean): Steps<Artifact> {
     const start = performance.now();
     const pass = this.passes.get(task.pass);
     const policy = this.policies.get(task.pass);
@@ -538,10 +647,11 @@ export class CompilationRun {
         passDependencies.push(dependency);
     };
     // Each hook gets a separate lifetime. A retained pass context cannot mutate a later hook.
-    const withContext = async <T>(
+    const run = this;
+    const withContext = function* <T>(
       isPolicy: boolean,
       action: (ctx: PassPolicyContext) => T | Promise<T>,
-    ): Promise<T> => {
+    ): Steps<T> {
       let open = true;
       const outstanding = new Set<Promise<Artifact>>();
       const checkContext = () =>
@@ -553,11 +663,11 @@ export class CompilationRun {
         ...identity,
         read: <V>(key: string): V => {
           checkContext();
-          if (!Object.hasOwn(this.state.inputs, key)) {
+          if (!Object.hasOwn(run.state.inputs, key)) {
             cacheEligible = false;
             throw new Error(`Input ${key} is not defined`);
           }
-          const value = this.state.inputs[key];
+          const value = run.state.inputs[key];
           addDependency({ type: 'input', key, value, fingerprint: fingerprint(value) }, isPolicy);
           return value as V;
         },
@@ -565,7 +675,7 @@ export class CompilationRun {
           checkContext();
           const captured = immutable(child);
           recordRequest(captured);
-          const request = this.resolve(captured, task.id).then(
+          const request = run.resolve(captured, task.id).then(
             artifact => {
               checkContext();
               addDependency(
@@ -585,6 +695,23 @@ export class CompilationRun {
             () => outstanding.delete(request),
           );
           return request as Promise<Artifact<V>>;
+        },
+        requireNow: <V>(child: Task): Artifact<V> => {
+          checkContext();
+          const captured = immutable(child);
+          recordRequest(captured);
+          let artifact: Artifact;
+          try {
+            artifact = run.resolveSync(captured, task.id);
+          } catch (error) {
+            cacheEligible = false;
+            throw error;
+          }
+          addDependency(
+            { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
+            isPolicy,
+          );
+          return artifact as Artifact<V>;
         },
         decision: d => {
           checkContext();
@@ -607,7 +734,7 @@ export class CompilationRun {
         },
         checkpoint: (label, data) => {
           checkContext();
-          if (this.state.trace === 'full') {
+          if (run.state.trace === 'full') {
             const value = immutable({ label, data });
             record.checkpoints.push(value);
             if (!isPolicy) passCheckpoints.push(value);
@@ -632,17 +759,20 @@ export class CompilationRun {
         },
       };
       try {
-        const value = await action(ctx);
+        const value = (yield action(ctx)) as T;
         if (outstanding.size) {
-          await Promise.allSettled([...outstanding]);
+          yield Promise.allSettled([...outstanding]);
           throw new Error(
             `${isPolicy ? 'Policy hook' : 'Pass'} returned before its required tasks completed; await every ctx.require call`,
           );
         }
         return value;
       } finally {
-        if (outstanding.size) await Promise.allSettled([...outstanding]);
-        open = false;
+        try {
+          if (outstanding.size) yield Promise.allSettled([...outstanding]);
+        } finally {
+          open = false;
+        }
       }
     };
     const assertNoError = () =>
@@ -656,9 +786,9 @@ export class CompilationRun {
         throw new Error(`Policy ${label} must be synchronous`);
       }
     };
-    const accept = async (artifact: Artifact, cached: boolean) => {
+    const accept = function* (artifact: Artifact, cached: boolean): Steps<void> {
       if (policy?.after)
-        await withContext(true, ctx => policy.after!(ctx, task.params, artifact, policyState, { cached }));
+        yield* withContext(true, ctx => policy.after!(ctx, task.params, artifact, policyState, { cached }));
       assertNoError();
       if (policy?.committed)
         synchronous(
@@ -669,7 +799,7 @@ export class CompilationRun {
     try {
       assert(pass, `Pass ${task.pass} is not registered`);
       const kind: AnyKind = this.kinds.get(pass.kind)!;
-      if (policy?.before) policyState = await withContext(true, ctx => policy.before!(ctx, task.params));
+      if (policy?.before) policyState = yield* withContext(true, ctx => policy.before!(ctx, task.params));
       assertNoError();
       if (this.cacheEnabled && pass.cache !== false && policy?.cache !== false) {
         const candidates = this.compiler._candidates(task.id);
@@ -698,7 +828,10 @@ export class CompilationRun {
               before: `${candidate.kind}@${candidate.schemaVersion}`,
               after: `${pass.kind}@${kind.version}`,
             });
-          if (canonical(candidate.task.params) !== canonical(task.params))
+          if (
+            candidate.task.params !== task.params &&
+            canonical(candidate.task.params) !== canonical(task.params)
+          )
             changes.push({
               dependency: 'params',
               reason: 'Explicit task parameters changed',
@@ -728,7 +861,9 @@ export class CompilationRun {
                 recordRequest(dependency.task);
                 let current: Artifact;
                 try {
-                  current = await this.resolve(dependency.task, task.id);
+                  current = sync
+                    ? this.resolveSync(dependency.task, task.id)
+                    : ((yield this.resolve(dependency.task, task.id)) as Artifact);
                 } catch (error) {
                   changes.push({
                     dependency: dependency.task.id,
@@ -751,7 +886,7 @@ export class CompilationRun {
             }
           }
           if (changes.length === 0 && policy?.reuse) {
-            const reuse = await withContext(true, ctx =>
+            const reuse = yield* withContext(true, ctx =>
               policy.reuse!(ctx, task.params, candidate.artifact, policyState, {
                 originInvocation: candidate.originInvocation,
                 key: candidate.key,
@@ -783,7 +918,7 @@ export class CompilationRun {
               originInvocation: candidate.originInvocation,
               checkedEntries: record.cache.checkedEntries,
             };
-            await accept(candidate.artifact, true);
+            yield* accept(candidate.artifact, true);
             this.compiler._touch(candidate);
             record.status = 'cached';
             record.output = ref(candidate.artifact);
@@ -814,7 +949,7 @@ export class CompilationRun {
           checkedEntries: 0,
         };
 
-      const result = await withContext(false, ctx => pass.run(ctx, task.params));
+      const result = yield* withContext(false, ctx => pass.run(ctx, task.params));
       // Canonicalize before validation so caller-owned objects and executable values cannot enter storage.
       const value = immutable(result);
       kind.validate(value);
@@ -828,7 +963,7 @@ export class CompilationRun {
         revision: fingerprint({ kind: pass.kind, schemaVersion: kind.version, value }),
         value,
       });
-      await accept(artifact, false);
+      yield* accept(artifact, false);
       record.status = 'executed';
       record.output = ref(artifact);
       this.compiler._artifact(artifact);
@@ -875,7 +1010,7 @@ export class CompilationRun {
       record.diagnostics.push({ severity: 'error', code: 'PASS_FAILED', message: record.error });
       if (policy?.failed)
         try {
-          await policy.failed(identity, task.params, policyState, error);
+          yield policy.failed(identity, task.params, policyState, error);
         } catch (failureError) {
           record.diagnostics.push({
             severity: 'warning',

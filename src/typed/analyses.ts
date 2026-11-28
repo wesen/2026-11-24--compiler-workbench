@@ -15,10 +15,22 @@
  * ranges, widening after three visits of a loop head, as the prototype does. Since IRWB-043-B its widening is
  * up-to powers of two, so ranges facts are the prototype's except where a loop counter is bounded: there they
  * are strictly more precise (the prototype loses the counter's other bound when an inner loop widens it).
+ *
+ * IRWB-069 (F44): all six are separable over the program's functions (`functionsPartition`). Each reads one
+ * function's records and nothing else: no callee's body, no program-wide record (a `call` value is an opaque
+ * operand to all of them). The analysis manager therefore answers them with one query per function, keyed by the
+ * function part's hash (parts.ts), and a pass that changed three functions recomputes three functions' facts.
  */
+import { separable, type Partition, type SubjectPart } from '../framework/contracts/analysis-manager.js';
 import { defineAnalysis, defineType } from '../framework/contracts/definitions.js';
+import type { AnalysisDefinition } from '../framework/contracts/types.js';
 import { canonical } from '../framework/core/data.js';
-import { dataflow, type DataflowResult, type FlowRegion } from '../framework/dataflow/analysis.js';
+import {
+  dataflow,
+  type DataflowAnalysis,
+  type DataflowResult,
+  type FlowRegion,
+} from '../framework/dataflow/analysis.js';
 import { intervalLattice, mapLattice, setLattice, type Interval } from '../framework/dataflow/lattices.js';
 import type { FlowGraph } from '../framework/dataflow/solver.js';
 import {
@@ -31,6 +43,7 @@ import {
 } from '../stdlib/index.js';
 import { BlocksIR, blocksAdapter, storeOf } from './ir.js';
 import type { BlockRec, StmtRec, Store, TypedBlocks, ValueRec, WorkFn } from './model.js';
+import { assembleParts, partHash, partsOf, type FunctionPart } from './parts.js';
 
 export const MIN = -2147483648,
   MAX = 2147483647;
@@ -136,13 +149,100 @@ const perFunction = <R>(v: TypedBlocks, f: (fn: WorkFn, st: Store) => R): Record
   return Object.fromEntries([...st.fns.values()].map(fn => [fn.name, f(fn, st)]));
 };
 
-export const cfgAnalysis = defineAnalysis({
+// ---------- the functions of a program as the parts of an analysis (IRWB-069) ----------
+/** One function alone: a store that holds its records and no other function's. */
+export interface FunctionView {
+  readonly st: Store;
+  readonly f: WorkFn;
+}
+const SUBJECT_PARTS = new WeakMap<FunctionPart, SubjectPart<() => FunctionView>>();
+/**
+ * A program's functions as the parts of a separable analysis. A part's fingerprint is its `partHash`. Its content
+ * is the function in a store of its own, made from the part's records (the program-wide records, which no
+ * per-function analysis reads, are empty), so an analysis of a part cannot read another function by construction.
+ * Both are made once per part object, and `partsOf` returns the same part object for a function a pass did not
+ * touch.
+ */
+export const functionsPartition: Partition<TypedBlocks, () => FunctionView> = {
+  id: 'typed.functions',
+  version: '1',
+  parts: subject =>
+    [...partsOf(subject.value).values()].map(p => {
+      let part = SUBJECT_PARTS.get(p);
+      if (!part) {
+        const fingerprint = partHash(p);
+        let view: FunctionView | undefined;
+        part = {
+          name: p.name,
+          fingerprint,
+          content: () => {
+            if (!view) {
+              const st = storeOf(
+                assembleParts(
+                  { revision: '', program: 'part', rev: 0, fnOrder: [p.name], hashes: [fingerprint] },
+                  () => [p.fn, p.blocks, p.stmts, p.values, p.ops],
+                ),
+              );
+              view = { st, f: st.fn(p.name) };
+            }
+            return view;
+          },
+        };
+        SUBJECT_PARTS.set(p, part);
+      }
+      return part;
+    }),
+};
+type Facts = Readonly<Record<string, unknown>>;
+/** A per-function record analysis: `fact` of every function, keyed by function name. */
+const byFunction = (d: {
+  id: string;
+  version: string;
+  description: string;
+  fact(f: WorkFn, st: Store): unknown;
+}) =>
+  separable(
+    defineAnalysis<TypedBlocks, Facts>({
+      id: d.id,
+      version: d.version,
+      description: d.description,
+      input: BlocksIR,
+      output: JsonFacts,
+      run: (_ctx, a) => perFunction(a.value, d.fact),
+    }),
+    {
+      partition: functionsPartition,
+      part: view => {
+        const { st, f } = view();
+        return d.fact(f, st);
+      },
+      combine: results => Object.fromEntries(results) as Facts,
+    },
+  );
+/** A function as a flow region of the dataflow analyses. */
+function regionOf(st: Store, f: WorkFn): FlowRegion & { context: FunctionView } {
+  return { id: f.name, graph: flowGraph(f), context: { st, f } };
+}
+/** A dataflow analysis whose regions are the functions: one region's facts per part. */
+const regionsByFunction = <V>(d: DataflowAnalysis<TypedBlocks, V>): DataflowAnalysis<TypedBlocks, V> =>
+  separable(d as DataflowAnalysis<TypedBlocks, V> & AnalysisDefinition<TypedBlocks, DataflowResult>, {
+    partition: functionsPartition,
+    part: view => {
+      const { st, f } = view();
+      return d.solveRegion(regionOf(st, f));
+    },
+    combine: results => ({
+      analysis: d.spec.id,
+      direction: d.spec.direction,
+      regions: Object.fromEntries(results),
+    }),
+  });
+
+export const cfgAnalysis = byFunction({
   id: 'typed.cfg',
   version: '1',
   description: 'successors, predecessors and reverse postorder',
-  input: BlocksIR,
-  output: JsonFacts,
-  run: (_ctx, a) => perFunction(a.value, f => cfgOf(f)),
+  fact: f => cfgOf(f),
 });
 
 // ---------- dominators ----------
@@ -168,13 +268,11 @@ export function domView(d: Dominators): DomView {
   const idom = new Map(Object.entries(d.idom));
   return { idom, dominates: (a, b) => dominates(idom, a, b), children: dominatorTree(idom) };
 }
-export const dominatorsAnalysis = defineAnalysis({
+export const dominatorsAnalysis = byFunction({
   id: 'typed.dominators',
   version: '1',
   description: 'immediate dominators (Cooper, Harvey and Kennedy)',
-  input: BlocksIR,
-  output: JsonFacts,
-  run: (_ctx, a) => perFunction(a.value, f => dominatorsOf(f)),
+  fact: f => dominatorsOf(f),
 });
 
 // ---------- loops ----------
@@ -216,13 +314,11 @@ export function loopsOf(st: Store, f: WorkFn): Loop[] {
     };
   });
 }
-export const loopsAnalysis = defineAnalysis({
+export const loopsAnalysis = byFunction({
   id: 'typed.loops',
   version: '2',
   description: 'natural loops, one per header, with preheaders and assigned locals',
-  input: BlocksIR,
-  output: JsonFacts,
-  run: (_ctx, a) => perFunction(a.value, (f, st) => loopsOf(st, f)),
+  fact: (f, st) => loopsOf(st, f),
 });
 
 // ---------- dataflow analyses ----------
@@ -232,7 +328,7 @@ interface FnContext {
 }
 const regions = (view: { artifact: { value: TypedBlocks } }): (FlowRegion & { context: FnContext })[] => {
   const st = storeOf(view.artifact.value);
-  return [...st.fns.values()].map(f => ({ id: f.name, graph: flowGraph(f), context: { st, f } }));
+  return [...st.fns.values()].map(f => regionOf(st, f));
 };
 const READS_ALL = {
   entities: ['block', 'stmt.*', 'value.*', 'local'],
@@ -254,24 +350,26 @@ const useDef = (st: Store, b: BlockRec) => {
   }
   return { u, d };
 };
-export const livenessAnalysis = dataflow<TypedBlocks, ReadonlySet<number>, FnContext>({
-  id: 'typed.liveness',
-  version: '1',
-  description: 'locals live into and out of each block',
-  input: BlocksIR,
-  adapter: blocksAdapter,
-  direction: 'backward',
-  lattice: setLattice<number>(),
-  strategy: 'round-robin',
-  regions: view => regions(view as never),
-  transfer(block, out, { st }) {
-    const { u, d } = useDef(st, st.get(block));
-    const s = new Set(u);
-    for (const l of out) if (!d.has(l)) s.add(l);
-    return s;
-  },
-  reads: READS_ALL,
-});
+export const livenessAnalysis = regionsByFunction(
+  dataflow<TypedBlocks, ReadonlySet<number>, FnContext>({
+    id: 'typed.liveness',
+    version: '1',
+    description: 'locals live into and out of each block',
+    input: BlocksIR,
+    adapter: blocksAdapter,
+    direction: 'backward',
+    lattice: setLattice<number>(),
+    strategy: 'round-robin',
+    regions: view => regions(view as never),
+    transfer(block, out, { st }) {
+      const { u, d } = useDef(st, st.get(block));
+      const s = new Set(u);
+      for (const l of out) if (!d.has(l)) s.add(l);
+      return s;
+    },
+    reads: READS_ALL,
+  }),
+);
 export interface LiveView {
   liveIn(block: string): ReadonlySet<number>;
   liveOut(block: string): ReadonlySet<number>;
@@ -310,24 +408,26 @@ const reachStep = (st: Store, now: Set<string>, sid: string) => {
     now.add(sid);
   }
 };
-export const reachingAnalysis = dataflow<TypedBlocks, ReadonlySet<string>, FnContext>({
-  id: 'typed.reaching',
-  version: '1',
-  description: 'reaching definitions: which assignments reach each read',
-  input: BlocksIR,
-  adapter: blocksAdapter,
-  direction: 'forward',
-  lattice: setLattice<string>(),
-  strategy: 'round-robin',
-  regions: view => regions(view as never),
-  boundary: (_r, { f }) => new Set(f.locals.map((l, i) => (l.param ? 'param:' : 'init:') + i)),
-  transfer(block, inn, { st }) {
-    const s = new Set(inn);
-    for (const sid of (st.get(block) as BlockRec).stmts) reachStep(st, s, sid);
-    return s;
-  },
-  reads: READS_CONTROL_STMTS,
-});
+export const reachingAnalysis = regionsByFunction(
+  dataflow<TypedBlocks, ReadonlySet<string>, FnContext>({
+    id: 'typed.reaching',
+    version: '1',
+    description: 'reaching definitions: which assignments reach each read',
+    input: BlocksIR,
+    adapter: blocksAdapter,
+    direction: 'forward',
+    lattice: setLattice<string>(),
+    strategy: 'round-robin',
+    regions: view => regions(view as never),
+    boundary: (_r, { f }) => new Set(f.locals.map((l, i) => (l.param ? 'param:' : 'init:') + i)),
+    transfer(block, inn, { st }) {
+      const s = new Set(inn);
+      for (const sid of (st.get(block) as BlockRec).stmts) reachStep(st, s, sid);
+      return s;
+    },
+    reads: READS_CONTROL_STMTS,
+  }),
+);
 export interface ReachView {
   /** Definitions of local `l` that reach statement `sid` (before it executes). */
   reachingAt(sid: string, l: number): string[];
@@ -466,41 +566,43 @@ const rangeStep = (st: Store, env: Env, sid: string): Env => {
 const RANGE_THRESHOLDS = [0];
 for (let k = 0; k < 31; k++) RANGE_THRESHOLDS.push(2 ** k, -(2 ** k));
 const interval = intervalLattice(MIN, MAX, RANGE_THRESHOLDS);
-export const rangesAnalysis = dataflow<TypedBlocks, ReadonlyMap<string, Interval>, FnContext>({
-  id: 'typed.ranges',
-  version: '2',
-  description:
-    'an interval for each local at each statement, with branch refinement and widening up to powers of two',
-  input: BlocksIR,
-  adapter: blocksAdapter,
-  direction: 'forward',
-  lattice: mapLattice<string, Interval>(interval),
-  strategy: 'round-robin',
-  widenAfter: 3,
-  regions: view => regions(view as never),
-  boundary: (_r, { f }) =>
-    new Map(
-      f.locals.map((l, i) => [
-        String(i),
-        (l.param ? (l.type === 'bool' ? [0, 1] : [MIN, MAX]) : [0, 0]) as Interval,
-      ]),
-    ),
-  transfer: (block, inn, { st }) =>
-    (st.get(block) as BlockRec).stmts.reduce((env, sid) => rangeStep(st, env, sid), inn),
-  edge(from, to, out, { st }) {
-    const b = st.get(from) as BlockRec,
-      last = st.get(b.stmts.at(-1)!) as StmtRec | undefined;
-    if (last && last.op === 'br_if' && last.then !== last.else)
-      return refine(st, last.cond!, out, last.then === to);
-    return out;
-  },
-  widen(a, b) {
-    const m = new Map(b);
-    for (const [k, v] of b) if (a.has(k)) m.set(k, interval.widen(a.get(k)!, v));
-    return m;
-  },
-  reads: READS_ALL,
-});
+export const rangesAnalysis = regionsByFunction(
+  dataflow<TypedBlocks, ReadonlyMap<string, Interval>, FnContext>({
+    id: 'typed.ranges',
+    version: '2',
+    description:
+      'an interval for each local at each statement, with branch refinement and widening up to powers of two',
+    input: BlocksIR,
+    adapter: blocksAdapter,
+    direction: 'forward',
+    lattice: mapLattice<string, Interval>(interval),
+    strategy: 'round-robin',
+    widenAfter: 3,
+    regions: view => regions(view as never),
+    boundary: (_r, { f }) =>
+      new Map(
+        f.locals.map((l, i) => [
+          String(i),
+          (l.param ? (l.type === 'bool' ? [0, 1] : [MIN, MAX]) : [0, 0]) as Interval,
+        ]),
+      ),
+    transfer: (block, inn, { st }) =>
+      (st.get(block) as BlockRec).stmts.reduce((env, sid) => rangeStep(st, env, sid), inn),
+    edge(from, to, out, { st }) {
+      const b = st.get(from) as BlockRec,
+        last = st.get(b.stmts.at(-1)!) as StmtRec | undefined;
+      if (last && last.op === 'br_if' && last.then !== last.else)
+        return refine(st, last.cond!, out, last.then === to);
+      return out;
+    },
+    widen(a, b) {
+      const m = new Map(b);
+      for (const [k, v] of b) if (a.has(k)) m.set(k, interval.widen(a.get(k)!, v));
+      return m;
+    },
+    reads: READS_ALL,
+  }),
+);
 export interface RangeView {
   /** The interval of local `l` just before statement `sid`. */
   at(sid: string, l: number): [number, number];

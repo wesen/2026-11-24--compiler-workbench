@@ -1,5 +1,6 @@
-import { canonical, fingerprint, immutable } from '../core/data.js';
-import type { Artifact, EntityRef } from '../core/types.js';
+import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js';
+import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
+import { Compiler } from '../core/runtime.js';
 import { diffGraphs } from '../ir/diff.js';
 import { checkCoverage } from '../ir/correspondence.js';
 import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
@@ -90,6 +91,92 @@ interface CacheEntry {
 type MutableExecution = {
   -readonly [K in keyof ContractExecution]: ContractExecution[K];
 };
+/**
+ * IRWB-069 (F44): analyses answered part by part.
+ *
+ * A **partition** names the independent parts of a subject (for a program: its functions). Each part has a name, a
+ * content address (`fingerprint`: equal exactly when the parts' contents are equal) and its `content`, whatever
+ * the domain hands an analysis of one part. An analysis is **separable** over a partition when the law
+ *
+ *     run(subject) = combine([ [p.name, part(p.content)] for p of parts(subject) ])
+ *
+ * holds and `part` is a function of the part's content and the parameters only: its result on the whole is
+ * assembled from its results on the parts. The manager then answers it through the core runtime
+ * (core/runtime.ts): one query per part, which reads the part's fingerprint as a tracked input, and one query
+ * that requires the part queries and combines them. A new revision that changed one part recomputes that part's
+ * query; the others are cache hits; and when the recomputed part gives the value it gave before, the combining
+ * query is a hit as well (early cutoff: its recorded dependencies are the part results' revisions, which are
+ * content hashes). `run` stays the definition of the analysis: the law is what a test checks.
+ *
+ * Supported: analyses that declare no effects, with a synchronous `part`. `separable` refuses declared effects; a
+ * `part` that returns a promise fails where it does so.
+ */
+export interface SubjectPart<P> {
+  readonly name: string;
+  readonly fingerprint: string;
+  readonly content: P;
+}
+export interface Partition<S, P> {
+  readonly id: string;
+  readonly version: string;
+  /** The parts of a subject, in a fixed order; names are unique within a subject. */
+  parts(subject: Artifact<S>): readonly SubjectPart<P>[];
+}
+export interface Separation<S, R, P = unknown, Q = unknown> {
+  readonly partition: Partition<S, P>;
+  /** The analysis of one part. */
+  part(content: P, params: unknown): Q;
+  /** The result on the whole subject from the results on its parts, in the partition's order. */
+  combine(results: readonly (readonly [name: string, result: Q])[]): R;
+}
+export type SeparableAnalysis<D extends AnalysisDefinition<any, any>> = D & {
+  readonly separable: Separation<any, any, any, any>;
+};
+/** `definition`, to be answered part by part. The returned object is the definition to register and use. */
+export function separable<S, R, P, Q, D extends AnalysisDefinition<S, R>>(
+  definition: D & AnalysisDefinition<S, R>,
+  separation: Separation<S, R, P, Q>,
+): SeparableAnalysis<D> {
+  if (definition.effects.length)
+    throw new Error(`Analysis ${definition.id} declares effects: it is not a function of a part's content`);
+  if (!nonemptyText(separation.partition?.id) || !nonemptyText(separation.partition?.version))
+    throw new Error(`Analysis ${definition.id}: a partition needs an id and a version`);
+  if (
+    typeof separation.partition.parts !== 'function' ||
+    typeof separation.part !== 'function' ||
+    typeof separation.combine !== 'function'
+  )
+    throw new Error(`Analysis ${definition.id}: a separation needs parts, part and combine`);
+  return Object.assign(Object.create(Object.getPrototypeOf(definition)), definition, {
+    separable: Object.freeze({ ...separation }),
+  }) as SeparableAnalysis<D>;
+}
+const nonemptyText = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
+const separationOf = <S, R>(d: AnalysisDefinition<S, R>): Separation<S, R> | undefined =>
+  (d as Partial<SeparableAnalysis<AnalysisDefinition<S, R>>>).separable;
+/** What answering by parts did, for the `analysis.computed` event. */
+export interface PartsReport {
+  readonly partition: VersionRef;
+  readonly run: string;
+  readonly total: number;
+  /** The parts whose query ran in this request; every other part's result was reused. */
+  readonly computed: readonly string[];
+  /** False when the combined result was reused because no part's result changed (early cutoff). */
+  readonly combined: boolean;
+}
+const PART_QUERY = 'contracts.analysis.part',
+  WHOLE_QUERY = 'contracts.analysis.whole',
+  QUERY_VALUE = 'contracts.analysis.value';
+interface PartQuery {
+  readonly analysis: VersionRef;
+  readonly part: string;
+  readonly input: string;
+  readonly params: unknown;
+}
+interface WholeQuery {
+  readonly analysis: VersionRef;
+  readonly parts: readonly Task<PartQuery>[];
+}
 const ref = (a: Artifact): EntityRef => ({
   artifact: a.id,
   revision: a.revision,
@@ -124,6 +211,14 @@ export class AnalysisManager {
   private readonly epochs = new Map<string, number>();
   private readonly activeFrames = new Map<string, Frame>();
   private readonly transformCache = new Map<string, CacheEntry>();
+  /** IRWB-069: the query runtime that answers separable analyses; its records say what was reused and why. */
+  readonly queries = new Compiler({ maxCacheEntries: 1 << 16 });
+  /** The parts of the request being answered, by input key, and what its queries ran. */
+  private partsNow:
+    | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
+    | undefined;
+  private readonly partQueries = new Map<string, Task<PartQuery>>();
+  private readonly wholeQueries = new Map<string, Task<WholeQuery>>();
   private serial = 0;
   constructor(registry = new ContractRegistry(), resources: ResourcePort = new MemoryResources()) {
     if (!resources || typeof resources.read !== 'function' || typeof resources.commit !== 'function')
@@ -138,6 +233,127 @@ export class AnalysisManager {
       throw new ContractError('async-resource-port', 'Resource reads and atomic commits must be synchronous');
     this.registry = registry;
     this.resources = resources;
+    this.registerQueries();
+  }
+  private registerQueries() {
+    this.queries.registerKind({
+      id: QUERY_VALUE,
+      version: '1',
+      description: 'The value of an analysis on a part, or combined over the parts',
+      validate: () => {},
+    });
+    this.queries.register<PartQuery, unknown>({
+      id: PART_QUERY,
+      version: '1',
+      kind: QUERY_VALUE,
+      role: 'analysis',
+      description: "A separable analysis on one part of its subject, keyed by the part's fingerprint",
+      run: (ctx, q) => {
+        const definition = this.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
+        ctx.read<string>(q.input);
+        const now = this.partsNow!;
+        const value = separationOf(definition)!.part(now.byInput.get(q.input)!.content, q.params);
+        if (value && typeof (value as PromiseLike<unknown>).then === 'function') {
+          void Promise.resolve(value).catch(() => {});
+          throw new ContractError(
+            'separable-async',
+            `Analysis ${definition.id} is separable: its part analysis must answer synchronously`,
+          );
+        }
+        now.computed.push(q.part);
+        return value;
+      },
+    });
+    this.queries.register<WholeQuery, unknown>({
+      id: WHOLE_QUERY,
+      version: '1',
+      kind: QUERY_VALUE,
+      role: 'analysis',
+      description: 'A separable analysis combined over the parts of its subject',
+      run: (ctx, q) => {
+        const definition = this.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
+        const results = q.parts.map(t => [t.params.part, ctx.requireNow(t).value] as const);
+        this.partsNow!.combined = true;
+        return separationOf(definition)!.combine(results);
+      },
+    });
+  }
+  /**
+   * IRWB-069: a separable analysis of `subject`, through the runtime's queries. The inputs are the parts'
+   * fingerprints, named by partition, artifact and part, so the same queries serve every revision of an artifact.
+   */
+  private answerByParts<S, R>(
+    definition: AnalysisDefinition<S, R>,
+    separation: Separation<S, R>,
+    subject: Artifact<S>,
+    params: unknown,
+  ): { value: R; report: PartsReport } {
+    if (this.partsNow)
+      throw new ContractError(
+        'separable-context',
+        `Analysis ${definition.id} was requested inside a part query`,
+      );
+    const analysis = definitionRef(definition),
+      partition = { id: separation.partition.id, version: separation.partition.version },
+      scope = `${partition.id}@${partition.version}/${subject.kind}@${subject.schemaVersion}/${subject.id}`,
+      name = `${analysis.id}@${analysis.version}${params === null ? '' : `?${fingerprint(params)}`}`;
+    const now = {
+        byInput: new Map<string, SubjectPart<unknown>>(),
+        computed: [] as string[],
+        combined: false,
+      },
+      inputs: Record<string, string> = {},
+      tasks: Task<PartQuery>[] = [];
+    for (const part of separation.partition.parts(subject)) {
+      const input = `part:${scope}/${part.name}`;
+      if (now.byInput.has(input))
+        throw new ContractError('partition', `Partition ${partition.id} names part ${part.name} twice`);
+      now.byInput.set(input, part);
+      inputs[input] = part.fingerprint;
+      const id = `${name}/${scope}/${part.name}`;
+      let query = this.partQueries.get(id);
+      if (!query)
+        this.partQueries.set(
+          id,
+          (query = immutable(task(id, PART_QUERY, { analysis, part: part.name, input, params }))),
+        );
+      tasks.push(query);
+    }
+    // the combining query of the previous request, when the parts have the names they had (the usual case: a
+    // revision has its predecessor's functions); its task object, and so its identity text, is then reused
+    const wholeId = `${name}/${scope}`,
+      last = this.wholeQueries.get(wholeId);
+    let whole = last;
+    if (
+      !last ||
+      last.params.parts.length !== tasks.length ||
+      last.params.parts.some((t, i) => t !== tasks[i])
+    )
+      this.wholeQueries.set(
+        wholeId,
+        (whole = immutable(task(wholeId, WHOLE_QUERY, { analysis, parts: tasks }))),
+      );
+    this.queries.setInputs(inputs);
+    this.partsNow = now;
+    try {
+      const { value, run } = this.queries.runSync(
+        `${name} of ${subject.id}@${subject.revision}`,
+        run => run.requireSync<R>(whole!).value,
+        { trace: 'summary' },
+      );
+      return {
+        value,
+        report: {
+          partition,
+          run: run.id,
+          total: tasks.length,
+          computed: now.computed,
+          combined: now.combined,
+        },
+      };
+    } finally {
+      this.partsNow = undefined;
+    }
   }
   private snapshotArtifact<S>(subject: Artifact<S>, type?: IRType<S>): Artifact<S> {
     const captured = immutable(subject);
@@ -614,9 +830,17 @@ export class AnalysisManager {
     const frame = this.freshFrame(definition.effects, store, parent);
     frame.stack = [...(parent?.stack ?? []), `a:${key}`];
     try {
-      const value = immutable(yield* wait(definition.run(this.context(frame), immutable(subject), captured)));
+      const separation = separationOf(definition),
+        byParts = separation && this.answerByParts(definition, separation, subject, captured);
+      const value = immutable(
+        byParts
+          ? byParts.value
+          : yield* wait(definition.run(this.context(frame), immutable(subject), captured)),
+      );
       yield* this.drainSteps(frame);
-      definition.output.validate(value);
+      // IRWB-069: a canonical value the validator accepted is not walked again (a combined result that no part
+      // changed is the same object as before)
+      validateOnce(definition.output.validate, value, undefined, definition.output);
       this.checkActive(frame);
       if (this.epoch(definition, subject) !== epoch)
         throw new ContractError('invalidated-analysis', 'Analysis was invalidated while it was computing');
@@ -659,6 +883,7 @@ export class AnalysisManager {
         {
           recordId: record.id,
           reason: current ? 'Previous dependencies or explicit validity changed' : 'No cached analysis',
+          ...(byParts ? { parts: byParts.report } : {}),
         },
         definition,
         ref(subject),
