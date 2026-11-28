@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "F44 on the analysis path: the runtime back in the core with a synchronous path; separable analyses answered by part-keyed queries with early cutoff; Typed's six analyses as the first client. One edit's dataflow analyses cost 8 to 140 times less; E1 as IRWB-066 defined it does not move, because its cost is the meaning check's per-check case digest, which this ticket's scope does not reach."
+Summary: "F44 on the analysis path: the runtime back in the core with a synchronous path; separable analyses answered by part-keyed queries with early cutoff; Typed's six analyses as the first client. One edit's dataflow analyses cost 8 to 146 times less; E1 as IRWB-066 defined it barely moves (0.92 to 1.02), because its cost is the meaning check's per-check case digest, which this ticket's scope does not reach."
 LastUpdated: 2026-11-28T10:33:05.408095076-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -27,12 +27,12 @@ outputs: `various/`.
 The runtime is back in `src/framework/core/`, has a synchronous path, and answers Typed's six analyses in the
 analysis manager: one query per function keyed by the function part's hash, one combining query, early cutoff.
 After a one-function edit the three dataflow analyses (liveness, reaching, ranges) cost 8 times less CPU on
-chess at 29 functions, 13 times less at 50 and 140 times less on Candela, and they no longer grow with the
-program. **E1 as IRWB-066 defined it (cfg, dominators, loops and the meaning check) does not move: 0.91 to 1.02
-of the base**, because 93 to 99% of its cost is the meaning check, and the meaning check's cost per edit is a
-digest of every case of the program that `differential.ts` recomputes on every check. The 2.5 to 27 times that
-the brief quotes from IRWB-066 came from asking the meaning check for one root; that is not on the analysis
-path, and it is outside this ticket's scope list.
+chess at 29 functions, 13 times less at 50 and 146 times less on Candela, and they no longer grow with the
+program. **E1 as IRWB-066 defined it (cfg, dominators, loops and the meaning check) barely moves: 0.92 to 1.02
+of the base in wall time**, because about nine tenths of its cost is the meaning check, and the meaning check's
+cost per edit is a digest of every case of the program that `differential.ts` recomputes on every check. The
+2.5 to 27 times that the brief quotes from IRWB-066 came mostly from asking the meaning check for one root;
+that is not on the analysis path, and it is outside this ticket's scope list.
 
 ## What was built
 
@@ -73,36 +73,44 @@ run. Corpus compile times use one process per build (see below for why).
 
 IRWB-066's edit stream (swap the operands of one i32 addition), its controlled chess sizes and its equality
 checks. Both arms are the default path, `analyseSync` and `checkInvariant(meaningKept)`: `base` at `49603e2`,
-`new` at commit `396ccee`. Facts of all six analyses and the verdicts were equal between the arms on all 42
-edits. CPU ms per edit, medians; E1 = 3 analyses + meaning.
+`new` at the final code (`f58622f`), in one process, the order rotating per edit. Facts of all six analyses and
+the verdicts were equal between the arms on all 42 edits. Milliseconds per edit, medians; E1 = the three
+analyses + the meaning check. This run is from the end of the session, on the quiet machine (load average 0.6
+to 1.5; `various/14-...jsonl`, `various/15-...jsonl`); two earlier runs under a load of 15 to 32 are in the
+diary (steps 11, 13, 15) and have the same ratios at two to three times the absolute times.
 
-| Program | Functions | Edits | Arm | E1 (min–max) | cfg, dominators, loops | meaning | liveness, reaching, ranges | all six + meaning |
-|---|---:|---:|---|---:|---:|---:|---:|---:|
-| chess-controlled | 29 | 10 | base | 591.6 (541.1–630.9) | 35.7 | 554.7 | 548.9 | 1141.6 |
-| chess-controlled | 29 | 10 | new | 579.8 (507.3–647.1) | 21.8 | 551.4 | 72.3 | 646.4 |
-| | | | new / base | 0.980 | 0.61 | 0.99 | 0.132 | 0.566 |
-| chess-controlled | 40 | 10 | base | 737.8 (646.0–1675.5) | 45.3 | 691.1 | 670.3 | 1408.9 |
-| chess-controlled | 40 | 10 | new | 682.8 (633.4–843.7) | 28.5 | 654.2 | 67.4 | 746.4 |
-| | | | new / base | 0.925 | 0.63 | 0.95 | 0.101 | 0.530 |
-| chess-controlled | 50 | 10 | base | 1031.2 (752.0–2331.3) | 60.9 | 964.8 | 875.5 | 1896.0 |
-| chess-controlled | 50 | 10 | new | 939.6 (884.0–1116.5) | 40.0 | 902.5 | 65.4 | 1015.3 |
-| | | | new / base | 0.911 | 0.66 | 0.94 | 0.075 | 0.535 |
-| chess-search (intact) | 50 | 6 | base | 1166.5 (1133.7–1309.7) | 86.2 | 1097.8 | 943.4 | 2129.9 |
-| chess-search (intact) | 50 | 6 | new | 1190.1 (1044.8–1254.8) | 38.7 | 1106.9 | 23.8 | 1216.3 |
-| | | | new / base | 1.020 | 0.45 | 1.01 | 0.025 | 0.571 |
-| candela | 332 | 6 | base | 33443.5 (23819.4–39787.4) | 515.0 | 31884.3 | 13205.0 | 45450.1 |
-| candela | 332 | 6 | new | 33890.4 (17923.7–40361.3) | 400.8 | 33557.3 | 92.9 | 34131.5 |
-| | | | new / base | 1.013 | 0.78 | 1.05 | 0.007 | 0.751 |
+| Program | Functions | Edits | Arm | E1 wall (min–max) | E1 CPU (min–max) | 3 analyses CPU | meaning CPU | 3 dataflow CPU | six + meaning CPU |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| chess-controlled | 29 | 10 | base | 166.9 (163.0–176.3) | 193.9 (176.6–237.9) | 14.4 | 177.7 | 194.8 | 396.3 |
+| chess-controlled | 29 | 10 | new | 161.7 (153.2–254.9) | 184.8 (161.9–296.0) | 8.6 | 172.7 | 24.9 | 214.3 |
+| chess-controlled | 29 | | new / base | | 0.953 | | | | 0.541 |
+| chess-controlled | 40 | 10 | base | 205.8 (198.7–951.1) | 228.9 (207.2–984.6) | 17.6 | 210.9 | 217.9 | 445.4 |
+| chess-controlled | 40 | 10 | new | 199.4 (189.7–202.2) | 220.1 (198.1–280.8) | 10.4 | 202.7 | 21.0 | 241.8 |
+| chess-controlled | 40 | | new / base | | 0.962 | | | | 0.543 |
+| chess-controlled | 50 | 10 | base | 317.1 (295.9–620.4) | 335.5 (314.9–1036.8) | 20.2 | 314.0 | 319.9 | 655.0 |
+| chess-controlled | 50 | 10 | new | 290.8 (277.4–406.7) | 325.7 (292.6–468.2) | 18.9 | 293.1 | 23.7 | 349.4 |
+| chess-controlled | 50 | | new / base | | 0.971 | | | | 0.533 |
+| chess-search (intact) | 50 | 6 | base | 374.1 (352.9–384.5) | 417.6 (376.3–444.5) | 35.2 | 379.2 | 348.9 | 779.0 |
+| chess-search (intact) | 50 | 6 | new | 350.8 (337.0–375.2) | 391.7 (357.2–465.6) | 18.9 | 379.6 | 10.1 | 400.1 |
+| chess-search (intact) | 50 | | new / base | | 0.938 | | | | 0.514 |
+| candela | 332 | 6 | base | 12586.8 (11192.6–13879.2) | 20620.2 (14366.7–24809.5) | 218.5 | 18372.0 | 8992.6 | 28106.5 |
+| candela | 332 | 6 | new | 12861.0 (11363.9–15139.0) | 21735.4 (18795.9–25584.4) | 181.9 | 21531.8 | 61.4 | 21789.1 |
+| candela | 332 | | new / base | | 1.054 | | | | 0.775 |
 
 What the numbers support:
 
-- **Cost against program size, analyses.** The dataflow analyses cost 549, 670, 876 ms per edit at 29, 40, 50
-  functions in the base and 72, 67, 65 ms in the new build: flat. On Candela 13.2 s against 0.09 s.
-- **Cost against program size, E1.** E1 grows as before (580, 683, 940 ms), because the meaning check grows as
-  before (551, 654, 903 ms). The differences in the meaning column (0.94 to 1.05) are noise: the code is the
-  same in both builds.
-- **cfg, dominators, loops** drop by a third to a half. What remains in both builds is the first request on a
-  new revision: validating the revision's value and grouping it into parts (400 ms on Candela).
+- **Cost against program size, analyses.** After one edit the three dataflow analyses cost 195, 218, 320 ms of
+  CPU at 29, 40, 50 functions in the base, and 25, 21, 24 ms in the new build: flat, and 8, 10 and 13 times
+  less. On intact chess-search 349 against 10 ms (35 times); on Candela 8,993 against 61 ms (146 times).
+- **Cost against program size, E1.** E1 grows as before: 162, 199, 291 ms of wall time in the new build against
+  167, 206, 317 ms in the base (0.97, 0.97, 0.92), and 12.9 s against 12.6 s on Candela. The meaning check is
+  89 to 99% of E1's CPU in both builds and grows with the program in both (173, 203, 293 ms and 178, 211,
+  314 ms). The meaning check's code is the same in both builds; the differences in that column (0.93 to 1.17)
+  are run-to-run noise, largest on Candela, where six edits per arm spread from 14 to 26 s.
+- **cfg, dominators, loops** cost 6 to 46% less. What remains in both builds is the first request on a new
+  revision: validating the revision's value and grouping it into parts (about 0.2 s on Candela).
+- **All six analyses plus the meaning check**, which is what a pass that needs liveness or ranges pays: 0.51 to
+  0.54 of the base on chess, 0.78 on Candela.
 
 ### Why E1 does not move, and what would move it
 
@@ -113,17 +121,20 @@ cases, is 19%. `src/framework/contracts/differential.ts`, `prepare`: on every ch
 calls `spec.cases(...)` for the whole program (40 cases per function, each with its memory image) and computes
 `caseDigest` over all of them (every byte as hex text, then a hash) to verify that the key still gives the same
 cases. Outcomes are memoized per closure key since IRWB-004, so only the edited closure is evaluated again; the
-digest is what scales with the program (13,280 cases on Candela, 32 to 34 s).
+digest is what scales with the program (13,280 cases on Candela: 18 to 22 s of CPU per edit on the quiet
+machine).
 
 IRWB-066's prototype arm called `meaningKept({ roots: [fn] })` for the invalidated root, so `prepare` digested
-40 cases. I ran IRWB-066's script unchanged against this build (`scripts/01-e1-irwb066-original.mjs`, output
-`various/08-...jsonl`; its "today" arm is now this build's default path). Wall ms per edit, medians of 6:
+40 cases. I ran IRWB-066's script unchanged but for its import path against the final build, on the quiet
+machine (`scripts/01-e1-irwb066-original.mjs chess-controlled`, `scripts/22-summarize-irwb066.mjs`, output
+`various/16-...jsonl`). Its "today" arm is now this build's default path; its "runtime" arm is the prototype.
+Wall ms per edit, medians of 6:
 
 | Functions | this build's default path | IRWB-066's prototype | prototype / default |
 |---:|---:|---:|---:|
-| 29 | 1005.9 | 331.4 | 0.33 |
-| 40 | 1298.4 | 596.1 | 0.46 |
-| 50 | 1770.5 | 607.3 | 0.34 |
+| 29 | 212.9 | 69.3 | 0.33 |
+| 40 | 226.1 | 102.6 | 0.45 |
+| 50 | 398.3 | 111.2 | 0.28 |
 
 So the factor the user approved is still there to be had, and it is in the meaning check. Two ways to get it,
 neither built here (both need `src/framework/contracts/differential.ts` or `src/typed/evaluate.ts`):
@@ -200,7 +211,7 @@ disturbed with my own concurrent probes.
   1.966). A result is hashed about five times where the base hashed it once (part and whole, content hash and
   revision each, and the manager's record id); the rest is the runtime's records and its generator.
 - On a hit, a part costs about 40 microseconds per request (Candela, 332 parts: 14.5 ms for a request that
-  recomputes nothing but one small function).
+  recomputes nothing but one small function, measured under load).
 - Constructing a manager costs what it did (the runtime is made at the first separable request):
   `scripts/08-fixed-costs.mjs`, 0.0021 ms against 0.0024 ms. Tix `inline` on attention, the baselines script's
   informational timing: 2.48 ms (2.22–3.25) against 2.22 ms (1.93–3.22) in the base.
