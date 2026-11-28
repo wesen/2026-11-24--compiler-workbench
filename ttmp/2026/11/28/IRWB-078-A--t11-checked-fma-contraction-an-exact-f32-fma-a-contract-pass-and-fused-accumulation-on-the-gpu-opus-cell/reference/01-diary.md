@@ -239,3 +239,37 @@ The 4096³ exact side's first call (19.34 ms) is an outlier; the median is unaff
 
 ### Code review instructions
 `node scripts/09-report-tables.mjs` regenerates the report's tables from `results/`.
+
+## Step 7: acceptance on the last commit
+
+I rebuilt, ran the acceptance suites file by file (`scripts/06-run-suites.sh`) and the baselines check, and recorded both in `scripts/results/`.
+
+### Prompt Context
+As in step 1.
+
+### What I did
+- `npm run build`; `npm run check` (clean); `node tools/build-site.mjs` (built).
+- `bash scripts/06-run-suites.sh > scripts/results/06-suites.txt`: 100 files, typed 233, framework 221, workbench 31, stdlib 70, tensor 83 tests, 0 failures.
+- `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check`: `no differences` (`scripts/results/10-baselines.txt`, the worktree path stripped).
+- `npm run format:check` warns on six files I did not touch (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, four in `src/typed/`); the files I changed are formatted.
+
+### Why
+The brief's acceptance.
+
+### What worked
+Everything above.
+
+### What didn't work
+The suites took about 80 minutes on the shared machine; the first baselines check (step 3) overlapped a rebuild, so I repeated it on the final build.
+
+### What I learned
+Nothing new.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+`tests/tensor/fma-gpu.test.mjs` has not been run as a file (the brief reserves GPU test files for the coordinator); scripts 02 and 05 ran the same checks.
+
+### Code review instructions
+`git log --oneline 0a6f5d6..HEAD`; the report's section 7.
