@@ -110,3 +110,4 @@ export {
   type SelectionValidation,
 } from './select-check.js';
 export { Normalizer, Terms, magicDivisor, evaluateRaw, valuation, type Sym } from './symbolic.js';
+export { backendChain } from './chain.js';

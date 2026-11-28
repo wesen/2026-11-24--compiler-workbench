@@ -33,7 +33,6 @@ const core = e => ({ verdict: e.verdict, strength: e.strength });
 
 test(
   'all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise',
-  { todo: TODO },
   async () => {
     const { all } = await check();
     for (const a of every())
@@ -56,7 +55,7 @@ test(
   },
 );
 
-test('all takes the weakest strength of the parts that decided the verdict', { todo: TODO }, async () => {
+test('all takes the weakest strength of the parts that decided the verdict', async () => {
   const { all } = await check();
   for (const a of STRENGTHS)
     for (const b of STRENGTHS) {
@@ -65,7 +64,7 @@ test('all takes the weakest strength of the parts that decided the verdict', { t
     }
 });
 
-test('all is associative, commutative and idempotent on verdict and strength', { todo: TODO }, async () => {
+test('all is associative, commutative and idempotent on verdict and strength', async () => {
   const { all } = await check();
   const es = every();
   for (const a of es)
@@ -79,7 +78,6 @@ test('all is associative, commutative and idempotent on verdict and strength', {
 
 test(
   'firstDecided runs checks of one claim in order and stops at the first that decides',
-  { todo: TODO },
   async () => {
     const { firstDecided } = await check();
     const calls = [];
@@ -107,7 +105,6 @@ test(
 
 test(
   'byParts checks one claim per part and reports the decided share as counts',
-  { todo: TODO },
   async () => {
     const { byParts } = await check();
     const verdicts = { b0: 'holds', b1: 'holds', b2: 'unknown', b3: 'holds' };
@@ -127,7 +124,6 @@ const within = (bound, observe = 'tix.f32-words') => ({ kind: 'within', observe,
 
 test(
   'composeRelation follows the five-row table, and is undefined across observations',
-  { todo: TODO },
   async () => {
     const { composeRelation } = await relation();
     const kind = r => r && (r.kind === 'within' ? `within:${r.bound}` : r.kind);
@@ -140,7 +136,7 @@ test(
   },
 );
 
-test('composeRelation is associative wherever it is defined', { todo: TODO }, async () => {
+test('composeRelation is associative wherever it is defined', async () => {
   const { composeRelation } = await relation();
   const rs = [exact(), exact('origin'), within('b1'), within('b2'), exact('input', 'other')];
   const c = (a, b) => (a && b ? composeRelation(a, b) : undefined);
@@ -151,12 +147,11 @@ test('composeRelation is associative wherever it is defined', { todo: TODO }, as
 
 test(
   'a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown',
-  { todo: TODO },
   async () => {
-    const { run, seq, attempt } = await strategy();
+    const { run, seq, attemptChain: attempt } = await strategy();
     const { compileTix } = await import('../../dist/tensor/index.js');
-    const { inlinePass, splitPass } = await import('../../dist/tensor/passes.js');
-    const { cudaLowering } = await import('../../dist/tensor/cuda-contract.js');
+    const { inlinePass, splitPass } = await import('../../dist/tensor/chain.js');
+    const { cudaLowering } = await import('../../dist/tensor/chain.js');
     const p = compileTix(readFileSync(new URL('../../corpus/tensor/mlp/main.tix', import.meta.url), 'utf8'));
     const chain = seq(attempt(inlinePass), attempt(splitPass), cudaLowering);
     const outcome = await run(chain, p.origin, {
@@ -176,7 +171,6 @@ test(
 
 test(
   "Typed's backend as one term gives the same artifact, pairs and evidence in both modes",
-  { todo: TODO },
   async () => {
     const { run } = await strategy();
     const { installVendor } = await import('../../tools/node-vendor.mjs');
