@@ -265,6 +265,10 @@ About the brief:
 
 One existing test was updated: `tests/workbench/strategies.test.mjs` ("wb.compiler and wb.source: declarations…") asserted 22 built-in passes and the exact list of pipeline names. It now asserts 23, the list with the two new names, and that `eqsat`'s source is found. No assertion was removed.
 
+One thing the coordinator should know (diary step 13): to stop a suite run of my own I ran `pkill -f "node --test --test-concurrency=2"`, which matches by command line across all of the user's processes. A `ps` immediately afterwards showed no `node --test` process of any agent running and my own measurement processes alive, so I have no sign that it hit another agent's run, but I cannot rule out that it killed one that had been started with exactly those flags. If another lane reports a test run that ended without a result around 11:08 on 2026-11-28, this is the likely cause.
+
+`npm run format:check` warns about six files the lane did not touch (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`); the files the lane adds or changes pass.
+
 ## 9. What I would do next
 
 1. **Decide by the directed table first.** If the goal is the instructions, add the shift-amount rules and the constant-reassociation rules to a greedy table: 80% of the O2 gain for 24 rules and no new machinery. The three shift-amount rules alone are most of sha-chacha.
@@ -272,3 +276,12 @@ One existing test was updated: `tests/workbench/strategies.test.mjs` ("wb.compil
 3. **If the e-graph is to earn more, widen what it sees.** Per-tree regions are too small in this IR. The next experiment is one e-graph per block with versioned locals, where equal subterms of different statements share a class. That is where saturation has something greedy passes lack (`lvn`, `subst` and `simplify` in one fixpoint), and it is the experiment that would answer whether the pass-ordering findings (`O2+`) go away.
 4. **Make `div` and `rem` impure e-nodes** and re-run the replace variants; if they still hold, `fold` and `simplify` can leave the `+egraph` pipelines.
 5. **Ask the backend for costs** instead of restating its selector (with R-A's result).
+
+## 10. Acceptance
+
+On the last commit's source (diary step 14):
+
+- **Evidence:** the instruction tables (5.1), compile time (5.7), the evidence-kind table (5.4). The meaning checks pass on every corpus project under `O2+egraph` and `speed+egraph`: 15 applications of `eqsat` changed a program, all agreed on every case, none was rejected.
+- **Baselines:** `node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check` prints `no differences from …/various/baselines/main.json`.
+- **Suites:** typed 221 tests (219 pass, 2 skipped), framework 168 (168 pass), workbench 25 (24 pass, 1 skipped), stdlib 67 (67 pass), tensor without the `*-gpu` files 64 (64 pass). No failure. The 3 skipped tests are gated by `IRWB_CANDELA=1` and `IRWB_FULL=1`.
+- **`npm run check`:** clean. **`node tools/build-site.mjs`:** builds (run although the lane changed none of `src/framework/`, `src/stdlib/`, `src/workbench/`).
