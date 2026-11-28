@@ -972,8 +972,8 @@ hex) and that text is longer than V8 allows a string to be. With 40 cases per fu
 use, it fits.
 
 ### What I learned
-The gated test has been failing since `caseDigest` took its present form, unseen because it is skipped by
-default. It is the second cost of the same function that step 11 found.
+The gated test fails at the base commit, unseen because it is skipped by default (I did not look for the
+commit that broke it). It is the second cost of the function that step 11 found.
 
 ### What was tricky
 Nothing.
