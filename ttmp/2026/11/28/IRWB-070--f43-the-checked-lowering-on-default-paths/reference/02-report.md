@@ -122,9 +122,14 @@ The first checked run of a unit costs one more GPU round trip (about 6 to 7 s ag
 
 One observation from building these tests: through candela-render, a dropped spill reload in lz-roundtrip, regex-nfa or sha-chacha is **not** caught, while the same plant in lz-roundtrip is caught by reference-check. The tool checks with `candelaInputs`, which give every buffer parameter 512 floats in [0, 4]: right for Candela (IRWB-005), meaningless for those programs, whose cases then do not reach the reload or trap alike. A sampled check is as good as its input specification; the tool's test therefore uses a program with scalar parameters.
 
-## 4. Acceptance
+## 4. Acceptance (on the last code commit)
 
-See the final section, filled in on the last commit.
+- **This step's tests:** `tests/workbench/checked-lowering.test.mjs` 7 of 7 pass; `tests/tensor/run-checked-gpu.test.mjs` 1 of 1 pass on the GB10.
+- **Baselines:** `02-baselines.mjs check` prints `no differences from …/various/baselines/main.json` (`various/05-baselines.log`).
+- **Suites** (`various/06-suites-*.log`): typed 202 tests, 200 pass, 0 fail (2 skipped by their own environment flags); framework 168/168; workbench 32 tests, 31 pass, 0 fail, 1 skipped (`IRWB_FULL`); stdlib 67/67; tensor without the GPU files 64/64.
+- **GPU suites** (`various/07-gpu-suites.log`, one file at a time, `runTixCuda` now checks): cuda-gpu 11/11 (181 s), fusion-gpu 5/5 (88 s), gate-choice-gpu 1/1, run-checked-gpu 1/1, schedule-gpu 3/3 (107 s), terms-gpu 3/3 (59 s).
+- `npm run check` clean; `node tools/build-site.mjs` builds (`dist/site built …, 50 projects`).
+- No existing test's assertion was changed. `src/workbench/DIVERGENCES.md` gained a paragraph, reformatted by `tools/format-docs.mjs` (site.test.mjs checks it).
 
 ## 5. Framework concepts used, and machinery built in the domain
 

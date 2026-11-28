@@ -54,8 +54,8 @@ checkEach: false }` turns the gate off.
   `p.compile()` returns, the checked lowering (`lowerImageChecked`,
   `rv32.image-agrees`) runs on the same revision and options.
   `img.verdict` is `checking` until then; `img.checked()` waits for it;
-  the `imageCheck` event announces it. A project whose project.json
-  says `"imageCheck": { "pending": why }` (Candela) is not checked.
+  the `imageCheck` event announces it. A project whose project.json says
+  `"imageCheck": { "pending": why }` (Candela) is not checked.
 - Facts (`fn.fact(name)`, `fn.loops()`) are computed synchronously with
   the kernel's own analyses (`cfgOf`, `dominatorsOf`, `loopsOf`, and
   `solveArtifact` of the dataflow analyses) and cached per revision
