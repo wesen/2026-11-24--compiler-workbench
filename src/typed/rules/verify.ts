@@ -52,7 +52,9 @@ export type MethodName =
   | 'exhaustive-w8'
   | 'random-32'
   | 'f32-special'
-  | 'exhaustive-32';
+  | 'exhaustive-32'
+  /** IRWB-072-A: polynomial normal forms over Z/2^32 (ring.ts), for the algebra table only. */
+  | 'symbolic-ring';
 export interface MethodResult {
   readonly method: MethodName;
   readonly verdict: 'pass' | 'fail' | 'n/a';

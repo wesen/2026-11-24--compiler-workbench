@@ -10,7 +10,11 @@ test('wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Bl
   wb.projects.open('blend');
   const progress = [];
   wb.on('strategyProgress', d => progress.push(d.node));
-  const plan = wb.strategy.choose('fastest', { O0: 'O0', O1: 'O1', O2: 'O2', loops: 'loops' }, 'instructions');
+  const plan = wb.strategy.choose(
+    'fastest',
+    { O0: 'O0', O1: 'O1', O2: 'O2', loops: 'loops' },
+    'instructions',
+  );
   assert.match(wb.strategy.explain(plan), /choose the smallest instructions/);
   const r = await wb.strategy.run(wb.current, plan);
   assert.equal(r.status, 'succeeded');
@@ -18,7 +22,12 @@ test('wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Bl
   assert.equal(d.winner, 'O2');
   assert.deepEqual(
     d.alternatives.map(a => [a.name, a.metrics.instructions]),
-    [['O0', 2255], ['O1', 2235], ['O2', 1925], ['loops', 1945]],
+    [
+      ['O0', 2255],
+      ['O1', 2235],
+      ['O2', 1925],
+      ['loops', 1945],
+    ],
   );
   assert.deepEqual(r.published, ['cfg', 'fold', 'simplify', 'constprop', 'dce', 'licm']);
   assert.equal(wb.current.rev, 'r6');
@@ -53,7 +62,11 @@ test('wb.strategy: a candidate whose pass breaks the contract is a rejected alte
 test('wb.strategy: project files in the short form, presets and pipelines, at tile width', () => {
   const { wb } = makeWb();
   wb.projects.open('blend');
-  const spec = { choose: { O1: 'O1', O2: 'O2', loops: 'loops' }, by: 'bytes', constraints: [['instructions', '<=', 2300]] };
+  const spec = {
+    choose: { O1: 'O1', O2: 'O2', loops: 'loops' },
+    by: 'bytes',
+    constraints: [['instructions', '<=', 2300]],
+  };
   wb.strategy.save('lean', JSON.stringify(spec));
   const text = wb.projects.current.files.read('strategies/lean.json');
   assert.deepEqual(JSON.parse(text), spec); // the short form is kept
@@ -69,11 +82,23 @@ test('wb.strategy: project files in the short form, presets and pipelines, at ti
   // a full plan saved as such is printed at tile width too
   wb.strategy.save('full', wb.strategy.choose('full', { O1: 'O1', O2: 'O2' }, 'instructions'));
   assert.ok(widest(wb.projects.current.files.read('strategies/full.json')) <= 72);
-  assert.equal(wb.projects.current.files.list().find(f => f.path === 'strategies/lean.json').kind, 'strategy');
+  assert.equal(
+    wb.projects.current.files.list().find(f => f.path === 'strategies/lean.json').kind,
+    'strategy',
+  );
   // refusals name the problem and the fix
-  assert.throws(() => wb.strategy.choose('x', { a: 'O3' }), e => e.code === 'unknownPipeline' && /O0/.test(e.message));
-  assert.throws(() => wb.strategy.get('nope'), e => e.code === 'unknownStrategy');
-  assert.throws(() => wb.strategy.save('bad', '{ "choose": {}, "passes": "O1" }'), e => e.code === 'badStrategy');
+  assert.throws(
+    () => wb.strategy.choose('x', { a: 'O3' }),
+    e => e.code === 'unknownPipeline' && /O0/.test(e.message),
+  );
+  assert.throws(
+    () => wb.strategy.get('nope'),
+    e => e.code === 'unknownStrategy',
+  );
+  assert.throws(
+    () => wb.strategy.save('bad', '{ "choose": {}, "passes": "O1" }'),
+    e => e.code === 'badStrategy',
+  );
 });
 
 test('wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate', async () => {
@@ -91,20 +116,31 @@ test('wb.pass: the kernel builder from a project script; applied, listed, and us
   wb.current.checkout(0);
   const s = await wb.strategy.run(
     wb.current,
-    wb.strategy.choose('mine', { O1: 'O1', mine: ['add-self', 'cfg', 'fold', 'simplify', 'constprop', 'dce'] }, 'instructions'),
+    wb.strategy.choose(
+      'mine',
+      { O1: 'O1', mine: ['add-self', 'cfg', 'fold', 'simplify', 'constprop', 'dce'] },
+      'instructions',
+    ),
   );
   assert.equal(s.decisions[0].winner, 'mine');
   assert.equal(s.published[0], 'add-self');
-  assert.throws(() => wb.pass('fold'), e => e.code === 'reservedName');
-  assert.throws(() => wb.pass('x').needs({ l: 'lifeness' }), e => e.code === 'unknownAnalysis');
+  assert.throws(
+    () => wb.pass('fold'),
+    e => e.code === 'reservedName',
+  );
+  assert.throws(
+    () => wb.pass('x').needs({ l: 'lifeness' }),
+    e => e.code === 'unknownAnalysis',
+  );
   USER_PASSES.clear();
 });
 
 test('wb.compiler and wb.source: declarations with ids and versions, and where each is defined', () => {
   const { wb } = makeWb();
   const c = wb.compiler();
-  // the eleven of Compiler Workbench, bcm and dfe; IRWB-003's rotate, inline; IRWB-037-G's five; IRWB-036-F's promote, webs
-  assert.equal(c.passes.length, 22);
+  // the eleven of Compiler Workbench, bcm and dfe; IRWB-003's rotate, inline; IRWB-037-G's five; IRWB-036-F's promote, webs;
+  // IRWB-072-A's eqsat
+  assert.equal(c.passes.length, 23);
   for (const name of ['thread', 'guards', 'copies', 'subst-mem', 'identities'])
     assert.match(c.passes.find(x => x.name === name).source, /^src\/typed\/passes\.ts:\d+$/, name);
   assert.deepEqual(c.passes.find(x => x.name === 'guards').needs, { ssa: 'typed.ssa@1' });
@@ -116,9 +152,24 @@ test('wb.compiler and wb.source: declarations with ids and versions, and where e
   assert.equal(licm.id, 'typed.licm');
   assert.deepEqual(licm.needs, { loops: 'typed.loops@2' });
   assert.match(licm.source, /^src\/typed\/passes\.ts:\d+$/);
-  assert.deepEqual(c.analyses.map(a => a.name), ['cfg', 'dominators', 'loops', 'liveness', 'reaching', 'ranges']);
-  // IRWB-003 adds speed after O2+
-  assert.deepEqual(Object.keys(c.pipelines), ['O0', 'O1', 'O2', 'O2+', 'speed', 'loops', 'checks', 'broken']);
+  assert.deepEqual(
+    c.analyses.map(a => a.name),
+    ['cfg', 'dominators', 'loops', 'liveness', 'reaching', 'ranges'],
+  );
+  // IRWB-003 adds speed after O2+; IRWB-072-A adds O2-eq and speed-eq at the end
+  assert.deepEqual(Object.keys(c.pipelines), [
+    'O0',
+    'O1',
+    'O2',
+    'O2+',
+    'speed',
+    'loops',
+    'checks',
+    'broken',
+    'O2-eq',
+    'speed-eq',
+  ]);
+  assert.match(c.passes.find(x => x.name === 'eqsat').source, /^src\/typed\/passes\.ts:\d+$/);
   const d = wb.source.definition('licm');
   assert.match(d.text, /name: 'licm'/);
   assert.ok(d.from <= d.line && d.line <= d.to);

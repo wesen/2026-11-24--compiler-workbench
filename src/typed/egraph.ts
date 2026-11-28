@@ -129,6 +129,8 @@ export interface Extracted {
   readonly kids: readonly Extracted[];
   readonly cost: number;
   readonly size: number;
+  /** The sum of the extraction's `tie` over the tree. */
+  readonly rank: number;
 }
 
 /** A domain's cost of an e-node, given its kids' best costs and data (the kids' costs are the domain's to add). */
@@ -147,6 +149,9 @@ export class EGraph<D> {
   private readonly terms: Term[] = [];
   private readonly termClass: ClassId[] = [];
   private readonly termMemo = new Map<string, TermId>();
+  /** The table of the rule whose right-hand side made each term; undefined for a term the caller added. */
+  private readonly maker: (string | undefined)[] = [];
+  private making: string | undefined;
   // the proof forest: a parent pointer per term and the label of the edge to it
   private readonly fparent: TermId[] = [];
   private readonly fedge: (Edge | undefined)[] = [];
@@ -170,6 +175,10 @@ export class EGraph<D> {
   }
   data(c: ClassId): D {
     return this.datas.get(this.find(c))!;
+  }
+  /** The table of the rule that made term `t`, or undefined if the caller added it. */
+  madeBy(t: TermId): string | undefined {
+    return this.maker[t];
   }
   term(t: TermId): Term {
     return this.terms[t];
@@ -202,6 +211,7 @@ export class EGraph<D> {
     this.termMemo.set(memo, t);
     this.fparent.push(t);
     this.fedge.push(undefined);
+    this.maker.push(this.making);
     const kids = kidTerms.map(k => this.classOf(k));
     const k = this.key(op, attr, kids);
     const hit = this.hashcons.get(k);
@@ -437,7 +447,9 @@ export class EGraph<D> {
       for (const f of found) {
         if (typeof f.rule.rhs === 'function')
           throw new Error(`egraph: rule ${f.rule.name} has a function right-hand side`);
+        this.making = f.rule.table ?? f.rule.name;
         const rhs = this.instantiate(f.rule.rhs, f.bind, domain);
+        this.making = undefined;
         const app: Application = {
           rule: f.rule.name,
           ...(f.rule.table ? { table: f.rule.table } : {}),
@@ -476,9 +488,13 @@ export class EGraph<D> {
   }
 
   // ---------- extraction ----------
-  /** The cheapest tree of class `root` by `cost` (ties: fewer nodes, then the earliest term). */
-  extract(root: ClassId, cost: Cost<D>): Extracted {
-    const best = new Map<ClassId, { cost: number; size: number; m: Member }>();
+  /**
+   * The cheapest tree of class `root` by `cost`; ties go to fewer nodes, then to the lower sum of `tie` over the
+   * tree's terms (the domain's preference among equally cheap terms; 0 for every term if absent), then to the
+   * earliest term.
+   */
+  extract(root: ClassId, cost: Cost<D>, tie: (t: TermId) => number = () => 0): Extracted {
+    const best = new Map<ClassId, { cost: number; size: number; rank: number; m: Member }>();
     for (let moved = true; moved; ) {
       moved = false;
       for (const [c, list] of this.members)
@@ -491,14 +507,17 @@ export class EGraph<D> {
             this.datas.get(c)!,
             this.find(c) === this.find(root),
           );
-          const size = 1 + kids.reduce((s, k) => s + k!.size, 0);
+          const size = 1 + kids.reduce((s, k) => s + k!.size, 0),
+            rank = tie(m.term) + kids.reduce((s, k) => s + k!.rank, 0);
           const cur = best.get(c);
           if (
             !cur ||
             total < cur.cost ||
-            (total === cur.cost && (size < cur.size || (size === cur.size && m.term < cur.m.term)))
+            (total === cur.cost &&
+              (size < cur.size ||
+                (size === cur.size && (rank < cur.rank || (rank === cur.rank && m.term < cur.m.term)))))
           ) {
-            best.set(c, { cost: total, size, m });
+            best.set(c, { cost: total, size, rank, m });
             moved = true;
           }
         }
@@ -513,6 +532,7 @@ export class EGraph<D> {
         kids: b.m.node.kids.map(k => build(k, depth + 1)),
         cost: b.cost,
         size: b.size,
+        rank: b.rank,
       };
     };
     return build(root, 0);

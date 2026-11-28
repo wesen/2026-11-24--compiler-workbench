@@ -238,7 +238,17 @@ export interface EqsatOptions {
   readonly tables: readonly RuleSet[];
   readonly budget?: EqsatBudget;
   readonly onTree?: (r: TreeRecord) => void;
+  /**
+   * How extraction breaks a tie between equally cheap trees of equal size: `rules` (the default) prefers terms the
+   * oriented tables (simplify, fold, identities) made, then the input's, then any other table's — the normal form
+   * greedy rewriting reaches, which later passes match (`identities` matches `shl`, not `mul` by 2^k); `input`
+   * keeps the input's terms (the cost-only ablation the report measures).
+   */
+  readonly ties?: 'rules' | 'input';
 }
+
+/** The tables whose rules are oriented toward a normal form (every rule shrinks the tree or keeps its size). */
+const ORIENTED = new Set(['simplify', 'fold', 'identities']);
 
 const FIELDS = ['value', 'cond', 'addr'] as const;
 
@@ -256,7 +266,7 @@ export function eqsatSpec(opts: EqsatOptions): TypedPassSpec {
         for (const sid of b.stmts.slice()) {
           const s = st.get(sid) as StmtRec;
           for (const field of FIELDS)
-            if (s[field]) rewriteField(st, f, tx, s, field, rules, budget, opts.onTree);
+            if (s[field]) rewriteField(st, f, tx, s, field, rules, budget, opts.ties ?? 'rules', opts.onTree);
         }
     },
   };
@@ -277,6 +287,7 @@ function rewriteField(
   field: (typeof FIELDS)[number],
   rules: readonly ERule<Guard, Num>[],
   budget: EqsatBudget,
+  ties: 'rules' | 'input',
   onTree?: (r: TreeRecord) => void,
 ): void {
   const t0 = performance.now();
@@ -309,7 +320,12 @@ function rewriteField(
   const report = g.saturate(rules, domain, budget);
   const cond = field === 'cond' && s.op === 'br_if';
   const cost = valueCost(cond);
-  const best = g.extract(g.classOf(rootTerm), cost);
+  // an input term ranks 1; a term an oriented table made 0 under `rules`, 2 under `input`; another table's 2
+  const tie = (t: TermId) => {
+    const by = g.madeBy(t);
+    return by === undefined ? 1 : ties === 'rules' && ORIENTED.has(by) ? 0 : 2;
+  };
+  const best = g.extract(g.classOf(rootTerm), cost, tie);
   // the input tree's own cost, under the same model, from its own nodes' data
   const own = (v: string, isRoot: boolean): { cost: number; data: ValueData; size: number } => {
     const r = val(v),
@@ -344,7 +360,11 @@ function rewriteField(
       ms: +(performance.now() - t0).toFixed(3),
       ...x,
     });
-  const better = best.cost < before.cost || (best.cost === before.cost && best.size < before.size);
+  // strictly better than the input by (instructions, nodes, rank); the input's rank is its size
+  const better =
+    best.cost < before.cost ||
+    (best.cost === before.cost &&
+      (best.size < before.size || (best.size === before.size && best.rank < before.size)));
   if (!better) return record({});
   // effects: each impure occurrence at most once, in the input's order
   const seen: string[] = [];
