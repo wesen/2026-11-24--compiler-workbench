@@ -139,7 +139,10 @@ function cases(
 function toleranceReference(fn: Fn, inputs: CudaInputs, options: ToleranceOptions): Reference {
   const ref: Reference =
     options.rule === 'running' ? referenceWithBound(fn, inputs, true) : evaluate(fn, inputs, 'f64', true);
-  const unjudged = !!ref.bound?.length && ref.bound.every(e => !(e < Infinity));
+  // no element can be judged: every bound is infinite at a finite reference (a non-finite reference is judged by
+  // identity, so it can still decide the case)
+  const unjudged =
+    !!ref.bound?.length && ref.bound.every((e, i) => !(e < Infinity) && Number.isFinite(ref.data[i]));
   const originFails =
     !!options.originCheck && !judge(ref, evaluate(fn, inputs, 'f32'), 'tolerance', options).ok;
   return unjudged || originFails ? { ...ref, inconclusive: true } : ref;
