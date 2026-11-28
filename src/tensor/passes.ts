@@ -4,7 +4,9 @@ import { makeDerivation, type Derivation, type DerivationStep } from '../framewo
 import {
   firstMatch as termFirstMatch,
   indexRules as termIndexRules,
+  instantiate as termInstantiate,
   type Bindings,
+  type Build,
   type Signature,
 } from '../stdlib/term/terms.js';
 import type { TermRule } from '../stdlib/term/types.js';
@@ -21,6 +23,7 @@ import {
   type Expr,
   type Fn,
   type Module,
+  type Op,
 } from './model.js';
 
 function replaceIndices(expr: Expr, bindings: Map<string, Affine>): Expr {
@@ -36,7 +39,8 @@ const exprSig: Signature<Expr> = {
     e.kind === 'load'
       ? `load:${e.name}`
       : e.kind === 'reduce'
-        ? `reduce:${e.op}`
+        ? // IRWB-078-A: a fused sum is another operator, so rules over `reduce:sum` (split-sum) do not drop the mark
+          `reduce:${e.op}${e.fused ? ':fused' : ''}`
         : e.kind === 'op'
           ? e.op
           : e.kind,
@@ -261,3 +265,61 @@ export function mergedInto(derivation: Derivation | undefined): ReadonlyMap<stri
 }
 
 export const splitPass = pass('split-sum', 'tolerance', split);
+
+// ---------- contract: FMA contraction (IRWB-078-A, BACKLOG T11) ----------
+const product = { op: '*', args: [{ var: 'x' }, { var: 'y' }] } as const;
+/** How a template over `exprSig` builds Tix expressions: an operator node is an `op`. */
+const exprBuild: Build<Expr, never, Expr> = {
+  ref: e => e,
+  value: () => {
+    throw Error('contract: the templates have no constants');
+  },
+  constant: () => {
+    throw Error('contract: the templates have no constants');
+  },
+  make: (op, args) => ({ kind: 'op', op: op as Op, args: [...args] }),
+};
+/**
+ * `contract`'s rules. `x * y + z` (and `z + x * y`: IEEE addition is commutative) becomes `fma(x, y, z)`; a sum
+ * whose body is a product becomes a fused sum (`acc = fma(x, y, acc)` per term, the GEMM case, where the addition
+ * is the reduction's and there is no `+` node). In f64 both forms are the same binary64 operations as before, so
+ * the pass changes only how often f32 rounds: one rounding instead of two per multiply-add.
+ */
+const CONTRACT: readonly TermRule<never, never, Expr>[] = [
+  {
+    name: 'fma-add',
+    version: '1',
+    lhs: { op: '+', args: [product, { var: 'z' }] },
+    rhs: { op: 'fma', args: [{ var: 'x' }, { var: 'y' }, { var: 'z' }] },
+  },
+  {
+    name: 'fma-add',
+    version: '1',
+    lhs: { op: '+', args: [{ var: 'z' }, product] },
+    rhs: { op: 'fma', args: [{ var: 'x' }, { var: 'y' }, { var: 'z' }] },
+  },
+  {
+    name: 'fused-sum',
+    version: '1',
+    lhs: { op: 'reduce:sum', args: [product] },
+    // the reduction's axes are binders the library knows nothing of: the domain marks the matched node
+    rhs: (_b, matched) => ({ ...(matched as Extract<Expr, { kind: 'reduce' }>), fused: true }),
+  },
+];
+const contractIndex = termIndexRules(CONTRACT);
+function contractExpr(expr: Expr): Expr {
+  return mapExpr(expr, e => {
+    const m = termFirstMatch(contractIndex, exprSig, e, () => true);
+    if (!m) return e;
+    const { rhs } = m.rule;
+    return typeof rhs === 'function' ? rhs(m.bindings, e) : termInstantiate(rhs, m.bindings, exprBuild);
+  });
+}
+function contract(fn: Fn): Fn {
+  return { ...fn, statements: fn.statements.map(s => ({ ...s, expr: contractExpr(s.expr) })) };
+}
+/**
+ * `contract`: fuse multiply-add pairs (relation `tolerance`, checked against the origin like `split-sum`). It is in
+ * no default pipeline; the lowering emits `__fmaf_rn` exactly at its marks.
+ */
+export const contractPass = pass('contract', 'tolerance', contract);

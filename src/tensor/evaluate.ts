@@ -1,6 +1,7 @@
 import { extentWidth, plain, value, type Axis, type Expr, type Fn, type Op } from './model.js';
 import { minmax, NUMBERS } from '../stdlib/num/minmax.js';
-import { constantBound, opBound, sumBound } from './error-bound.js';
+import { fmaF32 } from '../stdlib/num/fma.js';
+import { constantBound, fmaBound, fusedSumBound, opBound, sumBound } from './error-bound.js';
 
 // min and max over a pair of values: JavaScript's Math.min/Math.max rule (IEEE 754-2019 `minimum`/`maximum`, a NaN
 // propagates), named here because Typed's RV32F profile returns the other operand for a NaN instead
@@ -16,7 +17,7 @@ export interface BufferValue {
 export type Inputs = Record<string, BufferValue>;
 export type Precision = 'f32' | 'f64';
 export const size = (shape: number[]) => shape.reduce((a, b) => a * b, 1);
-const operations: Record<Op, (a: number, b: number) => number> = {
+const operations: Record<Exclude<Op, 'fma'>, (a: number, b: number) => number> = {
   '+': (a, b) => a + b,
   '-': (a, b) => a - b,
   '*': (a, b) => a * b,
@@ -99,6 +100,18 @@ export function evaluate(
         return t.data[offset];
       }
       case 'op': {
+        // IRWB-078-A: one rounding in f32; in f64 the same binary64 operations as the unfused `x * y + z`
+        if (e.op === 'fma') {
+          const x = scalar(e.args[0]),
+            ex = err;
+          const y = scalar(e.args[1]),
+            ey = err;
+          const z = scalar(e.args[2]),
+            ez = err;
+          const r = precision === 'f32' ? fmaF32(x, y, z) : x * y + z;
+          if (track) err = fmaBound(x, ex, y, ey, z, ez, r);
+          return r;
+        }
         // the untracked path is the one every exact check runs: it stays as it was
         if (!track)
           return round(operations[e.op](scalar(e.args[0]), e.args.length === 2 ? scalar(e.args[1]) : 0));
@@ -116,7 +129,24 @@ export function evaluate(
           magnitudes = 0,
           errors = 0,
           largest = 0;
+        // IRWB-078-A: a fused sum adds each product exactly and rounds once per step (in f64, as unfused)
+        const product = e.fused ? (e.body as Extract<Expr, { kind: 'op' }>).args : undefined;
         loop(e.axes, 0, () => {
+          if (product) {
+            tick();
+            const x = scalar(product[0]),
+              ex = err;
+            const y = scalar(product[1]),
+              ey = err;
+            if (track) {
+              const p = Math.abs(x) * ey + Math.abs(y) * ex + ex * ey;
+              n++;
+              magnitudes += Math.abs(x * y) + p;
+              errors += p;
+            }
+            acc = precision === 'f32' ? fmaF32(x, y, acc) : acc + x * y;
+            return;
+          }
           const x = scalar(e.body);
           if (track) {
             n++;
@@ -128,8 +158,13 @@ export function evaluate(
         });
         // a max over perturbed terms moves by at most the largest perturbation; an empty max is -Infinity: no claim
         if (track)
-          err =
-            e.op === 'sum' ? sumBound(n, magnitudes, errors) : n && largest === largest ? largest : Infinity;
+          err = product
+            ? fusedSumBound(n, magnitudes, errors)
+            : e.op === 'sum'
+              ? sumBound(n, magnitudes, errors)
+              : n && largest === largest
+                ? largest
+                : Infinity;
         return acc;
       }
     }

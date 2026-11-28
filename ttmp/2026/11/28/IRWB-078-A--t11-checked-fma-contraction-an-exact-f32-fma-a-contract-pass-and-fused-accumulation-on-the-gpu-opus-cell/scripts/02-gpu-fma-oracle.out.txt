@@ -1,0 +1,55 @@
+contracted {"args":[{"indices":[{"constant":0,"terms":[["i0",1]]}],"kind":"load","name":"x"
+__fmaf_rn sites 1
+{
+ "cases": 50788,
+ "byFamily": {
+  "midpoint": {
+   "cases": 4096,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 2035
+  },
+  "near-midpoint": {
+   "cases": 4096,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 753
+  },
+  "cancellation": {
+   "cases": 12288,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  },
+  "subnormal": {
+   "cases": 8192,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  },
+  "zeros": {
+   "cases": 100,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  },
+  "overflow": {
+   "cases": 5120,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  },
+  "special": {
+   "cases": 512,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  },
+  "random": {
+   "cases": 16384,
+   "gpuVsFmaF32": 0,
+   "gpuVsOracle": 0,
+   "gpuVsNaive": 0
+  }
+ }
+}

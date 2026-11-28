@@ -256,7 +256,7 @@ function kernelWriter(
       case 'load':
         return load(e, offset);
       case 'op': {
-        const [a, b] = e.args.map(scalar);
+        const [a, b, c] = e.args.map(scalar);
         switch (e.op) {
           case '+':
             return temporary(`__fadd_rn(${a}, ${b})`);
@@ -277,6 +277,9 @@ function kernelWriter(
           case 'max':
           case 'min':
             return temporary(`minmax(${a}, ${b}, ${e.op === 'max'})`);
+          // IRWB-078-A: one rounding, exactly where the contract pass marked it
+          case 'fma':
+            return temporary(`__fmaf_rn(${a}, ${b}, ${c})`);
         }
       }
       case 'reduce': {
@@ -302,7 +305,11 @@ function kernelWriter(
           line(`for (I ${axis} = 0; ${axis} < end_${axis}; ++${axis}) {`);
           indent += '  ';
         }
-        step(scalar(e.body));
+        // IRWB-078-A: a fused sum adds the body's product exactly, rounding once per step
+        if (e.fused) {
+          const [x, y] = (e.body as Extract<Expr, { kind: 'op' }>).args.map(scalar);
+          line(`${acc} = __fmaf_rn(${x}, ${y}, ${acc});`);
+        } else step(scalar(e.body));
         for (const _axis of e.axes) {
           indent = indent.slice(2);
           line('}');
@@ -451,8 +458,10 @@ function emitGroup(
   const termIds = new Map<Reduce, string>();
   const memberTerms = members.map(m => {
     const outer = outerReductions(m.expr);
+    // IRWB-078-A: a fused sum's terms are exact products, not binary32 values, so they are not staged: thread 0
+    // folds it with the scalar code (the refusal belongs in fusion.ts's term staging, outside this lane)
     return group.terms
-      .filter(t => t.statement === m.name)
+      .filter(t => t.statement === m.name && !outer[t.reduction].fused)
       .map(t => {
         termIds.set(outer[t.reduction], `${suffix(m.name)}_${t.reduction}`);
         return outer[t.reduction];

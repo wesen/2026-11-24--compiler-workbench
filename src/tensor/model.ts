@@ -11,13 +11,18 @@ export interface Axis {
   id: string;
   extent: Extent;
 }
-export type Op = '+' | '-' | '*' | '/' | 'neg' | 'exp' | 'log' | 'sqrt' | 'tanh' | 'max' | 'min';
+/** IRWB-078-A: `fma` is ternary, `x * y + z` rounded once (the `contract` pass introduces it). */
+export type Op = '+' | '-' | '*' | '/' | 'neg' | 'exp' | 'log' | 'sqrt' | 'tanh' | 'max' | 'min' | 'fma';
 export type Expr =
   | { kind: 'literal'; text: string }
   | { kind: 'shape'; name: string }
   | { kind: 'load'; name: string; indices: Affine[] }
   | { kind: 'op'; op: Op; args: Expr[] }
-  | { kind: 'reduce'; op: 'sum' | 'max'; axes: Axis[]; body: Expr };
+  /**
+   * IRWB-078-A: a `fused` sum's body is a product `x * y`, and each step is `acc = fma(x, y, acc)`, one rounding
+   * (a fused accumulation, which the `contract` pass marks). Absent on every program the parser produces.
+   */
+  | { kind: 'reduce'; op: 'sum' | 'max'; axes: Axis[]; body: Expr; fused?: true };
 export interface Tensor {
   name: string;
   shape: Affine[];

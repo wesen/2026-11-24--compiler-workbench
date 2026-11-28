@@ -261,7 +261,12 @@ export function emitContraction(
       w.line('#pragma unroll');
       w.line('for (int i = 0; i < TM; ++i)');
       w.line('#pragma unroll');
-      w.line('  for (int j = 0; j < TN; ++j) acc[i][j] = __fadd_rn(acc[i][j], __fmul_rn(a[i], b[j]));');
+      // IRWB-078-A: a fused accumulation (the contract pass's mark) rounds once per term
+      w.line(
+        red.fused
+          ? '  for (int j = 0; j < TN; ++j) acc[i][j] = __fmaf_rn(a[i], b[j], acc[i][j]);'
+          : '  for (int j = 0; j < TN; ++j) acc[i][j] = __fadd_rn(acc[i][j], __fmul_rn(a[i], b[j]));',
+      );
       w.leave();
       w.line('}');
       w.line('__syncthreads();');
