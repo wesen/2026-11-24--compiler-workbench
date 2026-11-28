@@ -36,3 +36,30 @@ if (name) {
   for (const [k, v] of [...paths].sort((a, b) => b[1] - a[1]).slice(0, 8))
     console.log(`${((v / total) * 100).toFixed(1)}% ${k}`);
 }
+// With `--under NAME` as the third and fourth arguments: total time of samples that have NAME on their stack, and
+// the self-time ranking restricted to them.
+if (process.argv[4] === '--under') {
+  const under = process.argv[5];
+  const parent = new Map();
+  for (const n of p.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const has = new Map();
+  const onStack = id => {
+    if (has.has(id)) return has.get(id);
+    const n = byId.get(id);
+    const v = n.callFrame.functionName === under || (parent.has(id) && onStack(parent.get(id)));
+    has.set(id, v);
+    return v;
+  };
+  const selfUnder = new Map();
+  let sum = 0;
+  p.samples.forEach((id, i) => {
+    if (!onStack(id)) return;
+    const f = byId.get(id).callFrame;
+    const k = `${f.functionName} ${f.url.split('/').slice(-2).join('/')}:${f.lineNumber}`;
+    selfUnder.set(k, (selfUnder.get(k) ?? 0) + p.timeDeltas[i]);
+    sum += p.timeDeltas[i];
+  });
+  console.log(`-- under ${under}: ${((sum / total) * 100).toFixed(1)}% of the profile (${(sum / 1000).toFixed(0)} ms)`);
+  for (const [k, v] of [...selfUnder].sort((a, b) => b[1] - a[1]).slice(0, +rows || 14))
+    console.log(`${((v / total) * 100).toFixed(1)}% ${k}`);
+}
