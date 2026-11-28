@@ -29,6 +29,7 @@ import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
 import {
   composeCorrespondence,
+  createIRArtifact,
   invertCorrespondence,
   traceEntity,
   type CorrespondenceEntry,
@@ -77,6 +78,7 @@ import { checkBackendOptions, type BackendOptions, type BackendOptionsInput } fr
 import { allocate } from './regalloc.js';
 import { loweringContract, type ImageCheckParams } from './run.js';
 import { select, type Selection } from './select.js';
+import { validateSelection } from './selection-symbolic.js';
 
 /** The functions the steps call; a test replaces one to plant a bug. */
 export interface StepFunctions {
@@ -520,13 +522,16 @@ const machContracts = new Map<string, TransformationDefinition<any, any>>();
  * The contract of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
  * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled.
  */
-export function selectionContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
+export function selectionContract(
+  params: ImageCheckParams = {},
+  roots?: readonly string[],
+): TransformationDefinition<any, any> {
   const count = params.count ?? 40,
     seed = params.seed ?? 7,
     inputs = params.inputs ?? {},
     limit = params.limit ?? 2e4,
     imageLimit = params.imageLimit ?? 2e5;
-  const key = canonical({ count, seed, inputs, limit, imageLimit });
+  const key = canonical({ count, seed, inputs, limit, imageLimit, ...(roots ? { roots } : {}) });
   let c = machContracts.get(key);
   if (!c) {
     const check = differential<MachPorts, Case, RunResult | MachRun>({
@@ -541,7 +546,9 @@ export function selectionContract(params: ImageCheckParams = {}): Transformation
       random: rng,
       cases: ({ program }) => {
         const st = storeOf(program.value);
-        return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+        return (roots ?? [...st.fns.keys()]).flatMap(fn =>
+          casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }),
+        );
       },
       run: (side, art, c, ports) =>
         side === 'baseline'
@@ -687,8 +694,54 @@ export interface BackendSteps {
   readonly encode: CrossTransformation<Rv32Mach, Rv32Image, {}, StepParams>;
 }
 
+/** The opt-in obligation. The differential contract is reused with the unresolved functions as its roots. */
+async function checkSymbolicSelection(
+  manager: AnalysisManager,
+  program: Artifact<TypedBlocks>,
+  mach: Artifact<Rv32Mach>,
+  check: ImageCheckParams = {},
+): Promise<CheckResult> {
+  const facts = {
+    liveness: (await manager.analyse(FACTS.liveness, program)).value,
+    ranges: (await manager.analyse(FACTS.ranges, program)).value,
+  };
+  const symbolic = validateSelection(program.value, mach.value, facts);
+  const step = 'rv32.select';
+  if (symbolic.problems.length)
+    return {
+      ok: false,
+      reason: symbolic.problems[0].message,
+      evidence: {
+        step,
+        check: 'rv32.symbolic-selection',
+        method: 'exact',
+        ...symbolic,
+      },
+    };
+  if (!symbolic.fallback.length) return { ok: true, evidence: { method: 'exact', ...symbolic } };
+  const condition = selectionContract(check, symbolic.fallback).ensures[0];
+  if (!('invariant' in condition)) throw new Error('Selection fallback requires a differential invariant');
+  const sampled = await manager.checkInvariant(condition.invariant, { program, mach });
+  return {
+    ok: sampled.ok,
+    reason: sampled.reason,
+    evidence: {
+      ...symbolic,
+      step,
+      check: 'rv32.mach-agrees',
+      method: 'sampled',
+      sampled: sampled.evidence,
+      problems: sampled.ok ? [] : firstDisagreement(program, mach.value, check, symbolic.fallback),
+    },
+  };
+}
+
 /** The four steps, with `check`'s cases for selection and `fns` as their step functions. */
-export function backendSteps(check: ImageCheckParams = {}, fns: StepFunctions = stepFunctions): BackendSteps {
+export function backendSteps(
+  check: ImageCheckParams = {},
+  fns: StepFunctions = stepFunctions,
+  symbolicManager?: AnalysisManager,
+): BackendSteps {
   const edits = (o: StepOutput<Rv32Mach>) => o.output.fns.reduce((n, f) => n + f.code.length, 0);
   return {
     select: transformation<TypedBlocks, Rv32Mach, typeof FACTS, StepParams>({
@@ -704,7 +757,17 @@ export function backendSteps(check: ImageCheckParams = {}, fns: StepFunctions = 
         return { ...out, outputId: `mach:${before.value.program}:selected`, edits: edits(out) };
       },
       bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { mach: candidate } }),
-      obligations: { ensures: [selectionContract(check)] },
+      obligations: {
+        ensures: symbolicManager
+          ? [
+              {
+                id: 'rv32.symbolic-selection',
+                check: ({ before, candidate }) =>
+                  checkSymbolicSelection(symbolicManager, before, candidate, check),
+              },
+            ]
+          : [selectionContract(check)],
+      },
     }),
     coalesce: transformation<Rv32Mach, Rv32Mach, {}, StepParams>({
       id: 'rv32.coalesce',
@@ -912,9 +975,10 @@ function firstDisagreement(
   blocks: Artifact<TypedBlocks>,
   mach: Rv32Mach,
   check: ImageCheckParams = {},
+  roots?: readonly string[],
 ): StepProblem[] {
   const st = storeOf(blocks.value);
-  for (const fn of st.fns.keys())
+  for (const fn of roots ?? st.fns.keys())
     for (const c of casesFrom(st, fn, {
       count: check.count ?? 40,
       seed: check.seed ?? 7,
@@ -943,6 +1007,7 @@ export async function lowerImageStepped(
     readonly store?: IRStore;
     readonly id?: string;
     readonly fns?: Partial<StepFunctions>;
+    readonly symbolicSelection?: boolean;
     readonly validate?: boolean;
     /**
      * Also run today's end-to-end check, `rv32.image-agrees`, on the finished image against the revision
@@ -951,7 +1016,11 @@ export async function lowerImageStepped(
     readonly endToEnd?: boolean;
   },
 ): Promise<SteppedLowering> {
-  const steps = backendSteps(opts.check, { ...stepFunctions, ...opts.fns });
+  const steps = backendSteps(
+    opts.check,
+    { ...stepFunctions, ...opts.fns },
+    opts.symbolicSelection ? opts.manager : undefined,
+  );
   const pending =
     opts.validate === false ? { pending: { reason: 'lowerImageStepped: validate is off' } } : {};
   const store = opts.validate === false ? undefined : opts.store;
@@ -974,7 +1043,12 @@ export async function lowerImageStepped(
       chain.push(result.correspondence!);
       return result.artifact;
     } catch (e) {
-      if (t.id === 'rv32.select' && e instanceof PassError && e.code === 'contractRejected')
+      if (
+        !opts.symbolicSelection &&
+        t.id === 'rv32.select' &&
+        e instanceof PassError &&
+        e.code === 'contractRejected'
+      )
         (e as { evidence?: unknown }).evidence = {
           ...(e.evidence as object),
           problems: await locateRejectedSelection(blocks, options, opts, steps.select.needs),
@@ -1036,6 +1110,7 @@ export async function lowerImageValidated(
     readonly store?: IRStore;
     readonly id?: string;
     readonly fns?: Partial<StepFunctions>;
+    readonly symbolicSelection?: boolean;
     /** Run `rv32.image-agrees` after the static validators (default true). */
     readonly endToEnd?: boolean;
   },
@@ -1068,6 +1143,20 @@ export async function lowerImageValidated(
     bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
     obligations: {
       ensures: [
+        ...(opts.symbolicSelection
+          ? [
+              {
+                id: 'rv32.symbolic-selection',
+                check: ({ before }: { before: Artifact<TypedBlocks> }) =>
+                  checkSymbolicSelection(
+                    opts.manager,
+                    before,
+                    createIRArtifact(machAdapter, `mach:${before.value.program}:selected`, stages!.sel),
+                    opts.check,
+                  ),
+              },
+            ]
+          : []),
         {
           id: 'rv32.equations',
           check: () => {

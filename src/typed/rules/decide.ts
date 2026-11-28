@@ -17,34 +17,25 @@
  * `verifyAlgebraRule` runs `verifyRule` (the structural check, every method that applies, the 32-bit sample), then
  * these two; a rule that only they prove has strength `proof`.
  */
+import {
+  wordAdd as plus,
+  wordAtom as symbol,
+  wordCongruent,
+  wordConstant as constant,
+  wordMultiply as times,
+  wordPolynomial,
+  type WordPolynomial as Poly,
+} from '../../stdlib/term/polynomial.js';
 import type { Pat, Rule, Tpl } from './form.js';
 import { verifyRule, type MethodResult, type RuleEvidence, type VerifyOptions } from './verify.js';
 
-/** A polynomial over Z/2^32: monomial (sorted symbols joined by `·`, '' for the constant term) → coefficient. */
-export type Poly = ReadonlyMap<string, number>;
+export type { WordPolynomial as Poly } from '../../stdlib/term/polynomial.js';
 
-const constant = (c: number): Poly => (c | 0 ? new Map([['', c | 0]]) : new Map());
-const symbol = (name: string): Poly => new Map([[name, 1]]);
-function plus(a: Poly, b: Poly, sign: 1 | -1): Poly {
-  const out = new Map(a);
-  for (const [m, c] of b) {
-    const n = ((out.get(m) ?? 0) + sign * c) | 0;
-    if (n) out.set(m, n);
-    else out.delete(m);
-  }
-  return out;
-}
-function times(a: Poly, b: Poly): Poly {
-  const out = new Map<string, number>();
-  for (const [ma, ca] of a)
-    for (const [mb, cb] of b) {
-      const m = [...(ma ? ma.split('·') : []), ...(mb ? mb.split('·') : [])].sort().join('·');
-      const n = ((out.get(m) ?? 0) + Math.imul(ca, cb)) | 0;
-      if (n) out.set(m, n);
-      else out.delete(m);
-    }
-  return out;
-}
+const ruleSignature = {
+  op: (n: Pat | Tpl) => ('op' in n ? n.op : ''),
+  args: (n: Pat | Tpl): readonly (Pat | Tpl)[] => ('op' in n ? n.args : []),
+  constant: (n: Pat | Tpl) => ('const' in n && typeof n.const === 'number' ? n.const : undefined),
+};
 
 /** The normal form of one side of a rule, or null when it is not a polynomial this procedure reads. */
 export function polynomial(n: Pat | Tpl, constVars: ReadonlySet<string>): Poly | null {
@@ -75,10 +66,12 @@ export function polynomial(n: Pat | Tpl, constVars: ReadonlySet<string>): Poly |
     const name = 'constVar' in k ? k.constVar : 'var' in k ? k.var : 'same' in k ? k.same : undefined;
     return name !== undefined && constVars.has(name) ? times(a, symbol(`2^${name}`)) : null;
   }
-  if (n.op !== 'add' && n.op !== 'sub' && n.op !== 'mul') return null;
-  const [a, b] = args.map(x => polynomial(x, constVars));
-  if (!a || !b) return null;
-  return n.op === 'mul' ? times(a, b) : plus(a, b, n.op === 'add' ? 1 : -1);
+  return wordPolynomial(
+    ruleSignature,
+    n,
+    x => polynomial(x, constVars),
+    () => null,
+  );
 }
 
 const polyText = (p: Poly): string =>
@@ -126,8 +119,7 @@ export function shiftAmountMethod(r: Rule): MethodResult {
     B = polynomial(ra, ks);
   if (!A || !B) return na;
   const diff = plus(A, B, -1);
-  if (![...diff.values()].every(c => (c & 31) === 0))
-    return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
+  if (!wordCongruent(A, B, 31)) return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
   return {
     method: 'shift-amount-congruence',
     verdict: 'pass',
