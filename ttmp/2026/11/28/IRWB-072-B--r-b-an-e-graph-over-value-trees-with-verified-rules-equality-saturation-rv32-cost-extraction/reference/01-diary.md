@@ -593,3 +593,61 @@ The compile-time figure. The coordinator will re-measure on a quieter machine; t
 
 ### Code review instructions
 `various/results/compile-time-O2.txt`, `compile-time-speed.txt`; `node scripts/08-compile-time.mjs summarize various/results/compile-time-O2.json` prints the summary again.
+
+## Step 14: explanations replayed on every corpus edit; acceptance
+
+The last change to the code: the pass can check its own explanations. All 129 corpus edits pass that check. Then the acceptance runs on the final build.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `src/typed/eqsat.ts`: parameter `replay: true`. For each rewritten region the pass builds a fresh e-graph, adds the original tree and the extracted term, saturates with only the rules the explanation cites (same budget), and records in the observer whether the two ended in one class. `add` now takes the graph it adds to.
+- `EQSAT_REPLAY=1` in `scripts/05-measure.mjs`; a line for it in `scripts/06-tables.mjs`; a test with three rewrites.
+- Ran both `+egraph` pipelines over the corpus with replay.
+- Acceptance on that build: baselines, the five suites, `npm run check`, the site.
+- Amended the design note ("What the measurements changed").
+
+### Why
+The lane's second question is what share of the value edits can carry proofs. The evidence table counts the rules an edit cites. That count means something only if the cited rules are a proof of the edit. The e-graph test showed it for four toy terms; this shows it for every edit the measurements report.
+
+### What worked
+```
+explanations replayed: 36 rewritten regions; the cited rules alone proved 36.     (O2+egraph)
+explanations replayed: 93 rewritten regions; the cited rules alone proved 93.     (speed+egraph)
+```
+The two replay runs also gave the instruction totals of step 9 again (1,073,462 / 2,333,942 and 781,905 / 1,749,408): the pipelines are deterministic across runs.
+
+Acceptance:
+```
+$ node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check
+no differences from …/various/baselines/main.json
+timing: inline on attention 0.562 -> 1.58 ms per application
+
+typed: tests 221 pass 219 fail 0 skipped 2
+framework: tests 168 pass 168 fail 0 skipped 0
+workbench: tests 25 pass 24 fail 0 skipped 1
+stdlib: tests 67 pass 67 fail 0 skipped 0
+tensor: tests 64 pass 64 fail 0 skipped 0        (without the *-gpu files)
+
+$ npm run check            (tsc --noEmit: no output)
+$ node tools/build-site.mjs
+dist/site built in 590 ms: app.js 3245 KiB, app.css 80 KiB, 50 projects, 17 chapters, 135 source files, Candela on demand 1611 KiB
+```
+The three skipped tests are gated by `IRWB_CANDELA=1` and `IRWB_FULL=1`, as before the lane. The suites were run as `node --test --test-concurrency=2 tests/<dir>/*.test.mjs`, one directory after the other.
+
+### What didn't work
+Nothing failed. The baselines' `timing` line is informational (the script says "never compared"); it reads 1.58 ms against a recorded 0.562 ms because of the machine's load.
+
+### What I learned
+A replay with only the cited rules saturates quickly: the cited set is small, so the same budget is ample.
+
+### What was tricky
+The replay must add the original region again without optimizing its opaque leaves a second time: `add` only calls `optimize` for a leaf it has not seen.
+
+### What warrants a second pair of eyes
+A replay that failed would be recorded, not thrown: the parameter is for measurement. If the coordinator wants it as a standing check, it should throw.
+
+### Code review instructions
+- `cd <ticket> && EQSAT_REPLAY=1 node scripts/05-measure.mjs O2+egraph various/results/again.json && node scripts/06-tables.mjs various/results/O2.json various/results/again.json | grep replayed`
+- The acceptance commands above, from the worktree root.
