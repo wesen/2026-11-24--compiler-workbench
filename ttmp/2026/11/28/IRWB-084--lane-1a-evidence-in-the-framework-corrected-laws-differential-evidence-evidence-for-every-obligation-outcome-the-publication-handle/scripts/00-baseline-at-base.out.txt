@@ -1,0 +1,3 @@
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1-1a-op-irwb-084/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+timing: inline on attention 0.562 -> 1.241 ms per application
+node  check  92.67s user 2.37s system 117% cpu 1:20.89 total
