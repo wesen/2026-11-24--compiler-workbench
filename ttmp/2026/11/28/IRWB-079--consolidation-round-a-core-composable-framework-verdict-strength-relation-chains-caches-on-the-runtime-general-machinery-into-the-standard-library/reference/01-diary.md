@@ -346,3 +346,13 @@ No cell left a background process. The only processes that matched were my own `
 ### What warrants a second pair of eyes
 - **A's size:** +1,000 lines in `src/framework/`, against B's 382 and C's 420. Lane 1A should take A's mechanism (the publication handle, `contractCheck`) and review whether all of `strategy/chain.ts` is needed before the strategy operators are built in 2A.
 - **The census's precision:** it calls itself preliminary. Lane 5C must review its rows before deleting anything by them.
+
+## Step 8 (coordinator): the phase 0 vault report; seven corrections to my records
+
+An Opus agent wrote report 17, about 14,940 words. It traced every number to the cells' own reports, diaries, code and tests, and listed seven disagreements with my records. I checked the one that changes a later lane's scope. `PassLike` is still imported by `src/tensor/index.ts:76`, and `applyPass` by `tools/mutation-score-candela.mjs:33`; grep confirms both. Then I applied all seven:
+- **Design §13.2:** stepwise did not pass the gate in B and C (13 of 50 and 23 of 50 projects over 5%); B's rename is `attemptChain`; the old spelling's two remaining callers (lane 5A must port them); A's certificate names the `fixed` bound because it kept `optimizeTix`'s default rule; the project count is 50, not 40.
+- **BACKLOG F48 and F51:** they repeated my first leads, which design §3.4 had already corrected (Typed's step-limit inconclusive cases use the hook; the solver types differ in shape; nine entry points). Both are now corrected.
+- **Step 7 of this diary:** "fused mode failed it in all three cells" was true but incomplete, for the stepwise reason above.
+
+### What didn't work
+- **Over-reading a summary:** my step 7 summary read each cell's cost section only for its headline median, so I missed B's and C's per-project stepwise misses. Next time I'll check a gate per project, the way its brief defined it.

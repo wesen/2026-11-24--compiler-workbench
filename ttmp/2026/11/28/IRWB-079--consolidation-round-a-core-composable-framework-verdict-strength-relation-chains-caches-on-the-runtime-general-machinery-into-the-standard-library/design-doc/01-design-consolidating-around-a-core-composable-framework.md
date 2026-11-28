@@ -846,3 +846,19 @@ A was merged because it is the only cell that turned the hard question into a me
 **The census (IRWB-080, Terra low).** By imports, with the TypeScript checker: 348 of 516 defining symbols in `src/framework` and `src/stdlib` are imported by neither Typed nor Tix. The design's 262 of 404 was a word-match count at an earlier revision, in different units. The six node kinds of 4.6 (`parallel`, `conditional`, `forEach`, `verify`, `checkpoint`, `scope`) have no builder call in either domain; only labs and tests use them. `beginTransformation` and `verifyTransformation` are used by labs and tests only, which confirms D7's premise. The cell calls its census preliminary, not deletion-grade: computed and dynamic uses are listed in its JSON but not fully resolved, and member references are candidates whose receivers must be checked. Lane 5C must review its rows before deleting.
 
 **S1 (IRWB-082, Terra low).** The evidence tables are JSON, loaded by typed loaders with the same exports, with `resolveJsonModule` in `tsconfig.json`. 67 rule records and 40 algebra records are identical to the originals. TypeScript under `src/` went from 56,514 to 52,952 lines (−3,562).
+
+### 13.2 Corrections from the phase 0 report writer
+
+The vault report for phase 0 (report 17) traced every number to the cells' own reports and found these errors in this document and in the coordinator's records:
+
+1. **The cost gate, stepwise.** Section 13.1 says fused mode failed the gate in all three cells, which leaves stepwise reading as a pass everywhere. It was not. Under a per-project gate, B's stepwise exceeded 5% on 13 of 50 projects and C's met it on only 27 of 50 (C's report: "a gate applied to every project fails for both modes"). Only A's stepwise passes, and only by its aggregates: CPU 0.897 by sum, 0.893 by geometric mean.
+2. **B's rename** of `attempt` is `attemptChain` (section 13.1 named only A's and C's).
+3. **The earlier pass spelling has callers outside the framework.** Section 4.5 says `PassLike`, `applyPass` and the rest have no caller in `src/` outside the framework. `PassLike` is imported by `src/tensor/index.ts:76` (`tixAlgorithm`), and `applyPass` by `tools/mutation-score-candela.mjs:33`; both confirmed by grep. Lane 5A must port both.
+4. **The certificate's bound.** Section 4.6's example names the bound `higham-running/binary32`. A's built certificate names `tix.fixed/binary32`, because it kept `optimizeTix`'s default rule (`fixed`), while B and C selected `running`. The bound that ran is the one recorded, which is correct; the example assumed D5's rule.
+5. **BACKLOG F48 and F51** repeated the coordinator's first leads, which section 3.4 had already corrected:
+   - Typed's step-limit inconclusive cases go through the framework's hook (lead 2).
+   - The two `Solution` types are different shapes (lead 5).
+   - The domains use nine entry points, not five (section 3.1).
+   
+   The BACKLOG is corrected.
+6. **The project count.** IRWB-081-A's diary step 1 says its probe 01 ran on "all 40 projects". The corpus has 50 (`projectIds()`), and its cost tables list 50.
