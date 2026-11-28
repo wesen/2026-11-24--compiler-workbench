@@ -59,3 +59,44 @@ export {
   type ImageDiff,
   type ImageRun,
 } from './run.js';
+// IRWB-071-B: the backend as checked steps on a machine IR
+export {
+  MachIR,
+  machAdapter,
+  machEntities,
+  machId,
+  machItem,
+  showInsn,
+  validateMach,
+  type MachFn,
+  type MachStage,
+  type Rv32Mach,
+} from './mach.js';
+export { runMach, type MachRun } from './mach-interp.js';
+export {
+  validateEquations,
+  type EquationInput,
+  type EquationProblem,
+  type EquationResult,
+} from './equations.js';
+export {
+  allocateMach,
+  backendSteps,
+  checkEncoding,
+  checkEquations,
+  coalesceMach,
+  correspondencePairs,
+  encodeMach,
+  lowerImageStepped,
+  selectMach,
+  selectionContract,
+  stepFunctions,
+  StepRejected,
+  traceBack,
+  wantsCoalescing,
+  type BackendSteps,
+  type StepFunctions,
+  type StepProblem,
+  type StepTrace,
+  type SteppedLowering,
+} from './steps.js';
