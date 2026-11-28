@@ -25,13 +25,13 @@ import {
   type DifferentialSpec,
 } from '../../framework/contracts/differential.js';
 import type { Artifact } from '../../framework/core/types.js';
-import { makeCorrespondence, openIR } from '../../framework/ir/index.js';
+import { makeCorrespondence } from '../../framework/ir/index.js';
 import { exact } from '../../framework/relation.js';
 import { attemptStep, seq, spanning, step, type SeqTerm } from '../../framework/strategy/chain.js';
 import { casesFrom, type Case } from '../evaluate.js';
-import { blocksAdapter, storeOf } from '../ir.js';
+import { storeOf } from '../ir.js';
 import type { TypedBlocks } from '../model.js';
-import { coverEntries, imageAdapter, type Rv32Image } from './image.js';
+import { coverEntries, type Rv32Image } from './image.js';
 import { machId, showInsn, type Rv32Mach } from './mach.js';
 import type { BackendOptionsInput } from './options.js';
 import { loweringContract, type ImageCheckParams } from './run.js';
@@ -154,19 +154,19 @@ export function symbolicSelection(check: ImageCheckParams = {}): Check<Selection
   );
 }
 
-/** The image's `covers` as the program-to-image correspondence (the composed chain relates the same pairs). */
+/**
+ * The image's `covers` as the program-to-image correspondence (the composed chain relates the same pairs), over the
+ * entity lists the first and last steps' correspondences already hold: no projection is computed again.
+ */
 function covered(app: Application<any, any>) {
   const blocks = app.before as Artifact<TypedBlocks>,
     image = app.candidate as Artifact<Rv32Image>;
+  const chain = app.chain!;
   return makeCorrespondence(
     { artifact: blocks.id, revision: blocks.revision },
     { artifact: image.id, revision: image.revision },
-    openIR(blocks, blocksAdapter)
-      .graph()
-      .entities.map(e => e.id),
-    openIR(image, imageAdapter)
-      .graph()
-      .entities.map(e => e.id),
+    chain[0].sourceEntities,
+    chain[chain.length - 1].targetEntities,
     coverEntries(blocks, image.value, image.id),
   );
 }
