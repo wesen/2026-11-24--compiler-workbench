@@ -154,3 +154,20 @@ range fact, a dropped store. Each must be rejected with a counterexample and loc
 
 **Later:** an `ensures` that declares needs (framework); a lemma for the rounding sequences (exhaustive over the
 2^32 inputs, once); restricting the sampled fallback's cases to the inconclusive blocks' paths.
+
+## 9. Coordinator guidance folded in (received after the note was committed)
+
+1. **Normal forms in `src/stdlib/term/poly.ts`, parameterized by the word width** (`bits`, default 32: `wrapWord`,
+   `polyPlus`, `polyTimes`, `polyConstant`, `polynomialOf`'s `bits`), with the shift congruence as `polyModulo`.
+   `decide.ts` becomes a thin user: `polynomial` is `polynomialOf` over a signature of rule patterns, and
+   `shiftAmountMethod` uses `polyModulo`; its behaviour is unchanged (`tests/typed/eqsat.test.mjs`, which pins
+   `evidence-algebra.ts`'s detail texts, must pass).
+2. **Premises as a derivation** (`makeDerivation`, `src/framework/ir/derivation.ts`): the check's evidence holds a
+   derivation labelled `rv32.select-symbolic`, one step per decided block, `by: { rule: 'symbolic-equal', table:
+   'rv32.select' }`, consuming the block, producing the block's label in the machine code, relation `retained`,
+   and as `premises` the facts it relied on in the vocabulary the derivation module names
+   (`fact:liveness(f)@<rev>: ...`, `fact:ranges(f)@<rev>: <value> in [lo, hi] before <stmt>`). The prefix
+   `guard:` is not used: it names a rule table's own guards, and these are analysis facts.
+3. **Decided share as a coverage** (`checkCoverage`, policy `source`, over the blocks as source entities and the
+   decided blocks as entries): `undefined` when every block is decided, `'source'` otherwise; each block's outcome
+   is named `equal`, `different` (with the located instruction) or `inconclusive` (falls back to the sampled check).
