@@ -245,9 +245,12 @@ export function makeProjects(
   }
   function build(id: string, fresh = false): WbProgram {
     const files = buildFiles(id);
+    // IRWB-070: a project whose images are too slow to check interactively says so ("imageCheck": { "pending" })
+    const pending = metaOf(id).imageCheck?.pending,
+      imageCheck = typeof pending === 'string' ? { imageCheck: { pending } } : {};
     if (!fresh) {
       const k = kernelFor(id, files);
-      return new WbProgram(k, { project: id, fileMap: k.options.fileMap });
+      return new WbProgram(k, { project: id, fileMap: k.options.fileMap, ...imageCheck });
     }
     const key = `${id}:${hash(JSON.stringify(files))}`;
     let t = templates.get(key);
@@ -255,13 +258,17 @@ export function makeProjects(
       const ps = projectSource(id, files);
       const k = kernelFor(id, files, `${ps.name}_fresh`);
       if (templates.size > 32) templates.clear();
-      templates.set(key, (t = new WbProgram(k, { project: id, scratch: true, fileMap: k.options.fileMap })));
+      templates.set(
+        key,
+        (t = new WbProgram(k, { project: id, scratch: true, fileMap: k.options.fileMap, ...imageCheck })),
+      );
     }
     // a copy at r0 that shares the template's ingest and analysis cache, not its revisions
     return new WbProgram(t.scratchKernel(t.chain.slice(0, 1)), {
       project: id,
       scratch: true,
       fileMap: t.fileMap,
+      ...imageCheck,
     });
   }
   function programFor(id: string): WbProgram {

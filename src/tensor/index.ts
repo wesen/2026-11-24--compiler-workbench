@@ -14,7 +14,7 @@ import {
 import { evaluate, type Inputs, type Precision, type BufferValue } from './evaluate.js';
 import { adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
-import { checkCudaLowering, cudaLowering } from './cuda-contract.js';
+import { checkCudaLowering, createCudaLowering, cudaLowering, type CudaUnit } from './cuda-contract.js';
 import { runCudaBatch, type CudaInputs, type CudaResult } from './cuda-runtime.js';
 import { parse } from './parser.js';
 import { inlinePass, splitPass } from './passes.js';
@@ -97,20 +97,85 @@ export function cudaSource(program: TixProgram, fn: string, options?: LoweringOp
   return lowerTixCuda(program, fn, options).artifact.value.source;
 }
 
+export interface CudaRunOptions extends LoweringOptions {
+  host?: string;
+  benchmark?: boolean;
+  /**
+   * IRWB-070 (F43): run the unit without its check, `tensor.cuda-meaning` left owed for this reason (as the
+   * runner's `pending` option). By default the unit is checked on the GPU before it runs.
+   */
+  pending?: { readonly reason: string };
+}
+/** A GPU run, with what was established about the unit it ran. */
+export interface CudaRun extends CudaResult {
+  readonly lowering:
+    | {
+        readonly status: 'accepted';
+        readonly check: 'tensor.cuda-meaning';
+        readonly relation: 'exact' | 'tolerance';
+      }
+    | { readonly status: 'pending'; readonly check: 'tensor.cuda-meaning'; readonly reason: string };
+}
+
+/**
+ * Run a function on the GPU: its unit is the pending lowering (`lowerTixCuda`), checked against the program by
+ * `tensor.lower-cuda`'s `ensures` before it runs (`runCudaUnit`).
+ */
 export async function runTixCuda(
   program: TixProgram,
   fn: string,
   inputs: CudaInputs,
-  options?: LoweringOptions & { host?: string; benchmark?: boolean },
-): Promise<CudaResult> {
-  const { source, kernels } = lowerTixCuda(program, fn, options).artifact.value;
+  options?: CudaRunOptions,
+): Promise<CudaRun> {
+  return runCudaUnit(program, fn, lowerTixCuda(program, fn, options).artifact, inputs, options);
+}
+
+// one checked lowering per host the GPU work is sent to (the default host is checkCudaLowering's)
+const checkers = new Map<string, typeof checkCudaLowering>();
+const checkerFor = (host: string | undefined): typeof checkCudaLowering => {
+  if (host === undefined) return checkCudaLowering;
+  let c = checkers.get(host);
+  if (!c)
+    checkers.set(
+      host,
+      (c = createCudaLowering('cuda-remote:sm_121:-O3', (source, f, cases, o) =>
+        runCudaBatch(source, f, cases, { ...o, host }),
+      )),
+    );
+  return c;
+};
+
+/**
+ * IRWB-070 (F43): run `unit` on `inputs` after checking it, as `tensor.lower-cuda` applied to the program's
+ * current revision with `unit` as its candidate (`checkCudaLowering`'s supplied unit), so a run never returns the
+ * output of a unit the check rejected: a rejection, or a check that cannot run, throws with its reason. With
+ * `options.pending` the check is skipped and the result says why.
+ */
+export async function runCudaUnit(
+  program: TixProgram,
+  fn: string,
+  unit: Artifact<CudaUnit>,
+  inputs: CudaInputs,
+  options?: CudaRunOptions,
+): Promise<CudaRun> {
+  let lowering: CudaRun['lowering'];
+  if (options?.pending) lowering = { status: 'pending', check: 'tensor.cuda-meaning', ...options.pending };
+  else {
+    const verdict = await checkerFor(options?.host)(program.current, fn, unit, {
+      fuse: options?.fuse !== false,
+    });
+    if (!verdict.accepted)
+      throw Error(`tensor.lower-cuda rejected the CUDA unit of ${fn}: ${verdict.reason}`);
+    lowering = { status: 'accepted', check: 'tensor.cuda-meaning', relation: verdict.relation };
+  }
+  const { source, kernels } = unit.value;
   // the unit's own manifest names the gate choices the program reports (no lookup by the source's hash)
   const [result] = await runCudaBatch(source, selectFunction(program.current.value, fn), [inputs], {
     host: options?.host,
     benchmark: options?.benchmark,
     kernels,
   });
-  return result;
+  return { ...result, lowering };
 }
 
 export function checkLowering(
