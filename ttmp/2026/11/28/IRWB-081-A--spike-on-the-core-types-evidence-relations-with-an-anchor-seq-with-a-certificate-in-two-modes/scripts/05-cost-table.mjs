@@ -4,13 +4,14 @@
 //   node ttmp/2026/11/28/IRWB-081-A--*/scripts/05-cost-table.mjs .../various/03-cost.json
 import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const pairs = [
+const all = [
   ['stepped', 'stepwise', 'stepwise / lowerImageStepped (same checks)'],
   ['validatedSymbolic', 'fusedSymbolicE2E', "fused / lowerImageValidated, both symbolic selection + end to end (same checks)"],
   ['validated', 'fused', 'fused (mach-agrees, no end to end) / lowerImageValidated (default)'],
   ['validated', 'fusedE2E', 'fused + end to end / lowerImageValidated (default)'],
 ];
 const ids = Object.keys(data.projects);
+const pairs = all.filter(([a, b]) => a in data.projects[ids[0]] && b in data.projects[ids[0]]);
 console.log(`rounds: ${data.rounds}, ${data.node}, ${ids.length} projects\n`);
 console.log('| project | ' + pairs.map(([a, b]) => `${a} | ${b} | ratio`).join(' | ') + ' |');
 console.log('|---|' + pairs.map(() => '---:|---:|---:').join('|') + '|');

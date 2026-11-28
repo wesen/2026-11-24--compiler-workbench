@@ -3,7 +3,8 @@
 // configuration, then ROUNDS rounds; each round runs every configuration once, in an order rotated by the round
 // number, after a forced GC; a fresh AnalysisManager per run. The median per configuration is reported. Every run's
 // image is compared with its partner's (and the two chain modes' evidence with each other) before it is timed.
-//   node --expose-gc ttmp/2026/11/28/IRWB-081-A--*/scripts/03-cost.mjs [ROUNDS] > .../various/03-cost.json
+//   node --expose-gc ttmp/2026/11/28/IRWB-081-A--*/scripts/03-cost.mjs [ROUNDS] [config,config,...] > .../various/03-cost.json
+// With a list of configurations only those run (and only the image comparisons among them).
 import { installVendor } from '../../../../../../tools/node-vendor.mjs';
 import { projectIds, projectFiles } from '../../../../../../tools/corpus.mjs';
 await installVendor();
@@ -26,7 +27,7 @@ const configs = {
   fused: b => run(B.backendChain({}), b, { manager: m(), mode: 'fused' }),
   fusedE2E: b => run(B.backendChain({ endToEnd: true }), b, { manager: m(), mode: 'fused' }),
 };
-const names = Object.keys(configs);
+const names = process.argv[3] ? process.argv[3].split(',') : Object.keys(configs);
 const median = xs => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
@@ -37,6 +38,7 @@ for (const id of projectIds()) {
   const first = {};
   for (const n of names) first[n] = await configs[n](blocks);
   const same = (a, b) => {
+    if (!(a in first) || !(b in first)) return;
     if (image(first[a]) !== image(first[b])) throw new Error(`${id}: ${a} and ${b} give different images`);
   };
   same('stepped', 'stepwise');
@@ -45,7 +47,7 @@ for (const id of projectIds()) {
   same('validated', 'fusedE2E');
   same('stepped', 'validated');
   for (const n of ['stepwise', 'fused', 'fusedE2E', 'fusedSymbolicE2E'])
-    if (first[n].status !== 'accepted') throw new Error(`${id}: ${n} ${first[n].status}`);
+    if (n in first && first[n].status !== 'accepted') throw new Error(`${id}: ${n} ${first[n].status}`);
   const times = Object.fromEntries(names.map(n => [n, []]));
   for (let r = 0; r < ROUNDS; r++)
     for (let k = 0; k < names.length; k++) {
