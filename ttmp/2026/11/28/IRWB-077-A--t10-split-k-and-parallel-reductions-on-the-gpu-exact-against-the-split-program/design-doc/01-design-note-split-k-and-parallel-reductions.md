@@ -101,6 +101,13 @@ phase 1 when there are no chunks, and launches both kernels in order. The accumu
 origin ──split-k(C) (tolerance, running bound) / split-max(C) (exact)──► split program ──tensor.lower-cuda (exact)──► CUDA
 ```
 
+End to end (coordinator rule 2): split ≈ origin within the derived bound `e`, and kernel = split bit for bit, so
+kernel ≈ origin within `e` (tolerance under the running bound). For `split-max`: exact, then exact, so exact. The
+framework does not compose relations yet, so the report states this composition and the code does not record it.
+
+The rewrite is a `TermRule` matched through `src/stdlib/term` (`indexRules`, `firstMatch`) with a guard and a
+right-hand side built by a domain function, as `SPLIT_SUM` is (coordinator rule 1). It is not a hand-written walk.
+
 The lowering's unit is checked with today's `tensor.cuda-meaning`, by `checkCudaLowering(program.current, fn, unit)`
 (the supplied-unit path) and `runCudaUnit`. A new module `src/tensor/split-lowering.ts` builds the unit from
 `scheduleSplitFunction`. The clean integration, an option on `tensor.lower-cuda`'s params, lives in

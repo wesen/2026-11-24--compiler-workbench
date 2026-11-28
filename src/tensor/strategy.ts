@@ -75,10 +75,12 @@ export const selection: LaunchSelect<VariantArm> = [
  * grouping in which every tileable contraction starts its own kernel and stays in thread mode (fission, so that
  * the contraction can be tiled).
  */
-export function chooseFusion(fn: Fn): FusionChoice {
+export function chooseFusion(fn: Fn, options: { split?: boolean } = {}): FusionChoice {
   const greedy = decideFusion(fn);
   const tileable = new Set(
-    fn.statements.filter(s => typeof contractionForm(s) !== 'string').map(s => s.name),
+    fn.statements
+      .filter(s => typeof contractionForm(s, new Set([s.name]), options) !== 'string')
+      .map(s => s.name),
   );
   const blocked = fusionPlan(fn, greedy).groups.some(
     g => g.mapping === 'block' && g.statements.some(n => tileable.has(n)),
@@ -120,10 +122,10 @@ const loop = (dim: Dim, level: number, factor: number | null, bind: Bind): Loop 
  * is a grid of bm x bn output tiles (m tiles on blockIdx.y, n tiles on blockIdx.x), tm x tn outputs per thread, and
  * the reduction in steps of bk terms, with both operand tiles staged in shared memory at each step.
  */
-export function chooseLoops(s: Schedule): LoopPlan {
+export function chooseLoops(s: Schedule, options: { split?: boolean } = {}): LoopPlan {
   const kernels: KernelLoops[] = [];
   for (const k of s.kernels) {
-    const found = contractionOf(s, k.name);
+    const found = contractionOf(s, k.name, options);
     if (typeof found === 'string') continue;
     const { statement, form } = found;
     const plainVariant: Variant = {
@@ -154,7 +156,12 @@ export function chooseLoops(s: Schedule): LoopPlan {
         })),
       }),
     );
-    kernels.push({ kernel: k.name, variants: [plainVariant, ...tiled], select: selection });
+    kernels.push({
+      kernel: k.name,
+      variants: [plainVariant, ...tiled],
+      select: selection,
+      ...(form.split && { split: true }),
+    });
   }
   return { kernels };
 }
@@ -170,12 +177,25 @@ const fuseDecision = decision('tensor.schedule.decide-fuse', 'Choose the fusion 
     chooseFusion(s.fn),
   ),
   loopsDecision = decision('tensor.schedule.decide-loops', 'Choose the loop nests', chooseLoops);
+// IRWB-077-A: the split strategy's decisions: the same rules over the split-aware contraction form, under their own ids
+const splitFuseDecision = decision(
+    'tensor.schedule.decide-fuse-split',
+    'Choose the fusion grouping, a split contraction counting as tileable',
+    s => chooseFusion(s.fn, { split: true }),
+  ),
+  splitLoopsDecision = decision(
+    'tensor.schedule.decide-loops-split',
+    'Choose the loop nests, split contractions in two phases',
+    s => chooseLoops(s, { split: true }),
+  );
 const makeScheduleRegistry = (onResult?: (result: PassResult<Schedule>) => void) =>
   new AlgorithmRegistry()
     .register(fuseDecision)
     .register(passAlgorithm(fusePass, { onResult }))
     .register(loopsDecision)
-    .register(passAlgorithm(loopsPass, { onResult }));
+    .register(passAlgorithm(loopsPass, { onResult }))
+    .register(splitFuseDecision)
+    .register(splitLoopsDecision);
 export const scheduleRegistry = makeScheduleRegistry();
 const ref = (a: { id: string; version: string }) => algorithm(a.id, a.version);
 /** The scheduling rule: each decision is bound, then applied by the transformation that checks it. */
@@ -189,6 +209,22 @@ export const schedulePlan = plan(
     apply('loops', ref(loopsPass), { args: binding('loops') }),
   ),
   'Fuse statements into kernels, then tile the contraction kernels',
+);
+/**
+ * IRWB-077-A: the split strategy. The same four nodes, with decisions that read the split-aware contraction form:
+ * a split contraction (split-k.ts) is tiled as phase 1 (chunk partials in parallel) and folded in chunk order as
+ * phase 2. The transformations are the same `fusePass` and `loopsPass`, so the same checks decide each plan.
+ */
+export const splitSchedulePlan = plan(
+  'tix.schedule.split',
+  sequence(
+    'schedule',
+    require('decide-fuse', ref(splitFuseDecision), 'fusion'),
+    apply('fuse', ref(fusePass), { args: binding('fusion') }),
+    require('decide-loops', ref(splitLoopsDecision), 'loops'),
+    apply('loops', ref(loopsPass), { args: binding('loops') }),
+  ),
+  'Fuse statements into kernels, then tile the contraction kernels, split ones in two phases',
 );
 
 export interface Scheduled {
@@ -204,7 +240,14 @@ const memo = new Map<string, Scheduled>();
  * gives the same schedule, so it is computed once.
  */
 export function scheduleFunction(fn: Fn, fuse: boolean): Scheduled {
-  const key = JSON.stringify([fn, fuse]);
+  return scheduleWith(fn, fuse, false);
+}
+/** IRWB-077-A: `scheduleFunction` under the split strategy (`splitSchedulePlan`); unfused, the same schedule. */
+export function scheduleSplitFunction(fn: Fn, fuse: boolean): Scheduled {
+  return scheduleWith(fn, fuse, true);
+}
+function scheduleWith(fn: Fn, fuse: boolean, split: boolean): Scheduled {
+  const key = JSON.stringify(split ? [fn, fuse, 'split'] : [fn, fuse]);
   let result = memo.get(key);
   if (!result) {
     const initial = initialSchedule(fn);
@@ -212,7 +255,7 @@ export function scheduleFunction(fn: Fn, fuse: boolean): Scheduled {
     else {
       const results: PassResult<Schedule>[] = [];
       const registry = makeScheduleRegistry(r => results.push(r));
-      const execution = executeSync(schedulePlan, registry, initial);
+      const execution = executeSync(split ? splitSchedulePlan : schedulePlan, registry, initial);
       if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);
       result = { initial, schedule: execution.value as Artifact<Schedule>, results, execution };
     }
