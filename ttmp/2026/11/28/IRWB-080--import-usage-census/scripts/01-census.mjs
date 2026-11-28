@@ -55,7 +55,7 @@ function add(sym, file) {
 }
 const kinds = ['apply','sequence','parallel','fork','chooseBest','conditional','repeatUntilStable','forEach','require','verify','checkpoint','attempt','scope'];
 const strategies = Object.fromEntries(kinds.map(k => [k, { builders: [], literals: [] }]));
-const special = Object.fromEntries(['beginTransformation','beginFrom','runTransformation','setPassPolicy','removePassPolicy','recordExtension','why','history','alternatives','explainCache','compare'].map(k => [k, []]));
+const special = Object.fromEntries(['beginTransformation','beginFrom','verifyTransformation','verifyTransformationSync','verifyTransformationSteps','execute','setPassPolicy','removePassPolicy','recordExtension','why','history','alternatives','explainCache','compare'].map(k => [k, []]));
 const unresolved = [];
 for (const sf of program.getSourceFiles()) {
   const file = relative(sf.fileName); if (!files.includes(file)) continue;
@@ -67,6 +67,18 @@ for (const sf of program.getSourceFiles()) {
       if(c.namedBindings && ts.isNamedImports(c.namedBindings)) for(const e of c.namedBindings.elements) add(checker.getSymbolAtLocation(e.name),file);
     }
     if (ts.isImportEqualsDeclaration(n)) add(checker.getSymbolAtLocation(n.name),file);
+    if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) && n.initializer) {
+      const init = ts.isAwaitExpression(n.initializer) ? n.initializer.expression : n.initializer;
+      if (ts.isCallExpression(init) && (init.expression.kind === ts.SyntaxKind.ImportKeyword || init.expression.getText(sf) === 'require') && init.arguments.length === 1 && ts.isStringLiteral(init.arguments[0])) {
+        const resolved = host.resolveModuleNames([init.arguments[0].text], sf.fileName)[0];
+        const imported = resolved && program.getSourceFile(resolved.resolvedFileName);
+        const module = imported && checker.getSymbolAtLocation(imported);
+        if (module) for (const binding of n.name.elements) {
+          const name = (binding.propertyName ?? binding.name).getText(sf);
+          add(checker.getExportsOfModule(module).find(x => x.getName() === name), file);
+        }
+      }
+    }
     if (ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)) {
       const name = ts.isPropertyAccessExpression(n) ? n.name : n.argumentExpression;
       if (name && (ts.isIdentifier(name) || ts.isStringLiteral(name))) {
