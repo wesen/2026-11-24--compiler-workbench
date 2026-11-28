@@ -1,6 +1,6 @@
 import { extentWidth, plain, value, type Axis, type Expr, type Fn, type Op } from './model.js';
 import { minmax, NUMBERS } from '../stdlib/num/minmax.js';
-import { constantBound, opBound, sumBound } from './error-bound.js';
+import { constantBound, fmaBound, fusedSumBound, productError, opBound, sumBound } from './error-bound.js';
 
 // min and max over a pair of values: JavaScript's Math.min/Math.max rule (IEEE 754-2019 `minimum`/`maximum`, a NaN
 // propagates), named here because Typed's RV32F profile returns the other operand for a NaN instead
@@ -16,7 +16,25 @@ export interface BufferValue {
 export type Inputs = Record<string, BufferValue>;
 export type Precision = 'f32' | 'f64';
 export const size = (shape: number[]) => shape.reduce((a, b) => a * b, 1);
-const operations: Record<Op, (a: number, b: number) => number> = {
+const word = new DataView(new ArrayBuffer(8));
+
+/** Correctly rounded a*b+c for binary32 operands, including gradual underflow. */
+export function fmaF32(a: number, b: number, c: number): number {
+  const p = a * b; // exact in binary64, including the smallest product
+  const s = p + c;
+  if (!Number.isFinite(s)) return Math.fround(s);
+  const v = s - p;
+  const residual = p - (s - v) + (c - v); // Knuth TwoSum
+  if (residual === 0) return Math.fround(s);
+  // Round to odd before rounding to nearest. A binary32 midpoint has an even
+  // binary64 significand. Preserve which side of that midpoint the exact sum lies on.
+  word.setFloat64(0, s);
+  const bits = word.getBigUint64(0);
+  if ((bits & 1n) !== 0n) return Math.fround(s);
+  word.setBigUint64(0, s > 0 === residual > 0 ? bits + 1n : bits - 1n);
+  return Math.fround(word.getFloat64(0));
+}
+const operations: Record<Exclude<Op, 'fma'>, (a: number, b: number) => number> = {
   '+': (a, b) => a + b,
   '-': (a, b) => a - b,
   '*': (a, b) => a * b,
@@ -99,6 +117,17 @@ export function evaluate(
         return t.data[offset];
       }
       case 'op': {
+        if (e.op === 'fma') {
+          const a = scalar(e.args[0]),
+            ea = err;
+          const b = scalar(e.args[1]),
+            eb = err;
+          const c = scalar(e.args[2]),
+            ec = err;
+          const y = precision === 'f32' ? fmaF32(a, b, c) : a * b + c;
+          if (track) err = fmaBound(a, ea, b, eb, ec, y);
+          return y;
+        }
         // the untracked path is the one every exact check runs: it stays as it was
         if (!track)
           return round(operations[e.op](scalar(e.args[0]), e.args.length === 2 ? scalar(e.args[1]) : 0));
@@ -117,6 +146,20 @@ export function evaluate(
           errors = 0,
           largest = 0;
         loop(e.axes, 0, () => {
+          if (e.fused && e.body.kind === 'op') {
+            const a = scalar(e.body.args[0]),
+              ea = err;
+            const b = scalar(e.body.args[1]),
+              eb = err;
+            if (track) {
+              const pe = productError(a, ea, b, eb);
+              magnitudes += Math.abs(a * b) + pe;
+              errors += pe;
+              n++;
+            }
+            acc = precision === 'f32' ? fmaF32(a, b, acc) : a * b + acc;
+            return;
+          }
           const x = scalar(e.body);
           if (track) {
             n++;
@@ -129,7 +172,13 @@ export function evaluate(
         // a max over perturbed terms moves by at most the largest perturbation; an empty max is -Infinity: no claim
         if (track)
           err =
-            e.op === 'sum' ? sumBound(n, magnitudes, errors) : n && largest === largest ? largest : Infinity;
+            e.op === 'sum'
+              ? e.fused
+                ? fusedSumBound(n, magnitudes, errors)
+                : sumBound(n, magnitudes, errors)
+              : n && largest === largest
+                ? largest
+                : Infinity;
         return acc;
       }
     }

@@ -256,8 +256,10 @@ function kernelWriter(
       case 'load':
         return load(e, offset);
       case 'op': {
-        const [a, b] = e.args.map(scalar);
+        const [a, b, c] = e.args.map(scalar);
         switch (e.op) {
+          case 'fma':
+            return temporary(`__fmaf_rn(${a}, ${b}, ${c})`);
           case '+':
             return temporary(`__fadd_rn(${a}, ${b})`);
           case '-':
@@ -287,7 +289,7 @@ function kernelWriter(
           line(
             `${acc} = ${e.op === 'sum' ? `__fadd_rn(${acc}, ${value})` : maxFold.replace('ACC', acc).replace('VALUE', value)};`,
           );
-        const ready = stagedTerms(e);
+        const ready = !e.fused && stagedTerms(e);
         if (ready) {
           line(`for (U t = 0; t < ${ready.count}; ++t) {`);
           indent += '  ';
@@ -302,7 +304,10 @@ function kernelWriter(
           line(`for (I ${axis} = 0; ${axis} < end_${axis}; ++${axis}) {`);
           indent += '  ';
         }
-        step(scalar(e.body));
+        if (e.fused && e.body.kind === 'op') {
+          const [a, b] = e.body.args.map(scalar);
+          line(`${acc} = __fmaf_rn(${a}, ${b}, ${acc});`);
+        } else step(scalar(e.body));
         for (const _axis of e.axes) {
           indent = indent.slice(2);
           line('}');

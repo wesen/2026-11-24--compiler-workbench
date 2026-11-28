@@ -77,13 +77,19 @@ function validateFn(fn: Fn) {
       case 'op':
         requireIR(
           (['neg', 'exp', 'log', 'tanh', 'sqrt'].includes(e.op) && e.args.length === 1) ||
-            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2),
+            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2) ||
+            (e.op === 'fma' && e.args.length === 3),
           'Invalid operation',
         );
         e.args.forEach(x => expr(x, scope));
         break;
       case 'reduce':
         requireIR(e.op === 'sum' || e.op === 'max', 'Invalid reduction');
+        requireIR(
+          e.fused === undefined ||
+            (e.fused === true && e.op === 'sum' && e.body.kind === 'op' && e.body.op === '*'),
+          'Fused sum needs a product',
+        );
         expr(e.body, bind(e.axes, scope));
         break;
       default:

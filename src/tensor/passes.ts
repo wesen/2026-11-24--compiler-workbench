@@ -36,7 +36,9 @@ const exprSig: Signature<Expr> = {
     e.kind === 'load'
       ? `load:${e.name}`
       : e.kind === 'reduce'
-        ? `reduce:${e.op}`
+        ? e.fused
+          ? 'reduce:fused-sum'
+          : `reduce:${e.op}`
         : e.kind === 'op'
           ? e.op
           : e.kind,
@@ -199,7 +201,7 @@ export const tixMeaning: EnsuresCheck<Module, unknown> = {
     return meaningGate(inputs.origin as Artifact<Module>, relation, { rule })(before, candidate);
   },
 };
-function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixPass {
+function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn, ensures = tixMeaning): TixPass {
   return transformation<Module>({
     id: 'tensor.' + name,
     version: '1',
@@ -209,7 +211,7 @@ function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixP
     writes: { entities: ['tensor'], relations: ['reads', 'contains'] },
     relation,
     prepare: ({ before }) => ({ native: { functions: before.value.functions.map(transform) } }),
-    obligations: { ensures: [tixMeaning] },
+    obligations: { ensures: [ensures] },
   });
 }
 /**
@@ -261,3 +263,45 @@ export function mergedInto(derivation: Derivation | undefined): ReadonlyMap<stri
 }
 
 export const splitPass = pass('split-sum', 'tolerance', split);
+
+const product = { op: '*', args: [{ var: 'a' }, { var: 'b' }] };
+const contractionRules: TermRule<never, never, Expr>[] = [false, true].map(right => ({
+  name: right ? 'contract-right' : 'contract-left',
+  version: '1',
+  lhs: { op: '+', args: right ? [{ var: 'c' }, product] : [product, { var: 'c' }] },
+  rhs: b => ({ kind: 'op', op: 'fma', args: [b.get('a')!, b.get('b')!, b.get('c')!] }),
+}));
+contractionRules.push({
+  name: 'contract-sum',
+  version: '1',
+  lhs: { op: 'reduce:sum', args: [product] },
+  rhs: (_, e) => {
+    if (e.kind !== 'reduce') throw Error('Expected reduction');
+    return { ...e, fused: true };
+  },
+});
+const contractionIndex = termIndexRules(contractionRules);
+export const contractPass: TixPass = pass(
+  'contract',
+  'tolerance',
+  fn => ({
+    ...fn,
+    statements: fn.statements.map(s => ({
+      ...s,
+      expr: mapExpr(s.expr, e => {
+        const m = termFirstMatch(contractionIndex, exprSig, e, () => true);
+        if (!m) return e;
+        const build = m.rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
+        return build(m.bindings, e);
+      }),
+    })),
+  }),
+  {
+    ...tixMeaning,
+    check: ctx =>
+      tixMeaning.check({
+        ...ctx,
+        inputs: { ...ctx.inputs, toleranceRule: 'running' },
+      }),
+  },
+);

@@ -11,13 +11,13 @@ export interface Axis {
   id: string;
   extent: Extent;
 }
-export type Op = '+' | '-' | '*' | '/' | 'neg' | 'exp' | 'log' | 'sqrt' | 'tanh' | 'max' | 'min';
+export type Op = 'fma' | '+' | '-' | '*' | '/' | 'neg' | 'exp' | 'log' | 'sqrt' | 'tanh' | 'max' | 'min';
 export type Expr =
   | { kind: 'literal'; text: string }
   | { kind: 'shape'; name: string }
   | { kind: 'load'; name: string; indices: Affine[] }
   | { kind: 'op'; op: Op; args: Expr[] }
-  | { kind: 'reduce'; op: 'sum' | 'max'; axes: Axis[]; body: Expr };
+  | { kind: 'reduce'; op: 'sum' | 'max'; fused?: true; axes: Axis[]; body: Expr };
 export interface Tensor {
   name: string;
   shape: Affine[];

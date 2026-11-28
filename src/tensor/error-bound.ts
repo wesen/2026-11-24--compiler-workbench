@@ -37,7 +37,14 @@ export function constantBound(c: number): number {
   return claim(c, Math.abs(Math.fround(c) - c));
 }
 /** The bound of `a op b`, whose value on the reference operands is `y` (`b`, `eb` are unused for a unary op). */
-export function opBound(op: Op, a: number, ea: number, b: number, eb: number, y: number): number {
+export function opBound(
+  op: Exclude<Op, 'fma'>,
+  a: number,
+  ea: number,
+  b: number,
+  eb: number,
+  y: number,
+): number {
   switch (op) {
     case '+':
     case '-':
@@ -75,4 +82,24 @@ export function sumBound(n: number, magnitudes: number, errors: number): number 
   const k = (n - 1) * U,
     gamma = k / (1 - k);
   return k < 1 && (1 + gamma) * magnitudes <= FLT_MAX ? errors + gamma * magnitudes : Infinity;
+}
+
+// Only contracted programs use these rules.
+export function productError(a: number, ea: number, b: number, eb: number): number {
+  // The reference multiplies in binary64 before adding. Cancellation can expose
+  // that rounding even when the final rounding allowance is tiny. Two binary32
+  // operands multiply exactly; otherwise allow one binary64 ulp of the product.
+  const referenceError = a === Math.fround(a) && b === Math.fround(b) ? 0 : 2 ** -52 * Math.abs(a * b);
+  return Math.abs(a) * eb + Math.abs(b) * ea + ea * eb + referenceError;
+}
+export function fmaBound(a: number, ea: number, b: number, eb: number, ec: number, y: number): number {
+  return rounded(y, productError(a, ea, b, eb) + ec);
+}
+export function fusedSumBound(n: number, magnitudes: number, errors: number): number {
+  // Each exact product enters an FMA, including the first. Each absolute
+  // underflow error is amplified by at most (1+u)^n <= 1/(1-n*u).
+  if (!n) return 0;
+  const k = n * U;
+  const rounding = (k * magnitudes + n * ETA) / (1 - k);
+  return k < 1 && magnitudes + rounding <= FLT_MAX ? errors + rounding : Infinity;
 }
