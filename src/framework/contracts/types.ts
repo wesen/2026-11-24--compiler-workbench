@@ -1,3 +1,4 @@
+import type { Verdict } from '../check/evidence.js';
 import type { Artifact, EntityRef } from '../core/types.js';
 import type { Coverage } from '../ir/correspondence.js';
 export interface VersionRef {
@@ -24,7 +25,10 @@ export type PortValues<P extends Ports> = {
   readonly [K in keyof P]: PortValue<P[K]>;
 };
 export interface CheckResult {
+  /** IRWB-084: where `verdict` is set, `ok` is `verdict === 'holds'` (check/evidence.ts `toCheckResult`). */
   readonly ok: boolean;
+  /** Three-valued (check/evidence.ts); absent in a hand-written result, which `verdictOf` reads as today. */
+  readonly verdict?: Verdict;
   readonly reason?: string;
   readonly evidence?: unknown;
 }

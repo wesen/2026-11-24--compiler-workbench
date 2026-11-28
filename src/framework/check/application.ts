@@ -16,6 +16,11 @@
  *
  * The manager's records are kept by the publication handle in the context, not by the evidence: evidence is data
  * that combinators copy, and a commit handle inside it would be duplicated by `all`.
+ *
+ * IRWB-084 (IRWB-083 lane 1A): the runner (passes/transformation.ts) discharges its obligations through the same
+ * two step functions the checks are made of, `contractSteps` and `functionSteps`, which also return the raw values
+ * the runner reports today (the prepared execution, the `CheckResult`, the manager's error). So a contract is
+ * verified, restricted to its ports and found again on rejection in one place.
  */
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
 import {
@@ -48,7 +53,15 @@ import type {
   Transformation,
 } from '../passes/transformation.js';
 import type { Relation } from '../relation.js';
-import { all, strengthOfMethod, type Check, type Evidence, type Strength, type Verdict } from './evidence.js';
+import {
+  all,
+  strengthOfMethod,
+  verdictOf,
+  type Check,
+  type Evidence,
+  type Strength,
+  type Verdict,
+} from './evidence.js';
 
 /** Records a check made that become visible only when the candidate is published (a v6 contract's execution). */
 export class Publication {
@@ -58,6 +71,10 @@ export class Publication {
   }
   get size(): number {
     return this.held.length;
+  }
+  /** The prepared executions held, in the order they were verified. */
+  get prepared(): readonly PreparedTransformation[] {
+    return this.held;
   }
   commit(): void {
     for (const p of this.held) if (p.execution.status !== 'accepted') p.commit();
@@ -102,12 +119,12 @@ const counted = (e: DifferentialEvidence | undefined) =>
     ? { counts: { unit: 'case', holds: e.agree, fails: e.disagree, unknown: e.inconclusive } }
     : {};
 
-/** Today's `CheckResult` as evidence: `ok` holds; an inconclusive tally is unknown; anything else fails. */
+/** Today's `CheckResult` as evidence: its verdict by `verdictOf` (`ok` holds; an inconclusive tally is unknown). */
 export function fromCheckResult(claim: string, r: CheckResult, strength?: Strength): Evidence {
   const ev = r.evidence as
     | (Partial<DifferentialEvidence> & { problems?: readonly unknown[]; method?: string })
     | undefined;
-  const verdict: Verdict = r.ok ? 'holds' : ev?.status === 'inconclusive' ? 'unknown' : 'fails';
+  const verdict: Verdict = verdictOf(r);
   const witness = verdict === 'fails' ? (ev?.problems?.[0] ?? ev?.counterexamples?.[0]) : undefined;
   return {
     claim,
@@ -122,24 +139,43 @@ export function fromCheckResult(claim: string, r: CheckResult, strength?: Streng
   };
 }
 
-/** A tally of a differential as evidence: agree holds (sampled), disagree fails, no decided case is unknown. */
+/**
+ * A tally of a differential as evidence for `claim`: the tally is evidence already (IRWB-084, differential.ts
+ * `tally`), so this keeps its verdict, strength, counts and witness, and its reason when it did not hold.
+ */
 export function fromDifferential(claim: string, e: DifferentialEvidence): Evidence {
-  const verdict: Verdict = e.status === 'agree' ? 'holds' : e.status === 'disagree' ? 'fails' : 'unknown';
   return {
     claim,
-    verdict,
-    strength: 'sampled',
-    method: 'sampled',
-    premises: [],
-    ...counted(e),
-    ...(verdict === 'fails' ? { witness: e.counterexamples[0] } : {}),
-    ...(verdict === 'fails'
-      ? { reason: e.counterexamples[0]?.reason ?? `${e.disagree}/${e.total} cases disagree` }
-      : verdict === 'unknown'
-        ? { reason: `no decided case among ${e.total}` }
-        : {}),
+    verdict: e.verdict,
+    strength: e.strength,
+    method: e.method,
+    premises: e.premises,
+    ...(e.counts ? { counts: e.counts } : {}),
+    ...(e.witness !== undefined ? { witness: e.witness } : {}),
+    ...(e.verdict !== 'holds' && e.reason !== undefined ? { reason: e.reason } : {}),
     detail: e,
   };
+}
+
+/**
+ * An `ensures` function on an application, as steps: its `CheckResult` (what the runner reports today), and that
+ * result as evidence. A function that answers nothing is a result `{ ok: false }`.
+ */
+export function* functionSteps<S, P, Out>(
+  e: EnsuresCheck<S, P, Out>,
+  app: Application<S, Out>,
+  strength?: Strength,
+): Steps<{ readonly result: CheckResult; readonly evidence: Evidence }> {
+  const result: CheckResult = (yield* wait(
+    e.check({
+      before: app.before,
+      candidate: app.candidate,
+      relation: app.spelling,
+      params: app.params as P,
+      inputs: app.inputs,
+    }),
+  )) ?? { ok: false };
+  return { result, evidence: fromCheckResult(e.id, result, strength) };
 }
 
 /** An `ensures` function as a check. */
@@ -153,16 +189,7 @@ export function functionCheck<S = any, P = any, Out = any>(
     run: app =>
       drive(
         (function* (): Steps<Evidence> {
-          const r = yield* wait(
-            e.check({
-              before: app.before,
-              candidate: app.candidate,
-              relation: app.spelling,
-              params: app.params as P,
-              inputs: app.inputs,
-            }),
-          );
-          return fromCheckResult(e.id, r, strength);
+          return (yield* functionSteps(e, app, strength)).evidence;
         })(),
       ),
   };
@@ -204,16 +231,107 @@ function fromCheckEvidence(c: CheckEvidence): Evidence {
   };
 }
 
-let invocation = 0;
+// the invocation ids of the contracts verified here, numbered per manager (so two runs on fresh managers record
+// equal executions): the id is how a rejected execution is found again in the manager's snapshot
+const invocations = new WeakMap<AnalysisManager, number>();
 const declaredEntities = (type: unknown, artifact: unknown): readonly string[] | undefined =>
   (type as IRType<unknown> | undefined)?.entities?.((artifact as Artifact).value);
 
+/** The contract's one counted condition (a differential's cases) is the contract's decided share. */
+const countedShare = (parts: readonly Evidence[]) => {
+  const counted = parts.filter(p => p.counts);
+  return counted.length === 1 ? { counts: counted[0].counts! } : {};
+};
+
+/** What verifying a contract on an application gave: its evidence, and the raw values the runner reports. */
+export interface ContractRun {
+  readonly evidence: Evidence;
+  /** The prepared execution, held by `app.publication`; absent when the contract was rejected. */
+  readonly prepared?: PreparedTransformation;
+  /** The manager's own error when the contract was rejected (a `ContractError` with its code). */
+  readonly error?: unknown;
+}
+
 /**
- * A v6 contract as a check. The manager verifies it on the application's ports with the step's correspondence
- * (restricted to each port's declared entities across IRs, as the runner does), commit deferred; the prepared
- * execution is held by `ctx.publication`. A rejection leaves the manager's `rejected` execution, as today, and its
- * checks become the evidence. `correspondence` overrides the application's (a spanning check that has a cheaper
- * equal one), and `bind` its ports.
+ * A v6 contract on an application, as steps. The manager verifies it on the application's ports with the step's
+ * correspondence (restricted to each port's declared entities across IRs), commit deferred; the prepared execution
+ * is held by `app.publication`, which the runner commits at its one publication point and rolls back on any other
+ * exit. A rejection leaves the manager's `rejected` execution, as today; its checks become the evidence, and the
+ * manager's error is returned beside it. A fault before verification began (no execution was recorded) is thrown.
+ */
+export function* contractSteps(
+  def: TransformationDefinition<any, any>,
+  app: Application<any, any>,
+  options: {
+    readonly correspondence?: (app: Application<any, any>) => EntityCorrespondence;
+    readonly bind?: (app: Application<any, any>) => ContractPorts;
+  } = {},
+): Steps<ContractRun> {
+  const manager = app.manager;
+  if (!manager) throw new Error(`Contract ${def.id} needs an analysis manager`);
+  const bound = options.bind?.(app) ?? app.ports();
+  const c = options.correspondence?.(app) ?? app.correspondence;
+  const required = def.correspondence.length
+    ? def.correspondence.map(req =>
+        semanticCorrespondence(
+          c,
+          req.id,
+          req.relation,
+          app.cross
+            ? {
+                source: declaredEntities(def.inputs[req.from], bound.inputs[req.from]),
+                target: declaredEntities(def.outputs[req.to], bound.outputs[req.to]),
+              }
+            : undefined,
+        ),
+      )
+    : [semanticCorrespondence(c)];
+  const n = (invocations.get(manager) ?? 0) + 1;
+  invocations.set(manager, n);
+  const invocationId = `check:${def.id}:${n}`;
+  let prepared: PreparedTransformation;
+  try {
+    prepared = yield* manager.verifyTransformationSteps(
+      bound.inputs as never,
+      bound.outputs as never,
+      def,
+      required,
+      { deferCommit: true, invocationId },
+    );
+  } catch (error) {
+    const execution = manager.snapshot().executions.find(x => x.invocationId === invocationId);
+    if (!execution) throw error; // a fault before verification began
+    const parts = execution.checks.map(fromCheckEvidence);
+    const e = all(def.id, ...parts);
+    return {
+      evidence: {
+        ...e,
+        ...countedShare(parts),
+        method: 'contract',
+        // a check that threw before recording itself still rejects the contract
+        ...(e.verdict === 'holds' ? { verdict: 'fails' as const, strength: 'sampled' as const } : {}),
+        reason: e.reason ?? (error as Error).message,
+        detail: { execution: execution.id, status: execution.status },
+      },
+      error,
+    };
+  }
+  app.publication.hold(prepared);
+  const parts = prepared.execution.checks.map(fromCheckEvidence);
+  return {
+    evidence: {
+      ...all(def.id, ...parts),
+      ...countedShare(parts),
+      method: 'contract',
+      detail: { execution: prepared.execution.id, status: prepared.execution.status },
+    },
+    prepared,
+  };
+}
+
+/**
+ * A v6 contract as a check (`contractSteps`). `correspondence` overrides the application's (a spanning check that
+ * has a cheaper equal one), and `bind` its ports.
  */
 export function contractCheck(
   def: TransformationDefinition<any, any>,
@@ -229,59 +347,7 @@ export function contractCheck(
     run: app =>
       drive(
         (function* (): Steps<Evidence> {
-          const manager = app.manager;
-          if (!manager) throw new Error(`Contract ${def.id} needs an analysis manager`);
-          const bound = options.bind?.(app) ?? app.ports();
-          const c = options.correspondence?.(app) ?? app.correspondence;
-          const required = def.correspondence.length
-            ? def.correspondence.map(req =>
-                semanticCorrespondence(
-                  c,
-                  req.id,
-                  req.relation,
-                  app.cross
-                    ? {
-                        source: declaredEntities(def.inputs[req.from], bound.inputs[req.from]),
-                        target: declaredEntities(def.outputs[req.to], bound.outputs[req.to]),
-                      }
-                    : {},
-                ),
-              )
-            : [semanticCorrespondence(c)];
-          const invocationId = `check:${def.id}:${++invocation}`;
-          let prepared: PreparedTransformation;
-          try {
-            prepared = yield* manager.verifyTransformationSteps(
-              bound.inputs as never,
-              bound.outputs as never,
-              def,
-              required,
-              { deferCommit: true, invocationId },
-            );
-          } catch (error) {
-            const execution = manager.snapshot().executions.find(x => x.invocationId === invocationId);
-            if (!execution) throw error; // a fault before verification began
-            const parts = execution.checks.map(fromCheckEvidence);
-            const e = all(def.id, ...parts);
-            return {
-              ...e,
-              method: 'contract',
-              // a check that threw before recording itself still rejects the contract
-              ...(e.verdict === 'holds' ? { verdict: 'fails' as const, strength: 'sampled' as const } : {}),
-              reason: e.reason ?? (error as Error).message,
-              detail: { execution: execution.id, status: execution.status },
-            };
-          }
-          app.publication.hold(prepared);
-          const parts = prepared.execution.checks.map(fromCheckEvidence);
-          const counted = parts.filter(p => p.counts);
-          return {
-            ...all(def.id, ...parts),
-            // the contract's one counted condition (a differential's cases) is the contract's decided share
-            ...(counted.length === 1 ? { counts: counted[0].counts } : {}),
-            method: 'contract',
-            detail: { execution: prepared.execution.id, status: prepared.execution.status },
-          };
+          return (yield* contractSteps(def, app, options)).evidence;
         })(),
       ),
   };

@@ -7,12 +7,19 @@
  * the method (`sampled`), the case count and seed, how many cases agreed, disagreed or were inconclusive, and the
  * first counterexamples. Inconclusive cases (for example a step limit hit by either side) are counted and never
  * treated as a verdict; a check with no decided case fails, because it has established nothing.
+ *
+ * IRWB-084 (IRWB-083 lane 1A): the tally is also an `Evidence` (check/evidence.ts): `claim` is the spec's id, the
+ * verdict follows `status` (no decided case is `unknown`), the strength is `sampled`, `counts` is the decided share
+ * in unit `case`, and `reason` is the reason text the check has always given. The invariant's `CheckResult` is that
+ * evidence's derived view (`toCheckResult`): `ok` is `verdict === 'holds'`, and the reason texts are unchanged (a
+ * tool matches them).
  */
 import { fingerprint, sha256Parts } from '../core/data.js';
 import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';
 import type { CheckResult, InvariantDefinition, PortValue, PortValues, Ports } from './types.js';
+import { toCheckResult, type Evidence } from '../check/evidence.js';
 
 /** A small deterministic generator (mulberry32), so a reported counterexample can be run again from its seed. */
 export function seededRandom(seed: number): () => number {
@@ -89,7 +96,8 @@ export type Decided =
   | { readonly v: 'inconclusive' }
   | { readonly v: 'disagree'; readonly reason: string };
 
-export interface DifferentialEvidence {
+/** The tally of a differential: today's fields, and the same tally as `Evidence` (IRWB-084). */
+export interface DifferentialEvidence extends Evidence {
   readonly method: 'sampled';
   readonly invariant: string;
   readonly seed: number;
@@ -114,16 +122,7 @@ export function differential<P extends Ports, Case, Outcome>(
     throw new Error('Differential check needs distinct baseline and subject ports');
   const seed = spec.seed ?? 1,
     maxCx = spec.maxCounterexamples ?? 5;
-  const result = (evidence: DifferentialEvidence): CheckResult => ({
-    ok: evidence.status === 'agree',
-    reason:
-      evidence.status === 'agree'
-        ? `${evidence.agree}/${evidence.total} sampled cases agree (${evidence.inconclusive} inconclusive)`
-        : evidence.status === 'disagree'
-          ? `${evidence.disagree}/${evidence.total} sampled cases disagree`
-          : `no decided case among ${evidence.total} (all inconclusive)`,
-    evidence,
-  });
+  const result = (evidence: DifferentialEvidence): CheckResult => toCheckResult(evidence);
   const inv = defineInvariant<P>({
     id: spec.id,
     version: spec.version,
@@ -309,16 +308,30 @@ function tally<P extends Ports, Case, Outcome>(
         });
     }
   }
+  const total = cases.length,
+    status = disagree ? 'disagree' : agree ? 'agree' : 'inconclusive';
   return {
     method: 'sampled',
     invariant: spec.id,
     seed,
-    total: cases.length,
+    total,
     agree,
     disagree,
     inconclusive,
-    status: disagree ? 'disagree' : agree ? 'agree' : 'inconclusive',
+    status,
     counterexamples,
+    claim: spec.id,
+    verdict: status === 'agree' ? 'holds' : status === 'disagree' ? 'fails' : 'unknown',
+    strength: 'sampled',
+    premises: [],
+    counts: { unit: 'case', holds: agree, fails: disagree, unknown: inconclusive },
+    ...(counterexamples.length ? { witness: counterexamples[0] } : {}),
+    reason:
+      status === 'agree'
+        ? `${agree}/${total} sampled cases agree (${inconclusive} inconclusive)`
+        : status === 'disagree'
+          ? `${disagree}/${total} sampled cases disagree`
+          : `no decided case among ${total} (all inconclusive)`,
   };
 }
 
