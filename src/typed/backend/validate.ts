@@ -49,12 +49,18 @@ export interface AssignmentLayout {
   readonly slotBase?: number;
 }
 
+/** A point of the aligned code: an output instruction, an input instruction, or both (a matched pair); neither is the entry. */
+export interface Where {
+  readonly output?: number;
+  readonly input?: number;
+}
+
 export interface AssignmentFailure {
-  /** Where the condition fails: the output instruction index (or -1 for the entry). */
-  readonly at: number;
+  /** Where the condition fails. */
+  readonly at: Where;
   readonly why: string;
-  /** The output instruction that needs the overwritten or missing value, when one is found. */
-  readonly neededBy?: number;
+  /** The instruction that needs the overwritten or missing value, when one is found. */
+  readonly neededBy?: Where;
 }
 
 export interface AssignmentVerdict {
@@ -111,6 +117,19 @@ const split = (e: string): [string, string] => {
   return [e.slice(0, k), e.slice(k + 1)];
 };
 const name = (r: number | undefined) => (r === undefined ? '-' : r < 64 ? REGS[r] : `v${r - 64}`);
+/** A value or a location of an equation, as a message prints it: `v3`, `a0`, `in:s1`, `@12(sp)`. */
+const show = (x: string): string =>
+  x[0] === 'v' || x[0] === 'r'
+    ? name(+x.slice(1))
+    : x.startsWith('in')
+      ? `in:${REGS[+x.slice(2)]}`
+      : x[0] === '@'
+        ? `${x.slice(1)}(sp)`
+        : x;
+const showEq = (e: string): string => {
+  const [x, l] = split(e);
+  return `${show(x)} in ${show(l)}`;
+};
 
 class Refused extends Error {
   constructor(
@@ -330,7 +349,8 @@ export function validateAssignment(
   try {
     steps = align(input, output, mode, layout);
   } catch (e) {
-    if (e instanceof Refused) return { ok: false, failure: { at: e.at, why: e.why }, stats: empty };
+    if (e instanceof Refused)
+      return { ok: false, failure: { at: { output: e.at }, why: e.why }, stats: empty };
     throw e;
   }
   // blocks over the steps: a label starts one; a branch, jump, return or trap ends one
@@ -369,7 +389,7 @@ export function validateAssignment(
     const last = steps[ends[missing]] as { i: number };
     return {
       ok: false,
-      failure: { at: last.i, why: 'a branch to a label the output does not have' },
+      failure: { at: { output: last.i }, why: 'a branch to a label the output does not have' },
       stats: empty,
     };
   }
@@ -392,7 +412,7 @@ export function validateAssignment(
     if (!falls)
       return {
         ok: false,
-        failure: { at: s.at, why: `a deleted jump to ${s.target} does not fall through to it` },
+        failure: { at: { input: s.j }, why: `a deleted jump to ${s.target} does not fall through to it` },
         stats: empty,
       };
   }
@@ -429,7 +449,8 @@ export function validateAssignment(
       }
       case 'clobber': {
         if (fail)
-          for (const e of after) if (split(e)[1] === s.loc) fail(`the caller-sp address overwrites ${e}`, e);
+          for (const e of after)
+            if (split(e)[1] === s.loc) fail(`the caller-sp address overwrites ${showEq(e)}`, e);
         return new Set(after);
       }
       case 'ret': {
@@ -448,10 +469,9 @@ export function validateAssignment(
             for (const e of out) {
               const [x, l] = split(e);
               const lr = l[0] === 'r' ? +l.slice(1) : -1;
-              if (CLOBBERED.has(lr))
-                fail(`the call destroys ${l === `r${lr}` ? REGS[lr] : l}, which holds ${x}`, e);
+              if (CLOBBERED.has(lr)) fail(`the call destroys ${show(l)}, which holds ${show(x)}`, e);
               else if (x[0] === 'v' && CLOBBERED.has(+x.slice(1)))
-                fail(`the call's result ${x} is expected in ${l}`, e);
+                fail(`the call's result ${show(x)} is expected in ${show(l)}`, e);
             }
         } else if (m.rd !== undefined && m.rd !== ZERO) {
           const d = val(m.rd),
@@ -461,8 +481,11 @@ export function validateAssignment(
             for (const e of out) {
               const [x, l] = split(e);
               if (x === d)
-                fail(`${name(m.rd)} is defined here into ${dl ? name(o.rd) : 'x0'} but expected in ${l}`, e);
-              else if (dl && l === dl) fail(`${name(o.rd)} is overwritten while it holds ${x}`, e);
+                fail(
+                  `${name(m.rd)} is defined here into ${dl ? name(o.rd) : 'x0'} but expected in ${show(l)}`,
+                  e,
+                );
+              else if (dl && l === dl) fail(`${name(o.rd)} is overwritten while it holds ${show(x)}`, e);
             }
           for (const e of [...out]) {
             const [x, l] = split(e);
@@ -503,8 +526,14 @@ export function validateAssignment(
   const reachable = new Set<number>([0]);
   for (const todo = [0]; todo.length; )
     for (const t of succs[todo.pop()!]) if (!reachable.has(t)) (reachable.add(t), todo.push(t));
-  const stepIndex = (s: Step): number =>
-    s.kind === 'copy' || s.kind === 'jump' ? s.at : s.kind === 'label' ? -1 : s.i;
+  const stepIndex = (s: Step): Where =>
+    s.kind === 'copy' || s.kind === 'jump'
+      ? { input: s.j }
+      : s.kind === 'op'
+        ? { output: s.i, input: s.j }
+        : s.kind === 'label'
+          ? {}
+          : { output: s.i };
   let worst: { k: number; why: string; e?: string } | undefined;
   for (let b = 0; b < starts.length; b++) {
     if (!reachable.has(b)) continue;
@@ -533,7 +562,11 @@ export function validateAssignment(
         (x[0] === 'v' && +x.slice(1) < 64 && l === loc(+x.slice(1))) ||
         (x.startsWith('in') && l === loc(+x.slice(2)));
       if (!ident) {
-        failure = { at: -1, why: `at the entry ${x} is expected in ${l}`, neededBy: neededBy(-1, e) };
+        failure = {
+          at: {},
+          why: `at the entry ${show(x)} is expected in ${show(l)}`,
+          neededBy: neededBy(-1, e),
+        };
         break;
       }
     }
@@ -545,7 +578,7 @@ export function validateAssignment(
    * The output instruction that needs equation `e`: the nearest step after step `k` (following the control flow)
    * whose transfer introduces it, i.e. `e` holds before the step and not after it.
    */
-  function neededBy(k: number, e: string): number | undefined {
+  function neededBy(k: number, e: string): Where | undefined {
     const seen = new Set<number>();
     let frontier = [k + 1];
     while (frontier.length) {

@@ -91,3 +91,145 @@ encoder with the real path (both are checked separately), and it is sampled, not
 ### Code review instructions
 
 Read `design/01-design-note.md`. Re-run probe 01 from the worktree root after `npm run build`.
+
+## Step 2: expose the steps in compile.ts without changing an image
+
+`compileImage` ran finish-with-relaxation and the layout/encoder inline. I split `finish` into `finishCode` (the
+code before branch relaxation; every instruction made for an input instruction records its index as `origin`) and
+`finish = relax ∘ finishCode`, and moved the layout and encoder into `encodeImage(head, perFn, keep)`, which
+`compileImage` now calls. `MInsn` gained the optional `origin` field; `coalesceCopies` and the relaxation's inserted
+`j` set it. Nothing that builds an image reads it.
+
+### What I did
+- `src/typed/backend/encode.ts`: `MInsn.origin`.
+- `src/typed/backend/compile.ts`: `finishCode`, `FrameLayout`, `encodeImage`, `EncodeFn`; exported `compileFunction`,
+  `factsFor`, `sigOf` for the steps module.
+- `npm run build`; `node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check` → `no differences` (85 s).
+- Commit c6d377d.
+
+### Why
+The steps must run the same code as `compileImage`, or "the images are identical" is a coincidence to be tested
+instead of a consequence of the construction.
+
+### What worked
+The baselines check passed on the first run after the refactor.
+
+### What didn't work
+My first scripted rewrite missed `code: relaxBranches(final),` (four-space indentation in the source), so
+`finishCode` still relaxed; caught by grepping the result before building.
+
+### What I learned
+The image records field order matters for its revision (canonical JSON of the value); `encodeImage` keeps the
+exact field order of the old inline code.
+
+### What was tricky
+`finish` tags origins through a local `push` that sets `origin` on non-label instructions; the prologue and the exit
+sequence are pushed with `out.push` directly, so they have no origin: that absence is what marks frame code.
+
+### What warrants a second pair of eyes
+That `origin` really never reaches an image: `encodeImage` copies named fields only.
+
+### Code review instructions
+`git show c6d377d -- src/typed/backend/compile.ts`; then the baselines check.
+
+## Step 3: the equation validator (validate.ts), and two probes that it is neither too strict nor vacuous
+
+`validateAssignment(input, output, mode, layout)` implements the Rideau–Leroy check described in the design note:
+an alignment pass that turns the two codes into one sequence of steps (matched pairs, deleted copies and jumps,
+output-only slot moves, the caller-sp address, frame code, returns), the backward fixpoint over equation sets with
+the standard library's `solve` and `setLattice`, and a check pass over the fixpoint that reports the earliest
+failure and the instruction that needs the lost value (a forward search for the step that introduces the violated
+equation).
+
+### What I did
+- `src/typed/backend/validate.ts` (new).
+- Probe 02 (`scripts/02-validator-corpus.mjs`): every corpus function at r0 and O2 under `{}`, `{registers: 1}`,
+  `{registers: 3, order: 'callee'}`, `{coalesce: true}` (coalescing and the allocation after it) and
+  `{spill: 'current', registers: 2}`: **1620 validations, 0 rejected**, 3.1 s of validation in total.
+- Probe 03 (`scripts/03-validator-plants.mjs`): planted allocation bugs on five projects at O2 under `{}` and
+  `{registers: 2}`: swapped source registers 272/272 rejected, dropped save 17/17, dropped reload 145/190, a second
+  value moved onto another's register 259/299. Every one of the 85 accepted mutants was then run through the whole
+  image against the evaluator on 100 cases per function: **0 disagree**. The accepted ones are reloads of a value
+  already in the scratch register and pairs whose intervals do not overlap: equivalent mutants.
+- Commit c5d537d.
+
+### Why
+A validator that accepts the corpus could be vacuous; one that rejects mutants could be too strict. The two probes
+bound it from both sides: no false rejection on 1620 real allocations, no accepted mutant that changes behaviour on
+100 cases per function.
+
+### What worked
+The alignment by `origin` with shape checks handled every `finish` special case on the first corpus run: f32 copies
+with a spilled side (one `flw`/`fsw` and no copy), deleted copies, jumps to the next label, `jexit` as `ret`.
+
+### What didn't work
+- `tsc`: "Variable 'n' is used before being assigned" in the `neededBy` search (a closure over a loop variable);
+  replaced the per-step `findIndex` by a precomputed `blockOf` array.
+- First draft: the check pass used `solution.in.get(b) !== undefined` as reachability, which is always true; replaced
+  by a search from the entry. And `neededBy` ran inside the check pass, before later blocks had facts; the pass now
+  computes all facts first and picks the earliest failure after.
+
+### What I learned
+- The return needs the result registers itself, not only at the `jexit`: otherwise a restore into `a0` in the exit
+  sequence would go unnoticed (the jexit's equation is established before the exit sequence runs).
+- A deleted `jexit` must fall through to an `exit` label that exists; my first draft also accepted "falls off the
+  end", which would accept a function that returns by running past its last instruction.
+
+### What was tricky
+Where a deleted copy sits among its group's spill code: it may be placed anywhere inside its group, because nothing
+else of the input executes there; I place it after the loads and before the first store.
+
+### What warrants a second pair of eyes
+The memory assumptions in the module comment: the validator does not bound the input's frame-array accesses through
+computed addresses, and trusts the callee to preserve s-registers and write only the caller's outgoing area.
+
+### Code review instructions
+Read `validate.ts` top to bottom (the module comment is the specification). Re-run probes 02 and 03.
+
+## Step 4: rv32.mach and the four steps (mach.ts, steps.ts); probe 04
+
+`rv32.mach` is a v6 IR with an adapter (entities `fn:NAME`, `mi:NAME.k`; `contains` relations). `steps.ts` defines
+`typed.select`, `typed.coalesce`, `typed.allocate` and `typed.encode` as `CrossTransformation`s and
+`lowerImageInSteps`, which applies them in order through the one runner.
+
+### What I did
+- `src/typed/backend/mach.ts`, `src/typed/backend/steps.ts` (new).
+- The selection check `rv32.mach-agrees` is a `differential` like `rv32.image-agrees`, whose subject run is the
+  reference image (`referenceImage`: every virtual register spilled, `finishCode`, `encodeImage`), cached per value;
+  the reference allocation is also validated by the equation validator before the sampled run.
+- `ensures` that need the manager (the two differentials) are `EnsuresCheck`s calling `manager.checkInvariant`,
+  with the manager passed in the step's params; the program reaches the encode step's check through the
+  application's `inputs`.
+- Probe 04 (`scripts/04-steps-corpus.mjs`): on first-steps, pressure, calls, records and f32-dsp, under four option
+  sets, with every check: 40 lowerings, every image revision equal to `lowerToImage`'s and every composed
+  correspondence the same relation as `imageCorrespondence`.
+- Commit (steps).
+
+### Why
+Cross transformations are the framework's concept for a step from one IR to another; each step's correspondence is
+explicit, so the runner completes it over both projections and `composeCorrespondence` composes the chain.
+
+### What worked
+The composed correspondence equals today's as a relation without any special case: spill code inherits the covers
+of the instruction it serves, frame code is mapped from the function, and deleted copies are `removed` on both paths.
+
+### What didn't work
+- `tsc`: "Property 'resolve' is missing" for the adapter; added `resolveMachEntity` with a per-value index.
+- `IRError: Unknown traced entity mi:gcd.4`: a failure at a deleted copy has no output instruction; the validator
+  now reports points as `{ output?, input? }`, and the trace runs through the input's chain for an input point.
+
+### What I learned
+An `EnsuresCheck` has no manager in its context; a contract does, but a contract's correspondence requirements are
+checked against the step's own correspondence (mach → image), which cannot name the program's entities. Passing
+the manager in params is the smallest way to run a recorded invariant from a cross step's `ensures`.
+
+### What was tricky
+`IR data cannot contain undefined`: `finish` leaves `rs1: undefined` on copies of instructions; `plainInsn` drops
+undefined fields before an instruction enters an IR value.
+
+### What warrants a second pair of eyes
+Manager-in-params (`StepParams.manager`): it works, but it is a workaround for the missing "manager in
+EnsuresContext" (see the report's framework notes).
+
+### Code review instructions
+`steps.ts`: `originEntries`, `referenceImage`, `machAgrees`, then the four step definitions and `lowerImageInSteps`.

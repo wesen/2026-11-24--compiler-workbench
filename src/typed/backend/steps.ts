@@ -44,7 +44,6 @@ import type { TypedBlocks, WorkFn } from '../model.js';
 import { coalesceCopies } from './coalesce.js';
 import { compileFunction, encodeImage, finishCode, relaxBranches, sigOf } from './compile.js';
 import type { MInsn } from './encode.js';
-import { REGS } from './encode.js';
 import type { Frequencies } from './frequency.js';
 import { blockFrequencies } from './frequency.js';
 import { ImageIR, imageAdapter, type Rv32Image } from './image.js';
@@ -53,7 +52,7 @@ import { checkBackendOptions, type BackendOptionsInput } from './options.js';
 import { allocate, type Allocation } from './regalloc.js';
 import { imageAgrees, runImage, type ImageCheckParams, type ImageRun } from './run.js';
 import { select, type Selection } from './select.js';
-import { validateAssignment, type AssignmentVerdict } from './validate.js';
+import { validateAssignment, type AssignmentVerdict, type Where } from './validate.js';
 import type { VariantHooks } from './variants.js';
 
 /** Test-only mutations of a step's output, to plant a bug where a step would make it. */
@@ -63,6 +62,7 @@ export interface Plant {
   readonly allocate?: (
     fn: string,
     alloc: Pick<Allocation, 'assign' | 'spilled'>,
+    code: readonly MInsn[],
   ) => Pick<Allocation, 'assign' | 'spilled'>;
   readonly allocated?: (fn: string, code: MInsn[]) => MInsn[];
 }
@@ -241,12 +241,16 @@ function invariantCheck<In, Out>(
 /** The evidence of a rejected assignment: the function, the instruction, what it covers, and why. */
 export interface AssignmentRejection {
   readonly fn: string;
-  /** The output instruction where the condition fails (`mi:f.k`), or the function for the entry. */
-  readonly at: string;
-  /** The output instruction that needs the overwritten or missing value. */
-  readonly neededBy?: string;
+  /** Where the condition fails: an instruction of the step's output or input (`mi:f.k`), or the function (entry). */
+  readonly at: RejectedPoint;
+  /** The instruction that needs the overwritten or missing value. */
+  readonly neededBy?: RejectedPoint;
   readonly why: string;
-  /** typed.blocks ids the needing (or failing) instruction covers. */
+}
+export interface RejectedPoint {
+  readonly entity: string;
+  readonly side: 'input' | 'output';
+  /** typed.blocks ids the instruction covers. */
   readonly covers: readonly string[];
 }
 
@@ -264,19 +268,34 @@ function assignmentValid(mode: 'virtual' | 'physical'): EnsuresCheck<Rv32Mach, S
         widest = Math.max(widest, v.stats.widest);
         if (!v.ok) {
           const f = v.failure!;
-          const id = (k: number | undefined) =>
-            k === undefined || k < 0 ? `fn:${name}` : machInsnId(name, k);
-          const blame = f.neededBy ?? f.at;
+          // a point as an entity: the output instruction (candidate), else the input instruction (before), else the function
+          const entity = (w: Where | undefined) => {
+            if (w?.output !== undefined && b.code[w.output] && b.code[w.output].op !== 'label')
+              return {
+                id: machInsnId(name, w.output),
+                side: 'output' as const,
+                covers: b.code[w.output].covers,
+              };
+            if (w?.input !== undefined && a.code[w.input])
+              return {
+                id: machInsnId(name, w.input),
+                side: 'input' as const,
+                covers: a.code[w.input].covers,
+              };
+            return { id: `fn:${name}`, side: 'input' as const, covers: [] };
+          };
+          const at = entity(f.at),
+            need = f.neededBy && entity(f.neededBy);
+          const point = (p: typeof at): RejectedPoint => ({ entity: p.id, side: p.side, covers: p.covers });
           const rejection: AssignmentRejection = {
             fn: name,
-            at: id(f.at),
-            ...(f.neededBy !== undefined ? { neededBy: id(f.neededBy) } : {}),
+            at: point(at),
+            ...(need ? { neededBy: point(need) } : {}),
             why: f.why,
-            covers: blame >= 0 ? b.code[blame].covers : [],
           };
           return {
             ok: false,
-            reason: `${name}: ${f.why} (at ${rejection.at}${rejection.neededBy ? `, needed by ${rejection.neededBy}` : ''})`,
+            reason: `${name}: ${f.why} (at ${at.id}${need ? `, needed by ${need.id}` : ''})`,
             evidence: { method: 'exact', validator: 'rideau-leroy', rejection },
           };
         }
@@ -472,7 +491,7 @@ export function allocateTransformation(): Step<Rv32Mach, Rv32Mach> {
           f.leaf,
           s.fregs,
         );
-        if (params?.plant?.allocate) alloc = params.plant.allocate(name, alloc);
+        if (params?.plant?.allocate) alloc = params.plant.allocate(name, alloc, s.code);
         const fin = finishCode(fnStub(name), s.code, alloc, f.leaf, layoutOf(f));
         let code = fin.code.map(plainInsn);
         if (params?.plant?.allocated) code = params.plant.allocated(name, code);
@@ -545,13 +564,24 @@ export interface StepRecord {
   readonly result: TransformationResult<any, any>;
 }
 
+export interface TracedPoint {
+  readonly entity: string;
+  readonly side: 'input' | 'output';
+  /** The typed.blocks statements (`s:...`) the instruction traces to through the steps' correspondences. */
+  readonly statements: readonly string[];
+}
+
 /** A step's rejection: which step, why, its evidence, and the typed.blocks statements the failure traces to. */
 export class StepRejected extends Error {
   constructor(
     readonly step: string,
     readonly reason: string,
     readonly evidence: unknown,
-    readonly trace: { readonly entity: string; readonly statements: readonly string[] } | null,
+    /** For the equation validator: the failing instruction and the one that needs the value, traced to statements. */
+    readonly trace: {
+      readonly at: TracedPoint;
+      readonly neededBy?: TracedPoint;
+    } | null,
   ) {
     super(`${step} rejected: ${reason}`);
   }
@@ -611,13 +641,19 @@ export async function lowerImageInSteps(
       return result.artifact;
     } catch (error) {
       if (!(error instanceof PassError) || error.code !== 'contractRejected') throw error;
-      const evidence = error.evidence as { evidence?: { rejection?: AssignmentRejection } } | undefined;
-      const rejection = evidence?.evidence?.rejection;
+      const rejection = (error.evidence as { rejection?: AssignmentRejection } | undefined)?.rejection;
       let trace: StepRejected['trace'] = null;
       if (rejection) {
-        const candidate = await run(true);
-        const entity = rejection.neededBy ?? rejection.at;
-        trace = { entity, statements: traceToStatements([...chain, candidate.correspondence!], entity) };
+        const candidate = (await run(true)).correspondence!;
+        const traced = (p: RejectedPoint): TracedPoint => ({
+          entity: p.entity,
+          side: p.side,
+          statements: traceToStatements(p.side === 'output' ? [...chain, candidate] : chain, p.entity),
+        });
+        trace = {
+          at: traced(rejection.at),
+          ...(rejection.neededBy ? { neededBy: traced(rejection.neededBy) } : {}),
+        };
       }
       throw new StepRejected(t.id, error.message, error.evidence, trace);
     }
@@ -629,6 +665,3 @@ export async function lowerImageInSteps(
   const image = (await apply(encodeTransformation(), mach)) as Artifact<Rv32Image>;
   return { image, steps, correspondence: chain.reduce((a, b) => composeCorrespondence(a, b)) };
 }
-
-/** The register name of a machine register number, as the validator's messages print them. */
-export const regName = (r: number): string => (r < 64 ? REGS[r] : `v${r - 64}`);
