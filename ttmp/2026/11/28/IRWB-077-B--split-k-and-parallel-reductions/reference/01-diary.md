@@ -269,3 +269,96 @@ Inspect the final acceptance rows, especially the distinction between exact as a
 
 ### Code review instructions
 Run `node --test tests/tensor/parallel-sums.test.mjs` after the build, and compare `scripts/01-correctness.out.jsonl` with the report.
+
+## Step 7 — Commit the implementation and collect a local cuBLAS reference
+
+The implementation and its probes are committed. A separately locked cuBLAS probe gives a reference from this session on the same card and inputs.
+
+### Prompt Context
+See step 1. The timing table includes cuBLAS where it applies.
+
+### What I did
+Committed the code as `dfc03ab`. Ran `node ttmp/2026/11/28/IRWB-077-B*/scripts/02-cublas.mjs --timed`. The probe uploads the same seeded f32 words and uses column-major SGEMM for the transposed row-major result.
+
+### Why
+This removes the need to use T6's archived times as the principal cuBLAS comparison and keeps the comparison reproducible within the worktree.
+
+### What worked
+cuBLAS medians were 0.021728 ms for score and 0.023968 ms for out. The runner compiled and linked the probe with `--link cublas`, and ran every sample with `--timed`.
+
+### What didn't work
+No build or execution failures in this probe.
+
+### What I learned
+This session's cuBLAS numbers were higher than the archived references. Both opt-in contraction paths still take longer than cuBLAS.
+
+### What was tricky
+Score multiplies query by the transpose of key and scales by 1/8. The probe must apply both operations when passing column-major buffers to SGEMM.
+
+### What warrants a second pair of eyes
+Review the transpose flags and leading dimensions against the input tensor shapes.
+
+### Code review instructions
+Read `scripts/02-cublas.mjs` and compare the five samples per case in `scripts/02-cublas.out.jsonl`.
+
+## Step 8 — Check byte identity, formatting and the unaffected suites
+
+The baseline oracle accepted the worktree's existing outputs. The new compiler changes are confined to the tensor lane, and the four completed non-Typed suites reported zero failures.
+
+### Prompt Context
+See step 1. The coordinator's baseline files are the oracle.
+
+### What I did
+Ran `npm run build`, `npm run check`, Prettier on all seven changed TypeScript files, and the coordinator's `02-baselines.mjs check`. Ran each requested test directory through `node --test --test-concurrency=1`, excluding the tensor GPU tests. Also ran the focused parallel-sums test file on its own.
+
+### Why
+The oracle protects byte-level output and edit records. The non-GPU suites cover the existing toolchain and the new structural input cases.
+
+### What worked
+The oracle printed `no differences`. TypeScript and formatting passed. The focused tests passed 2/2. Tensor passed 77, framework 221, Workbench 31, and stdlib 67, all with zero failures. Workbench's existing opt-in Candela case was skipped.
+
+### What didn't work
+No failures in these completed gates. The Typed suite was still in progress at this checkpoint.
+
+### What I learned
+The new schedule kernel kind and optional split fields are absent on the legacy route, and the baseline checks confirmed the resulting CUDA source remained byte-for-byte identical.
+
+### What was tricky
+The test logs report skipped opt-in cases separately from passes. Count them explicitly.
+
+### What warrants a second pair of eyes
+Check that the touched array of paths contains neither the baseline oracle nor the FMA accumulation line.
+
+### Code review instructions
+Run the commands in the report's acceptance section. The scope during build and tests was the compiler tree in commit `dfc03ab`.
+
+## Step 9 — Finish acceptance and publish the report
+
+The Typed run completed with zero failures. I recorded each suite's counts and the locked timing results in the final report.
+
+### Prompt Context
+See step 1. The final commit must carry the report and the supporting evidence.
+
+### What I did
+Waited for the Typed test pane to exit after its corpus, backend and chess-search cases. Recorded the validation commands and counts, linked the evidence from the ticket index, and checked Markdown frontmatter and the final diff.
+
+### Why
+Reporting both skips and passes keeps the acceptance claim tied to the commands actually run.
+
+### What worked
+Typed passed 233 tests and skipped two opt-in cases. Across the five suites, 629 executed tests passed, zero failed, and three opt-in cases skipped. The report links the validated source paths and raw GPU measurements.
+
+### What didn't work
+No failures in the final suites. The long Typed run finished in about 15 minutes.
+
+### What I learned
+The corpus, both independent check relations, and byte identity can be established together without running the shared GPU test suite.
+
+### What was tricky
+CUDA correctness uses sampled inputs. The report identifies the checked exact relation without implying an exhaustive proof.
+
+### What warrants a second pair of eyes
+Compare the Tix and cuBLAS score epilogues and the measured widths before deriving a default launch heuristic.
+
+### Code review instructions
+Start at the report's timing and acceptance tables. The closing commit contains documentation and captured evidence. The tested compiler files are those in `dfc03ab`.

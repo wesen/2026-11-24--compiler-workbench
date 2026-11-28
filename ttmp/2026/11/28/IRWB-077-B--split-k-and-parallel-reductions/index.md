@@ -11,7 +11,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: Checked split-K and warp sums with GB10 measurements and unchanged baseline output.
 LastUpdated: 2026-11-28T14:01:49.992677608-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -21,12 +21,13 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+The opt-in T10 strategy lowers independent tiled chunks and structurally matched warp trees. Both relations passed on the six Tix corpus programs.
 
 ## Key Links
 
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Design note](design-doc/01-exact-parallel-lowering-of-split-sums.md)
+- [Report and timing table](reference/02-report.md)
+- [Implementation diary](reference/01-diary.md)
 
 ## Status
 
@@ -48,7 +49,7 @@ See [changelog.md](./changelog.md) for recent changes and decisions.
 
 ## Structure
 
-- design/ - Architecture and design documents
+- design-doc/ - Architecture and design documents
 - reference/ - Prompt packs, API contracts, context summaries
 - playbooks/ - Command sequences and test procedures
 - scripts/ - Temporary code and tooling
