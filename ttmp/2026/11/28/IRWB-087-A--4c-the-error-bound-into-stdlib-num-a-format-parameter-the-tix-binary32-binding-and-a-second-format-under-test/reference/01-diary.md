@@ -1,3 +1,23 @@
+---
+Title: 'Diary'
+Ticket: IRWB-087-A
+Status: active
+Topics:
+    - tensor
+    - stdlib
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - src/stdlib/num/error-bound.ts
+    - src/tensor/error-bound.ts
+ExternalSources: []
+Summary: "Working diary of lane 4C, one step per significant action, with the prompt context quoted in step 1."
+LastUpdated: 2026-11-28
+WhatFor: "Reviewing how the error-bound move was made."
+WhenToUse: "When checking a decision, a failure or a measurement this lane reported."
+---
+
 # Diary — IRWB-087-A (lane 4C: the error bound into `stdlib/num`)
 
 ## Step 1 — the brief, the guide, and the ticket
