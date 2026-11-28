@@ -421,6 +421,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome>
       cross: input.id !== current.id,
       ports: () => ({ inputs: { input, origin }, outputs: { output: current } }),
       publication,
+      chain: contributed.map(m => m.correspondence),
     };
     const e = yield* checkAll('spanning', spans, app, undefined);
     spanEvidence = [e];

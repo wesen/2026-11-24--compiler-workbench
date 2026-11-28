@@ -92,3 +92,107 @@ Decision 7 of the design note (the strength of a failed conjunction) departs fro
 
 Read `design/01-design-note.md`; run `node ttmp/2026/11/28/IRWB-081-A--*/scripts/01-baseline-timings.mjs` after
 `npm run build`.
+
+## Step 2: the evidence, relation and chain modules; the two chains; the law tests flipped
+
+I wrote the three framework modules and the two domain chain modules in one pass, then flipped the nine `todo`
+law tests. All nine passed on the first run.
+
+### What I did
+
+- `src/framework/check/evidence.ts`: `Verdict`, `Strength`, `Evidence`, `Check`, `all`, `firstDecided`, `byParts`,
+  `declared`, `strengthOfMethod`. The combinators are generators driven by `drive`, so they answer with a value when
+  every part did (the Tix chain runs under the synchronous driver).
+- `src/framework/check/application.ts`: `Application`, `Publication`, and the three obligation forms as one
+  `Check<Application>`: `functionCheck`, `differentialCheck`, `contractCheck`; `fromEnsures` picks one for an
+  existing `ensures`.
+- `src/framework/relation.ts`: `Relation`, `exact`, `within`, `composeRelation`, `relationOf`.
+- `src/framework/strategy/chain.ts`: `step`, `seq`, `attemptStep`, `spanning`, `run`, `runSync`, `Outcome`,
+  `Certificate`; one export line in `strategy/index.ts`.
+- `src/typed/backend/chain.ts`: `backendChain(options)` and `symbolicSelection(check)`; export lines in
+  `typed/backend/index.ts`.
+- `src/tensor/chain.ts`: `inlineStep`, `splitStep`, `lowerStep`, `TIX_OBSERVATION`.
+- `tests/framework/c0-laws.test.mjs`: removed `{ todo: TODO }` from the nine tests; renamed `attempt` to
+  `attemptStep`; the Tix test imports `inlineStep, splitStep, lowerStep` from `dist/tensor/chain.js` in place of
+  `inlinePass, splitPass` from `passes.js` and `cudaLowering` from `cuda-contract.js`.
+
+### Why
+
+The Tix test's raw `cudaLowering` cannot be a step of a chain whose relation composes: its relation must be
+declared on the f32 words and its check marked as needing the GPU, which is the domain's statement, so the test
+imports the domain's step declarations (an import-path and name change).
+
+### What worked
+
+`node --test tests/framework/c0-laws.test.mjs`: 10 pass, 1 todo (the surface target, left as it is). The surface
+test reports 448 exported names; the prototype adds 43 (evidence 13, application 8, relation 5, chain 17).
+
+### What didn't work
+
+`tsc` refused `contract.ensures[0].invariant` (a `Condition` is a union with a property form) and then the direct
+cast (`Conversion of type 'Condition' to type '{ invariant: DifferentialInvariant<any>; }' may be a mistake`); the
+cast goes through `unknown`. `Object.entries(t.needs ?? {})` typed its values as `unknown`; cast to a record of
+analysis definitions.
+
+### What I learned
+
+The pending application of today's runner is enough to make both modes share one prepare path; no runner code had
+to be copied for needs, requires, eligible, prepare or the writes check.
+
+### What was tricky
+
+The first version of the failure path computed the outcome's evidence from the steps kept, which excluded the
+failing step, so a rejected chain reported `holds`. The failure now conjoins the failing step's evidence.
+
+### What warrants a second pair of eyes
+
+`contractCheck` repeats the runner's port restriction of the correspondence requirement (`semanticCorrespondence`
+with the ports' declared entities across IRs). That is runner logic in a second place until the runner itself uses
+`contractCheck`.
+
+### Code review instructions
+
+Start at `src/framework/strategy/chain.ts` `runChain`, then `src/framework/check/application.ts`
+`contractCheck`. Run `npm run build && node --test tests/framework/c0-laws.test.mjs`.
+
+## Step 3: tests of my own for the two chains, and two fixes they found
+
+### What I did
+
+`tests/typed/backend-chain.test.mjs` (five tests) and `tests/tensor/chain.test.mjs` (three tests); probe
+`scripts/02-open-blocks.mjs` (which projects have a block the symbolic selection check leaves open).
+
+### What worked
+
+After the fixes below, all eight pass. The question-3 test compares what the manager records (contract id and
+version, status, every check's phase, definition, verdict and assurance, every correspondence requirement's id,
+relation and entity count) for today's `lowerImageStepped` and for both modes of the chain, with and without the end
+to end check: identical. Every planted bug is rejected by the step that made it in both modes; in fused mode
+selection is now named by its own check, not by elimination.
+
+### What didn't work
+
+- `TypeError: Cannot read properties of undefined (reading 'unit')`: a contract's evidence is `all` over its
+  recorded checks (the differential and the correspondence requirement), so its counts were one level down.
+  `contractCheck` now lifts the counts of its one counted condition.
+- `AssertionError: the sample has at least one block the symbolic check leaves open`: no project of my first sample
+  has one. Probe 02 found three at r0 (lz-roundtrip, regex-nfa, sha-chacha: one loop block each); the J1 test uses
+  regex-nfa.
+- `1 !== 0` in the store test: fused mode retained every intermediate stage in the store, because `make` retained
+  each step's input. Publication now retains only the lineage it continues, and the head and generation are
+  computed at the publication point the way the runner computes them.
+
+### What I learned
+
+The symbolic fallback by the differential decides the same cases as J1's hand loop (`inconclusive` is "either side
+hit its limit", `compare` is `agrees`) but reports a function whose every case hit the limit as `unknown`, where
+the hand loop counted it as passing.
+
+### What warrants a second pair of eyes
+
+The law's boundary in `tests/tensor/chain.test.mjs`: an attempted step whose check fails is skipped stepwise and
+rejects the fused run. That is a real difference between the modes, outside the law's domain.
+
+### Code review instructions
+
+`node --test tests/typed/backend-chain.test.mjs tests/tensor/chain.test.mjs` after `npm run build`.

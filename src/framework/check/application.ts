@@ -91,6 +91,8 @@ export interface Application<In = unknown, Out = unknown> {
   /** The ports of a v6 contract on this application: the step's own `bind`, or `input` / `output`. */
   readonly ports: () => ContractPorts;
   readonly publication: Publication;
+  /** For a check spanning a chain: the correspondences of the steps it spans, in order (each step's own). */
+  readonly chain?: readonly EntityCorrespondence[];
 }
 
 type AnyTransformation = Transformation<any, any, any> | CrossTransformation<any, any, any, any>;
