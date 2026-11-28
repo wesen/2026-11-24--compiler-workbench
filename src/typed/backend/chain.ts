@@ -77,7 +77,11 @@ export function symbolicSelection(check: ImageCheckParams = {}): Check<Selection
   const sampledRuns = new WeakMap<SelectionApp, Map<string, Evidence>>();
   const validation = (app: SelectionApp) => {
     let v = validations.get(app);
-    if (!v) validations.set(app, (v = validateSelection(app.before, app.candidate.value, app.facts as unknown as SelectionFacts)));
+    if (!v)
+      validations.set(
+        app,
+        (v = validateSelection(app.before, app.candidate.value, app.facts as unknown as SelectionFacts)),
+      );
     return v;
   };
   const symbolic: Check<Part> = {
@@ -88,7 +92,14 @@ export function symbolicSelection(check: ImageCheckParams = {}): Check<Selection
       if (o.outcome === 'equal')
         return { claim, verdict: 'holds', strength: 'proved', method: 'symbolic', premises: o.premises };
       if (o.outcome === 'inconclusive')
-        return { claim, verdict: 'unknown', strength: 'proved', method: 'symbolic', premises: [], reason: o.reason };
+        return {
+          claim,
+          verdict: 'unknown',
+          strength: 'proved',
+          method: 'symbolic',
+          premises: [],
+          reason: o.reason,
+        };
       const mach = app.candidate.value,
         f = mach.fns.find(x => x.name === o.fn)!,
         m = f.code[o.at];

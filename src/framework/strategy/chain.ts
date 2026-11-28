@@ -240,8 +240,7 @@ function* checkAll(
   app: Application<any, any>,
   owed: string | undefined,
 ): Steps<Evidence> {
-  if (owed !== undefined)
-    return all(id, ...checks.map(c => declared(c.id, 'unknown', `owed: ${owed}`)));
+  if (owed !== undefined) return all(id, ...checks.map(c => declared(c.id, 'unknown', `owed: ${owed}`)));
   if (!checks.length) return declared(id, 'holds', 'no obligation: the producer declares it');
   const parts: Evidence[] = [];
   for (const c of checks) {
@@ -342,7 +341,11 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome>
       m.step.external && ctx.owed !== undefined ? ctx.owed : undefined,
     );
   /** A made step's checks have answered: keep it (`holds`), or say how the chain ends. */
-  const settle = (m: Made, evidence: Evidence, held: readonly Publication[]): 'kept' | 'skipped' | Outcome => {
+  const settle = (
+    m: Made,
+    evidence: Evidence,
+    held: readonly Publication[],
+  ): 'kept' | 'skipped' | Outcome => {
     evidenceOf.set(m, evidence);
     if (evidence.verdict === 'holds') {
       report(m, 'accepted', evidence);
@@ -373,7 +376,10 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome>
       const c = certificate(undefined);
       return { status: 'ineligible', reason: made.ineligible, evidence, certificate: c };
     }
-    slot.set(made, reports.push({ id: s.id, status: 'undecided', evidence: declared(s.id, 'unknown', 'not checked') }) - 1);
+    slot.set(
+      made,
+      reports.push({ id: s.id, status: 'undecided', evidence: declared(s.id, 'unknown', 'not checked') }) - 1,
+    );
     contributed.push(made);
     if (!fused) {
       const settled = settle(made, yield* ownChecks(made), [made.app.publication]);
@@ -445,6 +451,10 @@ export function run(
   return driveAsync(runChain(asTerm(term), input, ctx));
 }
 /** The same steps under the synchronous driver; it throws when a step answers with a promise. */
-export function runSync(term: Term | AnyTransformation, input: Artifact<any>, ctx: RunContext = {}): Outcome<any> {
+export function runSync(
+  term: Term | AnyTransformation,
+  input: Artifact<any>,
+  ctx: RunContext = {},
+): Outcome<any> {
   return driveSync(runChain(asTerm(term), input, ctx), 'run');
 }
