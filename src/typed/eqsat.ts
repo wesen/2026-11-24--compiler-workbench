@@ -212,7 +212,7 @@ export interface EqsatStats {
   /** Milliseconds inside the pass body (saturation, extraction, rebuilding), without the runner's checks. */
   ms: number;
   /** Per rewritten region: the instructions the model predicts before and after. */
-  predicted: { before: number; after: number }[];
+  predicted: { stmt: string; before: number; after: number }[];
 }
 /** Set `stats` to collect what the pass does (measurement scripts and tests); null otherwise. */
 export const eqsatObserver: { stats: EqsatStats | null } = { stats: null };
@@ -245,6 +245,8 @@ export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<stri
       ...(v.imm === undefined ? {} : { imm: v.imm }),
     });
 
+  /** The statement being walked. */
+  let current = '';
   /** The value to use in place of `vid`, consumed in `c`. */
   const optimize = (vid: string, c: Ctx): string => {
     const v = value(vid);
@@ -296,7 +298,7 @@ export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<stri
     if (!best || !(best.cost < before.cost || smaller)) return original(vid);
     if (stats) {
       stats.rewritten++;
-      stats.predicted.push({ before: before.cost, after: best.cost });
+      stats.predicted.push({ stmt: current, before: before.cost, after: best.cost });
     }
 
     // unchanged subtrees keep their values: an original subtree is reused once for an equal extracted one
@@ -364,6 +366,7 @@ export function eqsatBody(ctx: { st: Store; tx: Tx; params: Readonly<Record<stri
   for (const b of ctx.tx.fn.blocks)
     for (const sid of b.stmts.slice()) {
       const s = st.get(sid) as StmtRec;
+      current = sid;
       for (const k of ['value', 'cond', 'addr'] as const) {
         if (!s[k]) continue;
         const c: Ctx = k === 'cond' && s.op === 'br_if' ? 'c' : k === 'addr' ? `a${s.offset ?? 0}` : 'v';

@@ -147,7 +147,7 @@ I added a fourth rule table for laws a greedy pass cannot hold, and the means to
 See step 1.
 
 ### What I did
-- `src/typed/rules/algebra.ts`: 39 rules. Commutativity and associativity (both directions) of `add`, `mul`, `and`, `or`, `xor`; distribution and factoring of `mul` over `add`, `shl` by a constant over `add`, `and` over `xor` and over `or`; `sub` as `add` of a product with -1 and back; `and(xor(x, -1), y) = xor(y, and(x, y))`; `x ^ x`, `x & x`, `x | x`; swapped comparisons (`gt(x, y) = lt(y, x)` and so on); `eqz(x) = eq(x, 0)` both ways; `sh(x, 32 - y) = sh(x, 0 - y)` for the three shifts.
+- `src/typed/rules/algebra.ts`: 40 rules. Commutativity and associativity (both directions) of `add`, `mul`, `and`, `or`, `xor`; distribution and factoring of `mul` over `add`, `shl` by a constant over `add`, `and` over `xor` and over `or`; `sub` as `add` of a product with -1 and back; `and(xor(x, -1), y) = xor(y, and(x, y))`; `x ^ x`, `x & x`, `x | x`; swapped comparisons (`gt(x, y) = lt(y, x)` and so on); `eqz(x) = eq(x, 0)` both ways; `sh(x, 32 - y) = sh(x, 0 - y)` for the three shifts.
 - `src/typed/rules/decide.ts`: `polynomialMethod` (normal form of both sides as polynomials over Z/2^32; constant variables are symbols, a shift by a constant variable multiplies by the symbol `2^k`), `shiftAmountMethod` (for `sh(x, A) → sh(x, B)`: every coefficient of `A − B` is a multiple of 32), and `verifyAlgebraRule` = `verifyRule` then the two.
 - `src/typed/rules/verify.ts`: two names added to the `MethodName` union (types only; `verifyRule` itself is unchanged, so the recorded evidence of the 70 existing rules is unaffected).
 
@@ -218,3 +218,176 @@ The derivations show the mechanism the lane is about: `fft.20` needs distributio
 
 ### Code review instructions
 `src/typed/eqsat.ts`; then `node <ticket>/scripts/03-probe.mjs O2 f32-dsp`.
+
+## Step 6: verifying the algebra table and recording its evidence
+
+All 40 rules are sound. 32 have strength `proof` and 8 `reduced-width+argument`; none is only sampled.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `scripts/02-algebra-evidence.mjs`: runs `verifyAlgebraRule` on every rule and prints rule, strength and passing methods; with `write` it records `src/typed/rules/evidence-algebra.ts`.
+- First run with `{ random: 100000, seed: 7 }`.
+- Second run with `maxW8: 65536` added, and `write`.
+- `verifyAlgebraRule` now replaces the verifier's width argument for the comparison laws by one that fits them (`COMPARISON_ARGUMENT`).
+
+### Why
+- The recorded evidence is what the evidence-kind table reads, and a test compares it with a re-run.
+- `maxW8`: the first run took 340,074 ms, nearly all of it the 8-bit enumeration of three-variable rules (2^24 cases each). Those rules are proved by a normal form or at width 1, so the enumeration adds nothing to their strength. With the limit at 2^16 the two-variable comparison laws still get their enumeration (they need it) and the run takes 8.5 s. A test can then re-run it.
+- The argument: `argumentFor` in `verify.ts` says "eqz(cmp(a, b)) = inv(a, b) says inv is the complement relation of cmp". That is the reason for `not-lt` and its family. For `gt(x, y) = lt(y, x)` the reason is that `gt` is the converse of `lt`. The text recorded with a rule should be the reason for that rule.
+
+### What worked
+```
+40 rules: 32 proof, 8 reduced-width+argument (8487 ms)
+```
+By method: 12 ring laws by `symbolic-polynomial` (5 of them also by the verifier's `symbolic-linear`), 17 bitwise laws by `bitwise-w1`, 3 shift-amount laws by `shift-amount-congruence`, 8 comparison laws by `exhaustive-w8` with the argument.
+
+### What didn't work
+The first run was moved to the background by the 120 s command limit and finished after 340 s. No wrong result.
+
+### What I learned
+Without the two procedures, 10 rules would be `sampled`: `mul-comm`, `mul-assoc`, `mul-assoc-left`, `mul-add-dist`, `mul-add-factor`, `shl-add-dist`, `shl-add-factor` (only the 8-bit enumeration and the sample pass, and no width argument applies) and the three shift-amount rules (not even width-generic, because of the literal 32).
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+`COMPARISON_ARGUMENT` is prose, as `argumentFor`'s text is. The strength `reduced-width+argument` is only as good as that paragraph.
+
+### Code review instructions
+`node <ticket>/scripts/02-algebra-evidence.mjs` prints the table in about 9 s.
+
+## Step 7: rewrite only on a predicted gain
+
+I changed the acceptance rule of the pass: a region is rewritten only when the extracted term has fewer predicted instructions.
+
+### Prompt Context
+See step 1.
+
+### What I did
+In `eqsatBody`: `best.cost < before.cost`. The earlier rule (also on equal cost and fewer nodes) stays reachable for the measurement as the parameter `ties: true`.
+
+### Why
+Step 5 showed 25 of 36 chess-search rewrites turning `eq(x, 0)` into `eqz(x)`: the same instructions, one node fewer. Such an edit cannot lower an instruction count, it costs a meaning check, and it puts 25 edits with `reduced-width+argument` evidence into the evidence table for nothing. Extraction still breaks ties by size, so among equally cheap terms the smaller one is built.
+
+### What worked
+chess-search went from 36 rewrites to 13 with the same instruction count (419,174).
+
+### What didn't work
+Nothing.
+
+### What I learned
+The cost model is the pass's only reason to edit. Making that literal also makes the model testable: every edit carries a predicted saving that step 11 compares with the backend.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+`simplify` still does the size-only cleanups (`x + 0`), so the pipelines lose nothing. A pipeline with `eqsat` instead of `simplify` would (measured in step 10).
+
+### Code review instructions
+`src/typed/eqsat.ts`, the three lines after `graph.extract`.
+
+## Step 8: tests
+
+Two test files: the e-graph on a toy term language with no Typed import, and the Typed side.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `tests/typed/egraph.test.mjs` (7 tests): hashcons and congruence; `(x + 1) + 2` extracted as `x + 3` with `assoc` and `fold` in the explanation; **an explanation is a proof** (for four terms, a fresh graph saturated with only the cited rules proves the original and the extracted term equal); guards, repeats and constants; both budgets; extraction by context; refusal of two different constants, of a function right-hand side and of an explanation for unequal ids.
+- `tests/typed/eqsat.test.mjs` (10 tests): the evidence records match the rules and reproduce on a re-run; the polynomial procedure proves ring laws and returns n/a for wrong or non-ring rules; the shift-amount procedure accepts 32 and 64 and refuses 31, 16, a changed operator and a changed shifted value; the cost model's contexts; the two showcase rewrites with their cited rules; effects (five calls stay five calls in the same order, `a[i] - a[i]` over loads is not folded); the budget parameter; the pipelines; f32-dsp under `O2+egraph` against O2.
+
+### Why
+The explanation test is the one that matters most for the lane's second question: the evidence-kind table is only meaningful if the cited rules really are a proof.
+
+### What worked
+`node --test tests/typed/egraph.test.mjs tests/typed/eqsat.test.mjs`: 17 pass, 0 fail.
+
+### What didn't work
+Three assertions of mine were wrong, the code was right:
+- `rv32Cost(sub, const 2048)`: I expected no immediate form. `x - 2048` is `addi x, -2048`, which fits; `select.ts` has `if (op === 'sub' && fits12(-c))`.
+- `rv32Cost(add, 'a4', const 2044)`: I expected `kids: ['v', 'v']`. The offset 2048 does not fit, so the `add` is an `addi` of its own with an immediate: `['v', 'i']`.
+- The expected text `((d * -36) + 90)`: the pass produced `(90 + (d * -36))`, the same three instructions (`addi` takes the constant on either side). The test accepts both.
+
+### What I learned
+Nothing new.
+
+### What was tricky
+Building Typed programs in a test: `Program.fromProject(projectSource(id, { 'main.typed': source, 'project.json': … }))`, as `tests/typed/d2-defects.test.mjs` does.
+
+### What warrants a second pair of eyes
+The effects test reads the listing's text for call order. It would not notice a reordering of two calls with identical text; the five calls have four different arguments, and the two equal ones are adjacent.
+
+### Code review instructions
+`node --test tests/typed/egraph.test.mjs tests/typed/eqsat.test.mjs`.
+
+## Step 9: the main measurement, and one existing test updated
+
+The four pipelines over the 50 corpus projects. `O2+egraph` executes 1.54% fewer instructions than O2 at seed 7 and 1.39% fewer at the held-out seed; `speed+egraph` 0.99% and 0.84% fewer than `speed`. No project got worse, and no application was rejected.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `scripts/05-measure.mjs <variant> <out.json>`: one pipeline over the corpus, measured as `02-baselines.mjs` measures (`measure(p, p.artifact(), { count: 10, seed: 7 })` and `{ count: 20, seed: 1103 }`), plus compile time, the meaning check of every `eqsat` application, the pass's statistics and every `replace` edit with the rules its steps cite.
+- Ran O2 and `O2+egraph` side by side, then `speed` and `speed+egraph` side by side. Results in `various/results/{O2,O2+egraph,speed,speed+egraph}.json`.
+- `scripts/06-tables.mjs <base.json> <variant.json>` prints the tables; saved as `various/results/tables-O2.md` and `tables-speed.md`.
+- Ran the five suites on that build while the measurements ran.
+- Updated one existing test (below).
+
+### Why
+This is the question of the lane.
+
+### What worked
+```
+| project | O2 | O2+egraph | change | held-out O2 | held-out O2+egraph | change | eqsat edits |
+| chess-search | 423077 | 419174 | -0.92% | 843129 | 835311 | -0.93% | 13 |
+| constants | 70 | 60 | -14.29% | 140 | 120 | -14.29% | 1 |
+| f32-dsp | 49030 | 47074 | -3.99% | 85060 | 81888 | -3.73% | 17 |
+| my-first-pass | 50 | 50 | 0.00% | 100 | 100 | 0.00% | 1 |
+| sha-chacha | 232820 | 221880 | -4.70% | 461965 | 440085 | -4.74% | 4 |
+| all 50 | 1090271 | 1073462 | -1.54% | 2366832 | 2333942 | -1.39% | 36 |
+
+| project | speed | speed+egraph | change | held-out speed | held-out speed+egraph | change | eqsat edits |
+| call-chain | 330 | 270 | -18.18% | 660 | 540 | -18.18% | 2 |
+| chess-search | 278850 | 274876 | -1.43% | 555142 | 547189 | -1.43% | 50 |
+| constants | 70 | 60 | -14.29% | 140 | 120 | -14.29% | 1 |
+| f32-dsp | 45209 | 43445 | -3.90% | 77583 | 74715 | -3.70% | 17 |
+| first-steps | 80 | 70 | -12.50% | 160 | 140 | -12.50% | 1 |
+| my-first-pass | 50 | 50 | 0.00% | 100 | 100 | 0.00% | 1 |
+| regex-nfa | 31587 | 31380 | -0.66% | 56713 | 56371 | -0.60% | 2 |
+| sha-chacha | 111277 | 109497 | -1.60% | 219171 | 215611 | -1.62% | 19 |
+| all 50 | 789710 | 781905 | -0.99% | 1764291 | 1749408 | -0.84% | 93 |
+```
+- The O2 and `speed` columns equal the coordinator's baselines (the script uses the same recipe; the baselines check in step 13 confirms the pipelines themselves are unchanged).
+- Meaning checks: 5 `eqsat` applications changed a program under `O2+egraph` and 10 under `speed+egraph`; all 15 agreed on every case. No rejected application in any of the four runs.
+- Saturation: 4,317 regions under `O2+egraph` (7.1 e-nodes each on average), 4,297 saturated, 19 stopped at 300 nodes, 1 at 8 iterations. Under `speed+egraph`: 6,836 regions, 6,797 saturated, 36 and 3 stopped.
+- Evidence: every `eqsat` edit cites at least one rule. 11 of 36 (O2) and 26 of 93 (`speed`) cite only rules of strength `proof`. All the others also cite a `fold` rule (`by-construction`). None cites a rule of strength `reduced-width+argument`, and none a sampled one. O2's own rule edits: 71 proof, 43 by construction, 69 reduced-width of 183.
+
+### What didn't work
+- Compile time from these runs is not usable. The two runs of a pair ran side by side on a loaded machine (`load average: 28.50`), and the base pipeline came out slower than the variant: `O2 128573 ms, O2+egraph 67779 ms`. Step 12 measures it interleaved.
+- One existing test failed on this build:
+```
+test at tests/workbench/strategies.test.mjs:103:1
+✖ wb.compiler and wb.source: declarations with ids and versions, and where each is defined
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  23 !== 22
+```
+It asserts the number of built-in passes (22) and the exact list of pipeline names. The lane adds one pass and two pipelines, which is the behaviour the brief asks for ("additions only to the pass registry and the pipeline table"). I updated the count to 23, added the two names to the list, and added an assertion that `eqsat`'s source is found in `src/typed/eqsat.ts`. No assertion was removed. The other 539 tests passed, 3 skipped.
+
+### What I learned
+- The gain is real and small, and it sits in few places: 4 projects under O2, 7 under `speed`.
+- 4 of the 36 O2 edits cite only `identities/shl-shl-one`. O2 does not run the `identities` pass, so that part of the gain comes from an existing table that `eqsat` happens to include, not from saturation. Step 10 separates the two.
+- `my-first-pass`: `(y + 1) + (y + 1)` became `(y + y) + 2`, predicted 3 to 2 instructions, measured 50 to 50. Without the rewrite `lvn` shares `y + 1` in a temporary, which is also 2 instructions. The cost model prices a tree; it does not know that a later pass would have shared a subtree.
+
+### What was tricky
+Reading the per-edit rule lists: an edit under `speed+egraph` cites up to 9 rules.
+
+### What warrants a second pair of eyes
+The test change in `tests/workbench/strategies.test.mjs`.
+
+### Code review instructions
+`cd <ticket> && node scripts/06-tables.mjs various/results/O2.json various/results/O2+egraph.json` (and the `speed` pair). To re-measure: `node scripts/05-measure.mjs O2+egraph /tmp/x.json` (about 2 minutes on an idle machine; `speed+egraph` takes several, most of it chess-search).

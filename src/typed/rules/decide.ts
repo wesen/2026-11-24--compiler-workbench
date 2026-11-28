@@ -60,7 +60,10 @@ export function polynomial(n: Pat | Tpl, constVars: ReadonlySet<string>): Poly |
       ? plus(a, b, c.eval === 'add' ? 1 : -1)
       : c.eval === 'mul'
         ? times(a, b)
-        : null;
+        : c.eval === 'shl'
+          ? // the evaluator's a << k is a · 2^(k mod 32): the same symbol a shift by k in a pattern gets
+            times(a, symbol(`2^${c.args[1]}`))
+          : null;
   }
   const args = n.args as readonly (Pat | Tpl)[];
   if (n.op === 'shl') {
