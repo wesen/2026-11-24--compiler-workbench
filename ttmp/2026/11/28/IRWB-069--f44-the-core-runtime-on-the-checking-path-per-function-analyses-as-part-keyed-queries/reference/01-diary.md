@@ -723,3 +723,101 @@ Change 5: an artifact leaves the database when no kept invocation produced it an
 
 ### Code review instructions
 `git show 396ccee -- src/framework/core/runtime.ts`; tests in `tests/framework/runtime-sync.test.mjs`.
+
+## Step 15: the second measurements, a run I disturbed myself, and the cost that remains on small programs
+
+After step 14 I re-ran E1 and the corpus timing. E1 stands. The corpus timing was spoiled by my own concurrent
+probes and had to be run again alone (step 16). A cold-request benchmark sizes the fixed cost that remains.
+
+### What I did
+- E1 on the build of commit `396ccee`: `various/03-e1-real-path-chess-controlled.jsonl` (5 seeds) and
+  `various/04-e1-real-path-chess-candela.jsonl` (3 seeds). CPU ms per edit, medians:
+
+| Program | Functions | Edits | Arm | E1 CPU (min–max) | 3 analyses | meaning | 3 dataflow | six + meaning |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| chess-controlled | 29 | 10 | base | 591.6 (541.1–630.9) | 35.7 | 554.7 | 548.9 | 1141.6 |
+| chess-controlled | 29 | 10 | new | 579.8 (507.3–647.1) | 21.8 | 551.4 | 72.3 | 646.4 |
+| chess-controlled | 29 | | new / base | 0.980 | | | | 0.566 |
+| chess-controlled | 40 | 10 | base | 737.8 (646.0–1675.5) | 45.3 | 691.1 | 670.3 | 1408.9 |
+| chess-controlled | 40 | 10 | new | 682.8 (633.4–843.7) | 28.5 | 654.2 | 67.4 | 746.4 |
+| chess-controlled | 40 | | new / base | 0.925 | | | | 0.530 |
+| chess-controlled | 50 | 10 | base | 1031.2 (752.0–2331.3) | 60.9 | 964.8 | 875.5 | 1896.0 |
+| chess-controlled | 50 | 10 | new | 939.6 (884.0–1116.5) | 40.0 | 902.5 | 65.4 | 1015.3 |
+| chess-controlled | 50 | | new / base | 0.911 | | | | 0.535 |
+| chess-search | 50 | 6 | base | 1166.5 (1133.7–1309.7) | 86.2 | 1097.8 | 943.4 | 2129.9 |
+| chess-search | 50 | 6 | new | 1190.1 (1044.8–1254.8) | 38.7 | 1106.9 | 23.8 | 1216.3 |
+| chess-search | 50 | | new / base | 1.020 | | | | 0.571 |
+| candela | 332 | 6 | base | 33443.5 (23819.4–39787.4) | 515.0 | 31884.3 | 13205.0 | 45450.1 |
+| candela | 332 | 6 | new | 33890.4 (17923.7–40361.3) | 400.8 | 33557.3 | 92.9 | 34131.5 |
+| candela | 332 | | new / base | 1.013 | | | | 0.751 |
+
+- IRWB-066's own script on this build (`node scripts/01-e1-irwb066-original.mjs chess-controlled`, output
+  `various/08-e1-irwb066-script-on-this-build.jsonl`): its "today" arm is now this build's default path, its
+  "runtime" arm is IRWB-066's prototype (per-function analysis tasks and one `meaningKept({ roots: [fn] })` task
+  per root). Wall ms, medians of 6: 1005.9 against 331.4 at 29 functions, 1298.4 against 596.1 at 40, 1770.5
+  against 607.3 at 50 (ratios 0.33, 0.46, 0.34).
+- `node --expose-gc scripts/12-retained-heap.mjs <dist> <project> <pipeline>`, one build per process
+  (`various/09-retained-heap.jsonl`): the heap a program handle retains after a pipeline is 46.7 MiB in the base
+  and 50.8 in the new build for regex-nfa under `speed`, and 176.5 against 181.7 for chess-search under O2 (714
+  runtime invocation records and 345 runtime artifacts kept).
+- `PIPES=O2 node scripts/11-analysis-time-in-pipelines.mjs 3 chess-search`
+  (`various/10-analysis-time-in-pipelines-chess.md`): of 13.7 s of compile CPU, 1,490 ms is inside
+  `analyseSteps` in the base and 1,371 ms in the new build; 17 requests, 15 computed.
+- The corpus timing started at the same time (`various/06-corpus-compile-time-disturbed-run.jsonl`).
+- `scripts/14-cold-analyses.mjs`: the six analyses on r0 with a fresh manager each time, 300 times per build,
+  interleaved: nothing can be reused, so the difference is the fixed cost of the query path.
+- Three more changes: a part's store is built from the part's records with plain tables
+  (`functionView`, no `assembleParts`, no canonical copy of the tables); the runtime shares one empty list for a
+  cache entry's empty decision, diagnostic, metric, checkpoint and derivation lists and computes an artifact's
+  revision with `revisionOf` (the same digest, without building the wrapper text); the partition's reference in
+  the event is one canonical object per partition.
+
+### Why
+The final numbers have to come from the final code, and step 13's 4% had to be either removed or sized.
+
+### What worked
+- E1's shape is as in step 11. Candela's three dataflow analyses: 13.2 s to 0.09 s of CPU per edit.
+- The prototype's arm on this machine today confirms the reading of step 11: with the meaning check asked per
+  invalidated root, an edit costs a third to a half of what the new default path costs.
+
+### What didn't work
+- The corpus timing: chess-search under `speed` read 53.9 s of CPU in the base and a median 1.19 times that in
+  the new build, with wall times of 303 s and 242 s against 97 s and 67 s in the first two rounds. In those
+  minutes I was running the IRWB-066 script, a Candela profile, four heap probes and script 11 on chess-search,
+  each a process of 2 to 4 GB next to the timing run (the machine had 3 GB of swap in use). The third round,
+  after they finished, read 74.8 s against 73.3 s. I discarded the run and repeat it alone in step 16.
+- A shell mistake cost one command: `for args in "out/base/dist regex-nfa speed" ...; do node ... $args` in zsh
+  does not split `$args`, so node was asked for a build directory named `out/base/dist regex-nfa speed`
+  (`ERR_MODULE_NOT_FOUND ... out/base/dist%20regex-nfa%20speed/typed/vendor.js`).
+- Small programs are still slower by a few percent. `node scripts/05-corpus-compile-time.mjs 22 out/base/dist
+  dist blend checksum call-chain orders strings histogram` (`various/11-small-projects-22-rounds.jsonl`,
+  summarized by `scripts/15-summarize-small.mjs`, 20 rounds after 2 of warm-up): the ratio of the minimum CPU
+  times, new over base, has median 1.038 over the 12 project-pipelines (from 0.887 to 1.106). In absolute terms:
+  1 to 9 ms on compiles of 12 to 190 ms.
+- `scripts/14-cold-analyses.mjs orders 300`, CPU ms per request, base then new: cfg 0.165 and 0.381, dominators
+  0.084 and 0.281, loops 0.093 and 0.306, liveness 0.319 and 0.438, reaching 0.352 and 0.443, ranges 1.849 and
+  1.966. So a request that reuses nothing costs 0.1 to 0.2 ms more than the whole-program run it replaces.
+
+### What I learned
+- Where the 0.1 to 0.2 ms goes (instrumented copies of the built runtime, 60 compiles of orders under `speed`):
+  per compile the runtime spends 1.2 ms in 220 SHA-256 calls (per executed query: the input's fingerprint, the
+  result's content hash and revision, the cache key) and 1.0 ms in `immutable`; the rest is the generator, its
+  closures and the records. A result is hashed about five times where the base hashed it once (part and whole,
+  content hash and revision each, and the manager's record id).
+- A single O2 compile asks for each analysis two or three times, and the first request of each computes every
+  function. Reuse across revisions therefore saves 8% of chess-search's analysis time in one compile, which is
+  under 1% of the compile. Per-part reuse pays when many revisions of one program are checked by one manager.
+
+### What was tricky
+The profiler attributed 187 ms of `immutable` under `executeSteps` for 60 compiles, but timing the two
+`immutable` calls there directly gave 55 ms. I did not resolve the difference; the direct timers and the
+cold-request benchmark agree with each other, and I report those.
+
+### What warrants a second pair of eyes
+Whether 0.1 to 0.2 ms per computed request on small programs is acceptable. Removing it would mean hashing a
+result once instead of five times, which changes the runtime's artifact revisions or the manager's record ids.
+
+### Code review instructions
+`src/typed/analyses.ts`: `functionView`. `src/framework/core/runtime.ts`: `listOf`, `revisionOf`.
+`node scripts/14-cold-analyses.mjs orders 300` and `node scripts/15-summarize-small.mjs
+various/11-small-projects-22-rounds.jsonl`.
