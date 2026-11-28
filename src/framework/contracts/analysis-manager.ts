@@ -222,8 +222,7 @@ export class AnalysisManager {
   private readonly epochs = new Map<string, number>();
   private readonly activeFrames = new Map<string, Frame>();
   private readonly transformCache = new Map<string, CacheEntry>();
-  /** IRWB-069: the query runtime that answers separable analyses; its records say what was reused and why. */
-  readonly queries = new Compiler({ maxCacheEntries: QUERY_CACHE, maxRuns: QUERY_RUNS });
+  private runtime: Compiler | undefined;
   /** The parts of the request being answered, by input key, and what its queries ran. */
   private partsNow:
     | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
@@ -244,16 +243,23 @@ export class AnalysisManager {
       throw new ContractError('async-resource-port', 'Resource reads and atomic commits must be synchronous');
     this.registry = registry;
     this.resources = resources;
-    this.registerQueries();
   }
-  private registerQueries() {
-    this.queries.registerKind({
+  /**
+   * IRWB-069: the query runtime that answers separable analyses; its records say what was reused and why. Made at
+   * its first use, so a manager that is asked no separable analysis does not pay for one.
+   */
+  get queries(): Compiler {
+    return (this.runtime ??= this.makeQueries());
+  }
+  private makeQueries(): Compiler {
+    const queries = new Compiler({ maxCacheEntries: QUERY_CACHE, maxRuns: QUERY_RUNS });
+    queries.registerKind({
       id: QUERY_VALUE,
       version: '1',
       description: 'The value of an analysis on a part, or combined over the parts',
       validate: () => {},
     });
-    this.queries.register<PartQuery, unknown>({
+    queries.register<PartQuery, unknown>({
       id: PART_QUERY,
       version: '1',
       kind: QUERY_VALUE,
@@ -275,7 +281,7 @@ export class AnalysisManager {
         return value;
       },
     });
-    this.queries.register<WholeQuery, unknown>({
+    queries.register<WholeQuery, unknown>({
       id: WHOLE_QUERY,
       version: '1',
       kind: QUERY_VALUE,
@@ -288,6 +294,7 @@ export class AnalysisManager {
         return separationOf(definition)!.combine(results);
       },
     });
+    return queries;
   }
   /**
    * IRWB-069: a separable analysis of `subject`, through the runtime's queries. The inputs are the parts'

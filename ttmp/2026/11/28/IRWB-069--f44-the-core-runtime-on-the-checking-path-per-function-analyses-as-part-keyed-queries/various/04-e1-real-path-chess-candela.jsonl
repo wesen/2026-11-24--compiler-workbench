@@ -1,0 +1,3 @@
+{"id":"chess-search","functions":50,"statements":1647,"values":3520}
+{"seed":7,"edit":1,"fn":"fn:chessAcceptScore","first":"base","cases":2000,"base":{"a3Ms":214.68,"meaningMs":4278.84,"dfMs":2444.83,"a3Cpu":110.06,"meaningCpu":1160.89,"dfCpu":1028.81},"new":{"a3Ms":234.9,"meaningMs":4179.18,"dfMs":87.95,"a3Cpu":128.4,"meaningCpu":1197.07,"dfCpu":36.33}}
+{"seed":7,"edit":2,"fn":"fn:chessAcceptScore","first":"new","cases":2000,"base":{"a3Ms":177.39,"meaningMs":3267.79,"dfMs":2586.7,"a3Cpu":86.57,"meaningCpu":1144.28,"dfCpu":970.79},"new":{"a3Ms":112.99,"meaningMs":3931.2,"dfMs":121.35,"a3Cpu":43.4,"meaningCpu":1086.47,"dfCpu":47.01}}
