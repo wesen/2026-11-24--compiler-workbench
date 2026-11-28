@@ -9,6 +9,7 @@
  * treated as a verdict; a check with no decided case fails, because it has established nothing.
  */
 import { fingerprint } from '../core/data.js';
+import { sha256Parts } from '../core/sha256.js';
 import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';
@@ -58,6 +59,9 @@ export interface DifferentialSpec<P extends Ports, Case, Outcome> {
    * key, both are computed once per key and reused by every later check.
    */
   readonly baselineKey?: (inputs: PortValues<P>) => string | undefined;
+  /** Complete fingerprint of the case generator's inputs. Together with baselineKey, seed and count,
+   * it authorizes reusing the generated array without invoking the generator to validate a cache hit. */
+  readonly caseInputsKey?: (inputs: PortValues<P>) => string;
   /**
    * IRWB-004 D1: a key such that the subject's outcome on a case is a function of the case and the key alone (for a
    * program, a hash of the code the case can reach). Used only together with `baselineKey`: a decided verdict is
@@ -218,7 +222,7 @@ function caseDigest(cases: readonly unknown[]): string {
       ];
     throw new Error('Unsupported differential case value');
   }
-  return fingerprint(encode(cases));
+  return sha256Parts(cases.map(c => fingerprint(encode(c))));
 }
 
 function prepare<P extends Ports, Case, Outcome>(
@@ -228,12 +232,15 @@ function prepare<P extends Ports, Case, Outcome>(
 ): { cases: readonly Case[]; reuse?: Reuse } {
   const bk = reuseEnabled ? spec.baselineKey?.(inputs) : undefined;
   if (bk === undefined) return { cases: spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count) };
-  const key = `${spec.id}@${spec.version}#${seed}#${spec.count}#${bk}`;
+  const caseKey = spec.caseInputsKey?.(inputs);
+  const key = JSON.stringify([spec.id, spec.version, seed, spec.count, bk, caseKey]);
   let reuse = REUSE.get(key);
   if (reuse) {
-    const current = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);
-    if (reuse.caseDigest !== caseDigest(current))
-      throw new ContractError('baseline-key', `Differential baseline key ${bk} produced different cases`);
+    if (caseKey === undefined) {
+      const current = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);
+      if (reuse.caseDigest !== caseDigest(current))
+        throw new ContractError('baseline-key', `Differential baseline key ${bk} produced different cases`);
+    }
     REUSE.delete(key);
   } else {
     const cases = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);

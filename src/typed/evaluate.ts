@@ -5,6 +5,7 @@
  * verdicts are reproduced exactly; the check is a framework `differential()` invariant (E5).
  */
 import { differential, type DifferentialInvariant } from '../framework/contracts/differential.js';
+import { sha256 } from '../framework/core/data.js';
 import type { Artifact } from '../framework/core/types.js';
 import { f32Op, toBits } from './f32.js';
 import { BlocksIR, storeOf } from './ir.js';
@@ -602,6 +603,9 @@ export function meaningKept(
   const key = canonicalJson(roots ? { count, seed, inputs, limit, roots } : { count, seed, inputs, limit });
   let check = meaningChecks.get(key);
   if (!check) {
+    const configFingerprint = sha256(key);
+    const caseInputs = structuredClone(inputs);
+    const workerParams = { count, seed, limit, inputs: caseInputs, ...(roots && { roots }) };
     check = differential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, Case, RunResult>({
       id: 'typed.meaning-kept',
       version: `1+${hash(key)}`,
@@ -614,7 +618,7 @@ export function meaningKept(
       random: rng,
       cases: ({ origin }) => {
         const st = storeOf(origin.value);
-        return (roots ?? [...st.fns.keys()]).flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+        return (roots ?? [...st.fns.keys()]).flatMap(fn => casesFrom(st, fn, { count, seed, inputs: caseInputs[fn] ?? {} }));
       },
       run: (_side, art, c) =>
         evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit }),
@@ -632,10 +636,11 @@ export function meaningKept(
       // which the version carries); a case's outcome on the candidate is a function of the case and the code the case
       // can reach (closureKey). See src/typed/parts.ts.
       baselineKey: ({ origin }) => `${origin.kind}@${origin.schemaVersion}:${origin.revision}`,
+      caseInputsKey: ({ origin }) => `${configFingerprint}:${origin.revision}`,
       subjectKey: (art, c) => closureKey((art as Artifact<TypedBlocks>).value, c.fn),
       // IRWB-004 F4: an installed executor (worker threads) decides the cases; without one, they are decided here
       decide: (ports, cases, todo) =>
-        meaningExecutor()?.decide({ params, origin: ports.origin, candidate: ports.candidate, cases, todo }),
+        meaningExecutor()?.decide({ params: workerParams, origin: ports.origin, candidate: ports.candidate, cases, todo }),
     });
     meaningChecks.set(key, check);
   }
