@@ -20,9 +20,44 @@ interface Sample {
   inputs: CudaInputs;
   reference: BufferValue;
 }
+/**
+ * How a `tolerance` pass's f32 result is judged against the origin's f64 result (IRWB-073-B, BACKLOG F15):
+ *   - `fixed` (the default, and the rule the baselines record): |a - b| <= 2e-6 + 2e-5*|a| for every element, and
+ *     a case whose reference is not finite is not sampled;
+ *   - `running`: |a - b| <= e, the element's running error bound, computed with the reference (error-bound.ts): it
+ *     holds for every f32 evaluation of the origin with its sums in any order. An element with no claim (e is
+ *     Infinity) or a non-finite reference is inconclusive, and identical non-finite values agree.
+ */
+export type ToleranceRule = 'fixed' | 'running';
+export type Verdict = 'agree' | 'differ' | 'inconclusive';
+export interface GateOptions {
+  readonly rule?: ToleranceRule;
+}
+/** `fixed` on one element; `scale` multiplies the bound (1 in the gate; the calibration sweeps it). */
+export function fixedVerdict(a: number, b: number, scale = 1): Verdict {
+  return Number.isFinite(b) && Math.abs(a - b) <= scale * (2e-6 + 2e-5 * Math.abs(a)) ? 'agree' : 'differ';
+}
+/** `running` on one element with bound `e`; `scale` multiplies the bound (1 in the gate; below 1 it is unsound). */
+export function runningVerdict(a: number, e: number, b: number, scale = 1): Verdict {
+  if (!Number.isFinite(a)) return a === b || (a !== a && b !== b) ? 'agree' : 'inconclusive';
+  if (!(e < Infinity)) return 'inconclusive';
+  return Number.isFinite(b) && Math.abs(a - b) <= scale * e ? 'agree' : 'differ';
+}
+/** A reference decides something under `running` if some element has a finite value and a finite bound. */
+function conclusive(ref: BufferValue): boolean {
+  return ref.data.some((a, i) => Number.isFinite(a) && ref.bound![i] < Infinity);
+}
 export const seed = 20;
 const half = [1, 0, 0, 0, 2 ** -24, 2 ** -24, 2 ** -24];
-function cases(fn: Fn, baseline: Fn, relation: Relation, random: () => number, cuda = false): Sample[] {
+export function cases(
+  fn: Fn,
+  baseline: Fn,
+  relation: Relation,
+  random: () => number,
+  cuda = false,
+  rule: ToleranceRule = 'fixed',
+): Sample[] {
+  const running = relation === 'tolerance' && !cuda && rule === 'running';
   const symbols = [
     ...new Set(fn.params.flatMap(p => p.shape.map(plain).filter((n): n is string => !!n))),
   ].sort();
@@ -68,8 +103,8 @@ function cases(fn: Fn, baseline: Fn, relation: Relation, random: () => number, c
         inputs[p.name] = { shape, data };
       });
       try {
-        const ref = evaluate(fn, inputs, relation === 'exact' ? 'f32' : 'f64', true);
-        if (relation === 'tolerance' && !cuda && !ref.data.every(Number.isFinite)) continue;
+        const ref = evaluate(fn, inputs, relation === 'exact' ? 'f32' : 'f64', true, running);
+        if (relation === 'tolerance' && !cuda && !running && !ref.data.every(Number.isFinite)) continue;
         out.push({
           fn: fn.name,
           shapeValues,
@@ -104,6 +139,15 @@ function compare(ref: BufferValue, got: BufferValue, relation: Relation) {
   const words = (b: BufferValue) => new Uint32Array(b.data.buffer, b.data.byteOffset, b.data.length);
   const a = relation === 'exact' ? words(ref) : ref.data,
     b = relation === 'exact' ? words(got) : got.data;
+  if (relation === 'tolerance' && ref.bound) {
+    for (let i = 0; i < a.length; i++)
+      if (runningVerdict(a[i], ref.bound[i], b[i]) === 'differ')
+        return {
+          ok: false,
+          reason: `at [${coordinate(ref.shape, i)}] expected ${a[i]}, got ${b[i]}, allowed ${ref.bound[i]}`,
+        };
+    return { ok: true };
+  }
   for (let i = 0; i < a.length; i++) {
     const allowed = 2e-6 + 2e-5 * Math.abs(a[i]);
     if (relation === 'exact' ? a[i] !== b[i] : !Number.isFinite(b[i]) || Math.abs(a[i] - b[i]) > allowed) {
@@ -119,7 +163,9 @@ function compare(ref: BufferValue, got: BufferValue, relation: Relation) {
 function signature(m: Module) {
   return JSON.stringify(m.functions.map(({ name, params, shape }) => ({ name, params, shape })));
 }
-export function meaningGate(origin: Artifact<Module>, relation: Relation) {
+export function meaningGate(origin: Artifact<Module>, relation: Relation, options: GateOptions = {}) {
+  const rule = options.rule ?? 'fixed';
+  const running = relation === 'tolerance' && rule === 'running';
   return (before: Artifact<Module>, candidate: Artifact<Module>): CheckResult => {
     if (signature(origin.value) !== signature(candidate.value))
       return { ok: false, reason: 'Function signatures differ' };
@@ -127,15 +173,17 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation) {
     const samples: Sample[] = [];
     const random = seededRandom(seed);
     for (const [i, fn] of origin.value.functions.entries()) {
-      const group = cases(fn, baseline.value.functions[i], relation, random);
+      const group = cases(fn, baseline.value.functions[i], relation, random, false, rule);
       // empty-extent cases are compared, but only a case with every extent nonempty counts as coverage
       if (!group.some(c => c.shapeValues.every(v => v > 0)))
         return { ok: false, reason: 'No comparable case for ' + fn.name };
+      if (running && !group.some(c => c.shapeValues.every(v => v > 0) && conclusive(c.reference)))
+        return { ok: false, reason: 'No conclusive case for ' + fn.name };
       samples.push(...group);
     }
     const ports = { baseline: TixIR, subject: TixIR };
     const invariant = differential<typeof ports, Sample, BufferValue>({
-      id: 'tensor.meaning.' + relation,
+      id: 'tensor.meaning.' + relation + (running ? '.running' : ''),
       version: '1',
       description: 'Compare returned tensor on origin-derived cases',
       inputs: ports,
