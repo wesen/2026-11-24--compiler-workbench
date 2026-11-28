@@ -145,3 +145,41 @@ test('IRWB-004 F4: a decide hook gets exactly the cases nobody decided, and the 
   assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(here.counterexamples.map(c => c.reason), ['case 0', 'case 3', 'case 6', 'case 9']);
 });
+
+test('a callee edit decides precisely its own and its callers’ regenerated cases', async () => {
+  const origin = ingestProject(project('calls'));
+  const value = structuredClone(origin.value);
+  const square = Object.values(value.values).find(x => x.fn === 'fn:sq' && x.op === 'mul');
+  square.op = 'add';
+  const { BlocksIR } = await import('../../dist/typed/ir.js');
+  const candidate = C.createArtifact(BlocksIR, origin.id, value);
+  const inputs = { origin, candidate };
+  const ranges = { sq: { x: [2, 8] } };
+  const spec = C.differentialSpec(meaningKept({ inputs: ranges }));
+  const fresh = () => spec.cases(inputs, spec.random(spec.seed), spec.count);
+  const expected = fresh();
+  ranges.sq.x[0] = 100;
+  assert.deepEqual(fresh(), expected, 'definition snapshots the generator inputs');
+
+  let generations = 0;
+  const batches = [];
+  const instrumented = {
+    ...spec,
+    id: 'test.cases-once-closure',
+    cases(...args) {
+      generations++;
+      return spec.cases(...args);
+    },
+    decide(_ports, cases, todo) {
+      assert.deepEqual(cases, expected, 'cached arguments and memory match fresh generation');
+      batches.push(todo.map(i => cases[i].fn));
+    },
+  };
+  await C.runDifferentialAsync(instrumented, { origin, candidate: origin });
+  const evidence = await C.runDifferentialAsync(instrumented, inputs);
+  assert.ok(evidence.disagree > 0);
+  assert.equal(generations, 1);
+  assert.deepEqual(batches[0], expected.map(c => c.fn));
+  assert.deepEqual(batches[1], expected.filter(c => c.fn === 'sq' || c.fn === 'energy').map(c => c.fn));
+  assert.ok(batches[0].includes('clamp'));
+});
