@@ -572,3 +572,27 @@ The timing claims are weak by construction (loaded machine); the report says so.
 
 ### Code review instructions
 `node $T/scripts/08-timing-summary.mjs $T/various/results/m4-timing.json`.
+
+## Step 15: acceptance on the last commit
+
+### What I did
+`npm run build`; the baselines check; the suites (typed, framework, workbench, stdlib, tensor without the GPU files,
+labs); `npm run check`; `npm run format:check`.
+
+### What worked
+Baselines: `no differences`. typed 211 pass / 0 fail / 2 skipped; framework 168/168; workbench 24 pass / 1 skipped;
+stdlib 67/67; tensor 64/64; labs 108/108. tsc clean.
+
+### What didn't work
+`npm run format:check` flags six files I did not touch (`src/framework/core/data.ts`, `src/framework/ir/store.ts`,
+`src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`); every file I
+created or changed passes `prettier --check`. Left as found.
+
+### What I learned
+Nothing new.
+
+### What warrants a second pair of eyes
+The report's recommendation.
+
+### Code review instructions
+`various/results/suite-*.txt`, `baselines-check.txt`.

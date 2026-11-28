@@ -239,6 +239,19 @@ composing what one rule cannot express.
 - Multi-statement e-graphs (needs a model of `set` and single use).
 - Cycles/latency rather than executed instructions in the cost model (division by a constant).
 
+## Acceptance (on the last commit)
+
+- `node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check` after `npm run build`: `no differences`
+  (`various/results/baselines-check.txt`).
+- Suites: `tests/typed` 213 tests, 211 pass, 0 fail, 2 skipped (the existing `IRWB_CANDELA` ones);
+  `tests/framework` 168/168; `tests/workbench` 25, 24 pass, 1 skipped; `tests/stdlib` 67/67; `tests/tensor` without
+  the GPU files 64/64; `tests/labs` 108/108.
+- `npm run check` (tsc): clean. Prettier: every file this lane created or changed is formatted;
+  `npm run format:check` flags six files this lane did not touch (`src/framework/core/data.ts`,
+  `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`,
+  `src/typed/model.ts`), as before the lane.
+- The site build is not required: nothing under `src/framework/`, `src/stdlib/` or `src/workbench/` changed.
+
 ## Reproduce
 
 ```
