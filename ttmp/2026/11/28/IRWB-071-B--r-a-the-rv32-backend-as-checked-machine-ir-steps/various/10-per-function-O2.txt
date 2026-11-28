@@ -1,0 +1,7 @@
+135 functions after O2, 8938 physical items; minimum of 7 runs each
+allocate+finish 34.0 ms   equations 43.9 ms   ratio of sums 1.29
+per-function ratio equations / step: 10% 1.04  median 1.41  90% 2.06  max 4.02
+     0-50       items:  96 functions  step 4.5 µs/item  equations 6.7 µs/item  ratio 1.46
+    50-200      items:  26 functions  step 3.1 µs/item  equations 3.7 µs/item  ratio 1.17
+   200-1000     items:  13 functions  step 3.8 µs/item  equations 4.8 µs/item  ratio 1.26
+largest: chess-search/chessPrepareNode 304 items step 0.64 equations 0.66; chess-search/chessMake 439 items step 1.45 equations 1.56; regex-nfa/regexMatch 541 items step 1.49 equations 1.70; sha-chacha/sha256Block 554 items step 2.91 equations 3.73; sha-chacha/chacha20Block 815 items step 3.74 equations 5.27
