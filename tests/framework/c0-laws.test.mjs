@@ -33,7 +33,6 @@ const core = e => ({ verdict: e.verdict, strength: e.strength });
 
 test(
   'all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise',
- 
   async () => {
     const { all } = await check();
     for (const a of every())
@@ -79,7 +78,6 @@ test('all is associative, commutative and idempotent on verdict and strength', a
 
 test(
   'firstDecided runs checks of one claim in order and stops at the first that decides',
- 
   async () => {
     const { firstDecided } = await check();
     const calls = [];
@@ -107,7 +105,6 @@ test(
 
 test(
   'byParts checks one claim per part and reports the decided share as counts',
- 
   async () => {
     const { byParts } = await check();
     const verdicts = { b0: 'holds', b1: 'holds', b2: 'unknown', b3: 'holds' };
@@ -127,7 +124,6 @@ const within = (bound, observe = 'tix.f32-words') => ({ kind: 'within', observe,
 
 test(
   'composeRelation follows the five-row table, and is undefined across observations',
- 
   async () => {
     const { composeRelation } = await relation();
     const kind = r => r && (r.kind === 'within' ? `within:${r.bound}` : r.kind);
@@ -151,7 +147,6 @@ test('composeRelation is associative wherever it is defined', async () => {
 
 test(
   'a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown',
- 
   async () => {
     const { run, seq, attemptStep } = await strategy();
     const { compileTix } = await import('../../dist/tensor/index.js');
@@ -175,7 +170,6 @@ test(
 
 test(
   "Typed's backend as one term gives the same artifact, pairs and evidence in both modes",
- 
   async () => {
     const { run } = await strategy();
     const { installVendor } = await import('../../tools/node-vendor.mjs');

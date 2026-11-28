@@ -53,7 +53,11 @@ test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pai
     assert.equal(fused.status, 'accepted', id);
     assert.equal(stepwise.artifact.revision, stepped.image.revision, `${id}: stepwise image`);
     assert.equal(fused.artifact.revision, validated.image.revision, `${id}: fused image`);
-    assert.deepEqual(sorted(stepwise.certificate.correspondence), sorted(stepped.correspondence), `${id}: pairs`);
+    assert.deepEqual(
+      sorted(stepwise.certificate.correspondence),
+      sorted(stepped.correspondence),
+      `${id}: pairs`,
+    );
     assert.deepEqual(sorted(fused.certificate.correspondence), sorted(stepwise.certificate.correspondence));
     for (const o of [stepwise, fused]) {
       const c = o.certificate;
@@ -81,7 +85,10 @@ test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pai
       );
       assert.equal(c.evidence.parts[0].parts[0].counts.unit, 'case');
     }
-    assert.deepEqual(stepwise.certificate.evidence.parts.map(core), fused.certificate.evidence.parts.map(core));
+    assert.deepEqual(
+      stepwise.certificate.evidence.parts.map(core),
+      fused.certificate.evidence.parts.map(core),
+    );
   }
 });
 
@@ -116,7 +123,11 @@ test("J1's check as byParts over blocks with firstDecided(symbolic, sampled)", a
   let fallbacks = 0;
   for (const id of OPEN) {
     const blocks = blocksOf(id);
-    const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), selection: 'symbolic' });
+    const today = await B.lowerImageStepped(
+      blocks,
+      {},
+      { manager: new AnalysisManager(), selection: 'symbolic' },
+    );
     const facts = {
       liveness: livenessAnalysis.solveArtifact(blocks),
       ranges: rangesAnalysis.solveArtifact(blocks),
@@ -152,20 +163,29 @@ test('each planted bug is rejected by the step that made it, in both modes', asy
     for (const mode of ['stepwise', 'fused']) {
       const { hit, fns } = plant.fns();
       const manager = new AnalysisManager();
-      const o = await run(B.backendChain({ options: plant.options, fns, check: { inputs: src.meta?.inputs } }), blocks, {
-        manager,
-        mode,
-      });
+      const o = await run(
+        B.backendChain({ options: plant.options, fns, check: { inputs: src.meta?.inputs } }),
+        blocks,
+        {
+          manager,
+          mode,
+        },
+      );
       assert.ok(hit.at, plant.id);
       assert.equal(o.status, 'rejected', `${plant.id} ${mode}`);
       const rejected = o.certificate.steps.filter(s => s.status === 'rejected');
-      assert.deepEqual(rejected.map(s => s.id), [plant.step], `${plant.id} ${mode}`);
+      assert.deepEqual(
+        rejected.map(s => s.id),
+        [plant.step],
+        `${plant.id} ${mode}`,
+      );
       assert.ok(rejected[0].evidence.reason, `${plant.id}: a reason`);
       assert.equal(o.evidence.verdict, 'fails');
       const statuses = manager.snapshot().executions.map(x => x.status);
       assert.ok(!statuses.includes('prepared'), `${plant.id} ${mode}: nothing left prepared`);
       // fused publishes nothing, so nothing it checked is accepted; stepwise kept selection's when it published it
-      if (mode === 'fused' || plant.step === 'rv32.select') assert.ok(!statuses.includes('accepted'), plant.id);
+      if (mode === 'fused' || plant.step === 'rv32.select')
+        assert.ok(!statuses.includes('accepted'), plant.id);
     }
   }
 });
@@ -176,7 +196,11 @@ test('with a store, stepwise publishes every stage and fused only the image', as
   const a = new IRStore(),
     b = new IRStore();
   const stepwise = await run(B.backendChain({}), blocks, { manager: new AnalysisManager(), store: a });
-  const fused = await run(B.backendChain({}), blocks, { manager: new AnalysisManager(), store: b, mode: 'fused' });
+  const fused = await run(B.backendChain({}), blocks, {
+    manager: new AnalysisManager(),
+    store: b,
+    mode: 'fused',
+  });
   assert.equal(a.head(`img:${program}`).revision, stepwise.artifact.revision);
   assert.equal(b.head(`img:${program}`).revision, fused.artifact.revision);
   assert.equal(a.revisions(`mach:${program}:selected`).length, 1);
