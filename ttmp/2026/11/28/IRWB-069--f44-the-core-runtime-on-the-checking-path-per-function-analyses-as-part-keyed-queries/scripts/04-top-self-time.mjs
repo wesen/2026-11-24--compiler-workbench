@@ -1,0 +1,38 @@
+// IRWB-069: the functions with the most self time in the newest .cpuprofile of a directory.
+// Usage: node 04-top-self-time.mjs DIR [rows=22]
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+const [dir, rows = '22'] = process.argv.slice(2);
+const file = readdirSync(dir)
+  .map(x => `${dir}/${x}`)
+  .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+const p = JSON.parse(readFileSync(file, 'utf8'));
+const self = new Map(),
+  byId = new Map(p.nodes.map(n => [n.id, n]));
+p.samples.forEach((id, i) => {
+  const f = byId.get(id).callFrame;
+  const k = `${f.functionName} ${f.url.split('/').slice(-2).join('/')}:${f.lineNumber}`;
+  self.set(k, (self.get(k) ?? 0) + p.timeDeltas[i]);
+});
+const total = [...self.values()].reduce((a, b) => a + b, 0);
+for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, +rows))
+  console.log(`${((v / total) * 100).toFixed(1)}% ${k}`);
+// With a third argument NAME: the call paths (four frames up) that lead to self time in function NAME.
+const name = process.argv[4];
+if (name) {
+  const parent = new Map();
+  for (const n of p.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const paths = new Map();
+  p.samples.forEach((id, i) => {
+    if (byId.get(id).callFrame.functionName !== name) return;
+    const frames = [];
+    for (let at = parent.get(id); at !== undefined && frames.length < 5; at = parent.get(at)) {
+      const f = byId.get(at).callFrame;
+      frames.push(`${f.functionName}:${f.lineNumber}`);
+    }
+    const k = frames.join(' < ');
+    paths.set(k, (paths.get(k) ?? 0) + p.timeDeltas[i]);
+  });
+  console.log(`-- callers of ${name}`);
+  for (const [k, v] of [...paths].sort((a, b) => b[1] - a[1]).slice(0, 8))
+    console.log(`${((v / total) * 100).toFixed(1)}% ${k}`);
+}

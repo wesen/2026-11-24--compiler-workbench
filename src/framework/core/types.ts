@@ -69,6 +69,11 @@ export interface PassContext extends PassInvocationIdentity {
   read<T>(key: string): T;
   /** Resolves a task and records both its request and the exact artifact revision. */
   require<T>(task: Task): Promise<Artifact<T>>;
+  /**
+   * IRWB-069: `require` for a pass that cannot wait: the task is resolved before this returns, with the same
+   * request and dependency records. It fails if the task, or anything it requires, answers asynchronously.
+   */
+  requireNow<T>(task: Task): Artifact<T>;
   decision(decision: Decision): void;
   diagnostic(diagnostic: Diagnostic): void;
   metric(name: string, value: number, unit?: string): void;
