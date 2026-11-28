@@ -1,0 +1,1 @@
+O2+greedy: instructions 1076871, held-out 2340599; firings {"mul-sub-const":5,"sub-const-sub":5,"mul-add-factor-lr":1,"shl-add-const":14,"add-const-assoc":13,"shl-amount-32":1,"and-xor-factor-ll":1,"shru-amount-32":1}

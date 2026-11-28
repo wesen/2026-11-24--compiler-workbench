@@ -1,0 +1,2454 @@
+{
+ "variant": "O2+egraph",
+ "passes": [
+  "cfg",
+  "fold",
+  "simplify",
+  "eqsat",
+  "constprop",
+  "fold",
+  "simplify",
+  "eqsat",
+  "dce",
+  "cfg",
+  "licm",
+  "lvn",
+  "strength",
+  "bce",
+  "subst",
+  "subst",
+  "eqsat",
+  "dce",
+  "cfg"
+ ],
+ "params": {
+  "maxNodes": 300,
+  "maxIterations": 4,
+  "rules": "all"
+ },
+ "projects": {
+  "across-calls": {
+   "rejected": [],
+   "checks": [],
+   "edits": [
+    {
+     "pass": "subst",
+     "stmt": "s:keep.8",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:keep.8",
+     "rules": []
+    }
+   ],
+   "ms": 429,
+   "eqsatApplyMs": 98,
+   "stats": {
+    "regions": 6,
+    "rewritten": 0,
+    "saturated": 3,
+    "hitNodes": 3,
+    "hitIterations": 0,
+    "nodes": 936,
+    "ms": 93,
+    "predicted": []
+   },
+   "instructions": 640,
+   "heldout": 1280,
+   "limited": 0,
+   "bytes": 192
+  },
+  "chess-search": {
+   "rejected": [],
+   "checks": [
+    "80/80",
+    "80/80"
+   ],
+   "edits": [
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.20",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.28",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCompleteNode.25",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPrepareNode.15",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPrepareNode.34",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.37",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSquare.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessDense.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMove.2",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnStep.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessRay.1",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessRay.5",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.16",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.28",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.53",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.102",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.110",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.124",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.160",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.249",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.19",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.33",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.82",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.13",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.43",
+     "rules": [
+      "simplify/not-le"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.74",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.14",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.29",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.72",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.20",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.5",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessLegalMoves.5",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.13",
+     "rules": [
+      "simplify/not-ge"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.14",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.15",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.87",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.96",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCenter.0",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCenter.1",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.6",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.69",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.100",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.107",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCapture.36",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPriority.26",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessTacticalMoves.3",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessOrder.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessFirstLegal.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessFrame.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessList.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStopSearch.1",
+     "rules": [
+      "simplify/not-gt"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.9",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.12",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.1",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.5",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.9",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.12",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPawnMoves.17",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessCastle.0",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessOrder.14",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessOrder.41",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSide.1",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSide.5",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.15",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.19",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.88",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.92",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.147",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.151",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.153",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.157",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.166",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.170",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.175",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.179",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.180",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.181",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.196",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.200",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.203",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.209",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.210",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.214",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.215",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.216",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.224",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.228",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.75",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.79",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.36",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.40",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.6",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.10",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPerft.7",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPerft.11",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.85",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.89",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.91",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.95",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.13",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.17",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.124",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.127",
+     "rules": []
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSide.5",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.19",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.92",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.151",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.157",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.170",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.179",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.200",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.209",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.214",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.228",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessUnmake.79",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPawnMoves.40",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCastle.10",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPerft.11",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessEvaluate.89",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessEvaluate.95",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCapture.17",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.9",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.12",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.5",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.9",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.12",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessAttacked.18",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPawnMoves.43",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPawnMoves.74",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.61",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.56",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.23",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.36",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.57",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.67",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.42",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.43",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessMake.12",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessMake.141",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessUnmake.12",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.53",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.58",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.41",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.42",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.15",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.15",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.16",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.20",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.21",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.96",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.97",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessCapture.24",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPriority.23",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessPawnMoves.18",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessCastle.1",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessLegal.3",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessPriority.26",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessStartSearch.14",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessSearchStep.78",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessSearchStep.94",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:chessLegal.6",
+     "rules": []
+    }
+   ],
+   "ms": 32770,
+   "eqsatApplyMs": 5642,
+   "stats": {
+    "regions": 1961,
+    "rewritten": 15,
+    "saturated": 1888,
+    "hitNodes": 0,
+    "hitIterations": 73,
+    "nodes": 11513,
+    "ms": 455,
+    "predicted": [
+     {
+      "stmt": "s:chessRay.9",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessRay.12",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.1",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.5",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.9",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.12",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPawnMoves.17",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessCastle.0",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessOrder.14",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessOrder.41",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessRay.9",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessRay.12",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.5",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.9",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.12",
+      "before": 4,
+      "after": 3
+     }
+    ]
+   },
+   "instructions": 419648,
+   "heldout": 836248,
+   "limited": 0,
+   "bytes": 13024
+  },
+  "constants": {
+   "rejected": [],
+   "checks": [
+    "40/40"
+   ],
+   "edits": [
+    {
+     "pass": "simplify",
+     "stmt": "s:poly.1",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:poly.3",
+     "rules": [
+      "algebra/mul-add-factor",
+      "algebra/mul-comm"
+     ]
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:poly.1",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:poly.3",
+     "rules": []
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:poly.1",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:poly.3",
+     "rules": [
+      "fold/fold-mul"
+     ]
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:poly.3",
+     "rules": []
+    }
+   ],
+   "ms": 254,
+   "eqsatApplyMs": 49,
+   "stats": {
+    "regions": 6,
+    "rewritten": 1,
+    "saturated": 5,
+    "hitNodes": 0,
+    "hitIterations": 1,
+    "nodes": 157,
+    "ms": 11,
+    "predicted": [
+     {
+      "stmt": "s:poly.3",
+      "before": 5,
+      "after": 4
+     }
+    ]
+   },
+   "instructions": 60,
+   "heldout": 120,
+   "limited": 0,
+   "bytes": 24
+  },
+  "f32-dsp": {
+   "rejected": [],
+   "checks": [
+    "120/120"
+   ],
+   "edits": [
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.7",
+     "rules": [
+      "simplify/not-gt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.8",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.14",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.20",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.26",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.32",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.38",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.44",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.50",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.56",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.69",
+     "rules": [
+      "simplify/not-le"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.74",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.149",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.77",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.78",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.91",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:fft.92",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:biquadBank.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:biquadBank.40",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:biquadBank.50",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.14",
+     "rules": [
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.20",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist",
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.26",
+     "rules": [
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.32",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist",
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.38",
+     "rules": [
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.44",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist",
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.50",
+     "rules": [
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.56",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist",
+      "identities/shl-shl-one"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.85",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.99",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.111",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.125",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:fft.137",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:biquadBank.10",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:biquadBank.16",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:biquadBank.22",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:biquadBank.28",
+     "rules": [
+      "algebra/add-assoc",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:biquadBank.50",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:fft.91",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:fft.92",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:biquadBank.49",
+     "rules": []
+    }
+   ],
+   "ms": 3063,
+   "eqsatApplyMs": 571,
+   "stats": {
+    "regions": 314,
+    "rewritten": 17,
+    "saturated": 312,
+    "hitNodes": 0,
+    "hitIterations": 2,
+    "nodes": 1897,
+    "ms": 102,
+    "predicted": [
+     {
+      "stmt": "s:fft.14",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.20",
+      "before": 4,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.26",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.32",
+      "before": 4,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.38",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.44",
+      "before": 4,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.50",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.56",
+      "before": 4,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.85",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.99",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.111",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.125",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:fft.137",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:biquadBank.10",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:biquadBank.16",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:biquadBank.22",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:biquadBank.28",
+      "before": 3,
+      "after": 2
+     }
+    ]
+   },
+   "instructions": 47074,
+   "heldout": 81888,
+   "limited": 0,
+   "bytes": 1360
+  },
+  "licm-nested": {
+   "rejected": [],
+   "checks": [],
+   "edits": [
+    {
+     "pass": "simplify",
+     "stmt": "s:table.3",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:table.6",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:table.7",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:table.7",
+     "rules": []
+    }
+   ],
+   "ms": 159,
+   "eqsatApplyMs": 35,
+   "stats": {
+    "regions": 18,
+    "rewritten": 0,
+    "saturated": 16,
+    "hitNodes": 0,
+    "hitIterations": 2,
+    "nodes": 584,
+    "ms": 34,
+    "predicted": []
+   },
+   "instructions": 1678,
+   "heldout": 2930,
+   "limited": 0,
+   "bytes": 68
+  },
+  "my-first-pass": {
+   "rejected": [],
+   "checks": [
+    "40/40"
+   ],
+   "edits": [
+    {
+     "pass": "eqsat",
+     "stmt": "s:double.1",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:double.2",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:double.2",
+     "rules": []
+    }
+   ],
+   "ms": 167,
+   "eqsatApplyMs": 42,
+   "stats": {
+    "regions": 7,
+    "rewritten": 1,
+    "saturated": 5,
+    "hitNodes": 0,
+    "hitIterations": 2,
+    "nodes": 154,
+    "ms": 14,
+    "predicted": [
+     {
+      "stmt": "s:double.1",
+      "before": 3,
+      "after": 2
+     }
+    ]
+   },
+   "instructions": 50,
+   "heldout": 100,
+   "limited": 0,
+   "bytes": 20
+  },
+  "pressure": {
+   "rejected": [],
+   "checks": [],
+   "edits": [
+    {
+     "pass": "lvn",
+     "stmt": "s:mixer.1",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:mixer.10",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:mixer.10",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:mixer.10",
+     "rules": []
+    }
+   ],
+   "ms": 321,
+   "eqsatApplyMs": 82,
+   "stats": {
+    "regions": 31,
+    "rewritten": 0,
+    "saturated": 28,
+    "hitNodes": 3,
+    "hitIterations": 0,
+    "nodes": 1014,
+    "ms": 77,
+    "predicted": []
+   },
+   "instructions": 240,
+   "heldout": 480,
+   "limited": 0,
+   "bytes": 96
+  },
+  "regalloc-lab": {
+   "rejected": [],
+   "checks": [],
+   "edits": [
+    {
+     "pass": "simplify",
+     "stmt": "s:accum.6",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:accum.21",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:mixer.1",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:mixer.8",
+     "rules": []
+    }
+   ],
+   "ms": 390,
+   "eqsatApplyMs": 47,
+   "stats": {
+    "regions": 57,
+    "rewritten": 0,
+    "saturated": 48,
+    "hitNodes": 3,
+    "hitIterations": 6,
+    "nodes": 1434,
+    "ms": 45,
+    "predicted": []
+   },
+   "instructions": 2614,
+   "heldout": 5516,
+   "limited": 0,
+   "bytes": 348
+  },
+  "sha-chacha": {
+   "rejected": [],
+   "checks": [
+    "80/80"
+   ],
+   "edits": [
+    {
+     "pass": "fold",
+     "stmt": "s:sha256Block.98",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.4",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.16",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.30",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.31",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.34",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.83",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.100",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:sha256Block.101",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chacha20Block.56",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:rotr.0",
+     "rules": [
+      "algebra/shl-amount-32"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:sha256Block.98",
+     "rules": [
+      "algebra/and-comm",
+      "simplify/and-ones",
+      "algebra/and-xor-dist",
+      "algebra/and-xor-factor",
+      "algebra/xor-assoc-left"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:sha256Block.99",
+     "rules": [
+      "algebra/and-xor-factor",
+      "algebra/xor-assoc"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:rotl.0",
+     "rules": [
+      "algebra/shru-amount-32"
+     ]
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.125",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.127",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.129",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.131",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.133",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.135",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.137",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.139",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.141",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.143",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.145",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.147",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.149",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.151",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.153",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:sha256Block.155",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.6",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.9",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.12",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.15",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.18",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.21",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.24",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.27",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.31",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.34",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.37",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.38",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.39",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.40",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.41",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.132",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.134",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.136",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.137",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.139",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.141",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.142",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.144",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.146",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.147",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.149",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.151",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.154",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.156",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.159",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.161",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.164",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.166",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.169",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.171",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.174",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.176",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.179",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.181",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.184",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.186",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.189",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.191",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.194",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.196",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.199",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.201",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.204",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.206",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.209",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chacha20Block.211",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.16",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.10",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.69",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.64",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.46",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.58",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.40",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:sha256Block.103",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:sha256Block.100",
+     "rules": []
+    },
+    {
+     "pass": "lvn",
+     "stmt": "s:sha256Block.101",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:sha256Block.5",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:sha256Block.16",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:sha256Block.55",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:sha256Block.96",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:sha256Block.55",
+     "rules": []
+    },
+    {
+     "pass": "subst",
+     "stmt": "s:sha256Block.96",
+     "rules": []
+    }
+   ],
+   "ms": 7274,
+   "eqsatApplyMs": 645,
+   "stats": {
+    "regions": 424,
+    "rewritten": 4,
+    "saturated": 411,
+    "hitNodes": 3,
+    "hitIterations": 10,
+    "nodes": 3250,
+    "ms": 151,
+    "predicted": [
+     {
+      "stmt": "s:rotr.0",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:sha256Block.98",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:sha256Block.99",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:rotl.0",
+      "before": 5,
+      "after": 4
+     }
+    ]
+   },
+   "instructions": 221880,
+   "heldout": 440085,
+   "limited": 0,
+   "bytes": 5300
+  }
+ }
+}

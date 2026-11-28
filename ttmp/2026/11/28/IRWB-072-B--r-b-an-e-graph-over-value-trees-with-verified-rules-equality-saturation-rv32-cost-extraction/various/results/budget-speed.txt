@@ -1,0 +1,9 @@
+speed+egraph nodes   25 iterations  8: instructions 189553 / held-out 356958; rewritten 40, saturated 1224 of 1283, node stops 59, iteration stops 0; e-nodes 7786; pass body 520 ms; rejected 0
+speed+egraph nodes   50 iterations  8: instructions 188903 / held-out 355658; rewritten 42, saturated 1245 of 1283, node stops 38, iteration stops 0; e-nodes 8819; pass body 764 ms; rejected 0
+speed+egraph nodes  100 iterations  8: instructions 188893 / held-out 355638; rewritten 43, saturated 1265 of 1283, node stops 18, iteration stops 0; e-nodes 9857; pass body 1605 ms; rejected 0
+speed+egraph nodes  300 iterations  8: instructions 188853 / held-out 355558; rewritten 43, saturated 1267 of 1283, node stops 15, iteration stops 1; e-nodes 12897; pass body 2307 ms; rejected 0
+speed+egraph nodes 1000 iterations  8: instructions 188853 / held-out 355558; rewritten 43, saturated 1273 of 1283, node stops 9, iteration stops 1; e-nodes 19272; pass body 4275 ms; rejected 0
+speed+egraph nodes 3000 iterations  8: instructions 188853 / held-out 355558; rewritten 43, saturated 1275 of 1283, node stops 7, iteration stops 1; e-nodes 33571; pass body 7239 ms; rejected 0
+speed+egraph nodes  300 iterations  2: instructions 191615 / held-out 360502; rewritten 28, saturated 1127 of 1284, node stops 0, iteration stops 157; e-nodes 8548; pass body 744 ms; rejected 0
+speed+egraph nodes  300 iterations  4: instructions 188863 / held-out 355578; rewritten 43, saturated 1228 of 1283, node stops 12, iteration stops 43; e-nodes 12279; pass body 1412 ms; rejected 0
+speed+egraph nodes  300 iterations 16: instructions 188853 / held-out 355558; rewritten 43, saturated 1268 of 1283, node stops 15, iteration stops 0; e-nodes 12897; pass body 1917 ms; rejected 0

@@ -454,7 +454,7 @@ export class EGraph<D, J> {
   }
 
   // ---------- explanations ----------
-  /** The rule applications that prove `term(a) = term(b)` (with those of every premise), oldest dependency last. */
+  /** The rule applications that prove `term(a) = term(b)`: those on the forest path, and those of every premise. */
   explain(a: Id, b: Id, out: Set<J> = new Set(), seen: Set<Edge<J>> = new Set()): Set<J> {
     if (a === b) return out;
     if (this.find(a) !== this.find(b)) throw new Error(`egraph: ${a} and ${b} are not proved equal`);

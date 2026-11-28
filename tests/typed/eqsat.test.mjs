@@ -161,6 +161,27 @@ test('eqsat: the budget is a parameter; with one iteration the three-step rewrit
   eqsatObserver.stats = null;
 });
 
+test('eqsat: a planted unsound rule is caught twice: by the e-graph (an inconsistency) and by the gate', async () => {
+  const p = program('function f(x: i32, y: i32): i32 { return (x + y) * 3; }', { f: { x: [-9, 9], y: [1, 9] } });
+  // x + y → x passes no verifier (it is unsound); given to the pass directly it makes a cheaper, wrong term
+  const bad = rule('planted', XY, op('add', v('x'), v('y')), v('x'), { where: [{ pure: 'y' }] });
+  assert.equal(verifyAlgebraRule(bad, { random: 2000 }).verdict, 'unsound');
+  const before = text(p);
+  // alone, it only shortens the tree: the meaning check rejects the application and nothing is published
+  await assert.rejects(p.apply('eqsat', { params: { rules: [bad] } }), e => {
+    assert.equal(e.code, 'contractRejected');
+    return true;
+  });
+  assert.equal(text(p), before);
+  assert.equal(p.revisions.length, 1);
+  // with the tables, saturation derives a contradiction from it before anything is extracted
+  const all = [...EQSAT_TABLES.flatMap(t => t.rules), bad];
+  await assert.rejects(p.apply('eqsat', { params: { rules: all } }), /two different constants proved equal/);
+  assert.equal(text(p), before);
+  // the tables alone leave this function as it is
+  assert.equal((await p.apply('eqsat')).changed, false);
+});
+
 test('pipelines: O2+egraph and speed+egraph are O2 and speed with eqsat added; O2 and speed are as they were', () => {
   const without = n => PIPELINES[n].filter(x => x !== 'eqsat');
   assert.deepEqual(without('O2+egraph'), PIPELINES.O2);

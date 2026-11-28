@@ -278,13 +278,13 @@ chess-search went from 36 rewrites to 13 with the same instruction count (419,17
 Nothing.
 
 ### What I learned
-The cost model is the pass's only reason to edit. Making that literal also makes the model testable: every edit carries a predicted saving that step 11 compares with the backend.
+The cost model is the pass's only reason to edit. Making that literal also makes the model testable: every edit carries a predicted saving that step 12 compares with the backend.
 
 ### What was tricky
 Nothing.
 
 ### What warrants a second pair of eyes
-`simplify` still does the size-only cleanups (`x + 0`), so the pipelines lose nothing. A pipeline with `eqsat` instead of `simplify` would (measured in step 10).
+`simplify` still does the size-only cleanups (`x + 0`), so the pipelines lose nothing. A pipeline with `eqsat` instead of `simplify` would (measured in step 11).
 
 ### Code review instructions
 `src/typed/eqsat.ts`, the three lines after `graph.extract`.
@@ -362,13 +362,13 @@ This is the question of the lane.
 | sha-chacha | 111277 | 109497 | -1.60% | 219171 | 215611 | -1.62% | 19 |
 | all 50 | 789710 | 781905 | -0.99% | 1764291 | 1749408 | -0.84% | 93 |
 ```
-- The O2 and `speed` columns equal the coordinator's baselines (the script uses the same recipe; the baselines check in step 13 confirms the pipelines themselves are unchanged).
+- The O2 and `speed` columns equal the coordinator's baselines (the script uses the same recipe; the baselines check in step 14 confirms the pipelines themselves are unchanged).
 - Meaning checks: 5 `eqsat` applications changed a program under `O2+egraph` and 10 under `speed+egraph`; all 15 agreed on every case. No rejected application in any of the four runs.
 - Saturation: 4,317 regions under `O2+egraph` (7.1 e-nodes each on average), 4,297 saturated, 19 stopped at 300 nodes, 1 at 8 iterations. Under `speed+egraph`: 6,836 regions, 6,797 saturated, 36 and 3 stopped.
 - Evidence: every `eqsat` edit cites at least one rule. 11 of 36 (O2) and 26 of 93 (`speed`) cite only rules of strength `proof`. All the others also cite a `fold` rule (`by-construction`). None cites a rule of strength `reduced-width+argument`, and none a sampled one. O2's own rule edits: 71 proof, 43 by construction, 69 reduced-width of 183.
 
 ### What didn't work
-- Compile time from these runs is not usable. The two runs of a pair ran side by side on a loaded machine (`load average: 28.50`), and the base pipeline came out slower than the variant: `O2 128573 ms, O2+egraph 67779 ms`. Step 12 measures it interleaved.
+- Compile time from these runs is not usable. The two runs of a pair ran side by side on a loaded machine (`load average: 28.50`), and the base pipeline came out slower than the variant: `O2 128573 ms, O2+egraph 67779 ms`. Step 13 measures it interleaved.
 - One existing test failed on this build:
 ```
 test at tests/workbench/strategies.test.mjs:103:1
@@ -380,7 +380,7 @@ It asserts the number of built-in passes (22) and the exact list of pipeline nam
 
 ### What I learned
 - The gain is real and small, and it sits in few places: 4 projects under O2, 7 under `speed`.
-- 4 of the 36 O2 edits cite only `identities/shl-shl-one`. O2 does not run the `identities` pass, so that part of the gain comes from an existing table that `eqsat` happens to include, not from saturation. Step 10 separates the two.
+- 4 of the 36 O2 edits cite only `identities/shl-shl-one`. O2 does not run the `identities` pass, so that part of the gain comes from an existing table that `eqsat` happens to include, not from saturation. Step 11 separates the two.
 - `my-first-pass`: `(y + 1) + (y + 1)` became `(y + y) + 2`, predicted 3 to 2 instructions, measured 50 to 50. Without the rewrite `lvn` shares `y + 1` in a temporary, which is also 2 instructions. The cost model prices a tree; it does not know that a later pass would have shared a subtree.
 
 ### What was tricky
@@ -390,4 +390,154 @@ Reading the per-edit rule lists: an edit under `speed+egraph` cites up to 9 rule
 The test change in `tests/workbench/strategies.test.mjs`.
 
 ### Code review instructions
-`cd <ticket> && node scripts/06-tables.mjs various/results/O2.json various/results/O2+egraph.json` (and the `speed` pair). To re-measure: `node scripts/05-measure.mjs O2+egraph /tmp/x.json` (about 2 minutes on an idle machine; `speed+egraph` takes several, most of it chess-search).
+`cd <ticket> && node scripts/06-tables.mjs various/results/O2.json various/results/O2+egraph.json` (and the `speed` pair). To re-measure: `node scripts/05-measure.mjs O2+egraph various/results/again.json` (about 2 minutes on an idle machine; `speed+egraph` takes several, most of it chess-search).
+
+## Step 10: is the e-graph domain-independent in fact? A probe on Tix expressions
+
+While the variant runs were going I checked the placement claim with a probe: the same `EGraph` class over Tix's expression signature. It runs. It also showed why Tix is not a second client today.
+
+### Prompt Context
+See step 1.
+
+### What I did
+`scripts/09-tix-probe.mjs`: compiles `corpus/tensor/mlp/main.tix`, adds each statement's expression with `addTerm(exprSig, expr)`, saturates with three rules written in the script (`mul-comm`, `mul-assoc`, a factoring rule), extracts by a size cost, and prints the explanation.
+
+### Why
+The brief allows `src/stdlib/egraph/` only with a second client and names Tix's `exprSig`. Before writing "it can move later" in the report I wanted to see it work on another signature.
+
+### What worked
+```
+mlp.h: 6 -> 7 e-nodes, saturated after 2; cost 7 -> 7; rules -
+mlp.g: 14 -> 49 e-nodes, saturated after 5; cost 24 -> 24; rules mul-assoc
+mlp.y: 6 -> 7 e-nodes, saturated after 2; cost 7 -> 7; rules -
+operators seen: + reduce:sum * load:x load:w load:bias literal load:h tanh load:g load:v load:outBias
+```
+The module needed no change: terms through `Signature<T>`, the rules as `TermRule`, no Typed import.
+
+### What didn't work
+- First run: no rule fired. I had guessed the operator names `mul` and `add`; Tix's are `*` and `+` (the probe prints the operators it sees for that reason).
+- `exprSig` is a module-private `const` in `src/tensor/passes.ts`, and the lane may not change `src/tensor/`. The probe carries a copy.
+- Nothing became cheaper: `h + c*h*h*h` and `h * (1 + c*h*h)` have the same number of multiplications.
+
+### What I learned
+Three things stand between Tix and a real second client. (1) `exprSig` is not exported. (2) Tix has no template rules: `inline` and `split-sum` build their right-hand sides with functions because they substitute binders, and `saturate` rejects a function right-hand side. (3) Algebraic laws over f32 are not exact, so in Tix they would be tolerance-relation rules, which is lane R-C's subject. The brief's "Tix's `exprSig` could be one" is true of the signature and not yet of the rules.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+Nothing in the product: the probe is a script.
+
+### Code review instructions
+`node <ticket>/scripts/09-tix-probe.mjs`.
+
+## Step 11: four variants, to say where the gain comes from
+
+Four more runs over the corpus, each changing one thing. They show that the gain comes from the `algebra` laws and not from saturating the existing tables, that rewriting on ties is useless, that `eqsat` can stand in for `fold` and `simplify`, and that a directed first-match table written from the same hot shapes gets 80% of the gain under O2 and 51% under `speed`.
+
+### Prompt Context
+See step 1.
+
+### What I did
+All with `scripts/05-measure.mjs` except the last:
+- `EQSAT_TABLES=simplify,fold,identities … O2+egraph`: saturate with the 70 existing rules only.
+- `EQSAT_TIES=1 … O2+egraph`: also rewrite on equal instructions and fewer nodes.
+- `O2=egraph` and `speed=egraph`: the `+egraph` lists without `fold`, `simplify` and `identities`.
+- `scripts/10-greedy-baseline.mjs O2` and `speed`: a pass that exists only in the script. It applies 24 directed rules first-match through `tableBody`, up to three times at each place where the `+egraph` pipelines run `eqsat`. The rules: constants moved outward and folded (`(x + #a) + #b`, `(x + #a) << #k`, `(x ± #a) * #b`, `#c - (y ± #d)`), the three shift-amount rules, `x ^ x`, `x & x`, `x | x`, and common factors in each of the four operand positions for `and` over `xor`, `and` over `or` and `mul` over `add`. Each was verified with `verifyAlgebraRule` first (all `proof`).
+- To prove the `shl` rule of that table I extended `polynomial()` in `decide.ts` by one case: the evaluator's `a << k` is `a · 2^k`.
+
+### Why
+"Does equality saturation beat simplify and fold" has three possible causes behind a yes: the saturation, the new rules, or the cost model. The variants hold two fixed and vary one. The greedy table is the simplest alternative to the whole lane, and a recommendation needs its number.
+
+### What worked
+Totals over 50 projects, seed 7 and held-out:
+```
+O2                              1090271            2366832
+O2+egraph                       1073462  -1.54%    2333942  -1.39%   36 eqsat edits
+O2+egraph, existing tables only 1090079  -0.02%    2366528  -0.01%    4 eqsat edits (identities/shl-shl-one, f32-dsp)
+O2+egraph, ties                 1073462  -1.54%    2333942  -1.39%   67 eqsat edits
+O2=egraph (no fold, simplify)   1073392  -1.55%    2333802  -1.40%   82 eqsat edits
+O2+greedy (24 directed rules)   1076871  -1.23%    2340599  -1.11%
+speed                            789710            1764291
+speed+egraph                     781905  -0.99%    1749408  -0.84%   93 eqsat edits
+speed=egraph                     781779  -1.00%    1749158  -0.86%  219 eqsat edits
+speed+greedy                     785728  -0.50%    1756974  -0.41%
+```
+No application was rejected in any run.
+
+### What didn't work
+- `O2=egraph` shows div-magic at 729 against 769 with **no** `eqsat` edit, and `speed=egraph` 699 against 739. That is not a gain of the lane. Without `fold`, `x / (0 - 3)` keeps its divisor as `0 - 3`: `eqsat` sees the region `0 - 3`, finds `-3`, and does not rewrite because both cost one instruction. The backend then emits a `div` instruction instead of the multiply-and-shift sequence for a constant divisor, which is fewer instructions and slower on a real machine. Two things are wrong at once: the metric counts a `div` as one instruction, and the cost model does not know that a divisor wants to be a constant (a context the opaque parent would have to give its operand). I report the replace variant's totals with this stated; without div-magic the replace variants are 30 (O2) and 86 (`speed`) instructions better than the add variants, in chess-search and first-steps.
+- The greedy table cannot express `d * -36 + 90`: the rule language has no template for a negated constant, so `18 - (d - 2) * 36` becomes `90 - d * 36` (four instructions) where `eqsat` finds three, through `sub-as-add` and `fold-mul`. That is most of the chess-search difference (421,559 against 419,174).
+
+### What I learned
+- Saturating with the existing tables changes nothing that `fold` and `simplify` do not already do. The four edits it makes are `(x << 1) << 1`, a rule of `identities`, a table O2 does not run. The design note's prediction held.
+- `eqsat` alone replaces `fold` and `simplify` on this corpus with fewer edits (82 for O2's 183, 219 for `speed`'s 383) and equal or better instruction counts on every project. 69 of O2's 140 `simplify` edits are `not-*` rewrites. `O2=egraph` makes none of them (it has no edit with `reduced-width+argument` evidence) and loses no instruction, so on this corpus under O2 they were all cost-neutral: a branch fuses and flips a comparison either way. `eqsat` edits only where the cost model sees a gain.
+- The directed table gets 13,400 of the 16,809 instructions `eqsat` saves under O2 and 3,982 of 7,805 under `speed`. It needed four variants of each factoring law where the e-graph needs one law and commutativity, and I wrote it knowing which shapes pay. After inlining (`speed`) the constant chains are longer and the directed rules reach fewer of them.
+
+### What was tricky
+Reading the div-magic result correctly. A better number with no edit is a warning, not a result.
+
+### What warrants a second pair of eyes
+The greedy baseline's fairness: three applications per position, 24 rules. A different directed table would give a different number; the script is there to try one.
+
+### Code review instructions
+`cd <ticket>`; `node scripts/06-tables.mjs various/results/O2.json various/results/<variant>.json` for `O2+egraph-existing-tables`, `O2+egraph-ties`, `O2=egraph`, `O2+greedy` (and the `speed` ones).
+
+## Step 12: the budget and the cost model, measured
+
+The budget of 300 nodes and 8 iterations is the smallest tested at which no instruction count changes. The cost model predicted the backend's instruction change exactly for 128 of 129 rewritten statements.
+
+### Prompt Context
+See step 1.
+
+### What I did
+- `scripts/04-budget.sh O2+egraph <9 projects>` and `speed+egraph <11 projects>`: the projects where the pass rewrote something or stopped at a budget in step 9, at 25, 50, 100, 300, 1000 and 3000 nodes with 8 iterations, and at 2, 4 and 16 iterations with 300 nodes. chess-search under `speed` takes minutes per run, so I ran it apart at 100 and 1000 nodes only.
+- `scripts/07-cost-model.mjs O2+egraph` and `speed+egraph`: for every statement `eqsat` rewrote, the model's predicted change against the change in the number of image instructions whose `covers` name that statement, before and after that application; and the change of the whole image.
+- Rewrote the comment of `EQSAT_LIMITS` to say what was measured.
+
+### Why
+The standing instruction: a threshold is justified by a measurement. And the guide's open question 5 asks how often the extracted tree was not the one that compiled to fewer instructions.
+
+### What worked
+```
+O2+egraph nodes   25 iterations  8: instructions 697560 … rewritten 25, saturated 2740 of 2824, node stops 84; pass body 1608 ms
+O2+egraph nodes   50 iterations  8: instructions 693562 … node stops 37
+O2+egraph nodes  100 iterations  8: instructions 693410 … node stops 23
+O2+egraph nodes  300 iterations  8: instructions 693410 … node stops 19, iteration stops 1; pass body 1917 ms
+O2+egraph nodes 1000 iterations  8: instructions 693410 … node stops 9, iteration stops 6; pass body 3414 ms
+O2+egraph nodes 3000 iterations  8: instructions 693410 … node stops 6, iteration stops 6; pass body 4825 ms
+O2+egraph nodes  300 iterations  2: instructions 699525 … iteration stops 368
+O2+egraph nodes  300 iterations  4: instructions 693884 … iteration stops 96
+O2+egraph nodes  300 iterations 16: instructions 693410 … iteration stops 0
+speed+egraph nodes  100 iterations  8: instructions 188893
+speed+egraph nodes  300 iterations  8: instructions 188853
+speed+egraph nodes 1000 iterations  8: instructions 188853
+speed+egraph nodes 3000 iterations  8: instructions 188853
+speed+egraph nodes  300 iterations  4: instructions 188863
+speed+egraph nodes  300 iterations 16: instructions 188853
+speed+egraph chess-search: 274876 at 100, 300 and 1000 nodes
+```
+```
+O2+egraph: 36 rewritten statements; predicted saving 45 instructions, the statements' own instructions changed by -46, the images by -46
+  prediction exact for 35; the backend saved more than predicted for 1, less for 0
+  sha-chacha s:sha256Block.99: predicted -1, actual -2
+speed+egraph: 93 rewritten statements; predicted saving 121 instructions, the statements' own instructions changed by -121, the images by -123
+  prediction exact for 93
+```
+
+### What didn't work
+Nothing failed. Twelve regions of the nine O2 projects do not saturate even at 3000 nodes (6 stop at the node budget, 6 at 8 iterations): long sums and products, where commutativity and associativity alone generate a great many terms. The instruction counts do not change with the budget from 100 nodes on.
+
+### What I learned
+- The model is accurate for what it models. Under O2 the images shrink by exactly what the statements shrink; under `speed` by two more. So on this corpus the rewrites did not cause a spill or lengthen another statement, the effect the model cannot see.
+- What it does not model showed up elsewhere: `my-first-pass` (step 9), where a later pass would have shared a subtree, and the divisor context (step 11).
+- The pass body's time grows with the node budget (1.9 s at 300, 4.8 s at 3000 for nine projects) while the result does not.
+
+### What was tricky
+`covers` attributes an instruction to a statement and a value; I counted by statement, which survives the rewrite (the statement keeps its id, its value tree changes).
+
+### What warrants a second pair of eyes
+The static comparison is per application, right after `eqsat`. It does not follow the statement through later passes.
+
+### Code review instructions
+`various/results/budget-O2.txt`, `budget-speed.txt`, `cost-model-O2.txt`, `cost-model-speed.txt`; the scripts re-create them.

@@ -1,0 +1,74 @@
+add-const-assoc      proof      add(add(x, #a), #b) → add(x, #add(a, b))
+shl-add-const        proof      shl(add(x, #a), #k) → add(shl(x, k), #shl(a, k)) if pure k
+mul-add-const        proof      mul(add(x, #a), #b) → add(mul(x, b), #mul(a, b)) if pure b
+mul-sub-const        proof      mul(sub(x, #a), #b) → sub(mul(x, b), #mul(a, b)) if pure b
+sub-const-add        proof      sub(#c, add(y, #d)) → sub(#sub(c, d), y)
+sub-const-sub        proof      sub(#c, sub(y, #d)) → sub(#add(c, d), y)
+shl-amount-32        proof      shl(x, sub(32, y)) → shl(x, sub(0, y))
+shr-amount-32        proof      shr(x, sub(32, y)) → shr(x, sub(0, y))
+shru-amount-32       proof      shru(x, sub(32, y)) → shru(x, sub(0, y))
+xor-self             proof      xor(x, x) → 0 if pure x
+and-self             proof      and(x, x) → x if pure x
+or-self              proof      or(x, x) → x if pure x
+and-xor-factor-rr    proof      xor(and(x, z), and(y, z)) → and(xor(x, y), z) if pure z
+and-xor-factor-ll    proof      xor(and(z, x), and(z, y)) → and(z, xor(x, y)) if pure z
+and-xor-factor-lr    proof      xor(and(z, x), and(y, z)) → and(z, xor(x, y)) if pure z, pure x, pure y
+and-xor-factor-rl    proof      xor(and(x, z), and(z, y)) → and(xor(x, y), z) if pure z, pure x, pure y
+and-or-factor-rr     proof      or(and(x, z), and(y, z)) → and(or(x, y), z) if pure z
+and-or-factor-ll     proof      or(and(z, x), and(z, y)) → and(z, or(x, y)) if pure z
+and-or-factor-lr     proof      or(and(z, x), and(y, z)) → and(z, or(x, y)) if pure z, pure x, pure y
+and-or-factor-rl     proof      or(and(x, z), and(z, y)) → and(or(x, y), z) if pure z, pure x, pure y
+mul-add-factor-rr    proof      add(mul(x, z), mul(y, z)) → mul(add(x, y), z) if pure z
+mul-add-factor-ll    proof      add(mul(z, x), mul(z, y)) → mul(z, add(x, y)) if pure z
+mul-add-factor-lr    proof      add(mul(z, x), mul(y, z)) → mul(z, add(x, y)) if pure z, pure x, pure y
+mul-add-factor-rl    proof      add(mul(x, z), mul(z, y)) → mul(add(x, y), z) if pure z, pure x, pure y
+O2+greedy across-calls: 640 / 1280, 532 ms
+O2+greedy algebra: 20 / 40, 545 ms
+O2+greedy blend: 1925 / 3454, 768 ms
+O2+greedy bounds-lab: 5333 / 8266, 1325 ms
+O2+greedy bounds-offset: 1364 / 2870, 286 ms
+O2+greedy bounds-param: 502 / 1086, 190 ms
+O2+greedy bounds-two: 810 / 1204, 362 ms
+O2+greedy branches: 139 / 285, 327 ms
+O2+greedy bytecode-vm: 32295 / 45013, 1931 ms
+O2+greedy call-chain: 1050 / 2100, 337 ms
+O2+greedy calls: 651 / 1304, 161 ms
+O2+greedy checksum: 1410 / 4134, 237 ms
+O2+greedy chess-search: 421559 / 840080, 76084 ms
+O2+greedy collatz: 7461 / 20753, 113 ms
+O2+greedy constants: 60 / 120, 413 ms
+O2+greedy dead-code: 30 / 60, 659 ms
+O2+greedy diagnostics: 30 / 60, 153 ms
+O2+greedy distinct: 340 / 680, 45 ms
+O2+greedy div-checks: 162 / 324, 359 ms
+O2+greedy div-magic: 769 / 1549, 543 ms
+O2+greedy early-exit: 631 / 1046, 423 ms
+O2+greedy f32-dsp: 47458 / 82496, 6230 ms
+O2+greedy first-steps: 220 / 440, 427 ms
+O2+greedy fixed-point: 411 / 822, 849 ms
+O2+greedy fragments: 2299 / 5401, 615 ms
+O2+greedy gcd: 324 / 750, 172 ms
+O2+greedy heat-lab: 8832 / 26325, 1027 ms
+O2+greedy histogram: 2292 / 6744, 783 ms
+O2+greedy licm-nested: 1678 / 2930, 276 ms
+O2+greedy licm-traps: 153 / 516, 124 ms
+O2+greedy lz-roundtrip: 34551 / 73666, 4300 ms
+O2+greedy match-enum: 251 / 488, 283 ms
+O2+greedy my-analysis: 200975 / 615327, 903 ms
+O2+greedy my-first-pass: 50 / 100, 294 ms
+O2+greedy nested-loops: 2342 / 5344, 287 ms
+O2+greedy orders: 1194 / 2334, 1767 ms
+O2+greedy params-demo: 2299 / 5401, 245 ms
+O2+greedy pressure: 240 / 480, 133 ms
+O2+greedy ramp: 1040 / 2443, 575 ms
+O2+greedy records: 260 / 520, 106 ms
+O2+greedy regalloc-lab: 2614 / 5516, 660 ms
+O2+greedy regex-nfa: 40212 / 71892, 6084 ms
+O2+greedy sha-chacha: 222520 / 441365, 19344 ms
+O2+greedy sort: 5043 / 8134, 574 ms
+O2+greedy start-here: 3871 / 6932, 1467 ms
+O2+greedy strength: 1938 / 3876, 713 ms
+O2+greedy strings: 10833 / 20783, 884 ms
+O2+greedy ui-gallery: 1058 / 2648, 787 ms
+O2+greedy value-numbering: 3082 / 6458, 212 ms
+O2+greedy wrong-shift: 1650 / 4760, 574 ms

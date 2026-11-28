@@ -1,0 +1,2 @@
+speed+egraph: 93 rewritten statements; predicted saving 121 instructions, the statements' own instructions changed by -121, the images by -123
+  prediction exact for 93; the backend saved more than predicted for 0, less for 0; a rewrite that did not shrink its statement: 0

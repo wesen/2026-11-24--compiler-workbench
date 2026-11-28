@@ -1,0 +1,12 @@
+round 0 across-calls: 598 / 559 ms
+round 0 algebra: 168 / 147 ms
+round 0 blend: 400 / 309 ms
+round 0 bounds-lab: 999 / 1135 ms
+round 0 bounds-offset: 199 / 269 ms
+round 0 bounds-param: 203 / 214 ms
+round 0 bounds-two: 325 / 331 ms
+round 0 branches: 160 / 177 ms
+round 0 bytecode-vm: 2313 / 1742 ms
+round 0 call-chain: 558 / 898 ms
+round 0 calls: 615 / 694 ms
+round 0 checksum: 165 / 170 ms
