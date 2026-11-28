@@ -81,9 +81,22 @@ export function runMach(
   args: readonly number[],
   memBytes: Uint8Array,
   sig: CallSignature,
-  opts: { readonly limit?: number } = {},
+  opts: {
+    readonly limit?: number;
+    /**
+     * Called before each executed instruction with its function, its index, the call depth and a reader of the
+     * activation's registers (undefined for one that holds no defined value). For locating a disagreement.
+     */
+    readonly observe?: (
+      f: MachFn,
+      index: number,
+      depth: number,
+      read: (r: number) => number | undefined,
+    ) => void;
+  } = {},
 ): MachRun {
-  const limit = opts.limit ?? 2e5;
+  const limit = opts.limit ?? 2e5,
+    observe = opts.observe;
   const byName = new Map(mach.fns.map(f => [f.name, f]));
   const placed = placeCall(sig, args, memBytes, { fsPatterns: true });
   const bytes = placed.bytes,
@@ -146,6 +159,10 @@ export function runMach(
       if (!m) throw new Stop('fault', `${f.name}: ran past its code`);
       if (m.op === 'label') continue;
       if (++steps > limit) throw new Stop('limit', 'instruction limit');
+      if (observe)
+        observe(f, pc, depth, r =>
+          r < 64 ? (ok[r] ? R[r] : undefined) : vok[r - 64] ? V[r - 64] : undefined,
+        );
       switch (m.op) {
         case 'addi':
           set(m.rd, (get(m.rs1, m) + m.imm!) | 0, m);
