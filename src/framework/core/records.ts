@@ -8,7 +8,7 @@ import type {
   IREdge,
   Metric,
   Task,
-} from '../framework/core/types.js';
+} from './types.js';
 
 export interface InputDependency {
   type: 'input';

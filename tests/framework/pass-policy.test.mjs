@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Compiler, ref } from '../../dist/labs/runtime.js';
+import { Compiler, ref } from '../../dist/framework/core/runtime.js';
 import { task } from '../../dist/framework/core/types.js';
 
 function fixture(body=()=>7) {
