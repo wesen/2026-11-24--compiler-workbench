@@ -61,6 +61,12 @@ const SIGNATURES = new WeakMap<Task, string>();
 
 export interface CompilerOptions {
   maxCacheEntries?: number;
+  /**
+   * IRWB-069: how many finished runs the database keeps (default: all). Past it, the oldest runs' records, their
+   * invocations and derivations are dropped, and so is every artifact that no kept invocation produced and no
+   * cache entry holds. Cache entries are not history: reuse is unaffected.
+   */
+  maxRuns?: number;
 }
 export interface RunOptions {
   trace?: 'summary' | 'full';
@@ -102,9 +108,11 @@ export class Compiler implements Registry {
   private readonly byTask = new Map<string, Set<CacheEntry>>();
   private readonly lostEntries = new Map<string, string>();
   private readonly artifacts = new Map<string, Artifact>();
-  private readonly runRecords: RunRecord[] = [];
-  private readonly invocationRecords: InvocationRecord[] = [];
-  private readonly derivationRecords: DerivationRecord[] = [];
+  private runRecords: RunRecord[] = [];
+  private invocationRecords: InvocationRecord[] = [];
+  private derivationRecords: DerivationRecord[] = [];
+  private runCounter = 0;
+  readonly maxRuns: number;
   private tick = 0;
   private invocationCounter = 0;
   private active = 0;
@@ -112,6 +120,8 @@ export class Compiler implements Registry {
 
   constructor(options: CompilerOptions = {}) {
     this.maxCacheEntries = options.maxCacheEntries ?? 2048;
+    this.maxRuns = options.maxRuns ?? Infinity;
+    assert(this.maxRuns >= 1, 'The database keeps at least one run');
     assert(
       Number.isInteger(this.maxCacheEntries) && this.maxCacheEntries >= 0,
       'Cache capacity must be a nonnegative integer',
@@ -215,7 +225,7 @@ export class Compiler implements Registry {
 
   beginRun(label: string, options: RunOptions = {}): CompilationRun {
     const record: RunRecord = {
-      id: `run-${this.runRecords.length + 1}`,
+      id: `run-${++this.runCounter}`,
       label,
       startedAt: Date.now(),
       status: 'running',
@@ -329,6 +339,18 @@ export class Compiler implements Registry {
   /** Internal runtime boundary: only CompilationRun calls these methods. */
   _finish(): void {
     this.active--;
+    // trimmed in batches (at twice the bound, back to the bound), so a run costs amortized constant work
+    if (this.active === 0 && this.runRecords.length >= 2 * this.maxRuns) this.forget();
+  }
+  private forget(): void {
+    this.runRecords = this.runRecords.slice(-this.maxRuns);
+    const kept = new Set(this.runRecords.map(r => r.id));
+    this.invocationRecords = this.invocationRecords.filter(i => kept.has(i.runId));
+    this.derivationRecords = this.derivationRecords.filter(d => kept.has(d.runId));
+    const live = new Set<string>();
+    for (const i of this.invocationRecords) if (i.output) live.add(artifactKey(i.output));
+    for (const e of this.cache.values()) live.add(artifactKey(e.artifact));
+    for (const key of [...this.artifacts.keys()]) if (!live.has(key)) this.artifacts.delete(key);
   }
   _newInvocation(): string {
     return `inv-${++this.invocationCounter}`;

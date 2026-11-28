@@ -164,6 +164,17 @@ export interface PartsReport {
   /** False when the combined result was reused because no part's result changed (early cutoff). */
   readonly combined: boolean;
 }
+/**
+ * The runtime's bounds for a manager. Cache entries: one per part and analysis and one per analysis for the
+ * combined result, so the origin and a candidate of the largest corpus program (Candela, 332 functions, six
+ * analyses) need 2 x 333 x 6 = 3,996 entries to be held together without evicting each other; four times that
+ * leaves room for the variants a pipeline's revisions add (the runtime's default, 2,048, would not hold one
+ * revision's 1,998 beside its predecessor's). Runs: one request is one run; a pass application makes at most one
+ * request per analysis for its needs and two for its preservation checks, 18 for six analyses, so 64 runs keep
+ * the explanations of the last three applications. Older runs are forgotten; the cache is not.
+ */
+const QUERY_CACHE = 16384,
+  QUERY_RUNS = 64;
 const PART_QUERY = 'contracts.analysis.part',
   WHOLE_QUERY = 'contracts.analysis.whole',
   QUERY_VALUE = 'contracts.analysis.value';
@@ -212,7 +223,7 @@ export class AnalysisManager {
   private readonly activeFrames = new Map<string, Frame>();
   private readonly transformCache = new Map<string, CacheEntry>();
   /** IRWB-069: the query runtime that answers separable analyses; its records say what was reused and why. */
-  readonly queries = new Compiler({ maxCacheEntries: 1 << 16 });
+  readonly queries = new Compiler({ maxCacheEntries: QUERY_CACHE, maxRuns: QUERY_RUNS });
   /** The parts of the request being answered, by input key, and what its queries ran. */
   private partsNow:
     | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
