@@ -936,3 +936,50 @@ npm run build && npm run check
 node --test tests/framework/separable-analysis.test.mjs tests/framework/runtime-sync.test.mjs tests/typed/analyses-by-part.test.mjs
 node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check
 ```
+
+## Step 18: the gated Candela test, which fails at the base
+
+### What I did
+- `IRWB_CANDELA=1 node --test tests/typed/candela.test.mjs` (the two tests that the typed suite skips; the one in
+  this file runs O2 on Candela through `runPipeline` with a manager, then a 100-case meaning check).
+- `scripts/21-candela-100-case-check.mjs <dist> 100`: that last check alone, Candela against itself, on each
+  build.
+
+### Why
+Candela under O2 is the largest pipeline the part queries can be run through (332 functions), and no default
+suite runs it.
+
+### What worked
+The pipeline: `P4.2: O2 on Candela keeps its meaning` ran `runPipeline(r0, 'O2', { manager, inputs, count: 40 })`
+and passed `assert.deepEqual(run.steps.filter(s => s.rejected).map(s => s.pass), [])`; the whole test took
+232 s before failing at the next statement.
+
+### What didn't work
+```
+✖ P4.2: O2 on Candela keeps its meaning (IRWB_CANDELA=1) (232455.432679ms)
+  RangeError: Invalid string length
+      at Array.join (<anonymous>)
+      at encode (dist/framework/core/data.js:113:36)
+      at canonical (dist/framework/core/data.js:136:12)
+      at fingerprint (dist/framework/core/data.js:228:19)
+      at caseDigest (dist/framework/contracts/differential.js:128:12)
+      at prepare (dist/framework/contracts/differential.js:147:25)
+```
+The base build fails the same way: `node scripts/21-candela-100-case-check.mjs out/base/dist 100` prints
+`{"dist":"out/base/dist","count":100,"error":"RangeError: Invalid string length", ...}`, and so does `dist`.
+`caseDigest` builds one canonical text of all cases (33,200 with 100 per function, each with its memory image as
+hex) and that text is longer than V8 allows a string to be. With 40 cases per function, as the pipeline and E1
+use, it fits.
+
+### What I learned
+The gated test has been failing since `caseDigest` took its present form, unseen because it is skipped by
+default. It is the second cost of the same function that step 11 found.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+I did not change `differential.ts`. Whoever does should run this test.
+
+### Code review instructions
+`node scripts/21-candela-100-case-check.mjs out/base/dist 100` (about a minute).

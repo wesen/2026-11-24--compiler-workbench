@@ -256,7 +256,13 @@ Run on the final code (commit `f58622f`; later commits change only this ticket's
 | `tests/labs/*.test.mjs` (not in the brief's list) | 67 pass, 0 fail |
 | `npm run check` | clean |
 | `node tools/build-site.mjs` | `dist/site built in 350 ms: app.js 3251 KiB, ...` |
-CANDELA_ROW
+
+Beyond the list, I ran the gated Candela test once: `IRWB_CANDELA=1 node --test tests/typed/candela.test.mjs`.
+Its pipeline half holds with this change: O2 on Candela's 332 functions ran in 232 s with no rejected pass. The
+test then **fails at its last statement, in the base build as in this one**: the 100-case meaning check throws
+`RangeError: Invalid string length` in `caseDigest` (`differential.ts`), because the digest text of 33,200 cases
+with their memory images is longer than a JavaScript string can be. `scripts/21-candela-100-case-check.mjs
+out/base/dist` reproduces it on the base alone. It is the same code as the per-edit cost above.
 
 ## Files
 
@@ -290,6 +296,8 @@ CANDELA_ROW
 - **The brief's premise.** "With the runtime's queries keyed by function part, checking one edit took 138, 201
   and 223 ms ... against 390, 493 and 817 ms" reads as the effect of part-keyed analysis queries. It was mostly
   the effect of the prototype's per-root meaning check (see above). Item 2 as scoped cannot reproduce it.
+- **`tests/typed/candela.test.mjs` under `IRWB_CANDELA=1` fails at the base** (`RangeError: Invalid string
+  length` in `caseDigest`, see Acceptance). It is skipped by default, so no suite shows it.
 - **The meaning check per closure** (the guide's proposal part 3): not built; `differential.ts` and
   `typed/evaluate.ts` are outside the scope list. The measurement of what it is worth is above.
 - **Dependencies between part queries** (dominators requiring cfg, for early cutoff between analyses):
@@ -301,6 +309,8 @@ CANDELA_ROW
 - **Invalidation:** `invalidate(definition, subject)` invalidates the revision's record as before. The part
   queries are functions of content and are not invalidated; the next request reassembles the record from them.
 - `BACKLOG.md` (F44's entry) is not updated; it is not in my scope.
+- **The design note came after the first working version**, not before the code as the brief asked: the first
+  design failed when run (diary step 6), and I wrote the note for the design that replaced it.
 
 ## Later
 
