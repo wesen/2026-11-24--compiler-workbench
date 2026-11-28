@@ -25,7 +25,8 @@ import type { Signature } from './terms.js';
 export type Poly = ReadonlyMap<string, number>;
 
 /** `c` modulo 2^bits, as a signed bits-bit integer (bits from 1 to 32; 2^bits divides 2^32, so wrapping first is exact). */
-export const wrapWord = (c: number, bits = 32): number => (bits >= 32 ? c | 0 : (c << (32 - bits)) >> (32 - bits));
+export const wrapWord = (c: number, bits = 32): number =>
+  bits >= 32 ? c | 0 : (c << (32 - bits)) >> (32 - bits);
 
 export const polyConstant = (c: number, bits = 32): Poly =>
   wrapWord(c, bits) ? new Map([['', wrapWord(c, bits)]]) : new Map();
@@ -129,7 +130,8 @@ export function polynomialOf<T>(sig: Signature<T>, t: T, o: PolynomialOptions<T>
     const a = polynomialOf(sig, x, o);
     if (!a) return null;
     const amount = sig.constant?.(k);
-    if (amount !== undefined) return polyTimes(a, polyConstant(2 ** (((amount % w) + w) % w), w), o.idempotent, w);
+    if (amount !== undefined)
+      return polyTimes(a, polyConstant(2 ** (((amount % w) + w) % w), w), o.idempotent, w);
     const f = o.shiftFactor?.(k) ?? null;
     return f ? polyTimes(a, f, o.idempotent, w) : null;
   }

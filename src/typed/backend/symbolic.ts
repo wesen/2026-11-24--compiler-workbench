@@ -79,7 +79,19 @@ export function showSym(t: Sym, depth = 6): string {
   if (t.op === 'c') return String(t.imm);
   if (t.op === 'in') return String(t.imm);
   if (depth <= 0) return '…';
-  const imm = t.imm !== undefined && t.op !== '+' ? `:${t.imm}` : '';
+  if (t.op === '+') {
+    // a sum: its monomials `c*id*id`, the ids those of its atoms
+    const atoms = new Map(t.args.map(a => [String(a.id), showSym(a, depth - 1)]));
+    return String(t.imm)
+      .split(';')
+      .map(m => {
+        const [c, ...ids] = m.split('*').filter(x => x !== '');
+        const factors = ids.map(id => atoms.get(id) ?? `#${id}`);
+        return factors.length ? (c === '1' ? factors.join('·') : `${c}·${factors.join('·')}`) : c;
+      })
+      .join(' + ');
+  }
+  const imm = t.imm !== undefined ? `:${t.imm}` : '';
   return `${t.op}${imm}(${t.args.map(a => showSym(a, depth - 1)).join(', ')})`;
 }
 
@@ -122,7 +134,9 @@ export class Normalizer {
     if (c !== undefined) return this.n.c(c);
     const ms = polyMonomials(p);
     if (ms.length === 1 && ms[0][1] === 1 && !ms[0][0].includes('·')) return this.n.byId(+ms[0][0]);
-    const atoms = [...new Set(ms.flatMap(([m]) => (m ? m.split('·') : [])))].map(Number).sort((a, b) => a - b);
+    const atoms = [...new Set(ms.flatMap(([m]) => (m ? m.split('·') : [])))]
+      .map(Number)
+      .sort((a, b) => a - b);
     const t = this.n.make(
       '+',
       atoms.map(a => this.n.byId(a)),
@@ -234,14 +248,20 @@ export class Normalizer {
         const x = this.constOf(a[0]),
           y = this.constOf(a[1]);
         if (x !== undefined && y !== undefined) return n.c(mulh(x, y));
-        return n.make('mulh', [...a].sort((p, q) => p.id - q.id));
+        return n.make(
+          'mulh',
+          [...a].sort((p, q) => p.id - q.id),
+        );
       }
       case 'ite': {
         const c = this.constOf(a[0]);
         if (c !== undefined) return c ? a[1] : a[2];
         if (a[1] === a[2]) return a[1];
         // ite(c, x, y) = y + c·(x − y) for a 0/1 condition: exact modulo 2^32 at c = 0 and at c = 1
-        if (this.isBool(a[0])) return this.fromPoly(polyPlus(this.poly(a[2]), this.times(this.poly(a[0]), this.plus(a[1], a[2], -1))));
+        if (this.isBool(a[0]))
+          return this.fromPoly(
+            polyPlus(this.poly(a[2]), this.times(this.poly(a[0]), this.plus(a[1], a[2], -1))),
+          );
         return n.make('ite', a);
       }
       // f32: comparisons in three directions, reinterpretations as the identity, sign injections by name
@@ -313,7 +333,10 @@ export class Normalizer {
       const sum = polyPlus(px, py);
       return this.fromPoly(polyPlus(sum, op === 'or' ? xy : this.times(xy, polyConstant(2)), -1));
     }
-    return n.make(op, [x, y].sort((p, q) => p.id - q.id));
+    return n.make(
+      op,
+      [x, y].sort((p, q) => p.id - q.id),
+    );
   }
 
   /** eqz of a polynomial: a constant, the negation of a 0/1 term, eqz(x − y) for eqz(x ^ y), the sign canonical. */
@@ -429,8 +452,10 @@ export function magicDivisor(m: number, s: number): number | undefined {
   return e > 0n && e * (1n << 31n) <= p ? Number(d) : undefined;
 }
 
-export const riscvDiv = (a: number, b: number): number => (b === 0 ? -1 : a === MIN && b === -1 ? MIN : (a / b) | 0);
-export const riscvRem = (a: number, b: number): number => (b === 0 ? a : a === MIN && b === -1 ? 0 : a % b | 0);
+export const riscvDiv = (a: number, b: number): number =>
+  b === 0 ? -1 : a === MIN && b === -1 ? MIN : (a / b) | 0;
+export const riscvRem = (a: number, b: number): number =>
+  b === 0 ? a : a === MIN && b === -1 ? 0 : a % b | 0;
 const mulh = (a: number, b: number): number => Number((BigInt(a) * BigInt(b)) >> 32n) | 0;
 
 // ------------------------------------------------------------------------------------------ the concrete meaning
@@ -529,4 +554,22 @@ function compute(t: Sym, v: Valuation, memo: Map<number, number | Mem>): number 
   if (r === undefined) throw new Error(`symbolic: no meaning for ${t.op}`);
   return r;
 }
-const BINOP = new Set(['add', 'sub', 'mul', 'and', 'or', 'xor', 'shl', 'shr', 'shru', 'eq', 'ne', 'lt', 'gt', 'le', 'ge', 'ltu', 'geu']);
+const BINOP = new Set([
+  'add',
+  'sub',
+  'mul',
+  'and',
+  'or',
+  'xor',
+  'shl',
+  'shr',
+  'shru',
+  'eq',
+  'ne',
+  'lt',
+  'gt',
+  'le',
+  'ge',
+  'ltu',
+  'geu',
+]);
