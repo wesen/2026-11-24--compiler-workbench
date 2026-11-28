@@ -20,7 +20,10 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+J1 (round 6), Opus cell: an exact, per-block symbolic validator for RV32 instruction selection
+(`src/typed/backend/select-check.ts`, `symbolic.ts`; normal forms in `src/stdlib/term/poly.ts`), behind
+`selection: 'symbolic'`. Design note: `design-doc/01-...md`; report: `reference/02-report.md`; diary:
+`reference/01-diary.md`; probes in `scripts/`, their outputs in `various/`.
 
 ## Key Links
 

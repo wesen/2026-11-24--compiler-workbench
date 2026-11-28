@@ -146,7 +146,15 @@ another day's machine load: the ratio between arms of one run is the comparable 
   arrangements and blamed at the planted instruction; the default path unchanged; the divmagic lemma against
   `divisionMagic` for d < 5000; the f32 sign-injection readings against `f32Op`; the range premise; Z/2^8.
 - No existing test was changed.
-- Baselines, suites, tsc, build-site: see the diary's last step (the final message has the numbers).
+- Baselines (`02-baselines.mjs check` after `npm run build`): **no differences** (`various/08-baselines.txt`; its
+  informational inline timing rose under machine load and is not compared).
+- Suites, one file at a time (`scripts/06-suites.sh` → `various/06-suites.txt`): tests/typed 241 pass, 0 fail
+  (includes the 8 new ones); tests/framework 221/0; tests/workbench 31/0; tests/stdlib 67/0; tests/tensor (without
+  `*-gpu`) 75/0.
+- `npm run check` (tsc) clean; `node tools/build-site.mjs` builds (dist/site, 50 projects, 17 chapters).
+- Prettier: every file I created or changed is formatted. `format:check` still flags six files I did not touch
+  (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `evaluate.ts`,
+  `ir.ts`, `model.ts`), as on `r6-base`.
 
 ## Left out, and what I would do next
 
