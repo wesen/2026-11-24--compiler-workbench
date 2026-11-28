@@ -30,11 +30,11 @@ f43 = brief('framework use, measured', 'three hours', """## Your task: F43, the 
 Since IRWB-061 both lowerings are cross-IR transformations on the runner, but their default entry points are *pending* applications: `lowerToImage` (`src/typed/backend/compile.ts`) records `rv32.image-agrees` as owed and `cudaSource()` (`src/tensor/index.ts`) records `tensor.cuda-meaning` as owed. `lowerImageChecked` exists and is tested, but nothing in `src/` calls it. The user approved running the check by default.
 
 1. **Measure the cost** of `lowerImageChecked` against `lowerToImage` per corpus project at r0, O2 and `speed`.
-2. **Choose the default paths** where the check runs, from the measurement: for example the project compile (`src/typed/project.ts`), the workbench's image views (`src/workbench/programs.ts`, `candela.ts`), the tools that produce images (`tools/`), and `runTixCuda` (`src/tensor/index.ts`), which runs on the GPU anyway and can check what it runs. Where the check is too slow for an interactive path, keep it pending there and say so.
+2. **Choose the default paths** where the check runs, from the measurement. The callers of `lowerToImage` are `src/workbench/programs.ts` (around line 453), `src/workbench/candela.ts` (around 157), `tools/reference-check.mjs` (around 17; its `--o2` mode already checks with 100 cases by another route: unify it) and `tools/candela-render.mjs` (around 57); `src/typed/program.ts` and `project.ts` do not lower to images. The research tools `src/typed/attribute.ts`, `missed.ts` and `strategies.ts` also call it; leave them pending and say why in their record (other lanes own nearby files). `runTixCuda` (`src/tensor/index.ts`) runs on the GPU anyway and can check what it runs. Where the check is too slow for an interactive path, keep it pending there and say so. The guide's probe (`scripts/01-checked-lowering-cost.mjs` in the IRWB-068 ticket) measured, once on a loaded machine, 6.4 → 8.0 ms (first-steps) up to 342 → 737 ms (chess-search) after O2.
 3. **Record it:** a checked lowering publishes its evidence; a path that stays pending says why in its record.
 """, '- **Your evidence:** the cost table; a planted wrong image (as in IRWB-061\'s test) is caught on each default path you switched; the paths left pending and why.',
  'This step must not change them.',
- '`src/typed/program.ts`, `src/typed/project.ts`, `src/workbench/`, `tools/`, `src/tensor/index.ts`, and tests. Not `src/typed/backend/` (another lane restructures it now; call its exported functions only), `src/framework/`, `src/typed/analyses.ts`, `passes.ts` or `src/tensor/contract.ts`.')
+ '`src/workbench/`, `tools/`, `src/tensor/index.ts`, and tests. Not `src/typed/backend/` (another lane restructures it now; call its exported functions only), `src/typed/attribute.ts`, `missed.ts`, `strategies.ts`, `src/framework/`, `src/typed/analyses.ts`, `passes.ts` or `src/tensor/contract.ts`. **You are the only agent allowed to run the `*-gpu.test.mjs` tests this round** (the GPU is remote, through `tools/cuda-remote.mjs`); run one GPU job at a time.')
 
 ra = brief('research lane', 'five hours', RESEARCH + """
 
@@ -48,7 +48,7 @@ Today `compileImage` (`src/typed/backend/compile.ts`, with `select.ts`, `regallo
 - Coalescing: removed moves were redundant.
 - The composed correspondence from `typed.blocks` through the steps to the image equals today's `imageCorrespondence`.
 
-**Acceptance:** images byte-identical (the baselines); planted bugs (for example a dropped spill reload, two live values in one register, an interfering move coalesced, a wrong selection) each rejected by the validator of the step that caused it, with the failing instruction traced to its source statement; the cost of the validators against today's compile time. **Decision point:** if the validators cost more than the step they check, report it and say which ones are worth keeping.
+Reach liveness and ranges only through declared `needs` (another lane changes the analysis manager's internals now). **Acceptance:** images byte-identical (the baselines); planted bugs (for example a dropped spill reload, two live values in one register, an interfering move coalesced, a wrong selection) each rejected by the validator of the step that caused it, with the failing instruction traced to its source statement; the cost of the validators against today's compile time. **Decision point:** if the validators cost more than the step they check, report it and say which ones are worth keeping.
 """, '- **Your evidence:** the planted-bug table (bug, step that rejects it, traced source statement); the cost table; the design note.',
  'This step must not change them: images are byte-identical.',
  '`src/typed/backend/` (keep `lowerToImage`, `lowerImageChecked` and `imageCorrespondence` signatures; another lane calls them), new modules under `src/typed/backend/`, framework additions only if a domain-independent piece is missing (say why), and tests. Not `src/typed/program.ts`, `project.ts`, `src/workbench/`, `src/typed/analyses.ts`, `src/framework/core/` or the analysis manager.')
@@ -59,10 +59,10 @@ rb = brief('research lane', 'five hours', RESEARCH + """
 Typed's rewrite rules (`src/typed/rules/`: `simplify`, `fold`, `identities`; their evidence in `verify.ts`; matching through `src/stdlib/term` since IRWB-060) are applied greedily, one rule at a time, so the result depends on the order and a locally worse step that enables a better one is never taken.
 
 **The question:** does equality saturation (an e-graph with congruence closure; egg, Willsey et al.; Tate et al.) over Typed's value trees, with the verified rules, and extraction by an RV32 cost model, beat today's simplify and fold on executed instructions? And what share of the value edits can carry proofs?
-- The e-graph and saturation as a library module (`src/stdlib/term/` or a new `src/stdlib/egraph/`), domain-independent, with the term signature.
+- The e-graph and saturation: in the library (`src/stdlib/term/` or a new `src/stdlib/egraph/`) only if it gets a second client (Tix's expression signature `exprSig` could be one), per the library's admission rule; otherwise in `src/typed/egraph.ts`, written domain-independently so it can move later. Effectful or trapping values (`hasEffect`, `isPure` in `src/typed/analyses.ts`) are opaque leaves: an e-graph assumes referential transparency.
 - A Typed pass that builds an e-graph per value tree, saturates with the verified rule tables (with a budget), and extracts by a cost model of the RV32 lowering; its edits and derivations recorded as usual (each extracted rewrite cites its rules).
 - **A new pipeline** (for example `O2+egraph`, and one on `speed`): existing pipelines unchanged.
-- **Proofs without downloaded code:** no z3 or other downloaded solver. Use the rules' existing evidence (exhaustive at 8 bits plus an argument, proofs, sampled), or write a small decision procedure; report the share of value edits backed by each kind of evidence.
+- **Proofs without downloaded code:** no z3 or other downloaded solver. The 70 rules' recorded evidence is 16 proof, 6 exhaustive, 8 reduced-width plus argument and 40 by construction (none only sampled; BACKLOG A1 is out of date). Use it, or write a small decision procedure where a new rule needs one; report the share of value edits backed by each kind of evidence.
 
 **Measure:** executed instructions (seed 7/10 and held-out 1103/20, as the corpus measurements do) against O2 and `speed`; compile time; the share of value edits by evidence kind. **Decision point:** if extraction does not beat simplify and fold, report why (which rules, which shapes).
 """, '- **Your evidence:** the instruction table against O2 and `speed`; compile time; the evidence-kind table; the meaning checks pass on every corpus project under the new pipeline.',
@@ -83,7 +83,7 @@ Tix's `split-sum` reassociates a sum, so its meaning gate accepts results within
 CPU only: the gate runs against the interpreter. Do not run the GPU tests.
 """, '- **Your evidence:** the mutant table (class, count, miss rate before and after, at each case count); the corpus acceptance unchanged; the derivation of the bound in the design note.',
  'This step must not change them: every accepted revision stays accepted.',
- '`src/tensor/contract.ts`, the tolerance code it uses, `src/tensor/passes.ts` only where the gate is configured, mutant generators under `tests/tensor/` and your ticket\'s `scripts/`, and tests. Not `src/tensor/index.ts`, `cuda-*.ts`, `schedule.ts`, `src/framework/` or `src/typed/`.')
+ '`src/tensor/contract.ts`, `src/tensor/evaluate.ts` (to compute a running error bound next to the f64 reference), the tolerance code it uses, `src/tensor/passes.ts` only where the gate is configured, mutant generators under `tests/tensor/` and your ticket\'s `scripts/`, and tests. Not `src/tensor/index.ts`, `cuda-*.ts`, `schedule.ts`, `src/framework/` or `src/typed/`.')
 
 lanes = [('f44', f44, [('IRWB-069', 'fa')]), ('f43', f43, [('IRWB-070', 'op')]),
          ('ra', ra, [('IRWB-071-A', 'op'), ('IRWB-071-B', 'fa')]),
@@ -94,6 +94,9 @@ WT = '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees'
 out = []
 for name, text, items in lanes:
     os.makedirs(f'{P}/{name}/claude', exist_ok=True)
+    if name == 'f43':
+        text = text.replace('Do not run the full suite (`npm test`) and do not run the `*-gpu.test.mjs` files: other agents share this machine, and the coordinator runs the GPU suite at merge.', 'Do not run the full suite (`npm test`): other agents share this machine. You may run the `*-gpu.test.mjs` files (see Scope).')
+        assert 'You may run the `*-gpu.test.mjs` files' in text
     open(f'{P}/{name}/common.md', 'w').write(text)
     key = {}
     for item, cfg in items:

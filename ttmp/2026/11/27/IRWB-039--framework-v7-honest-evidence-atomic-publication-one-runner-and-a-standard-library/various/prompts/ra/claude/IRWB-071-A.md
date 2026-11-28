@@ -42,7 +42,7 @@ Today `compileImage` (`src/typed/backend/compile.ts`, with `select.ts`, `regallo
 - Coalescing: removed moves were redundant.
 - The composed correspondence from `typed.blocks` through the steps to the image equals today's `imageCorrespondence`.
 
-**Acceptance:** images byte-identical (the baselines); planted bugs (for example a dropped spill reload, two live values in one register, an interfering move coalesced, a wrong selection) each rejected by the validator of the step that caused it, with the failing instruction traced to its source statement; the cost of the validators against today's compile time. **Decision point:** if the validators cost more than the step they check, report it and say which ones are worth keeping.
+Reach liveness and ranges only through declared `needs` (another lane changes the analysis manager's internals now). **Acceptance:** images byte-identical (the baselines); planted bugs (for example a dropped spill reload, two live values in one register, an interfering move coalesced, a wrong selection) each rejected by the validator of the step that caused it, with the failing instruction traced to its source statement; the cost of the validators against today's compile time. **Decision point:** if the validators cost more than the step they check, report it and say which ones are worth keeping.
 
 ## Acceptance (all of these, checked on your last commit)
 - **Your evidence:** the planted-bug table (bug, step that rejects it, traced source statement); the cost table; the design note.

@@ -36,10 +36,10 @@ This is a research lane with two cells (Opus and Fable) working independently on
 Typed's rewrite rules (`src/typed/rules/`: `simplify`, `fold`, `identities`; their evidence in `verify.ts`; matching through `src/stdlib/term` since IRWB-060) are applied greedily, one rule at a time, so the result depends on the order and a locally worse step that enables a better one is never taken.
 
 **The question:** does equality saturation (an e-graph with congruence closure; egg, Willsey et al.; Tate et al.) over Typed's value trees, with the verified rules, and extraction by an RV32 cost model, beat today's simplify and fold on executed instructions? And what share of the value edits can carry proofs?
-- The e-graph and saturation as a library module (`src/stdlib/term/` or a new `src/stdlib/egraph/`), domain-independent, with the term signature.
+- The e-graph and saturation: in the library (`src/stdlib/term/` or a new `src/stdlib/egraph/`) only if it gets a second client (Tix's expression signature `exprSig` could be one), per the library's admission rule; otherwise in `src/typed/egraph.ts`, written domain-independently so it can move later. Effectful or trapping values (`hasEffect`, `isPure` in `src/typed/analyses.ts`) are opaque leaves: an e-graph assumes referential transparency.
 - A Typed pass that builds an e-graph per value tree, saturates with the verified rule tables (with a budget), and extracts by a cost model of the RV32 lowering; its edits and derivations recorded as usual (each extracted rewrite cites its rules).
 - **A new pipeline** (for example `O2+egraph`, and one on `speed`): existing pipelines unchanged.
-- **Proofs without downloaded code:** no z3 or other downloaded solver. Use the rules' existing evidence (exhaustive at 8 bits plus an argument, proofs, sampled), or write a small decision procedure; report the share of value edits backed by each kind of evidence.
+- **Proofs without downloaded code:** no z3 or other downloaded solver. The 70 rules' recorded evidence is 16 proof, 6 exhaustive, 8 reduced-width plus argument and 40 by construction (none only sampled; BACKLOG A1 is out of date). Use it, or write a small decision procedure where a new rule needs one; report the share of value edits backed by each kind of evidence.
 
 **Measure:** executed instructions (seed 7/10 and held-out 1103/20, as the corpus measurements do) against O2 and `speed`; compile time; the share of value edits by evidence kind. **Decision point:** if extraction does not beat simplify and fold, report why (which rules, which shapes).
 

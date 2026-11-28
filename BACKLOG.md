@@ -393,7 +393,7 @@ The six programs added in IRWB-012 to 017 (bytecode VM, SHA-256/ChaCha20, LZ, re
 ### A1: an e-graph over value trees, with verified rules _(decision)_
 
 - **What we know:**
-  - The 8 comparison-flip rules are verified "exhaustively at 8 bits plus an argument". The other rules carry sampled evidence.
+  - The rules' recorded evidence (70 rules, IRWB-068 guide): 16 proof, 6 exhaustive, 8 reduced-width plus argument (the comparison flips), 40 by construction; none only sampled.
   - Provenance already records every derivation step, which is what an equality-saturation explanation needs.
 - **What we don't know:** whether extraction by RV32 cost beats today's simplify/fold, and what share of executed instructions gets proof-backed derivations.
 - **Decision needed:** bit-vector reasoning. Either write a small decision procedure, or vendor z3 compiled to Wasm. The latter is downloaded code, so it is the user's call.
