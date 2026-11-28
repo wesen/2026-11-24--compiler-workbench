@@ -1,7 +1,7 @@
 ---
 Title: Core certificate spike
 Ticket: IRWB-081-C
-Status: active
+Status: review
 Topics:
     - compiler
     - verification
@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Cell C evidence and handoff for the consolidation round."
 LastUpdated: 2026-11-28T16:28:42.139990316-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -18,37 +18,9 @@ WhenToUse: ""
 
 # Core certificate spike
 
-## Overview
+The two prototype chains preserve the existing images and carry a composed certificate. The fused implementation misses the timing gate. The report gives the exact law changes, manager comparison and results by project.
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- compiler
-- verification
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+- [Spike report](analysis/01-spike-report.md)
+- [Design before implementation](design-doc/01-certificate-experiment.md)
+- [Implementation diary](reference/01-diary.md)
+- [Reproduction scripts](scripts/)

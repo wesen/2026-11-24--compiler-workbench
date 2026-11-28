@@ -1,0 +1,13 @@
+✔ MLP checks both transformations and produces exactly the existing owed CUDA candidate (137.896475ms)
+✔ both modes preserve the managed execution, its checks, bound ports and cover requirement (166.454916ms)
+✔ J1 block proofs retain range premises and only undecided blocks take the function differential (2084.031146ms)
+✔ a late fused rejection discards the prepared selection execution (19.568644ms)
+✔ a missing selection cover rejects the v6 check even for the correct machine code (38.910141ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2724.409931

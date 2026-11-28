@@ -1,0 +1,43 @@
+✔ all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise (5.049663ms)
+✔ all takes the weakest strength of the parts that decided the verdict (0.354251ms)
+✔ all is associative, commutative and idempotent on verdict and strength (7.897095ms)
+✔ firstDecided runs checks of one claim in order and stops at the first that decides (1.041994ms)
+✔ byParts checks one claim per part and reports the decided share as counts (0.704017ms)
+✔ composeRelation follows the five-row table, and is undefined across observations (0.999202ms)
+✔ composeRelation is associative wherever it is defined (1.016492ms)
+✔ a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown (189.107935ms)
+✔ Typed's backend as one term gives the same artifact, pairs and evidence in both modes (464.395484ms)
+✔ the framework surface is reported (exported names of src/framework) (5.891327ms)
+ℹ exported names in src/framework: 423
+⚠ the framework surface is a third smaller than at the round start (404 names by probe 01) (12.33179ms) # IRWB-079 target, checked at the end of phase 5
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 789.204758
+
+✖ failing tests:
+
+test at tests/framework/c0-laws.test.mjs:250:1
+⚠ the framework surface is a third smaller than at the round start (404 names by probe 01) (12.33179ms) # IRWB-079 target, checked at the end of phase 5
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(exportedNames() <= 269)
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c0-spike-al-irwb-081-c/tests/framework/c0-laws.test.mjs:254:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

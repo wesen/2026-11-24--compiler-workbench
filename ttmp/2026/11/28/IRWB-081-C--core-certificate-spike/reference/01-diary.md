@@ -147,3 +147,31 @@ An untimed corpus pass compared what the timing loop deliberately leaves lazy. A
 **What was tricky.** The plan interpreter and store are separate; capture the head at candidate preparation, not after awaiting the entire plan.
 **What warrants a second pair of eyes.** Group commit for two independent v6 executions remains outside this prototype.
 **Code review instructions.** Compare the repeat-publication assertion in c0-chains with the cross branch of runTransformation.
+
+## 7. Qualify the final source
+
+The final build retained the repeated-publication fix and passed the compile-only endpoint probe. Its separate 50-project certificate comparison matched both images, both modes' full evidence and the composed pairs.
+
+**Prompt Context.** Step 1.
+**What I did.** Rebuilt, repeated the entire timing sweep, ran the forced-map corpus comparison, and reran the focused checks. Committed the final source and probes at e656f94.
+**Why.** The qualification needed to exercise the final store behavior without timing the corpus comparison.
+**What worked.** Nine newly activated laws and five additional tests passed. The third timing sweep yielded +3.77% stepwise and +60.31% fused at the median across projects, with 27/50 and 0/50 passing the per-project gate.
+**What didn't work.** An attempted queued tmux shell command left no final timing file. Inspecting with `tmux -L irwb081c list-sessions` returned “no server running on /tmp/tmux-1000/irwb081c”. No shell diagnostic for that session was retained. Running the commands through scripts/07-qualify.sh under Bash with its own capture produced the final evidence.
+**What I learned.** Improving a formerly unknown proof can overturn an earlier sampled hold. Probe 05 demonstrates why the information-order monotonicity sentence does not apply to prioritized mixed-strength evidence.
+**What was tricky.** The gate compares individual project medians. An overall median inside 5% does not certify all projects.
+**What warrants a second pair of eyes.** Interpret the cost gap alongside the different check workloads and report the shared-host uncertainty.
+**Code review instructions.** Recreate the table with script 04, then run script 06 separately to force all maps.
+
+## 8. Close the evidence record
+
+All five requested CPU suites completed against the final build, and the coordinator's oracle printed `no differences`. The negative performance result remains the deciding migration constraint.
+
+**Prompt Context.** Step 1.
+**What I did.** Checked the five summaries, the baseline and site receipts, the final corpus comparison, the reproducible cost table and the diff against the validated source commit. Recorded the file inventory and qualification in the report.
+**Why.** Existing baselines do not compare evidence or manager records. The dedicated and corpus checks cover those separately.
+**What worked.** 672 tests passed, zero failed, three existing Candela gates skipped and one phase-5 TODO remained. The design, report and diary passed docmgr frontmatter validation. The final script printed “Qualification complete”.
+**What didn't work.** The per-project cost gate failed for 23 stepped projects and all 50 fused projects. No oracle differences or suite failures needed repair.
+**What I learned.** One common invocation can preserve the checks if the application coordinates staged publication. Evidence alone cannot replace the manager protocol.
+**What was tricky.** The surface TODO appears under Node's failing-test diagnostics while its process succeeds. The printed counts distinguish it from a failed acceptance test.
+**What warrants a second pair of eyes.** The proposed lazy intermediate mechanism needs an independent performance experiment before adoption.
+**Code review instructions.** Start with the report's cost table and manager comparison, inspect the repeated-publication and empty-cover tests, then reproduce the final sweep with Bash scripts/07-qualify.sh from the worktree root.
