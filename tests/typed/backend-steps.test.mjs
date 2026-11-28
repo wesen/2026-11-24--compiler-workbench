@@ -337,6 +337,61 @@ test('the machine interpreter on hand-written code: undefined values and a lost 
   );
 });
 
+test('the decode validator accepts a relaxed far branch and rejects another target', () => {
+  const L = name => ({ op: 'label', name, covers: [] });
+  const far = target => ({ op: 'beq', rs1: 10, rs2: 0, target, covers: [] });
+  const body = Array.from({ length: 1100 }, () => ({ op: 'addi', rd: 10, rs1: 10, imm: 1, covers: [] }));
+  const code = target => [
+    L('entry'),
+    far(target),
+    ...body,
+    L('near'),
+    ...body.slice(0, 4),
+    L('end'),
+    { op: 'ret', covers: [] },
+  ];
+  const mach = target => ({
+    formatVersion: 1,
+    program: 'hand',
+    source: { artifact: 'a', revision: 'r' },
+    options: B.checkBackendOptions({}),
+    stage: 'physical',
+    fns: [
+      {
+        name: 'f',
+        id: 'fn:f',
+        code: code(target),
+        localReg: [],
+        hints: [],
+        vregs: 0,
+        fregs: [],
+        outgoing: 0,
+        arrays: 0,
+        leaf: true,
+        frame: 0,
+        saved: [],
+        spills: 0,
+        regs: [],
+        origin: code(target).map(() => -1),
+      },
+    ],
+  });
+  const { output: image, correspondence } = B.encodeMach(mach('end'));
+  // 4416 bytes ahead: beyond a conditional branch's reach, so the inverse over a jump
+  assert.match(image.insns[0].text, /^bne a0, zero, 0x8$/);
+  assert.match(image.insns[1].text, /^jal zero, 0x/);
+  assert.deepEqual(correspondence[0], {
+    from: ['phy:f#1'],
+    to: [image.insns[0].id, image.insns[1].id],
+    relation: 'encoded',
+  });
+  assert.equal(B.checkEncoding(mach('end'), image).ok, true);
+  // the same words against code that branches elsewhere
+  const other = B.checkEncoding(mach('near'), image);
+  assert.equal(other.ok, false);
+  assert.match(other.reason, /reads `jal zero, 0x[0-9a-f]+`, not `jal zero, 0x[0-9a-f]+`/);
+});
+
 test('the equation validator on hand-written code', () => {
   const V = n => 64 + n,
     A0 = 10,

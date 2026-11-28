@@ -316,3 +316,44 @@ Forced merges test the coalescing use of the validator. For allocation I had ten
 
 ### What warrants a second pair of eyes
 - The 164 mutants the validator rejects and 40 runs do not refute. The ones I read are real bugs on inputs the cases do not reach (`chessDense`: `srli t0, a0, 28` instead of on the sign word, wrong only for negative arguments; `chessAttacked`: a register that still holds `v1` is overwritten on a path the cases do not take). The 400-case run (`various/11-allocation-mutants-400.txt`) says how many more cases refute; I did not prove the rest by hand.
+
+## Step 12: the cost run, and the decode check made cheaper
+
+Ran `05-cost.mjs --rounds 3` over the corpus at r0, then probes 10, 9 and 8 (commit `4d23dc8`'s build). I stopped the chain after these to change the decode check, so the numbers below are the first run; the report uses the second (step 13).
+
+### What I measured (first run)
+```
+50 projects, 135 functions, 7541 instructions, 3 rounds; sums of per-project medians in ms (sum of minima - sum of maxima)
+  facts           1603.5  (1418.7 - 1868.0)  5.68x compile
+  compile          282.4  (228.3 - 479.0)  1.00x compile
+  select           116.2  (105.4 - 183.6)  0.41x compile
+  allocate         110.8  (88.7 - 158.3)  0.39x compile
+  encode            39.6  (34.0 - 72.8)  0.14x compile
+  v.select        3582.3  (3142.7 - 4382.8)  12.69x compile
+  eval            1104.6  (982.7 - 1427.4)  3.91x compile
+  interp          2473.3  (2045.0 - 2981.6)  8.76x compile
+  v.equations      142.6  (126.1 - 317.9)  0.51x compile
+  v.decode         126.9  (93.6 - 299.8)  0.45x compile
+  pending         2388.4  (1985.3 - 3224.1)  8.46x compile
+  checked         7977.5  (6537.0 - 10105.6)  28.25x compile
+  stepped-        7125.4  (6183.6 - 8623.5)  25.23x compile
+  stepped        12621.3  (10722.7 - 17074.6)  44.69x compile
+  validated-      4603.5  (4126.0 - 5466.4)  16.30x compile
+  validated       8446.2  (7127.1 - 10738.5)  29.91x compile
+```
+- Probe 10 (per function, minimum of 7 runs, against the bare `allocate` and `finish`): `allocate+finish 55.4 ms   equations 68.4 ms   ratio of sums 1.23`; `per-function ratio equations / step: 10% 1.05  median 1.50  90% 2.23  max 2.84`; by size, 1.53 below 50 items, 1.35 from 50 to 200, 1.09 from 200 to 1000.
+
+### What I learned
+- **The decision point applies to two validators.** The equation validator costs 1.1 to 1.5 times the step it checks (more for small functions, where its fixed setup shows). The decode check cost 3.2 times encoding.
+- In absolute terms both are small: together 270 ms for the corpus, less than one `compileImage` of it (282 ms), and a thirtieth of today's checked lowering (7978 ms).
+- The sampled selection check costs 31 times selection, and two thirds of it is my interpreter (2473 ms against the evaluator's 1105 ms on the same cases).
+- `validated` (the step functions, both static validators, then `rv32.image-agrees`) costs 8446 ms against 7978 ms for today's `checked`: 6 % more for a proof of allocation and an exhaustive check of encoding. `stepped` costs 12621 ms: 58 % more than `checked`, and 7125 ms of it is spent before any check runs.
+- `facts` (liveness and ranges) cost 5.7 times `compileImage`. Every arm that goes through a fresh manager pays it; it is the largest single cost of an unchecked lowering and has nothing to do with this lane.
+
+### What I did
+- The decode check called the disassembler up to three times per word (twice to find relaxed branches, once to compare) and compared `covers` through `canonical`, a JSON encoding per instruction. It now disassembles each word once and compares the lists directly.
+- Reading the function for this I found a latent error: whether an item was a relaxed branch was derived from the next item's position, with the image's total as the fallback for a function's last item. No function ends in a branch, so it could not fire, but it was wrong. Pass 1 now records per item whether it found the relaxed form.
+- Test: a hand-built function whose branch reaches 4416 bytes: encoding relaxes it (`bne a0, zero, 0x8`, `jal zero, …`), the correspondence maps the one branch to the two words, the check accepts, and rejects the same words against code that branches elsewhere.
+
+### What warrants a second pair of eyes
+- No corpus function has a far branch at r0, so before this test the relaxed path of the decode check had never run.
