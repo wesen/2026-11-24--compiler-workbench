@@ -7,7 +7,12 @@ import { applyTransformationSync } from '../../dist/framework/passes/index.js';
 import { compileTix, cudaSource } from '../../dist/tensor/index.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import * as S from '../../dist/tensor/schedule.js';
-import { chooseLoops, scheduleFunction, scheduleSplitFunction } from '../../dist/tensor/strategy.js';
+import {
+  chooseLoops,
+  scheduleFunction,
+  scheduleSplitFunction,
+  splitSelection,
+} from '../../dist/tensor/strategy.js';
 import { hasSplit, splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';
 import { lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
 
@@ -123,6 +128,8 @@ test('a split loop plan is checked by the same legality: binding the lane to a b
   const initial = S.initialSchedule(fn).value;
   const plan = chooseLoops(initial, { split: true });
   assert.equal(plan.kernels[0].split, true);
+  // a split kernel's launch rule counts lanes per chunk (strategy.ts splitSelection)
+  assert.deepEqual(plan.kernels[0].select, splitSelection);
   assert.deepEqual(S.loopsEligible(initial, plan), { ok: true });
   const bad = structuredClone(plan);
   bad.kernels[0].variants[2].loops.find(l => l.id === 'r.0').bind = 'block.x';
