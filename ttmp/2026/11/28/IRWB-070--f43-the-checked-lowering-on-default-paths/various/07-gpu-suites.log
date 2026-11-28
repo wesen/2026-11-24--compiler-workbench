@@ -1,0 +1,6 @@
+== tests/tensor/cuda-gpu.test.mjs
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+seconds 181
+== tests/tensor/fusion-gpu.test.mjs

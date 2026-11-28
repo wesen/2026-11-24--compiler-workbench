@@ -120,3 +120,23 @@ The design note (`design-doc/01-…`) records the decisions. I decided them befo
 
 **What worked.** `node --test tests/tensor/run-checked-gpu.test.mjs`: 1 pass, 8.8 s.
 
+The Tix cost (`various/04-tix-run-cost.log`, three interleaved pairs per program): pending about 2.7 to 2.9 s per run (one remote round trip); checked about 6 to 7 s the first time a unit is checked, then 0.1 to 0.5 s more than pending, because the differential keeps decided verdicts per (case, subject revision, profile) in the process (`subjectKey` in `cuda-contract.ts`). conv2d stays above 5 s on repeats; not investigated.
+
+**What I learned.** `checkCudaLowering`'s supplied-candidate route made the Tix path simple: one lowering (pending), one check of that very unit, one run. The Typed side lacks the same route, which is why the workbench lowers twice.
+
+**What warrants a second pair of eyes.** `runTixCuda` now throws when the check rejects or cannot run (GPU unreachable): the run would fail in the second case anyway, but the message now names the check.
+
+**Code review instructions.** `node --test tests/tensor/run-checked-gpu.test.mjs` (GPU; one job at a time).
+
+## Step 6: the workbench suite catches a 72-column violation; the project-level pending test
+
+**What I did.** Ran `node --test tests/workbench/*.test.mjs`, `tests/framework/*.test.mjs`, `tests/stdlib/*.test.mjs` (`various/06-suites-a.log`).
+
+**What didn't work.** `tests/workbench/candela.test.mjs` failed: `assert.ok(widest(p.files['project.json']) <= 72)`: my `imageCheck.pending` reason was one 170-character string in Candela's project.json (the repository's files are 72-column tiles). `projectJson` wraps `about` and `try` prose into arrays of lines; I made it wrap `imageCheck.pending` the same way (`lines(joinText(…), 6)`), and `build` joins it back with `joinText`. My own test then compared the array with the string; it now joins. Also, my first run of the typed and tensor suites printed nothing: in zsh an unquoted `$files` is not split into words, so `node --test` got one argument containing newlines and the grep matched nothing. I re-ran them under `bash -c`.
+
+**What I did next.** Added to the Candela test in `checked-lowering.test.mjs` a project-level check: a built-in project (first-steps' files with `"imageCheck": { "pending": [...] }`) opened through `makeWb`; its image's `checked()` is `{ status: 'pending', check: 'rv32.image-agrees', reason }` with the joined reason; and `imageEngine`'s info carries Candela's reason. `DIVERGENCES.md` in `src/workbench/` says images are now checked.
+
+**What I learned.** The 72-column rule applies to generated project files too, and `projectJson` is where prose is wrapped.
+
+**Code review instructions.** `node --test tests/workbench/checked-lowering.test.mjs tests/workbench/candela.test.mjs`.
+
