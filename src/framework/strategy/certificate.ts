@@ -1,6 +1,6 @@
 import type { Artifact } from '../core/types.js';
 import { AnalysisManager } from '../contracts/analysis-manager.js';
-import type { PreparedTransformation } from '../contracts/types.js';
+import type { CheckEvidence, PreparedTransformation } from '../contracts/types.js';
 import { all, type Evidence } from '../check/index.js';
 import { applicationCheck, evidenceOf, executionEvidence } from '../check/application.js';
 import { composeRelation, type Relation } from '../relation.js';
@@ -9,6 +9,7 @@ import {
   applyTransformation,
   type CrossTransformation,
   type Transformation,
+  type IRSide,
   type TransformationResult,
 } from '../passes/transformation.js';
 import { PassError, publishAccepted } from '../passes/define-pass.js';
@@ -24,8 +25,26 @@ export interface ChainStep {
   readonly params?: unknown;
   readonly inputs?: Readonly<Record<string, unknown>>;
 }
-export const tryStep = (step: ChainStep): ChainStep => ({ ...step, optional: true });
-export const seq = (...steps: ChainStep[]) => steps;
+type Input<S extends ChainStep> = Parameters<S['transformation']['prepare']>[0]['before']['value'];
+type Output<S extends ChainStep> = S['transformation'] extends { to: IRSide<infer Out> } ? Out : Input<S>;
+type Chain = readonly [ChainStep, ...ChainStep[]];
+type Last<S extends Chain> = S extends readonly [...unknown[], infer L extends ChainStep] ? L : never;
+// A skipped step passes its input straight through, so both branches must feed the next leaf.
+type Next<S extends ChainStep> = S extends { optional: true } ? Input<S> | Output<S> : Output<S>;
+type Connected<S extends Chain> = S extends readonly [
+  infer A extends ChainStep,
+  infer B extends ChainStep,
+  ...infer Tail extends ChainStep[],
+]
+  ? [Next<A>] extends [Input<B>]
+    ? Connected<[B, ...Tail]>
+    : never
+  : unknown;
+
+export const tryStep = <S extends ChainStep>(step: S) => ({ ...step, optional: true as const });
+export function seq<const S extends Chain>(...steps: S & Connected<S>): S {
+  return steps;
+}
 interface RunOptions {
   readonly manager?: AnalysisManager;
   readonly store?: IRStore;
@@ -34,7 +53,11 @@ interface RunOptions {
   readonly params?: unknown;
   readonly owed?: string;
 }
-export async function run(steps: readonly ChainStep[], input: Artifact, options: RunOptions = {}) {
+export async function run<const S extends Chain>(
+  steps: S & Connected<S>,
+  input: Artifact<NoInfer<Input<S[0]>>>,
+  options: RunOptions = {},
+) {
   const origin = options.origin ?? input,
     manager = options.manager ?? new AnalysisManager();
   const records: { id: string; status: string }[] = [],
@@ -43,7 +66,9 @@ export async function run(steps: readonly ChainStep[], input: Artifact, options:
   const fused = options.mode === 'fused';
   let relation: Relation | undefined,
     started = false,
-    prepared: PreparedTransformation | undefined;
+    prepared: PreparedTransformation | undefined,
+    outputHead: Artifact | undefined,
+    outputGeneration: number | undefined;
   const registry = new AlgorithmRegistry().register(identityAlgorithm);
   const nodes = steps.map((step, i) => {
     const t = step.transformation,
@@ -81,6 +106,16 @@ export async function run(steps: readonly ChainStep[], input: Artifact, options:
           throw e;
         }
         const candidate = result.artifact;
+        // Capture the final lineage before its asynchronous checks, just as a cross-IR application does.
+        if (
+          fused &&
+          options.store &&
+          i === steps.length - 1 &&
+          options.store.revisions(candidate.id).length
+        ) {
+          outputHead = options.store.head(candidate.id);
+          outputGeneration = options.store.generation(candidate.id);
+        }
         let evidence: Evidence;
         if (owed)
           evidence = {
@@ -101,6 +136,8 @@ export async function run(steps: readonly ChainStep[], input: Artifact, options:
           for (const o of t.obligations.ensures) {
             const e = await applicationCheck(o).run({
               ...app,
+              relation: step.relation,
+              origin,
               manager,
               ports,
               correspondence: result.correspondence!,
@@ -112,19 +149,22 @@ export async function run(steps: readonly ChainStep[], input: Artifact, options:
                 prepared = p;
               },
             });
-            if (e.verdict !== 'holds') ctx.reject('contractRejected', e.reason ?? o.id, e);
+            if (e.verdict !== 'holds') {
+              records.push({ id: t.id, status: e.verdict === 'unknown' ? 'undecided' : 'rejected' });
+              ctx.reject('contractRejected', e.reason ?? o.id, e);
+            }
             decisions.push(e);
           }
           evidence = all(t.id, ...decisions);
         } else {
-          const contract = result.contract as PreparedTransformation | undefined;
+          const managed = t.obligations.ensures.find(o => 'category' in o && o.category === 'transformation');
           evidence = all(
             t.id,
             ...result.obligations
               .filter(o => o.phase === 'ensures')
               .map(o =>
-                contract?.execution?.transformation.id === o.id
-                  ? executionEvidence(contract.execution)
+                managed?.id === o.id
+                  ? executionEvidence(o.id, o.evidence as readonly CheckEvidence[])
                   : evidenceOf(o.id, { ok: true, evidence: o.evidence }),
               ),
           );
@@ -149,10 +189,12 @@ export async function run(steps: readonly ChainStep[], input: Artifact, options:
   try {
     const execution = await execute(plan('certificate', sequence('steps', ...nodes)), registry, input);
     if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);
-    const artifact = execution.value as Artifact;
-    if (fused) publishAccepted({ id: 'seq' }, options.store, undefined, artifact, prepared, undefined);
+    const artifact = execution.value as Artifact<Next<Last<S>>>;
+    if (fused)
+      publishAccepted({ id: 'seq' }, options.store, outputHead, artifact, prepared, outputGeneration);
     let composed: EntityCorrespondence | undefined;
     return {
+      status: options.owed ? ('undecided' as const) : ('accepted' as const),
       artifact,
       certificate: {
         origin: revisionRef(origin),

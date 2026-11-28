@@ -7,10 +7,11 @@ import type {
   PortValues,
   PreparedTransformation,
   TransformationDefinition,
-  ContractExecution,
+  CheckEvidence,
   IRType,
 } from '../contracts/types.js';
 import { semanticCorrespondence } from '../passes/define-pass.js';
+import type { Relation } from '../relation.js';
 import type { EntityCorrespondence } from '../ir/types.js';
 import type { ContractPorts, EnsuresContext, EnsuresCheck } from '../passes/transformation.js';
 import { all, type Check, type Evidence, type Verdict, type Strength } from './index.js';
@@ -44,8 +45,19 @@ export function evidenceOf(claim: string, result: CheckResult): Evidence {
   };
 }
 
-export function executionEvidence(record: ContractExecution): Evidence {
-  return all(record.transformation.id, ...record.checks.map(c => evidenceOf(c.definition.id, c)));
+export function executionEvidence(claim: string, checks: readonly CheckEvidence[]): Evidence {
+  return all(
+    claim,
+    ...checks.map(c => {
+      const evidence = evidenceOf(c.definition.id, c);
+      if (c.phase === 'correspondence')
+        return { ...evidence, method: 'correspondence coverage', strength: 'proved' as const };
+      if (c.assurance === 'declared') return { ...evidence, strength: 'declared' as const };
+      if (c.assurance === 'proof' || c.assurance === 'checked-exact')
+        return { ...evidence, strength: 'proved' as const };
+      return evidence;
+    }),
+  );
 }
 
 export function differential<P extends Ports, C, O>(spec: DifferentialSpec<P, C, O>): Check<PortValues<P>> {
@@ -59,7 +71,9 @@ export function differential<P extends Ports, C, O>(spec: DifferentialSpec<P, C,
   };
 }
 
-export interface Application extends EnsuresContext<any, any, any> {
+export interface Application extends Omit<EnsuresContext<any, any, any>, 'relation'> {
+  readonly relation: Relation;
+  readonly origin: Artifact;
   readonly manager: AnalysisManager;
   readonly correspondence: EntityCorrespondence;
   readonly ports: ContractPorts;
@@ -74,7 +88,8 @@ export function applicationCheck(
       id: obligation.id,
       version: '1',
       async run(ctx) {
-        return evidenceOf(obligation.id, await obligation.check(ctx));
+        const relation = ctx.relation.kind === 'within' ? 'tolerance' : 'exact';
+        return evidenceOf(obligation.id, await obligation.check({ ...ctx, relation }));
       },
     };
   return {
@@ -97,7 +112,7 @@ export function applicationCheck(
         { deferCommit: true },
       );
       ctx.stage(prepared);
-      return executionEvidence(prepared.execution);
+      return executionEvidence(obligation.id, prepared.execution.checks);
     },
   };
 }

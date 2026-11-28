@@ -2,6 +2,7 @@ export type Verdict = 'holds' | 'fails' | 'unknown';
 export type Strength = 'proved' | 'sampled' | 'declared';
 export interface Evidence {
   readonly claim: string;
+  readonly subject?: string;
   readonly verdict: Verdict;
   readonly strength: Strength;
   readonly method: string;

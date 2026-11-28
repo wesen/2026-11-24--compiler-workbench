@@ -64,6 +64,11 @@ test('both modes preserve the managed execution, its checks, bound ports and cov
     assert.ok(record.checks.some(c => c.phase === 'correspondence'));
     assert.equal(record.correspondence[0].id, 'covers');
     assert.equal(store.head(artifact.id).revision, artifact.revision);
+    if (mode === 'fused') {
+      const generation = store.generation(artifact.id);
+      await run(chain, b, { mode, manager, store });
+      assert.equal(store.generation(artifact.id), generation + 1);
+    }
     assert.equal(store.revisions('mach:' + b.value.program + ':selected').length, mode === 'fused' ? 0 : 1);
   }
 });
@@ -106,4 +111,31 @@ test('a late fused rejection discards the prepared selection execution', async (
   );
   assert.equal(store.revisions('img:' + b.value.program).length, 0);
   assert.equal(manager.snapshot().executions[0].status, 'rolled-back');
+});
+
+test('a missing selection cover rejects the v6 check even for the correct machine code', async () => {
+  const { applicationCheck } = await import('../../dist/framework/check/application.js');
+  const { selectionContract } = await import('../../dist/typed/backend/steps.js');
+  const before = blocks('first-steps');
+  const stepped = await lowerImageStepped(before, {}, { manager: new AnalysisManager() });
+  const { artifact: candidate, correspondence } = stepped.steps[0].result;
+  const manager = new AnalysisManager();
+  const app = {
+    manager,
+    before,
+    candidate,
+    origin: before,
+    relation: { kind: 'exact', anchor: 'input', observe: 'typed.run' },
+    inputs: {},
+    params: {},
+    correspondence: { ...correspondence, entries: [] },
+    ports: { inputs: { program: before }, outputs: { mach: candidate } },
+    stage() {
+      assert.fail('a rejected execution must not be offered for publication');
+    },
+  };
+  await assert.rejects(applicationCheck(selectionContract()).run(app), /Correspondence mapping is empty/);
+  const [rejected] = manager.snapshot().executions;
+  assert.equal(rejected.error.code, 'correspondence');
+  assert.equal(rejected.correspondence[0].id, 'covers');
 });
