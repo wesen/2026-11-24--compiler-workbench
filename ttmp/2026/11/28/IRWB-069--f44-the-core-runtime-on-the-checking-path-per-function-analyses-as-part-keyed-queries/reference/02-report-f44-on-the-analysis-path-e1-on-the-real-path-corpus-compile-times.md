@@ -137,7 +137,60 @@ neither built here (both need `src/framework/contracts/differential.ts` or `src/
 
 ### Corpus compile time under O2 and `speed`
 
-CORPUS_TABLE
+Method: one build per process. A process compiles every project of a series under O2 and under `speed`, each
+from a fresh `Program`, and reports its whole CPU time; the builds alternate, and which goes first alternates by
+round (`scripts/16-corpus-compile-one-build.mjs`, `scripts/18-corpus-totals.sh 10 5`,
+`scripts/19-summarize-totals.mjs`, output `various/13-corpus-totals.jsonl`). chess-search is two thirds of the
+corpus's compile time, so it is its own series. Build: commit `f58622f` (the final code). Load average 1.5 to
+2.3. Head revisions were equal between the builds for every project and pipeline in every run.
+
+The 49 projects other than chess-search, CPU seconds per process:
+
+| Round | first | base | new | new / base |
+|---:|---|---:|---:|---:|
+| 1 | base | 18.42 | 17.72 | 0.962 |
+| 2 | new | 19.40 | 18.64 | 0.960 |
+| 3 | base | 19.16 | 19.15 | 0.999 |
+| 4 | new | 18.95 | 20.77 | 1.096 |
+| 5 | base | 19.22 | 19.61 | 1.020 |
+| 6 | new | 22.21 | 19.20 | 0.864 |
+| 7 | base | 19.17 | 18.74 | 0.977 |
+| 8 | new | 19.36 | 20.17 | 1.042 |
+| 9 | base | 19.60 | 24.49 | 1.249 |
+| 10 | new | 19.04 | 19.11 | 1.004 |
+| median | | 19.20 | 19.17 | 0.999 |
+| minimum | | 18.42 | 17.72 | 0.962 |
+| mean | | 19.45 | 19.76 | 1.016 |
+
+chess-search alone:
+
+| Round | first | base | new | new / base |
+|---:|---|---:|---:|---:|
+| 1 | base | 38.13 | 38.22 | 1.002 |
+| 2 | new | 36.59 | 36.43 | 0.996 |
+| 3 | base | 38.47 | 41.45 | 1.078 |
+| 4 | new | 35.99 | 40.35 | 1.121 |
+| 5 | base | 38.72 | 36.14 | 0.933 |
+| median | | 38.13 | 38.22 | 1.002 |
+| minimum | | 35.99 | 36.14 | 1.004 |
+| mean | | 37.58 | 38.52 | 1.025 |
+
+The base's own run-to-run spread, (max − min) / median, is 0.197 for the 49 projects and 0.072 for
+chess-search. The medians differ by 0.1% and 0.2%, the minima by −3.8% and +0.4%, the means by +1.6% and +2.5%;
+the new build used less CPU in 5 of 10 and 2 of 5 rounds. **The corpus compile time is unchanged within the
+run-to-run spread.** It is also not faster: see "Does a pipeline benefit?".
+
+What these totals cannot resolve, and other instruments do: on a program of one to four functions every request
+recomputes every part, and a computed request costs 0.1 to 0.2 ms more than before (next section). For the
+roughly 2,500 computed requests of the 49 projects that is about 0.4 s of 19 s, 2%. A paired run of six small
+projects, 20 rounds, both builds in one process (`various/11-small-projects-22-rounds.jsonl`,
+`scripts/15-summarize-small.mjs`), gives a median of 1.038 for the ratio of the minimum CPU times (0.887 to
+1.106 over 12 project-pipelines): 1 to 9 ms on compiles of 12 to 190 ms.
+
+Two earlier designs are in the diary (steps 13 and 16) with their raw files, and I do not rely on them: both
+builds in one process disturb each other (the same compile of sha-chacha under O2 took 1.45 s or 2.3 to 2.7 s in
+one process, for either build, and 0.9 s for both builds in processes of their own), and one such run I also
+disturbed with my own concurrent probes.
 
 ### Fixed costs
 
@@ -189,7 +242,21 @@ runtime tests kept their assertions; only their import path changed.
 
 ## Acceptance
 
-ACCEPTANCE
+Run on the final code (commit `f58622f`; later commits change only this ticket's documents).
+
+| Check | Result |
+|---|---|
+| My evidence | E1 on the real path before and after (above); corpus compile times (above); the tests in bold above |
+| Baselines | `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check` after `npm run build`: `no differences from .../various/baselines/main.json` (its informational line: `inline on attention 0.562 -> 0.665 ms`) |
+| `tests/typed/*.test.mjs` | 205 tests: 203 pass, 0 fail, 2 skipped (`P4.2` and `P4.5`, behind `IRWB_CANDELA=1`) |
+| `tests/framework/*.test.mjs` | 221 pass, 0 fail |
+| `tests/workbench/*.test.mjs` | 25 tests: 24 pass, 0 fail, 1 skipped (`Candela opens as a project`, behind `IRWB_FULL=1`) |
+| `tests/stdlib/*.test.mjs` | 67 pass, 0 fail |
+| `tests/tensor/*.test.mjs` without `*-gpu` | 64 pass, 0 fail |
+| `tests/labs/*.test.mjs` (not in the brief's list) | 67 pass, 0 fail |
+| `npm run check` | clean |
+| `node tools/build-site.mjs` | `dist/site built in 350 ms: app.js 3251 KiB, ...` |
+CANDELA_ROW
 
 ## Files
 
