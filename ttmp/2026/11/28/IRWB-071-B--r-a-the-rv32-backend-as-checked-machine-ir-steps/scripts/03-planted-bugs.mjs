@@ -56,14 +56,20 @@ for (const plant of plants(B)) {
     } catch (e) {
       whole = `no image: ${String(e.message).slice(0, 80)}`;
     }
+    // the same plant through lowerImageValidated (no stages published; selection found by elimination)
+    const oneStep = await B.lowerImageValidated(art, plant.options, { manager: new AnalysisManager(), check, fns }).then(
+      () => 'ACCEPTED',
+      e => (e instanceof B.StepRejected ? `${e.step} / ${e.check}` : `threw ${e.name}`),
+    );
     const t = outcome.traces?.[0];
     console.log(`\n== ${plant.id} (${plant.about}) on ${id}; planted at ${hit.at}`);
     console.log(`   made by ${plant.step}; rejected by ${outcome.step}${outcome.check ? ' / ' + outcome.check : ''}`);
     for (const x of outcome.traces ?? []) console.log(`   - ${x.problem.message}\n     output ${x.problem.output ?? '-'} needed by ${x.problem.neededBy ?? '-'} input ${x.problem.input ?? '-'} -> statements ${x.statements.join(', ') || '(none; entities ' + x.entities.join(', ') + ')'}`);
     console.log(`   rv32.image-agrees on the planted image: ${whole}`);
-    rows.push(`| ${plant.id} | ${id} | ${plant.step} | ${outcome.step === plant.step ? 'same step' : '**' + outcome.step + '**'} | ${t ? t.problem.message.replace(/\|/g, '\\|').slice(0, 150) : '-'} | ${t?.statements.join(', ') || t?.entities.join(', ') || '-'} | ${whole} |`);
+    console.log(`   lowerImageValidated: ${oneStep}`);
+    rows.push(`| ${plant.id} | ${id} | ${plant.step} | ${outcome.step === plant.step ? 'same step' : '**' + outcome.step + '**'} | ${t ? t.problem.message.replace(/\|/g, '\\|').slice(0, 150) : '-'} | ${t?.statements.join(', ') || t?.entities.join(', ') || '-'} | ${whole} | ${oneStep} |`);
   }
   if (!done) rows.push(`| ${plant.id} | - | ${plant.step} | no place in ${ids.join(', ')} | | | |`);
 }
-console.log('\n| plant | project | made by | rejected by | first problem | statements | rv32.image-agrees |\n|---|---|---|---|---|---|---|');
+console.log('\n| plant | project | made by | rejected by | first problem | statements | rv32.image-agrees | lowerImageValidated |\n|---|---|---|---|---|---|---|---|');
 console.log(rows.join('\n'));

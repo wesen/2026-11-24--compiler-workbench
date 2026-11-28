@@ -6,6 +6,7 @@
 //   - the machine interpreter agrees with the emulator on the physical stage (it runs the code allocation made);
 //   - each planted bug (backend-steps-plants.mjs) is rejected by the check of the step that made it, never by a
 //     later one, and the rejection names an instruction that traces to a source statement;
+//   - `lowerImageValidated`: the same step functions and validators in one transformation, no stages published;
 //   - the equation validator alone, on hand-written code: a removed copy, a clobbered value, a missing reload.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +15,7 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 import { plants } from './backend-steps-plants.mjs';
 
 await installVendor();
+const { canonical } = await import('../../dist/framework/core/data.js');
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 const { createIRArtifact, IRStore } = await import('../../dist/framework/ir/index.js');
 const { isCross } = await import('../../dist/framework/passes/index.js');
@@ -213,6 +215,51 @@ test('with endToEnd the finished image also passes rv32.image-agrees, recorded a
   const last = got.steps.at(-1).result;
   assert.equal(last.artifact.revision, got.image.revision);
   assert.equal(last.obligations[0].id, 'typed.lower-rv32'); // the lowering's own contract: rv32.image-agrees
+});
+
+test('lowerImageValidated: the same image and checks in one transformation; plants named by step', async () => {
+  for (const id of ['first-steps', 'regalloc-lab', 'f32-dsp']) {
+    const src = source(id),
+      art = Program.fromProject(src).artifact(),
+      store = new IRStore();
+    const want = direct(art, {});
+    const got = await B.lowerImageValidated(
+      art,
+      {},
+      {
+        manager: new AnalysisManager(),
+        store,
+        check: { inputs: src.meta?.inputs },
+      },
+    );
+    assert.equal(got.image.revision, want.image.revision, id);
+    assert.equal(canonical(got.correspondence), canonical(want.correspondence), id);
+    assert.equal(store.head(`img:${art.value.program}`).revision, got.image.revision);
+    assert.deepEqual(
+      got.result.obligations.map(o => o.id),
+      ['rv32.equations', 'rv32.decodes', 'typed.lower-rv32'],
+    );
+  }
+  // every plant is named by the step that made it; a selection plant by elimination, located to its statement
+  const src = source('regalloc-lab'),
+    art = Program.fromProject(src).artifact();
+  for (const plant of plants(B)) {
+    if (plant.step === 'rv32.coalesce') continue; // regalloc-lab does not coalesce; the stepped test covers it
+    const { hit, fns } = plant.fns();
+    const outcome = await B.lowerImageValidated(art, plant.options, {
+      manager: new AnalysisManager(),
+      check: { inputs: src.meta?.inputs },
+      fns,
+    }).then(
+      () => null,
+      e => e,
+    );
+    assert.ok(hit.at, plant.id);
+    assert.ok(outcome instanceof B.StepRejected, `${plant.id}: ${outcome ? outcome.message : 'accepted'}`);
+    assert.equal(outcome.step, plant.step, `${plant.id}: ${outcome.message}`);
+    assert.ok(outcome.traces[0]?.entities.length > 0, `${plant.id}: traces to nothing`);
+    if (plant.step === 'rv32.select') assert.equal(outcome.check, 'rv32.image-agrees');
+  }
 });
 
 test('the equation validator on hand-written code', () => {

@@ -220,7 +220,7 @@ First cost numbers (`05-cost.mjs --rounds 2` on four projects) and probe 8.
 
 ## Step 8: corpus-wide results of probes 3, 6 and 7; a first acceptance run
 
-Ran, in the background and one after the other: the acceptance commands on the build of commit `e2a5d0c`-era code (before step 9; the final run is in step 10), and probes 6, 7 and 3 over the corpus.
+Ran, in the background and one after the other: the acceptance commands on the build of commit `bca94ee` (before the changes of step 9; the final run is in step 10), and probes 6, 7 and 3 over the corpus.
 
 ### What I measured
 - Probe 6, whole corpus (`various/06-forced-merges.txt`): `{"functions":64,"kept":59,"bothAccept":3,"bothReject":48,"onlyValidator":8,"onlyRuns":0}`.

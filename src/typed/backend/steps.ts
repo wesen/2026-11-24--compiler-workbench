@@ -17,6 +17,9 @@
  * `lowerImageStepped` applies the steps and composes their correspondences; the composition relates the same
  * entities as `imageCorrespondence`. When a step's check rejects, `StepRejected` names the step, the instructions
  * the validator blames, and the source statements they trace to through the correspondences of the steps before.
+ *
+ * `lowerImageValidated` runs the same step functions and the same validators inside one transformation, without
+ * publishing the stages: what the checks cost when the intermediate artifacts are not wanted.
  */
 import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
 import { defineTransformation } from '../../framework/contracts/definitions.js';
@@ -817,7 +820,7 @@ function rejected(
   const traces = problems.map((problem): StepTrace => {
     let entities: string[] = [];
     try {
-      entities = problem.input ? traceBack(chain, problem.input) : [];
+      entities = chain.length && problem.input ? traceBack(chain, problem.input) : [];
     } catch {
       // an entity the chain does not have (the witness named none): the covers below still say where it came from
     }
@@ -827,8 +830,14 @@ function rejected(
         if (!entities.includes(c) && step === 'rv32.select') entities.push(c);
     return { problem, entities, statements: entities.filter(e => st.get(e)?.kind === 'stmt') };
   });
+  const named = error.evidence as { check?: string } | undefined;
   const check =
-    step === 'rv32.select' ? 'rv32.mach-agrees' : step === 'rv32.encode' ? 'rv32.decodes' : 'rv32.equations';
+    named?.check ??
+    (step === 'rv32.select'
+      ? 'rv32.mach-agrees'
+      : step === 'rv32.encode'
+        ? 'rv32.decodes'
+        : 'rv32.equations');
   return new StepRejected(step, check, traces, error.evidence, error);
 }
 
@@ -878,13 +887,24 @@ async function locateRejectedSelection(
   },
   needs: typeof FACTS,
 ): Promise<StepProblem[]> {
-  const st = storeOf(blocks.value),
-    check = opts.check ?? {};
   const facts = {
     liveness: (await opts.manager.analyse(needs.liveness, blocks)).value,
     ranges: (await opts.manager.analyse(needs.ranges, blocks)).value,
   };
-  const mach = selectMach(blocks, options, facts, { ...stepFunctions, ...opts.fns }).output;
+  return firstDisagreement(
+    blocks,
+    selectMach(blocks, options, facts, { ...stepFunctions, ...opts.fns }).output,
+    opts.check,
+  );
+}
+
+/** The first of `check`'s cases on which selected code disagrees with the evaluator, located; none: no problem. */
+function firstDisagreement(
+  blocks: Artifact<TypedBlocks>,
+  mach: Rv32Mach,
+  check: ImageCheckParams = {},
+): StepProblem[] {
+  const st = storeOf(blocks.value);
   for (const fn of st.fns.keys())
     for (const c of casesFrom(st, fn, {
       count: check.count ?? 40,
@@ -982,6 +1002,105 @@ export async function lowerImageStepped(
     steps: applied,
     chain,
   };
+}
+
+/**
+ * The same checks without the intermediate artifacts: one transformation, `rv32.lower-validated`, from the revision
+ * to the image. Its `prepare` runs the step functions in memory; its `ensures` are the static validators on the
+ * stages it kept (`rv32.equations` for coalescing and allocation, `rv32.decodes` for encoding) and then the
+ * lowering's own contract, `rv32.image-agrees`, on the finished image.
+ *
+ * Selection has no check of its own here; it is found by elimination. Allocation and coalescing are proved and the
+ * encoding is checked word by word, so an image that passes those and disagrees with the evaluator was selected
+ * wrongly (or breaks an assumption the validators state). The disagreeing case is then run on the selected code by
+ * the machine interpreter and located to a statement (`locateSelection`).
+ *
+ * A rejection is a `StepRejected`, as from `lowerImageStepped`; the blamed instruction traces to the source through
+ * its `covers` (there is no chain of correspondences to follow). Nothing is published unless every check passes.
+ */
+export async function lowerImageValidated(
+  blocks: Artifact<TypedBlocks>,
+  options: BackendOptionsInput = {},
+  opts: {
+    readonly manager: AnalysisManager;
+    readonly check?: ImageCheckParams;
+    readonly store?: IRStore;
+    readonly id?: string;
+    readonly fns?: Partial<StepFunctions>;
+    /** Run `rv32.image-agrees` after the static validators (default true). */
+    readonly endToEnd?: boolean;
+  },
+): Promise<Lowered & { readonly result: TransformationResult<TypedBlocks, Rv32Image> }> {
+  const fns = { ...stepFunctions, ...opts.fns };
+  let stages: { sel: Rv32Mach; virtual: Rv32Mach; physical: Rv32Mach } | undefined;
+  const failed = (step: string, check: string, r: CheckResult): CheckResult =>
+    r.ok ? r : { ...r, evidence: { ...(r.evidence as object), step, check } };
+  const t = transformation<TypedBlocks, Rv32Image, typeof FACTS, StepParams>({
+    id: 'rv32.lower-validated',
+    version: '1',
+    description: 'Lower a typed.blocks revision through the backend steps, validating each in memory',
+    from: { ir: BlocksIR, adapter: blocksAdapter },
+    to: { ir: ImageIR, adapter: imageAdapter },
+    needs: FACTS,
+    relation: 'exact',
+    prepare({ before, params, facts }) {
+      const sel = selectMach(before, params?.options ?? {}, facts, fns).output;
+      const virtual = wantsCoalescing(sel) ? coalesceMach(sel, fns).output : sel;
+      const physical = allocateMach(virtual, fns).output;
+      const image = encodeMach(physical, fns).output;
+      stages = { sel, virtual, physical };
+      return {
+        output: image,
+        outputId: `img:${before.value.program}`,
+        correspondence: coverEntries(before, image),
+        edits: image.insns.length,
+      };
+    },
+    bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
+    obligations: {
+      ensures: [
+        {
+          id: 'rv32.equations',
+          check: () => {
+            const { sel, virtual, physical } = stages!;
+            const coalesced =
+              virtual === sel
+                ? { ok: true }
+                : failed('rv32.coalesce', 'rv32.equations', checkEquations(sel, virtual));
+            return coalesced.ok
+              ? failed('rv32.allocate', 'rv32.equations', checkEquations(virtual, physical))
+              : coalesced;
+          },
+        },
+        {
+          id: 'rv32.decodes',
+          check: ({ candidate }) =>
+            failed('rv32.encode', 'rv32.decodes', checkEncoding(stages!.physical, candidate.value)),
+        },
+        ...(opts.endToEnd === false ? [] : [loweringContract(opts.check)]),
+      ],
+    },
+  });
+  try {
+    const result = await applyTransformation(t, blocks, {
+      manager: opts.manager,
+      store: opts.store,
+      params: { options },
+      outputId: opts.id,
+    });
+    return { image: result.artifact, correspondence: result.correspondence!, result };
+  } catch (e) {
+    if (!(e instanceof PassError) || e.code !== 'contractRejected') throw e;
+    const named = e.evidence as { step?: string } | undefined;
+    if (named?.step) throw rejected(named.step, [], blocks, e);
+    // the static validators accepted and the image disagrees: selection, by elimination
+    (e as { evidence?: unknown }).evidence = {
+      ...(e.evidence as object),
+      check: 'rv32.image-agrees',
+      problems: stages ? firstDisagreement(blocks, stages.sel, opts.check) : [],
+    };
+    throw rejected('rv32.select', [], blocks, e);
+  }
 }
 
 /** The pairs of a correspondence as a set of `from -> to` lines, with `from ->` for a removed entity and `-> to`
