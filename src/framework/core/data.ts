@@ -1,4 +1,5 @@
 import { sha256Parts } from './sha256.js';
+export { sha256Parts };
 
 /**
  * Values that `immutable` produced: deep-frozen plain records and arrays in canonical form (finite numbers, -0 as 0,
