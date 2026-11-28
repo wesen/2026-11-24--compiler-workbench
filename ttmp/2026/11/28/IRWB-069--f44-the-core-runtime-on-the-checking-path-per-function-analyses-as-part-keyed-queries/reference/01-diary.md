@@ -564,3 +564,47 @@ a kept `reuse`, it calls `spec.cases` and `caseDigest(current)` and throws `base
 
 ### Code review instructions
 `node scripts/07-summarize-e1.mjs various/03-e1-real-path-chess-controlled.jsonl` reprints the table.
+
+## Step 12: fixed costs where nothing is separable; the manager's runtime made at first use; errors unwrapped
+
+### What I did
+- `scripts/08-fixed-costs.mjs`: base build against this build, interleaved, 7 rounds, CPU time: constructing an
+  `AnalysisManager` (2,000 per round), and the baselines script's informational timing (Tix `inline` on
+  attention, 50 applications per round).
+- First result: `manager/new 0.0102 ms` each against `manager/base 0.0007 ms`; `inline/new 2.25 ms` against
+  `inline/base 2.17 ms` (ranges 2.03–3.20 and 1.81–3.19).
+- The manager built its `Compiler` and registered a kind and two passes in its constructor. I made it lazy:
+  `get queries()` builds it at the first separable request. Second result (`various/05-fixed-costs.txt`):
+  `manager/new 0.0021`, `manager/base 0.0024`; `inline/new 2.48` (2.22–3.25), `inline/base 2.22` (1.93–3.22).
+- `answerByParts` rethrows the root cause of a runtime `CompileError`, so a part analysis that throws reaches
+  the caller as the error it threw (test added to `separable-analysis.test.mjs`).
+- `node tools/build-site.mjs`: `dist/site built in 1346 ms: app.js 3246 KiB, ...`.
+- Suites so far: framework, stdlib and labs 355 pass, 0 fail; tensor without the `-gpu` files 64 pass, 0 fail;
+  workbench 24 pass, 0 fail, 1 skipped (`Candela opens as a project ... (IRWB_FULL=1)`, skipped by its own
+  environment guard).
+
+### Why
+Step 8's timing line (2.7 ms against a recorded 0.56) had to be explained before I could say the change costs
+nothing where no analysis is separable. Tix has no separable analysis, so its only exposure is the manager's
+constructor.
+
+### What worked
+With the lazy runtime, constructing a manager costs what it did. Tix `inline` is the same in both builds within
+the rounds' spread: the medians differ by 0.26 ms and each build's own range is 1.3 ms wide. The recorded
+0.56 ms was taken on an idle machine; both builds give about 2.2 ms today.
+
+### What didn't work
+Nothing failed.
+
+### What I learned
+A runtime with one kind and two passes costs about 10 microseconds to construct. That would have been paid by
+every manager, including the ones Tix and the labs make per operation.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+Nothing in particular.
+
+### Code review instructions
+`node scripts/08-fixed-costs.mjs 7` needs the base build of step 4.

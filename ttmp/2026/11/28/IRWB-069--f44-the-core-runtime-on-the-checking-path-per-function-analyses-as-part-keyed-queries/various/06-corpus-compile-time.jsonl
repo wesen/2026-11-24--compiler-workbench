@@ -46,3 +46,6 @@
 {"round":0,"id":"checksum","build":"base","pipe":"speed","ms":396.56,"cpu":168.12,"functions":1}
 {"round":0,"id":"checksum","build":"new","pipe":"O2","ms":227.22,"cpu":124.61,"functions":1}
 {"round":0,"id":"checksum","build":"new","pipe":"speed","ms":218.82,"cpu":180.25,"functions":1}
+{"round":0,"id":"chess-search","build":"new","pipe":"O2","ms":40222.08,"cpu":18982.04,"functions":50}
+{"round":0,"id":"chess-search","build":"new","pipe":"speed","ms":178045.64,"cpu":72329.04,"functions":50}
+{"round":0,"id":"chess-search","build":"base","pipe":"O2","ms":40299.44,"cpu":19870.62,"functions":50}

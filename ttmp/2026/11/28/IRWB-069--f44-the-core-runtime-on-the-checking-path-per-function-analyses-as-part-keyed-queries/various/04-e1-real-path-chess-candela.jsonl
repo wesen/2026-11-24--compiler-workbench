@@ -6,3 +6,4 @@
 {"seed":1907,"edit":1,"fn":"fn:chessAcceptScore","first":"base","cases":2000,"base":{"a3Ms":123.39,"meaningMs":1694.09,"dfMs":1389.61,"a3Cpu":63.25,"meaningCpu":1061.15,"dfCpu":946.9},"new":{"a3Ms":125.59,"meaningMs":2194.64,"dfMs":61.85,"a3Cpu":95.51,"meaningCpu":1094.44,"dfCpu":24.44}}
 {"seed":1907,"edit":2,"fn":"fn:chessAcceptScore","first":"new","cases":2000,"base":{"a3Ms":196.33,"meaningMs":2607.22,"dfMs":1830.05,"a3Cpu":64.22,"meaningCpu":1097.08,"dfCpu":916.44},"new":{"a3Ms":94.06,"meaningMs":2552,"dfMs":65.64,"a3Cpu":39.06,"meaningCpu":1068.19,"dfCpu":24.62}}
 {"id":"candela","functions":332,"statements":12358,"values":37220}
+{"seed":7,"edit":1,"fn":"fn:cdlRenderSpan","first":"base","cases":13280,"base":{"a3Ms":1008.97,"meaningMs":60275.99,"dfMs":50850.44,"a3Cpu":617.06,"meaningCpu":36675.09,"dfCpu":19045.42},"new":{"a3Ms":1428.26,"meaningMs":71003.1,"dfMs":294.77,"a3Cpu":617.46,"meaningCpu":38660.72,"dfCpu":163.59}}
