@@ -9,7 +9,11 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/typed/sccp.ts
+      Note: runPasses delegates to Program.pipeline
+    - Path: repo://src/workbench/programs.ts
+      Note: the workbench pipeline method delegates
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-29T16:46:40.706408597-05:00
