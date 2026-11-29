@@ -277,3 +277,34 @@ Confirm the source, tests and coordinator oracles are absent from this documenta
 Run `git show --stat HEAD` and follow the links in the ticket index.
 
 The sandboxed `git add` failed with `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/p2-a-sm-irwb-100-b/index.lock': Read-only file system`. The retry requests access to write this worktree's Git index.
+
+## Step 6 — Resume on the restored guide
+
+The restored guide settles the missing scope and provides the cost and planted-fault probes. The earlier commit contained the starting report and diary, but no separate design note.
+
+### Prompt Context
+See Step 1 and the continuation naming base 3879b3f.
+
+### What I did
+Read the lane, its ownership and findings, and the round design. Wrote the runner-phase design note and copied probe 01.
+
+### Why
+The phases and comparable benchmark must be agreed in the repository before changing code.
+
+### What worked
+Node reports v24.18.0. Docmgr located the existing dated ticket, diary and starting report.
+
+### What didn't work
+`cat ttmp/2026/11/28/IRWB-100-B*/design-doc/*.md` reported `no matches found`. Added the requested design note.
+
+### What I learned
+The symbolic backend prototype explicitly overrides its sampled check. The cost pairing requires preserving that selection.
+
+### What was tricky
+A lazy view must survive the contexts constructed for eligibility and prepare without being evaluated by object spread.
+
+### What warrants a second pair of eyes
+Review the attempt boundary and publication ownership for abandoned generators.
+
+### Code review instructions
+Read the design note before reviewing the red tests and implementation commits.
