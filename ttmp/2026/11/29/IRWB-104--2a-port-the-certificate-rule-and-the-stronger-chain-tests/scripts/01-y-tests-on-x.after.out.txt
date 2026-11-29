@@ -1,0 +1,17 @@
+✔ 1. a step runs its preservation claims in both modes; a false one refuses at preserves (71.34076ms)
+✔ 2. step(t, { also }) runs the added obligation: Typed's meaning contract through the chain (53.170388ms)
+✔ 3. attemptStep(coalesce) with the default tolerance rejects the planted coalescing bug in both modes (1981.756243ms)
+✔ 4. RunContext.pending owes every step and publishes nothing (19.986019ms)
+✔ 5. a relation object is accepted, the spelling kept, and the application's relation is the object (3.597466ms)
+✔ 6. TransformationOptions.origin reaches EnsuresContext.origin and the default port origin (6.163ms)
+✔ 7. an ensures answering Evidence keeps its premises, in the record and in the certificate (3.815134ms)
+✔ 8. composeCertificate(run(a), run(b)) is run(seq(a, b)) on relation, evidence and pairs (109.03175ms)
+✔ 9. one Outcome: the chain's accepted outcome records the application's obligations field by field (24.187406ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2410.781534

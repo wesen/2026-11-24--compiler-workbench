@@ -1,230 +1,471 @@
+// IRWB-100-A (IRWB-099 lane 2A), ported onto IRWB-100-B's chain by IRWB-104: the chain on the runner's phases
+// (guide section 4.5, items 1-9), and two statements the review found untested (10, 11).
+//   1. a step runs its transformation's `preserves` claims in both modes; a false claim refuses with
+//      `refused.phase === 'preserves'`;
+//   2. `step(t, { also: [contract] })` runs the added obligation: Typed's meaning contract runs through the chain;
+//   3. `attemptStep(coalesce)` with the default tolerance rejects the planted coalescing bug in both modes, and the
+//      mode law holds on it;
+//   4. `RunContext.pending` owes every step's obligations and publishes nothing (and, as the runner, refuses a
+//      store);
+//   5. `transformation({ relation: within(...) })` is accepted, keeps `relation === 'tolerance'`, and its
+//      application's relation is the object;
+//   6. `TransformationOptions.origin` reaches `EnsuresContext.origin` and the default port `origin`, inputs empty;
+//   7. an `ensures` returning `Evidence` with premises keeps them in `ObligationEvidence.check` and the certificate;
+//   8. `composeCertificate` against `seq` on relation, evidence core, flat parts and pairs, with and without an
+//      explicit origin;
+//   9. one `Outcome`: the chain's accepted outcome has `result.obligations` equal, field by field, to the
+//      application's;
+//  10. `attemptStep(..., { refusedBy })` tolerates a rejected or undecided meaning check while a false preservation
+//      claim still rejects;
+//  11. an `eligible` refusal names its phase in `Outcome.refused`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installVendor } from '../../tools/node-vendor.mjs';
 import { projectFiles } from '../../tools/corpus.mjs';
 import { plants } from '../typed/backend-steps-plants.mjs';
-import {
-  AnalysisManager,
-  createArtifact,
-  defineAnalysis,
-  defineInvariant,
-  defineTransformation,
-  FiniteNumber,
-} from '../../dist/framework/contracts/index.js';
-import { IRStore } from '../../dist/framework/ir/index.js';
-import { applyOutcomeSync, transformation } from '../../dist/framework/passes/index.js';
-import { within } from '../../dist/framework/relation.js';
-import * as S from '../../dist/framework/strategy/index.js';
-import { ExpressionIR, expressionAdapter, exampleExpression } from '../../dist/labs/expressions.js';
 
 await installVendor();
-const B = await import('../../dist/typed/backend/index.js');
-const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
+const { AnalysisManager, createArtifact, defineAnalysis, FiniteNumber } = await import(
+  '../../dist/framework/contracts/index.js'
+);
+const { applyOutcome, applyOutcomeSync, transformation } = await import(
+  '../../dist/framework/passes/index.js'
+);
+const { within } = await import('../../dist/framework/relation.js');
+const S = await import('../../dist/framework/strategy/index.js');
+const { run, runSync, seq, step, attemptStep } = S;
+const { ExpressionIR, expressionAdapter, exampleExpression } = await import('../../dist/labs/expressions.js');
+const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
-const { PASSES, PIPELINES, optimizationContract } = await import('../../dist/typed/passes.js');
+const P = await import('../../dist/typed/passes.js');
+const { loopsAnalysis } = await import('../../dist/typed/analyses.js');
+const B = await import('../../dist/typed/backend/index.js');
+const { compileTix } = await import('../../dist/tensor/index.js');
+const { inlineStep, splitStep } = await import('../../dist/tensor/chain.js');
 
-const modes = ['stepwise', 'fused'];
-const initial = (id = 'expr') => createArtifact(ExpressionIR, id, exampleExpression());
-const pass = (removed = 'squareCopy', extra = {}) =>
+const MODES = ['stepwise', 'fused'];
+const core = e => ({ verdict: e.verdict, strength: e.strength });
+/** An evidence's parts, each by its claim and core. */
+const flat = e => e.parts.map(x => ({ claim: x.claim, ...core(x) }));
+const source = id => projectSource(id, projectFiles(id));
+const program = id => Program.fromProject(source(id));
+const claims = e => (e.parts ?? [e]).map(x => x.claim);
+const contractFor = p => P.optimizationContract({ inputs: p.inputs, count: 40, seed: 7 });
+/** A fresh manager with every analysis `pass` claims to preserve computed on `input` (so its claims run). */
+const primed = async (pass, input) => {
+  const m = new AnalysisManager();
+  for (const def of pass.obligations.preserves) await m.analyse(def, input);
+  return m;
+};
+const pairs = c => [...B.correspondencePairs(c)].sort();
+
+/** The toy same-IR transformation of c1-evidence: merge `squareCopy` into `square`. */
+const cse = extra =>
   transformation({
-    id: 'c2.' + removed,
+    id: 'c2.cse',
     version: '1',
-    description: 'Drop an expression node',
+    description: 'merge squareCopy into square',
     ir: ExpressionIR,
     adapter: expressionAdapter,
     writes: { entities: ['expression.*'], relations: ['operand', 'contains'] },
     relation: 'exact',
     prepare({ before }) {
-      const nodes = structuredClone(before.value.nodes);
-      delete nodes[removed];
-      for (const n of Object.values(nodes))
-        if (n.args) n.args = n.args.map(x => (x === removed ? 'square' : x));
-      return { native: { root: before.value.root, nodes } };
+      const ns = structuredClone(before.value.nodes);
+      delete ns.squareCopy;
+      for (const n of Object.values(ns))
+        if (n.args) n.args = n.args.map(x => (x === 'squareCopy' ? 'square' : x));
+      return {
+        native: { root: before.value.root, nodes: ns },
+        correspondence: [{ from: ['square', 'squareCopy'], to: ['square'], relation: 'cse' }],
+      };
     },
     ...extra,
   });
+const r0 = () => createArtifact(ExpressionIR, 'e', exampleExpression());
 
-test('preservation claims refuse in either mode', () => {
-  const count = defineAnalysis({
-    id: 'c2.count',
-    version: '1',
-    description: 'Count expression nodes',
-    input: ExpressionIR,
-    output: FiniteNumber,
-    run: (_ctx, a) => Object.keys(a.value.nodes).length,
-  });
-  const t = pass('squareCopy', { obligations: { preserves: [count] } });
-  const before = initial();
-  for (const mode of modes) {
-    const manager = new AnalysisManager();
-    manager.analyseSync(count, before);
-    const o = S.runSync(t, before, { manager, mode });
-    assert.equal(o.status, 'rejected', mode);
-    assert.equal(o.refused.phase, 'preserves');
-  }
-});
-
-test('step also runs the Typed meaning contract', () => {
-  const source = projectSource('start-here', projectFiles('start-here'));
-  const origin = ingestProject(source);
-  const contract = optimizationContract({ inputs: source.meta.inputs ?? {}, count: 40, seed: 7 });
-  const t = PIPELINES.O2.map(name => PASSES[name]).find(
-    t => applyOutcomeSync(t, origin, { manager: new AnalysisManager() }).result?.changed,
-  );
-  assert.ok(t, 'an O2 pass changes the fixture');
-  for (const mode of modes) {
-    const o = S.runSync(S.step(t, { also: [contract] }), origin, {
-      origin,
-      manager: new AnalysisManager(),
+test('1. a step runs its preservation claims in both modes; a false one refuses at preserves', async () => {
+  const p = program('first-steps');
+  const pass = P.PASSES.fold;
+  assert.ok(pass.obligations.preserves.length > 0);
+  for (const mode of MODES) {
+    const o = await run(step(pass), p.head, {
+      manager: await primed(pass, p.head),
+      origin: p.origin,
       mode,
     });
-    assert.equal(o.status, 'accepted');
-    assert.equal(o.certificate.evidence.strength, 'sampled');
-    assert.ok(o.obligations.some(x => x.id === contract.id));
+    assert.equal(o.status, 'accepted', mode);
+    const evidence = o.certificate.steps[0].evidence;
+    for (const def of pass.obligations.preserves)
+      assert.ok(claims(evidence).includes(`preserves:${def.id}`), `${mode}: preserves:${def.id}`);
   }
-});
-
-test('default attempt rejects the coalescing plant in both modes', async () => {
-  const source = projectSource('bytecode-vm', projectFiles('bytecode-vm'));
-  const before = Program.fromProject(source).artifact();
-  const plant = plants(B).find(p => p.step === 'rv32.coalesce');
-  for (const mode of modes) {
-    const { hit, fns } = plant.fns();
-    const o = await S.run(
-      B.backendChain({ options: plant.options, fns, check: { inputs: source.meta.inputs } }),
-      before,
-      { mode, manager: new AnalysisManager() },
-    );
-    assert.ok(hit.at, mode);
+  // lvn claiming loops (tests/typed/outcome-consumers.test.mjs): refused by the recomputed claim
+  const q = program('value-numbering');
+  await q.pipeline(['cfg', 'simplify', 'licm']);
+  await q.manager.analyse(loopsAnalysis, q.head);
+  const lying = P.typedPass({
+    ...P.lvn.typed,
+    name: 'irwb-100-lvn-lies',
+    preserves: ['cfg', 'dominators', 'loops'],
+  });
+  for (const mode of MODES) {
+    const o = await run(step(lying), q.head, { manager: q.manager, origin: q.origin, mode });
     assert.equal(o.status, 'rejected', mode);
+    assert.deepEqual(o.refused, { phase: 'preserves', id: 'typed.loops' }, mode);
+    assert.equal(o.error.code, 'preserveViolated', mode);
     assert.deepEqual(
-      o.certificate.steps.filter(s => s.status === 'rejected').map(s => s.id),
-      [plant.step],
+      o.certificate.steps.map(s => [s.id, s.status]),
+      [['typed.irwb-100-lvn-lies', 'rejected']],
     );
   }
 });
 
-test('pending owes every step and publishes nothing', () => {
-  const before = initial();
-  const obligations = { ensures: [{ id: 'c2.owed', check: () => assert.fail('owed check ran') }] };
-  for (const mode of modes) {
-    const store = new IRStore();
-    const a = pass('squareCopy', { obligations, id: 'c2.a' });
-    const b = pass('squareCopy', {
-      id: 'c2.b',
-      obligations,
-      prepare: ({ before }) => ({
-        native: { ...before.value, nodes: { ...before.value.nodes, spare: { op: 'constant', value: 0 } } },
-      }),
+test("2. step(t, { also }) runs the added obligation: Typed's meaning contract through the chain", async () => {
+  const p = program('first-steps');
+  const contract = contractFor(p);
+  for (const name of ['fold', 'constprop', 'dce']) {
+    const pass = P.PASSES[name];
+    for (const mode of MODES) {
+      const o = await run(step(pass, { also: [contract] }), p.head, {
+        manager: await primed(pass, p.head),
+        origin: p.origin,
+        mode,
+      });
+      if (o.status === 'unchanged') continue;
+      assert.equal(o.status, 'accepted', `${name} ${mode}`);
+      const parts = o.certificate.steps[0].evidence.parts;
+      const meaning = parts.find(x => x.claim === 'typed.optimization');
+      assert.ok(meaning, `${name} ${mode}: the meaning contract ran`);
+      assert.deepEqual(core(meaning), { verdict: 'holds', strength: 'sampled' });
+      assert.ok(meaning.counts.holds > 0);
+    }
+    await p.apply(pass);
+  }
+});
+
+test('3. attemptStep(coalesce) with the default tolerance rejects the planted coalescing bug in both modes', async () => {
+  const plant = plants(B).find(x => x.step === 'rv32.coalesce');
+  let struck = 0;
+  for (const id of ['bytecode-vm', 'sha-chacha']) {
+    const src = source(id);
+    const blocks = Program.fromProject(src).artifact();
+    const check = { inputs: src.meta?.inputs };
+    const today = plant.fns();
+    await assert.rejects(
+      B.lowerImageStepped(blocks, plant.options, { manager: new AnalysisManager(), check, fns: today.fns }),
+      e => e.name === 'StepRejected' && e.step === 'rv32.coalesce',
+      `${id}: today's stepped lowering rejects at coalescing`,
+    );
+    if (!today.hit.at) continue;
+    struck++;
+    const outcomes = [];
+    for (const mode of MODES) {
+      const { fns } = plant.fns();
+      const o = await run(B.backendChain({ options: plant.options, fns, check }), blocks, {
+        manager: new AnalysisManager(),
+        mode,
+      });
+      assert.equal(o.status, 'rejected', `${id} ${mode}`);
+      assert.deepEqual(
+        o.certificate.steps.filter(s => s.status === 'rejected').map(s => s.id),
+        ['rv32.coalesce'],
+        `${id} ${mode}`,
+      );
+      assert.deepEqual(o.refused, { phase: 'ensures', id: 'rv32.equations' });
+      outcomes.push(o);
+    }
+    // the mode law on it: the same status, the same refusing step and the same evidence
+    assert.deepEqual(core(outcomes[0].evidence), core(outcomes[1].evidence), id);
+    assert.deepEqual(
+      outcomes[0].certificate.evidence.parts.map(core),
+      outcomes[1].certificate.evidence.parts.map(core),
+      id,
+    );
+  }
+  assert.ok(struck > 0, 'the plant strikes on at least one project');
+});
+
+test('4. RunContext.pending owes every step and publishes nothing', async () => {
+  const blocks = program('first-steps').artifact();
+  const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), validate: false });
+  for (const mode of MODES) {
+    const manager = new AnalysisManager();
+    const o = await run(B.backendChain({ endToEnd: true }), blocks, {
+      manager,
+      mode,
+      pending: { reason: 'validate is off' },
     });
-    const o = S.runSync(S.seq(a, b), before, { mode, store, pending: { reason: 'deferred' } });
-    assert.equal(o.status, 'undecided');
-    assert.equal(o.result.pending, 'deferred');
+    assert.equal(o.status, 'undecided', mode);
+    assert.equal(o.candidate.revision, today.image.revision, `${mode}: the image of validate: false`);
+    assert.equal(o.result.artifact.revision, today.image.revision);
+    assert.equal(o.result.pending, 'validate is off');
+    const made = o.certificate.steps.filter(s => s.status !== 'ineligible');
     assert.deepEqual(
-      o.certificate.steps.map(s => s.outcome.obligations[0].status),
-      ['pending', 'pending'],
+      made.map(s => s.id),
+      ['rv32.select', 'rv32.allocate', 'rv32.encode'],
     );
-    assert.equal(store.revisions(before.id).length, 0);
+    for (const s of made) {
+      assert.equal(s.status, 'undecided');
+      assert.deepEqual(core(s.evidence), { verdict: 'unknown', strength: 'declared' });
+      assert.match(s.evidence.reason, /^owed: validate is off/);
+    }
+    assert.equal(manager.snapshot().executions.length, 0, `${mode}: no contract ran`);
+    assert.ok(o.result.obligations.every(x => x.phase !== 'ensures' || x.status === 'pending'));
   }
+  assert.throws(
+    () =>
+      runSync(B.backendChain({}), blocks, {
+        manager: new AnalysisManager(),
+        pending: { reason: 'r' },
+        store: {},
+      }),
+    /publishes nothing/,
+  );
 });
 
-test('an object relation reaches the application with its string spelling', () => {
+test("5. a relation object is accepted, the spelling kept, and the application's relation is the object", async () => {
   const relation = within('tix.f32-words', 'b');
-  let claimed;
-  const t = pass('squareCopy', { relation });
-  const check = {
-    id: 'c2.relation',
-    version: '1',
-    run(app) {
-      claimed = app.relation;
-      return { claim: 'c2.relation', verdict: 'holds', strength: 'proved', method: 'test', premises: [] };
-    },
-  };
-  const o = S.runSync(S.step(t, { obligations: [check] }), initial());
-  assert.equal(o.status, 'accepted');
+  let seen;
+  const t = cse({
+    relation,
+    obligations: { ensures: [{ id: 'c2.sees', check: ctx => ((seen = ctx), { ok: true }) }] },
+  });
   assert.equal(t.relation, 'tolerance');
-  assert.deepEqual(claimed, relation);
+  assert.deepEqual(t.claimed, relation);
+  const o = await applyOutcome(t, r0(), {});
+  assert.equal(o.status, 'accepted');
+  assert.equal(o.result.relation, 'tolerance');
+  assert.equal(seen.relation, 'tolerance');
+  assert.deepEqual(seen.claimed, relation);
+  const c = runSync(step(t), r0(), {});
+  assert.deepEqual(c.certificate.relation, relation);
+  // the string spelling is normalized as before
+  assert.deepEqual(cse({}).claimed, { kind: 'exact', observe: ExpressionIR.id, anchor: 'input' });
+  assert.throws(() => cse({ relation: 'approximately' }), /must declare its relation/);
 });
 
-test('explicit origin reaches ensures and the default origin port', () => {
-  const origin = initial('origin');
-  const before = initial();
-  const invariant = defineInvariant({
-    id: 'c2.sees-origin',
-    version: '1',
-    description: 'Read origin through a port',
-    inputs: { origin: ExpressionIR },
-    check: (_ctx, a) => ({ ok: a.origin.id === origin.id && a.origin.revision === origin.revision }),
+test('6. TransformationOptions.origin reaches EnsuresContext.origin and the default port origin', async () => {
+  const p = program('first-steps');
+  const contract = contractFor(p);
+  let seen;
+  const sees = { id: 'c2.origin', check: ctx => ((seen = ctx), { ok: true }) };
+  const o = await applyOutcome(P.PASSES.fold, p.head, {
+    manager: new AnalysisManager(),
+    origin: p.origin,
+    ensures: [sees, contract],
   });
-  const contract = defineTransformation({
-    id: 'c2.origin-port',
-    version: '1',
-    description: 'Bind an explicit origin',
-    inputs: { input: ExpressionIR, origin: ExpressionIR },
-    outputs: { output: ExpressionIR },
-    requires: [{ invariant, bindings: { origin: { from: 'inputs', port: 'origin' } } }],
-  });
-  const t = pass('squareCopy', {
-    obligations: {
-      ensures: [{ id: 'c2.origin', check: ctx => ({ ok: ctx.origin === origin }) }, contract],
-    },
-  });
-  const o = applyOutcomeSync(t, before, { origin, manager: new AnalysisManager() });
-  assert.equal(o.status, 'accepted', o.error?.message);
+  assert.equal(o.status, 'accepted', 'the contract bound its port origin without inputs');
+  assert.equal(seen.origin, p.origin);
+  assert.deepEqual(seen.inputs, {});
+  assert.ok(seen.facts && typeof seen.facts === 'object');
+  assert.equal(seen.correspondence.from.revision, p.head.revision);
+  assert.ok(o.evidence.parts.some(x => x.claim === 'typed.optimization' && x.verdict === 'holds'));
 });
 
-test('Evidence premises survive in the obligation and certificate', () => {
+test('7. an ensures answering Evidence keeps its premises, in the record and in the certificate', async () => {
   const evidence = {
-    claim: 'c2.proof',
+    claim: 'c2.evidence',
     verdict: 'holds',
     strength: 'proved',
-    premises: ['range'],
-    method: 'proof',
+    method: 'exact',
+    premises: ['c2: the nodes are pure'],
+    detail: { checked: 2 },
   };
-  const t = pass('squareCopy', {
-    obligations: { ensures: [{ id: evidence.claim, check: () => evidence }] },
-  });
-  const before = initial();
-  const applied = applyOutcomeSync(t, before);
-  assert.equal(applied.status, 'accepted');
-  assert.deepEqual(applied.obligations[0].check, evidence);
-  const o = S.runSync(t, before);
+  const t = cse({ obligations: { ensures: [{ id: 'c2.evidence', check: () => evidence }] } });
+  const o = await applyOutcome(t, r0(), {});
   assert.equal(o.status, 'accepted');
-  assert.deepEqual(o.result.obligations[0].check, evidence);
-  assert.deepEqual(o.certificate.evidence.premises, evidence.premises);
+  const record = o.obligations.find(x => x.id === 'c2.evidence');
+  assert.deepEqual(record.check.premises, ['c2: the nodes are pure']);
+  assert.equal(record.check.strength, 'proved');
+  assert.deepEqual(record.evidence, { checked: 2 }, "the legacy record is the evidence's detail");
+  for (const mode of MODES) {
+    const c = runSync(step(t), r0(), { mode });
+    assert.ok(c.certificate.evidence.premises.includes('c2: the nodes are pure'), mode);
+  }
 });
 
-test('composed certificates agree with seq on relation, evidence and pairs', () => {
-  assert.equal(typeof S.composeCertificate, 'function');
-  const a = pass();
-  const b = pass('squareCopy', {
-    id: 'c2.next',
+test('8. composeCertificate(run(a), run(b)) is run(seq(a, b)) on relation, evidence and pairs', () => {
+  // with an explicit origin: Tix's mlp, inline then split-sum, both anchored at the program's origin
+  const mlp = compileTix(readFileSync(new URL('../../corpus/tensor/mlp/main.tix', import.meta.url), 'utf8'));
+  const ctx = { origin: mlp.origin };
+  const a = runSync(seq(attemptStep(inlineStep)), mlp.origin, ctx);
+  const b = runSync(seq(attemptStep(splitStep)), a.result.artifact, ctx);
+  const ab = runSync(seq(attemptStep(inlineStep), attemptStep(splitStep)), mlp.origin, ctx);
+  const composed = S.composeCertificate(a.certificate, b.certificate);
+  assert.ok(composed);
+  assert.deepEqual(composed.relation, ab.certificate.relation);
+  assert.equal(composed.relation.kind, 'within');
+  assert.deepEqual(core(composed.evidence), core(ab.certificate.evidence));
+  assert.deepEqual(new Set(composed.evidence.premises), new Set(ab.certificate.evidence.premises));
+  // the composed evidence is flat, part for part seq's
+  assert.deepEqual(flat(composed.evidence), flat(ab.certificate.evidence));
+  assert.ok(composed.evidence.parts.length >= 2);
+  assert.deepEqual(pairs(composed.correspondence), pairs(ab.certificate.correspondence));
+  assert.deepEqual(composed.origin, ab.certificate.origin);
+  assert.deepEqual(composed.input, ab.certificate.input);
+  assert.deepEqual(composed.result, ab.certificate.result);
+  assert.equal(composed.chain.length, ab.certificate.chain.length);
+  assert.deepEqual(
+    composed.steps.map(s => [s.id, s.status]),
+    ab.certificate.steps.map(s => [s.id, s.status]),
+  );
+  // b must start where a ended; a within claim of b must be anchored at a's origin
+  assert.equal(S.composeCertificate(b.certificate, a.certificate), undefined);
+  const elsewhere = runSync(seq(attemptStep(splitStep)), a.result.artifact, {});
+  assert.equal(S.composeCertificate(a.certificate, elsewhere.certificate), undefined);
+
+  // without an explicit origin: two exact steps, each run anchored at its own input
+  const drop = cse();
+  const spare = cse({
+    id: 'c2.spare',
     prepare: ({ before }) => ({
       native: { ...before.value, nodes: { ...before.value.nodes, spare: { op: 'constant', value: 0 } } },
     }),
   });
-  const before = initial();
-  const first = S.runSync(a, before);
-  const second = S.runSync(b, first.result.artifact);
-  const composed = S.composeCertificate(first.certificate, second.certificate);
-  const whole = S.runSync(S.seq(a, b), before).certificate;
-  const core = ({ verdict, strength, premises }) => ({ verdict, strength, premises });
-  assert.deepEqual(composed.relation, whole.relation);
-  assert.deepEqual(core(composed.evidence), core(whole.evidence));
-  assert.deepEqual(composed.correspondence, whole.correspondence);
-  assert.deepEqual(composed.chain, whole.chain);
-  assert.equal(S.composeCertificate(second.certificate, first.certificate), undefined);
+  const x = runSync(drop, r0());
+  const y = runSync(spare, x.result.artifact);
+  const xy = runSync(seq(drop, spare), r0()).certificate;
+  assert.notDeepEqual(y.certificate.origin, x.certificate.origin);
+  const exact = S.composeCertificate(x.certificate, y.certificate);
+  assert.ok(exact);
+  assert.deepEqual(exact.relation, xy.relation);
+  assert.equal(exact.relation.kind, 'exact');
+  assert.deepEqual(core(exact.evidence), core(xy.evidence));
+  assert.deepEqual(flat(exact.evidence), flat(xy.evidence));
+  assert.deepEqual(exact.correspondence, xy.correspondence);
+  assert.deepEqual(pairs(exact.correspondence), pairs(xy.correspondence));
+  assert.deepEqual(exact.chain, xy.chain);
+  assert.deepEqual([exact.origin, exact.input, exact.result], [xy.origin, xy.input, xy.result]);
+  assert.equal(S.composeCertificate(y.certificate, x.certificate), undefined);
+  // b refuses: seq has no result, and neither has the composition
+  const refuses = cse({
+    id: 'c2.refuses',
+    prepare: spare.prepare,
+    obligations: { ensures: [{ id: 'c2.no', check: () => ({ ok: false, reason: 'no' }) }] },
+  });
+  const failed = S.composeCertificate(x.certificate, runSync(refuses, x.result.artifact).certificate);
+  const failedSeq = runSync(seq(drop, refuses), r0()).certificate;
+  assert.equal(failedSeq.result, undefined);
+  assert.equal(failed.result, undefined);
+  assert.deepEqual(core(failed.evidence), core(failedSeq.evidence));
+  assert.deepEqual(flat(failed.evidence), flat(failedSeq.evidence));
 });
 
-test('the chain outcome records the same obligations as the application', () => {
-  const t = pass('squareCopy', {
-    obligations: {
-      ensures: [{ id: 'c2.checked', check: () => ({ ok: true, evidence: { method: 'exact' } }) }],
-    },
+test("9. one Outcome: the chain's accepted outcome records the application's obligations field by field", async () => {
+  const p = program('first-steps');
+  const contract = contractFor(p);
+  const pass = P.PASSES.fold;
+  const today = await applyOutcome(pass, p.head, {
+    manager: await primed(pass, p.head),
+    ensures: [contract],
+    inputs: { origin: p.origin },
   });
-  const before = initial();
-  const applied = applyOutcomeSync(t, before);
-  const chained = S.runSync(t, before);
-  assert.equal(chained.status, 'accepted');
-  assert.deepEqual(chained.result.obligations, applied.result.obligations);
+  assert.equal(today.status, 'accepted');
+  for (const mode of MODES) {
+    const o = await run(step(pass, { also: [contract] }), p.head, {
+      manager: await primed(pass, p.head),
+      origin: p.origin,
+      mode,
+    });
+    assert.equal(o.status, 'accepted', mode);
+    assert.deepEqual(o.result.obligations, today.result.obligations, mode);
+    assert.deepEqual(o.obligations, today.obligations, mode);
+    assert.equal(o.result.artifact.revision, today.result.artifact.revision);
+    assert.deepEqual(o.certificate.steps[0].outcome.result.obligations, today.result.obligations);
+    assert.deepEqual(core(o.evidence), core(today.evidence));
+  }
+});
+
+/** The toy transformation that also claims the node count is preserved: false, since it drops a node. */
+const countAnalysis = defineAnalysis({
+  id: 'c2.count',
+  version: '1',
+  description: 'Count expression nodes',
+  input: ExpressionIR,
+  output: FiniteNumber,
+  run: (_ctx, a) => Object.keys(a.value.nodes).length,
+});
+const counted = before => {
+  const m = new AnalysisManager();
+  m.analyseSync(countAnalysis, before);
+  return m;
+};
+
+test('10. attemptStep refusedBy: a tolerated meaning check is skipped, a false preservation claim still rejects', () => {
+  const meaning = (id, answer) =>
+    cse({ id, obligations: { ensures: [{ id: 'c2.meaning', check: () => answer }] } });
+  const rejects = meaning('c2.rejects', { ok: false, reason: 'the values differ' });
+  const undecided = meaning('c2.undecided', {
+    claim: 'c2.meaning',
+    verdict: 'unknown',
+    strength: 'sampled',
+    method: 'test',
+    premises: [],
+    reason: 'no decided case',
+  });
+  const lies = cse({ id: 'c2.lies', obligations: { preserves: [countAnalysis] } });
+  const before = r0();
+  // alone, each refuses, and says where
+  const alone = [rejects, undecided, lies].map(t =>
+    applyOutcomeSync(t, before, { manager: counted(before) }),
+  );
+  assert.deepEqual(
+    alone.map(o => [o.status, o.refused]),
+    [
+      ['rejected', { phase: 'ensures', id: 'c2.meaning' }],
+      ['undecided', { phase: 'ensures', id: 'c2.meaning' }],
+      ['rejected', { phase: 'preserves', id: 'c2.count' }],
+    ],
+  );
+  const tolerant = t => attemptStep(t, { tolerate: ['rejected', 'undecided'], refusedBy: ['ensures'] });
+
+  // stepwise: both meaning refusals are skipped, and the chain goes on to the last step
+  const o = runSync(seq(tolerant(rejects), tolerant(undecided), cse()), before, {
+    manager: counted(before),
+    mode: 'stepwise',
+  });
+  assert.equal(o.status, 'accepted');
+  assert.deepEqual(
+    o.certificate.steps.map(s => [s.id, s.status, s.outcome.refused?.phase]),
+    [
+      ['c2.rejects', 'rejected', 'ensures'],
+      ['c2.undecided', 'undecided', 'ensures'],
+      ['c2.cse', 'accepted', undefined],
+    ],
+  );
+  assert.equal(o.certificate.chain.length, 1);
+
+  // a false preservation claim is not an `ensures` refusal: it rejects the chain, in both modes
+  for (const mode of MODES) {
+    const lying = runSync(seq(tolerant(lies), cse()), before, { manager: counted(before), mode });
+    assert.equal(lying.status, 'rejected', mode);
+    assert.deepEqual(lying.refused, { phase: 'preserves', id: 'c2.count' }, mode);
+    assert.equal(lying.certificate.result, undefined, mode);
+  }
+  // without refusedBy the same claim is tolerated (stepwise): the filter is what stops it
+  const loose = runSync(attemptStep(lies, { tolerate: ['rejected'] }), before, {
+    manager: counted(before),
+    mode: 'stepwise',
+  });
+  assert.equal(loose.status, 'unchanged');
+  // fused tolerates only `ineligible`: the later steps were prepared on the refused step's output
+  const fused = runSync(seq(tolerant(rejects), cse()), before, { manager: counted(before), mode: 'fused' });
+  assert.equal(fused.status, 'rejected');
+  assert.deepEqual(fused.refused, { phase: 'ensures', id: 'c2.meaning' });
+});
+
+test('11. an eligible refusal names its phase and the transformation in Outcome.refused', () => {
+  const t = cse({ eligible: () => ({ ok: false, reason: 'not here' }) });
+  const o = applyOutcomeSync(t, r0());
+  assert.equal(o.status, 'ineligible');
+  assert.deepEqual(o.refused, { phase: 'eligible', id: 'c2.cse' });
+  assert.equal(o.reason, 'Pass c2.cse: not here');
+  for (const mode of MODES) {
+    const c = runSync(step(t), r0(), { mode });
+    assert.equal(c.status, 'ineligible', mode);
+    assert.deepEqual(c.refused, { phase: 'eligible', id: 'c2.cse' }, mode);
+    const tried = runSync(attemptStep(t), r0(), { mode });
+    assert.equal(tried.status, 'unchanged', mode);
+    assert.deepEqual(tried.certificate.steps[0].outcome.refused, { phase: 'eligible', id: 'c2.cse' }, mode);
+  }
 });
