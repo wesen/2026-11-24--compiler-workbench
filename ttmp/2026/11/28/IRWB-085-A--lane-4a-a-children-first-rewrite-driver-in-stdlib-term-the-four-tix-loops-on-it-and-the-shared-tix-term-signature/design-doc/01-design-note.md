@@ -1,3 +1,22 @@
+---
+Title: 'Design note: lane 4A-prime, a rewrite driver in stdlib/term (IRWB-085-A)'
+Ticket: IRWB-085-A
+Status: active
+Topics:
+    - compiler
+    - ir
+    - typescript
+DocType: design-doc
+Intent: short-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: "The driver (rewriteBottomUp, bottomup(try(s))), the fused-sum decision 4A-1, the four Tix loops' ports, the pinned test and the barrel; written before the code and committed first."
+LastUpdated: 2026-11-28T19:00:00-05:00
+WhatFor: "Reviewing the lane before reading its diff."
+WhenToUse: "When reviewing IRWB-085-A, or when lane 2C revisits the fused-sum semantics."
+---
+
 # Design note — lane 4A′: a rewrite driver in `stdlib/term`
 
 Ticket IRWB-085-A, one cell of IRWB-083 phase 1. Written before any code changed; the brief's
