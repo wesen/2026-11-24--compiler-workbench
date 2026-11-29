@@ -1,28 +1,43 @@
 /**
- * IRWB-070 (F43): the checked Typed lowering as the workbench and the tools call it. `checkedImage` applies
- * `lowerImageChecked` (`typed.lower-rv32` with `rv32.image-agrees` run) and turns its outcome into a verdict a
- * caller can show: accepted with the check's evidence, or rejected with its counterexamples. Every default path
- * that runs the check (the workbench's images, `tools/reference-check.mjs --o2`, `tools/candela-render.mjs
- * --engine image`) goes through it, so there is one checking path.
+ * IRWB-070 (F43): the checked Typed lowering as the workbench and the tools call it. `checkedImage` runs the same
+ * application `lowerImageChecked` does — `typed.lower-rv32` (`imageLowering(check, 'needs')`) with its check — and
+ * turns its outcome into a verdict a caller can show: accepted with the check's evidence, or rejected with its
+ * counterexamples. Every default path that runs the check (the workbench's images, `tools/reference-check.mjs
+ * --o2`, `tools/candela-render.mjs --engine image`) goes through it, so there is one checking path.
+ *
+ * IRWB-092-B (lane 1D): the application is read as an `Outcome`, so the checking seam (`CheckedLowering`) answers
+ * with the outcome instead of a `Lowered`; a test plants one by applying a bugged transformation with `applyOutcome`.
  */
 import type { Artifact } from '../framework/core/types.js';
 import { AnalysisManager, assuranceOf, type DifferentialEvidence } from '../framework/contracts/index.js';
-import { PassError } from '../framework/passes/index.js';
-import {
-  lowerImageChecked,
-  type BackendOptionsInput,
-  type ImageCheckParams,
-  type Lowered,
-  type Rv32Image,
-} from '../typed/backend/index.js';
+import { applyOutcome } from '../framework/passes/index.js';
+import type { Evidence } from '../framework/check/evidence.js';
+import type { Outcome } from '../framework/passes/outcome.js';
+import { imageLowering, type BackendOptionsInput, type ImageCheckParams, type Lowered, type Rv32Image } from '../typed/backend/index.js';
 import type { TypedBlocks } from '../typed/model.js';
 
-/** `lowerImageChecked`'s signature: what a path runs. A test passes a planted one. */
+/** `typed.lower-rv32`'s application as the workbench runs it: the outcome a caller shows. */
 export type CheckedLowering = (
   blocks: Artifact<TypedBlocks>,
   options: BackendOptionsInput,
   opts: { readonly manager: AnalysisManager; readonly check?: ImageCheckParams; readonly id?: string },
-) => Promise<Lowered>;
+) => Promise<Outcome<TypedBlocks, Rv32Image>>;
+
+/** The checking path itself: the application `lowerImageChecked` runs, answering its outcome. */
+const checkedLowering: CheckedLowering = (blocks, options, { manager, check, id }) =>
+  applyOutcome(imageLowering(check, 'needs'), blocks, { manager, params: { options }, outputId: id });
+
+/**
+ * The differential tally behind an outcome's `rv32.image-agrees` evidence: the ensures obligation's check is the
+ * contract's evidence, and the tally is the manager check record (`detail`) its one counted part carries — the
+ * same `DifferentialEvidence` today's manager-record dig found, so its counts and assurance are unchanged.
+ */
+const tallyOf = (outcome: Outcome<TypedBlocks, Rv32Image>): DifferentialEvidence | undefined => {
+  const check = outcome.obligations.find(o => o.phase === 'ensures')?.check as Evidence | undefined;
+  return check?.parts
+    ?.map(p => p.detail as DifferentialEvidence | undefined)
+    .find(d => d && typeof d.agree === 'number');
+};
 
 /** The outcome of one checked lowering, with the evidence of `rv32.image-agrees`. */
 export interface ImageVerdict {
@@ -50,7 +65,7 @@ export type ImageCheck =
 
 /**
  * Lower `blocks` with its check run. Resolves to the lowering (null when rejected) and the verdict; an error
- * other than the check's rejection (bad options, a failing lowering) is thrown as `lowerImageChecked` throws it.
+ * other than the check's rejection (bad options, a failing lowering) is thrown as the application throws it.
  */
 export async function checkedImage(
   blocks: Artifact<TypedBlocks>,
@@ -58,36 +73,27 @@ export async function checkedImage(
   opts: { readonly check?: ImageCheckParams; readonly id?: string; readonly lower?: CheckedLowering } = {},
 ): Promise<{ readonly lowered: Lowered | null; readonly verdict: ImageVerdict }> {
   const manager = new AnalysisManager(),
-    lower = opts.lower ?? lowerImageChecked,
+    lower = opts.lower ?? checkedLowering,
     t0 = performance.now();
+  const outcome = await lower(blocks, options, { manager, check: opts.check, id: opts.id });
+  const tally = tallyOf(outcome);
+  // a result-carrying outcome (accepted, unchanged, or owed — a pending lowering) is today's returning lower
   let lowered: Lowered | null = null;
-  try {
-    lowered = await lower(blocks, options, { manager, check: opts.check, id: opts.id });
-  } catch (e) {
-    const rejected =
-      e instanceof PassError &&
-      e.code === 'contractRejected' &&
-      (e.cause as { code?: string } | undefined)?.code === 'postcondition';
-    if (!rejected) throw e;
-  }
-  const record = manager
-    .snapshot()
-    .executions.filter(x => x.transformation?.id === 'typed.lower-rv32')
-    .at(-1);
-  const ensures = record?.checks.find(c => c.phase === 'ensures');
-  const ev = ensures?.evidence as DifferentialEvidence | undefined;
+  if ('result' in outcome)
+    lowered = { image: outcome.result.artifact, correspondence: outcome.result.correspondence! };
+  else if (!tally) throw outcome.error; // not the image check's verdict (a correspondence refusal): today's rethrow
   return {
     lowered,
     verdict: {
       status: lowered ? 'accepted' : 'rejected',
       check: 'rv32.image-agrees',
       image: lowered?.image.revision ?? null,
-      assurance: ev ? assuranceOf(ev) : null,
-      total: ev?.total ?? 0,
-      agree: ev?.agree ?? 0,
-      disagree: ev?.disagree ?? 0,
-      inconclusive: ev?.inconclusive ?? 0,
-      counterexamples: ev?.counterexamples ?? [],
+      assurance: tally ? assuranceOf(tally) : null,
+      total: tally?.total ?? 0,
+      agree: tally?.agree ?? 0,
+      disagree: tally?.disagree ?? 0,
+      inconclusive: tally?.inconclusive ?? 0,
+      counterexamples: tally?.counterexamples ?? [],
       ms: +(performance.now() - t0).toFixed(1),
     },
   };

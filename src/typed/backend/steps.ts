@@ -56,8 +56,9 @@ import {
   type IRStore,
 } from '../../framework/ir/index.js';
 import { PassError } from '../../framework/passes/define-pass.js';
+import type { Outcome } from '../../framework/passes/outcome.js';
 import {
-  applyTransformation,
+  applyOutcome,
   transformation,
   type CrossTransformation,
   type TransformationResult,
@@ -1078,13 +1079,26 @@ export function traceBack(chain: readonly EntityCorrespondence[], entity: string
   return trace.current.map(r => r.entity);
 }
 
+/** A refused application's outcome: `ineligible` (its error is rethrown), or a gate refusal (`rejected`, `undecided`). */
+type Refused = Exclude<
+  Extract<Outcome<any, any>, { readonly status: 'ineligible' | 'rejected' | 'undecided' }>,
+  { readonly result: unknown }
+>;
+
+/**
+ * A refused backend step as today's `StepRejected`: the problems it reports are traced back through the chain of
+ * correspondences to the revision's entities. IRWB-092-B (1D): the refusal is read off the application's `Outcome`
+ * (an `ineligible` application's error is rethrown, as any error that is not a gate refusal was); the outcome's error is
+ * today's error, so its evidence is what it was.
+ */
 function rejected(
   step: string,
   chain: readonly EntityCorrespondence[],
   blocks: Artifact<TypedBlocks>,
-  error: unknown,
+  o: Refused,
 ): unknown {
-  if (!(error instanceof PassError) || error.code !== 'contractRejected') return error;
+  if (o.status === 'ineligible') return o.error;
+  const error = o.error;
   const st = storeOf(blocks.value);
   const problems = ((error.evidence as { problems?: StepProblem[] } | undefined)?.problems ?? []).slice(0, 8);
   const traces = problems.map((problem): StepTrace => {
@@ -1213,47 +1227,40 @@ export async function lowerImageStepped(
     input: Artifact<In>,
     outputId?: string,
   ): Promise<Artifact<Out>> => {
-    try {
-      const result = await applyTransformation(t, input, {
-        manager: opts.manager,
-        store,
-        params: { options },
-        outputId,
-        ...pending,
-      });
-      applied.push({ id: t.id, result });
-      chain.push(result.correspondence!);
-      return result.artifact;
-    } catch (e) {
-      if (
-        t.id === 'rv32.select' &&
-        e instanceof PassError &&
-        e.code === 'contractRejected' &&
-        opts.selection !== 'symbolic'
-      )
-        (e as { evidence?: unknown }).evidence = {
-          ...(e.evidence as object),
-          problems: await locateRejectedSelection(blocks, options, opts, steps.select.needs),
-        };
-      throw rejected(t.id, chain, blocks, e);
+    const o = await applyOutcome(t, input, {
+      manager: opts.manager,
+      store,
+      params: { options },
+      outputId,
+      ...pending,
+    });
+    if ('result' in o) {
+      // accepted, unchanged, or the pending application `validate: false` asks for: today's returns
+      applied.push({ id: t.id, result: o.result });
+      chain.push(o.result.correspondence!);
+      return o.result.artifact;
     }
+    if (o.status === 'ineligible') throw o.error;
+    if (t.id === 'rv32.select' && opts.selection !== 'symbolic')
+      (o.error as { evidence?: unknown }).evidence = {
+        ...(o.error.evidence as object),
+        problems: await locateRejectedSelection(blocks, options, opts, steps.select.needs),
+      };
+    throw rejected(t.id, chain, blocks, o);
   };
   let mach = await run(steps.select, blocks);
   if (wantsCoalescing(mach.value)) mach = await run(steps.coalesce, mach);
   mach = await run(steps.allocate, mach);
   const image = await run(steps.encode, mach, opts.id);
   if (opts.endToEnd && opts.validate !== false) {
-    try {
-      const result = await applyTransformation(endToEnd(opts.check), blocks, {
-        manager: opts.manager,
-        params: { image },
-      });
-      applied.push({ id: 'rv32.end-to-end', result });
-    } catch (e) {
-      throw e instanceof PassError && e.code === 'contractRejected'
-        ? new StepRejected('rv32.end-to-end', 'rv32.image-agrees', [], e.evidence, e)
-        : e;
-    }
+    const o = await applyOutcome(endToEnd(opts.check), blocks, {
+      manager: opts.manager,
+      params: { image },
+    });
+    if ('result' in o) applied.push({ id: 'rv32.end-to-end', result: o.result });
+    else if (o.status === 'ineligible') throw o.error;
+    else
+      throw new StepRejected('rv32.end-to-end', 'rv32.image-agrees', [], o.error.evidence, o.error);
   }
   // composed on first use: a caller that only wants the image does not pay for relating every entity to it
   let composed: EntityCorrespondence | undefined;
@@ -1369,26 +1376,24 @@ export async function lowerImageValidated(
       ],
     },
   });
-  try {
-    const result = await applyTransformation(t, blocks, {
-      manager: opts.manager,
-      store: opts.store,
-      params: { options },
-      outputId: opts.id,
-    });
-    return { image: result.artifact, correspondence: result.correspondence!, result };
-  } catch (e) {
-    if (!(e instanceof PassError) || e.code !== 'contractRejected') throw e;
-    const named = e.evidence as { step?: string } | undefined;
-    if (named?.step) throw rejected(named.step, [], blocks, e);
-    // the static validators accepted and the image disagrees: selection, by elimination
-    (e as { evidence?: unknown }).evidence = {
-      ...(e.evidence as object),
-      check: 'rv32.image-agrees',
-      problems: stages ? firstDisagreement(blocks, stages.sel, opts.check) : [],
-    };
-    throw rejected('rv32.select', [], blocks, e);
-  }
+  const o = await applyOutcome(t, blocks, {
+    manager: opts.manager,
+    store: opts.store,
+    params: { options },
+    outputId: opts.id,
+  });
+  if ('result' in o)
+    return { image: o.result.artifact, correspondence: o.result.correspondence!, result: o.result };
+  if (o.status === 'ineligible') throw o.error;
+  const named = o.error.evidence as { step?: string } | undefined;
+  if (named?.step) throw rejected(named.step, [], blocks, o);
+  // the static validators accepted and the image disagrees: selection, by elimination
+  (o.error as { evidence?: unknown }).evidence = {
+    ...(o.error.evidence as object),
+    check: 'rv32.image-agrees',
+    problems: stages ? firstDisagreement(blocks, stages.sel, opts.check) : [],
+  };
+  throw rejected('rv32.select', [], blocks, o);
 }
 
 /** The pairs of a correspondence as a set of `from -> to` lines, with `from ->` for a removed entity and `-> to`

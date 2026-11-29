@@ -21,11 +21,12 @@ import {
   type IREntity,
 } from '../framework/ir/index.js';
 import {
-  applyTransformation,
-  PassError,
+  applyOutcome,
   transformation,
   type CrossResult,
 } from '../framework/passes/index.js';
+import type { Outcome } from '../framework/passes/outcome.js';
+import type { Evidence } from '../framework/check/evidence.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
@@ -257,6 +258,42 @@ export interface CudaCheckResult {
   readonly status?: 'rejected' | 'undecided';
 }
 
+/** Today's undecided answer: the check could not run (D5: the unit was refused nothing that was decided against it). */
+const cudaUndecided = (reason: string): CudaCheckResult => ({
+  accepted: false,
+  relation: 'exact',
+  status: 'undecided',
+  reason: 'CUDA evidence unavailable: ' + reason,
+});
+
+/**
+ * The differential tally behind a refused application's `tensor.cuda-meaning` evidence: the ensures obligation's
+ * check is the contract's evidence, and the tally is the manager check record (`detail`) its counted part carries —
+ * today's manager-record dig, read off the outcome instead. Absent when the check did not record itself.
+ */
+const tallyOf = (o: Outcome<Module, CudaUnit>): DifferentialEvidence | undefined => {
+  const check = o.obligations.find(x => x.phase === 'ensures')?.check as Evidence | undefined;
+  return check?.parts
+    ?.map(p => p.detail as DifferentialEvidence | undefined)
+    .find(d => d && typeof d.agree === 'number');
+};
+
+/**
+ * What the error behind a refused application says, as today's catch did: a `ContractError` is the manager
+ * deciding against the unit (a GPU counterexample is the reason — read from the outcome's evidence; the manager's
+ * own message otherwise), anything else is evidence that could not be produced, and the answer is undecided.
+ */
+const byCause = (error: unknown, tally: DifferentialEvidence | undefined): CudaCheckResult => {
+  if (!(error instanceof ContractError)) return cudaUndecided(error instanceof Error ? error.message : String(error));
+  const first = tally?.counterexamples[0];
+  return {
+    accepted: false,
+    relation: 'exact',
+    status: 'rejected',
+    reason: first ? `${JSON.stringify(first.case)}: ${first.reason}` : error.message,
+  };
+};
+
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
   const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse };
   const outputs = { subject: CudaIR };
@@ -394,37 +431,18 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     const manager = options?.manager ?? new AnalysisManager();
     const fuse = options?.fuse !== false;
     try {
-      await applyTransformation(candidate ? supplied(candidate) : lowering, baseline, {
+      // IRWB-092-B (1D): the application as a value. A result-carrying outcome is today's accepted check.
+      const o = await applyOutcome(candidate ? supplied(candidate) : lowering, baseline, {
         manager,
         params: { fn, fuse },
       });
-      return { accepted: true, relation };
+      if ('result' in o) return { accepted: true, relation };
+      if (o.status === 'ineligible') return cudaUndecided(o.error.message);
+      // the runner wraps the manager's rejection; the cause says whether the check answered or was unavailable
+      return byCause(o.error.cause, tallyOf(o));
     } catch (thrown) {
-      // the runner wraps the manager's rejection; its own error says whether the check answered or was unavailable
-      const error = thrown instanceof PassError && thrown.code === 'contractRejected' ? thrown.cause : thrown;
-      const message = error instanceof Error ? error.message : String(error);
-      if (error instanceof ContractError) {
-        // the manager decided against the unit: a GPU counterexample, or a correspondence its manifest does not
-        // satisfy. A counterexample is the reason; the manager's own message otherwise.
-        let reason = message;
-        if (error.code === 'postcondition') {
-          const checks = manager.snapshot().executions.at(-1)?.checks;
-          const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
-            | DifferentialEvidence
-            | undefined;
-          const first = evidence?.counterexamples[0];
-          if (first) reason = `${JSON.stringify(first.case)}: ${first.reason}`;
-        }
-        return { accepted: false, relation, status: 'rejected', reason };
-      }
-      // IRWB-090-A (D5): a check that cannot run is undecided, not a rejection: the unit was refused nothing that
-      // was decided against it
-      return {
-        accepted: false,
-        relation,
-        status: 'undecided',
-        reason: 'CUDA evidence unavailable: ' + message,
-      };
+      // a fault (a bad parameter, a bug): today's check reported it the same way, by its cause
+      return byCause(thrown, undefined);
     }
   };
   return Object.assign(check, { lowering });

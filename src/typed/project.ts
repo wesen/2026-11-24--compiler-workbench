@@ -5,7 +5,8 @@
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
 import type { PassResult } from '../framework/passes/define-pass.js';
-import { applyTransformation } from '../framework/passes/transformation.js';
+import { applyOutcome } from '../framework/passes/transformation.js';
+import type { Outcome } from '../framework/passes/outcome.js';
 import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
@@ -130,15 +131,20 @@ export async function runPipeline(
   });
   let cur = options.start ?? origin;
   const steps: PipelineStep[] = [];
+  // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
+  // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
+  const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
+    (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
   for (const name of names) {
     const pass = PASSES[name];
     if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
-    try {
-      const r = await applyTransformation(pass, cur, {
-        manager: options.manager,
-        ensures: [contract],
-        inputs: { origin },
-      });
+    const o = await applyOutcome(pass, cur, {
+      manager: options.manager,
+      ensures: [contract],
+      inputs: { origin },
+    });
+    if ('result' in o) {
+      const r = o.result;
       steps.push({
         pass: name,
         changed: r.changed,
@@ -148,14 +154,14 @@ export async function runPipeline(
         result: r,
       });
       cur = r.artifact;
-    } catch (e) {
-      if ((e as { code?: string }).code !== 'contractRejected') throw e;
+    } else {
+      if (o.status === 'ineligible' || lyingAboutPreservation(o)) throw o.error;
       steps.push({
         pass: name,
         changed: false,
         rev: cur.value.rev,
         edits: 0,
-        rejected: (e as Error).message,
+        rejected: o.error.message,
       });
     }
   }
