@@ -195,3 +195,69 @@ The workbench sends its parsed list, gate flag and enabled map through the scrat
 **What warrants a second pair of eyes** Review disabled duplicate positions and scratch publication on refusal.
 
 **Code review instructions** Check the reduced pipeline method and tests/workbench/outcome-consumers.test.mjs.
+
+## 7. Measure the completed adoption
+
+The workbench migration commit 8bcebec includes the fourth no-differences result. The final code builds, type-checks and bundles in the site.
+
+**Prompt Context** Step 1, acceptance and stop-and-review rule.
+
+**What I did** Counted TypeScript lines with the guide’s three-directory scope, ran c0-laws, checked formatting on the five surviving changed source files and inspected the diff.
+
+**Why** The round’s line count excludes the workbench, even though this migration deletes its longest remaining duplicate.
+
+**What worked** 384 exported names before and after. Combined lines fell from 42,358 to 42,305. The site contains 50 projects. All four oracle logs match their commit messages.
+
+**What didn’t work** The phase-wide target is still open in this checkout. Compared to p2-base it has 85 more lines and the same number of names.
+
+**What I learned** The workbench file removes another 29 net lines outside the phase metric. The single framework addition is a RunContext member, so it adds no exported name.
+
+**What was tricky** Stepwise typed pipelines remain on existing runner and manager mechanisms. The remaining Typed code constructs terms and presents domain-specific step records.
+
+**What warrants a second pair of eyes** At integration, measure the merged tree against p2-base before moving the round forward.
+
+**Code review instructions** Inspect the four baseline logs and compare the reported sizes with the guide’s commands.
+
+## 8. Compare the manager call order directly
+
+Compared repeated single applications with one Program pipeline on fresh, identically primed managers. Both produced the same ordered record and the same revisions.
+
+**Prompt Context** Step 1, analysis cache and preservation order.
+
+**What I did** Instrumented the four public manager operations the transformation runner calls. Recorded definition IDs, revision hashes and cache lookup answers, then compared the complete sequences.
+
+**Why** The corpus oracle pins generated output. A call trace tests the manager ordering itself.
+
+**What worked** first-steps O2 produced 27 analyses, four contract checks, 13 cache queries and seven preservation calls, in identical order. All five revision hashes matched.
+
+**What didn’t work** The first run of node scripts/02-manager-order.mjs on Blend O2 matched but made zero preserveSteps calls. Its first changed step did not keep the primed loops fact. Switched to first-steps and asserted that preservation ran.
+
+**What I learned** Choosing a project whose first changed pass has a live cached preservation claim makes the trace discriminate the manager behavior the brief identifies.
+
+**What was tricky** The oracle is repeated Program.apply on another Program with its own manager. The trace records calls at entry before nested manager work.
+
+**What warrants a second pair of eyes** This is a sampled call-order comparison on one project. Full-corpus equivalence is measured independently by IRWB-039.
+
+**Code review instructions** Run scripts/02-manager-order.mjs from the worktree root and compare reference/manager-order.log.
+
+## 9. Close acceptance
+
+The five CPU suites finished with 745 passes, zero failures, three existing skips and one existing TODO. The worktree’s dedicated tmux server exited.
+
+**Prompt Context** Step 1, final acceptance.
+
+**What I did** Reviewed the suite counts, ticket report, four baseline outputs, manager-order comparison and final diff.
+
+**Why** All measurements must describe the code being handed to the coordinator.
+
+**What worked** Typed 268, framework 246, workbench 35, stdlib 93 and Tix 103 passed. Type-check, build, changed-source formatting and site build passed.
+
+**What didn’t work** No acceptance command failed. Node printed the pre-existing phase-5 TODO assertion in c0-laws; the framework suite reports fail 0. tmux -L irwb107a list-sessions reported “no server running on /tmp/tmux-1000/irwb107a” after completion.
+
+**What I learned** The requested public behavior is covered by seven added tests; the only removed test targets the deleted module.
+
+**What was tricky** Separate the integrated phase size decision from the lane’s measured delta.
+
+**What warrants a second pair of eyes** Recheck the two phase measures after merging all lanes.
+
+**Code review instructions** Read reference/02-report.md and the suite log. Reproduce the baseline in check mode only.
