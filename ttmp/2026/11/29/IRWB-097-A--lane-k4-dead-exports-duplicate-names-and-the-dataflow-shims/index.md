@@ -9,7 +9,15 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/core/records.ts
+      Note: InvocationDependency rename, InputDependency/TaskDependency/KindDescriptor unexports
+    - Path: repo://src/framework/core/types.ts
+      Note: DerivationEdge rename, finite/positive deletion, PassPolicy helper unexports
+    - Path: repo://src/framework/dataflow/analysis.ts
+      Note: lattice/solver imports ported to stdlib, four unexports
+    - Path: repo://src/framework/ir/types.ts
+      Note: IRVersionRef and EditResult renames
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-29T10:32:09.281141511-05:00

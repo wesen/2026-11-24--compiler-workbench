@@ -1,6 +1,6 @@
 # Import usage census
 
-Found 583 distinct defining symbols. A row is a defining symbol; aliases and barrel exports resolve to that row. Each area lists importing files. Property accesses are attributed when the TypeScript checker resolves them. Dynamic or computed access is not proof of use or non-use.
+Found 557 distinct defining symbols. A row is a defining symbol; aliases and barrel exports resolve to that row. Each area lists importing files. Property accesses are attributed when the TypeScript checker resolves them. Dynamic or computed access is not proof of use or non-use.
 
 | Definition | Export | Category | Importing files by area |
 |---|---|---|---|
@@ -55,7 +55,6 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/contracts/definitions.ts | JsonValue | src/labs, tests | src/framework: src/framework/contracts/analysis-manager.ts<br>src/labs: src/labs/contracts.ts<br>tests: tests/framework/contracts.test.mjs |
 | src/framework/contracts/definitions.ts | validateArtifact | src/labs, tests | src/framework: src/framework/contracts/analysis-manager.ts<br>src/labs: src/labs/conformance/03-strategy-contracts.ts<br>tests: tests/framework/contracts.test.mjs |
 | src/framework/contracts/differential.ts | assuranceOf | src/workbench, tests | src/framework: src/framework/contracts/analysis-manager.ts<br>src/workbench: src/workbench/checked.ts<br>tests: tests/framework/ext-e5.test.mjs, tests/framework/r3-defects.test.mjs, tests/typed/backend-steps.test.mjs, tests/typed/lowering.test.mjs, tests/typed/select-symbolic.test.mjs |
-| src/framework/contracts/differential.ts | CaseComparison | no external users | — |
 | src/framework/contracts/differential.ts | decideCase | src/typed | src/typed: src/typed/mutate.ts, src/typed/parallel/meaning-worker.ts |
 | src/framework/contracts/differential.ts | Decided | src/tensor, src/typed | src/tensor: src/tensor/cuda-contract.ts<br>src/typed: src/typed/meaning-exec.ts, src/typed/parallel/meaning-worker.ts, src/typed/parallel/node-pool.ts, src/typed/parallel/protocol.ts |
 | src/framework/contracts/differential.ts | differential | src/tensor, src/typed, tests | src/tensor: src/tensor/contract.ts, src/tensor/cuda-contract.ts<br>src/typed: src/typed/backend/run.ts, src/typed/backend/steps.ts, src/typed/cases-strong.ts, src/typed/evaluate.ts<br>tests: tests/framework/c1-evidence.test.mjs, tests/framework/ext-e5.test.mjs, tests/framework/r3-defects.test.mjs |
@@ -128,22 +127,15 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/core/records.ts | CacheChange | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/records.ts | CacheExplanation | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/records.ts | DatabaseSnapshot | labs only | src/framework: src/framework/core/query.ts, src/framework/core/runtime.ts<br>src/labs: src/labs/types.ts |
-| src/framework/core/records.ts | Dependency | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/records.ts | DerivationRecord | no external users | src/framework: src/framework/core/runtime.ts |
-| src/framework/core/records.ts | InputDependency | no external users | — |
+| src/framework/core/records.ts | InvocationDependency | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/records.ts | InvocationRecord | no external users | src/framework: src/framework/core/query.ts, src/framework/core/runtime.ts |
-| src/framework/core/records.ts | KindDescriptor | no external users | — |
 | src/framework/core/records.ts | PassDescriptor | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/records.ts | RunRecord | no external users | src/framework: src/framework/core/runtime.ts |
-| src/framework/core/records.ts | TaskDependency | no external users | — |
-| src/framework/core/runtime.ts | artifactKey | no external users | — |
 | src/framework/core/runtime.ts | CompilationRun | src/labs, tests | src/framework: src/framework/contracts/analysis-manager.ts<br>src/labs: src/labs/lab.ts<br>tests: tests/framework/query-steps.test.mjs |
 | src/framework/core/runtime.ts | CompileError | no external users | src/framework: src/framework/contracts/analysis-manager.ts |
-| src/framework/core/runtime.ts | CompilerOptions | no external users | — |
 | src/framework/core/runtime.ts | QueryRuntime | src/conformance, src/labs, tests | src/conformance: src/conformance/01-runtime.ts<br>src/framework: src/framework/contracts/analysis-manager.ts<br>src/labs: src/labs/lab.ts<br>tests: tests/framework/pass-policy.test.mjs, tests/framework/query-steps.test.mjs, tests/framework/run-extensions.test.mjs, tests/framework/runtime-review.test.mjs, tests/framework/runtime-sync.test.mjs, tests/framework/runtime.test.mjs |
 | src/framework/core/runtime.ts | ref | tests only | tests: tests/framework/pass-policy.test.mjs |
-| src/framework/core/runtime.ts | RunOptions | no external users | — |
-| src/framework/core/sha256.ts | Sha256 | no external users | — |
 | src/framework/core/sha256.ts | sha256Implementation | tests only | tests: tests/framework/identity-caches.test.mjs |
 | src/framework/core/sha256.ts | sha256Parts | src/typed, tests | src/framework: src/framework/contracts/differential.ts, src/framework/core/data.ts<br>src/typed: src/typed/parts.ts<br>tests: tests/framework/identity-caches.test.mjs |
 | src/framework/core/sha256.ts | sha256Portable | tests only | tests: tests/framework/identity-caches.test.mjs |
@@ -156,10 +148,9 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/core/types.ts | assert | src/conformance, src/labs | src/framework: src/framework/core/runtime.ts<br>src/conformance: src/conformance/01-runtime.ts, src/conformance/05-custom-adapter.ts<br>src/labs: src/labs/common.ts, src/labs/constraints.ts, src/labs/expressions.ts, src/labs/lab.ts, src/labs/meshes.ts, src/labs/scenes.ts |
 | src/framework/core/types.ts | Checkpoint | no external users | src/framework: src/framework/core/records.ts, src/framework/core/runtime.ts |
 | src/framework/core/types.ts | Decision | no external users | src/framework: src/framework/core/records.ts, src/framework/core/runtime.ts |
-| src/framework/core/types.ts | Derivation | no external users | src/framework: src/framework/core/records.ts |
+| src/framework/core/types.ts | DerivationEdge | no external users | src/framework: src/framework/core/records.ts |
 | src/framework/core/types.ts | Diagnostic | no external users | src/framework: src/framework/core/records.ts, src/framework/core/runtime.ts, src/framework/ir/types.ts |
 | src/framework/core/types.ts | EntityRef | no external users | src/framework: src/framework/contracts/analysis-manager.ts, src/framework/contracts/types.ts, src/framework/core/query.ts, src/framework/core/records.ts, src/framework/core/runtime.ts, src/framework/ir/types.ts |
-| src/framework/core/types.ts | finite | no external users | — |
 | src/framework/core/types.ts | IREdge | no external users | src/framework: src/framework/core/records.ts |
 | src/framework/core/types.ts | IRKind | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/types.ts | Json | no external users | src/framework: src/framework/dataflow/analysis.ts, src/framework/strategy/builders.ts, src/framework/strategy/ir.ts |
@@ -167,11 +158,7 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/core/types.ts | PassContext | labs only | src/labs: src/labs/lab.ts |
 | src/framework/core/types.ts | PassInvocationIdentity | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/types.ts | PassPolicy | no external users | src/framework: src/framework/core/runtime.ts |
-| src/framework/core/types.ts | PassPolicyCacheCandidate | no external users | — |
 | src/framework/core/types.ts | PassPolicyContext | no external users | src/framework: src/framework/core/runtime.ts |
-| src/framework/core/types.ts | PassPolicyResult | no external users | — |
-| src/framework/core/types.ts | PassPolicyReuse | no external users | — |
-| src/framework/core/types.ts | positive | no external users | — |
 | src/framework/core/types.ts | QueryDefinition | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/types.ts | Registry | no external users | src/framework: src/framework/core/runtime.ts |
 | src/framework/core/types.ts | task | src/conformance, src/labs, tests | src/conformance: src/conformance/01-runtime.ts<br>src/framework: src/framework/contracts/analysis-manager.ts<br>src/labs: src/labs/lab.ts<br>tests: tests/framework/pass-policy.test.mjs, tests/framework/query-steps.test.mjs, tests/framework/runtime-review.test.mjs, tests/framework/runtime-sync.test.mjs, tests/framework/runtime.test.mjs |
@@ -179,17 +166,11 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/dataflow/analysis.ts | dataflow | src/typed, src/workbench, tests | src/typed: src/typed/analyses.ts<br>src/workbench: src/workbench/workbench.ts<br>tests: tests/framework/ext-e4.test.mjs |
 | src/framework/dataflow/analysis.ts | DataflowAnalysis | src/typed | src/typed: src/typed/analyses.ts |
 | src/framework/dataflow/analysis.ts | DataflowResult | src/typed, src/workbench | src/typed: src/typed/analyses.ts, src/typed/backend/compile.ts, src/typed/backend/select-check.ts, src/typed/facts-check.ts, src/typed/inline.ts, src/typed/passes.ts<br>src/workbench: src/workbench/programs.ts |
-| src/framework/dataflow/analysis.ts | DataflowSpec | no external users | — |
 | src/framework/dataflow/analysis.ts | flowGraphOf | tests only | tests: tests/framework/ext-e4.test.mjs |
 | src/framework/dataflow/analysis.ts | FlowRegion | src/typed | src/typed: src/typed/analyses.ts |
-| src/framework/dataflow/analysis.ts | ReadSet | no external users | — |
-| src/framework/dataflow/analysis.ts | readsTouched | no external users | — |
-| src/framework/dataflow/analysis.ts | RegionFacts | no external users | — |
-| src/framework/dataflow/scoped.ts | Scope | no external users | — |
 | src/framework/dataflow/scoped.ts | ScopedMap | src/typed, tests | src/typed: src/typed/guards.ts<br>tests: tests/framework/scoped.test.mjs |
 | src/framework/dataflow/scoped.ts | walkDominatorTree | src/typed, tests | src/typed: src/typed/guards.ts<br>tests: tests/framework/scoped.test.mjs |
 | src/framework/ir/adapters.ts | AdapterRegistry | tests only | tests: tests/framework/ir-foundation.test.mjs |
-| src/framework/ir/adapters.ts | compareRelations | no external users | — |
 | src/framework/ir/adapters.ts | createIRArtifact | src/conformance, src/labs, src/tensor, src/typed, src/workbench, tests, tools | src/framework: src/framework/ir/transactions.ts, src/framework/passes/define-pass.ts<br>src/conformance: src/conformance/05-custom-adapter.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts<br>src/tensor: src/tensor/cuda-contract.ts, src/tensor/index.ts, src/tensor/schedule.ts<br>src/typed: src/typed/program.ts, src/typed/project.ts<br>src/workbench: src/workbench/candela.ts<br>tests: tests/framework/ext-e1-e2.test.mjs, tests/framework/ext-e4.test.mjs, tests/framework/ir-foundation.test.mjs, tests/framework/ir-review.test.mjs, tests/framework/native-pass-sync.test.mjs, tests/labs/ir-examples.test.mjs, tests/labs/ir-rewriting.test.mjs, tests/tensor/schedule.test.mjs, tests/tensor/staged-choice.test.mjs, tests/tensor/tolerance.test.mjs, tests/typed/backend-steps.test.mjs, tests/typed/backend.test.mjs, tests/typed/candela.test.mjs, tests/typed/evaluate-analyses.test.mjs, tests/typed/f32-backend.test.mjs, tests/typed/f32.test.mjs, tests/typed/ingest.test.mjs, tests/typed/lowering.test.mjs, tests/typed/select-symbolic.test.mjs, tests/typed/ssa.test.mjs, tests/typed/tape.test.mjs<br>tools: tools/candela-image.mjs, tools/candela-o2.mjs, tools/candela-render.mjs, tools/mutation-score-candela.mjs |
 | src/framework/ir/adapters.ts | defineAdapter | src/conformance, src/labs, src/tensor, src/typed, tests | src/framework: src/framework/ir/view.ts<br>src/conformance: src/conformance/05-custom-adapter.ts<br>src/labs: src/labs/constraints.ts, src/labs/expressions.ts, src/labs/meshes.ts, src/labs/scenes.ts<br>src/tensor: src/tensor/cuda-contract.ts, src/tensor/ir.ts, src/tensor/schedule.ts<br>src/typed: src/typed/backend/image.ts, src/typed/backend/mach.ts, src/typed/ir.ts<br>tests: tests/framework/cross-transformation.test.mjs, tests/framework/ext-e1-e2.test.mjs, tests/framework/ext-e4.test.mjs, tests/framework/ir-foundation.test.mjs, tests/framework/ir-review.test.mjs, tests/framework/native-pass-sync.test.mjs, tests/labs/ir-rewriting.test.mjs |
 | src/framework/ir/adapters.ts | describeAdapter | no external users | src/framework: src/framework/ir/view.ts |
@@ -198,10 +179,7 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/adapters.ts | validateEntity | no external users | src/framework: src/framework/ir/transactions.ts |
 | src/framework/ir/adapters.ts | validateGraph | no external users | src/framework: src/framework/ir/transactions.ts |
 | src/framework/ir/adapters.ts | validateIRArtifact | no external users | src/framework: src/framework/ir/view.ts |
-| src/framework/ir/attribution.ts | CreditGroup | no external users | — |
 | src/framework/ir/attribution.ts | creditLink | src/typed, tests | src/typed: src/typed/attribute.ts<br>tests: tests/framework/attribution.test.mjs |
-| src/framework/ir/attribution.ts | CreditLink | no external users | — |
-| src/framework/ir/attribution.ts | CreditSide | no external users | — |
 | src/framework/ir/attribution.ts | NamingRecord | src/typed | src/typed: src/typed/attribute.ts |
 | src/framework/ir/attribution.ts | provenanceLabels | src/typed, tests | src/typed: src/typed/missed.ts<br>tests: tests/framework/attribution.test.mjs |
 | src/framework/ir/attribution.ts | ProvenanceLink | src/typed | src/typed: src/typed/missed.ts |
@@ -209,7 +187,6 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/common.ts | IRBudgetError | no external users | src/framework: src/framework/ir/correspondence.ts, src/framework/ir/traversal.ts |
 | src/framework/ir/common.ts | IRError | no external users | src/framework: src/framework/ir/adapters.ts, src/framework/ir/correspondence.ts, src/framework/ir/derivation.ts, src/framework/ir/store.ts, src/framework/ir/transactions.ts, src/framework/ir/traversal.ts, src/framework/ir/view.ts |
 | src/framework/ir/common.ts | limit | no external users | src/framework: src/framework/ir/correspondence.ts, src/framework/ir/traversal.ts |
-| src/framework/ir/common.ts | nonempty | no external users | — |
 | src/framework/ir/common.ts | refKey | no external users | src/framework: src/framework/ir/correspondence.ts, src/framework/ir/diff.ts |
 | src/framework/ir/common.ts | requireRecord | no external users | src/framework: src/framework/ir/adapters.ts, src/framework/ir/transactions.ts |
 | src/framework/ir/common.ts | requireText | no external users | src/framework: src/framework/ir/adapters.ts, src/framework/ir/correspondence.ts, src/framework/ir/derivation.ts, src/framework/ir/store.ts, src/framework/ir/transactions.ts, src/framework/ir/view.ts |
@@ -232,11 +209,9 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/derivation.ts | Derivation | src/tensor, src/typed | src/framework: src/framework/ir/attribution.ts, src/framework/passes/define-pass.ts, src/framework/passes/transformation.ts<br>src/tensor: src/tensor/passes.ts<br>src/typed: src/typed/attribute.ts, src/typed/backend/select-check.ts, src/typed/edit-classes.ts, src/typed/program.ts |
 | src/framework/ir/derivation.ts | DerivationBy | src/typed | src/typed: src/typed/tx.ts |
 | src/framework/ir/derivation.ts | DerivationCoverage | no external users | src/framework: src/framework/passes/define-pass.ts |
-| src/framework/ir/derivation.ts | DerivationRelation | no external users | — |
 | src/framework/ir/derivation.ts | DerivationStep | src/tensor, src/typed | src/tensor: src/tensor/passes.ts<br>src/typed: src/typed/backend/select-check.ts, src/typed/edit-classes.ts, src/typed/passes.ts, src/typed/tx.ts |
 | src/framework/ir/derivation.ts | inPlaceInput | src/typed, tests | src/typed: src/typed/edit-classes.ts<br>tests: tests/typed/derivations.test.mjs |
 | src/framework/ir/derivation.ts | locality | src/typed, tests | src/typed: src/typed/edit-classes.ts<br>tests: tests/framework/derivation.test.mjs, tests/typed/derivations.test.mjs |
-| src/framework/ir/derivation.ts | LocalityPolicy | no external users | — |
 | src/framework/ir/derivation.ts | makeDerivation | src/tensor, src/typed, tests | src/tensor: src/tensor/passes.ts<br>src/typed: src/typed/backend/select-check.ts, src/typed/passes.ts<br>tests: tests/framework/derivation.test.mjs |
 | src/framework/ir/derivation.ts | validateDerivation | tests only | src/framework: src/framework/passes/define-pass.ts<br>tests: tests/framework/derivation.test.mjs, tests/typed/derivations.test.mjs |
 | src/framework/ir/diff.ts | affectedEntities | src/labs, tests | src/labs: src/labs/conformance/02-ir-manipulation.ts<br>tests: tests/framework/ir-foundation.test.mjs |
@@ -254,7 +229,6 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/traversal.ts | flowSuccessors | tests only | tests: tests/framework/ext-e1-e2.test.mjs |
 | src/framework/ir/traversal.ts | parents | no external users | src/framework: src/framework/ir/view.ts |
 | src/framework/ir/traversal.ts | predecessors | no external users | src/framework: src/framework/ir/view.ts |
-| src/framework/ir/traversal.ts | relationFilter | no external users | — |
 | src/framework/ir/traversal.ts | subgraph | no external users | src/framework: src/framework/ir/view.ts |
 | src/framework/ir/traversal.ts | successors | no external users | src/framework: src/framework/ir/view.ts |
 | src/framework/ir/traversal.ts | walk | no external users | src/framework: src/framework/ir/view.ts |
@@ -266,6 +240,7 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/types.ts | EditAcceptance | labs only | src/framework: src/framework/ir/store.ts, src/framework/ir/transactions.ts<br>src/labs: src/labs/conformance/03-strategy-contracts.ts |
 | src/framework/ir/types.ts | EditOperation | no external users | src/framework: src/framework/ir/diff.ts, src/framework/ir/transactions.ts |
 | src/framework/ir/types.ts | EditOptions | labs only | src/framework: src/framework/ir/transactions.ts, src/framework/ir/view.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts, src/labs/lab.ts, src/labs/rewrites.ts |
+| src/framework/ir/types.ts | EditResult | labs only | src/framework: src/framework/ir/transactions.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts, src/labs/conformance/03-strategy-contracts.ts, src/labs/lab.ts, src/labs/rewrites.ts, src/labs/types.ts |
 | src/framework/ir/types.ts | EntityChange | no external users | src/framework: src/framework/ir/diff.ts |
 | src/framework/ir/types.ts | EntityCorrespondence | src/labs, src/typed | src/framework: src/framework/check/application.ts, src/framework/ir/attribution.ts, src/framework/ir/correspondence.ts, src/framework/ir/derivation.ts, src/framework/passes/define-pass.ts, src/framework/passes/transformation.ts, src/framework/strategy/chain.ts<br>src/labs: src/labs/lab.ts, src/labs/types.ts<br>src/typed: src/typed/attribute.ts, src/typed/backend/compile.ts, src/typed/backend/image.ts, src/typed/backend/steps.ts, src/typed/program.ts |
 | src/framework/ir/types.ts | EntityDescription | no external users | src/framework: src/framework/ir/view.ts |
@@ -278,6 +253,7 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/types.ts | IRRef | labs only | src/framework: src/framework/ir/common.ts, src/framework/ir/correspondence.ts, src/framework/ir/diff.ts, src/framework/ir/transactions.ts, src/framework/ir/traversal.ts, src/framework/ir/view.ts<br>src/labs: src/labs/patterns.ts |
 | src/framework/ir/types.ts | IRRelation | src/labs, src/tensor, src/typed | src/framework: src/framework/ir/adapters.ts, src/framework/ir/transactions.ts, src/framework/ir/traversal.ts, src/framework/ir/view.ts<br>src/labs: src/labs/common.ts<br>src/tensor: src/tensor/ir.ts, src/tensor/schedule.ts<br>src/typed: src/typed/backend/image.ts, src/typed/backend/mach.ts, src/typed/ir.ts |
 | src/framework/ir/types.ts | IRSubgraph | no external users | src/framework: src/framework/ir/traversal.ts, src/framework/ir/view.ts |
+| src/framework/ir/types.ts | IRVersionRef | labs only | src/labs: src/labs/patterns.ts, src/labs/rewrites.ts |
 | src/framework/ir/types.ts | IRView | labs only | src/framework: src/framework/dataflow/analysis.ts, src/framework/ir/diff.ts, src/framework/ir/readers.ts, src/framework/ir/transactions.ts, src/framework/ir/traversal.ts, src/framework/ir/view.ts, src/framework/passes/define-pass.ts, src/framework/passes/transformation.ts<br>src/labs: src/labs/lab.ts, src/labs/rewrites.ts, src/labs/rules.ts |
 | src/framework/ir/types.ts | IRVisualization | no external users | src/framework: src/framework/ir/view.ts |
 | src/framework/ir/types.ts | Operation | no external users | src/framework: src/framework/ir/view.ts |
@@ -289,8 +265,6 @@ Found 583 distinct defining symbols. A row is a defining symbol; aliases and bar
 | src/framework/ir/types.ts | RevisionRef | labs only | src/framework: src/framework/ir/common.ts, src/framework/ir/correspondence.ts, src/framework/ir/derivation.ts, src/framework/ir/diff.ts, src/framework/ir/store.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts, src/labs/patterns.ts, src/labs/rewrites.ts |
 | src/framework/ir/types.ts | SubgraphOptions | no external users | src/framework: src/framework/ir/traversal.ts, src/framework/ir/view.ts |
 | src/framework/ir/types.ts | TraceStep | no external users | src/framework: src/framework/ir/correspondence.ts |
-| src/framework/ir/types.ts | TransformationResult | labs only | src/framework: src/framework/ir/transactions.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts, src/labs/conformance/03-strategy-contracts.ts, src/labs/lab.ts, src/labs/rewrites.ts, src/labs/types.ts |
-| src/framework/ir/types.ts | VersionRef | labs only | src/labs: src/labs/patterns.ts, src/labs/rewrites.ts |
 | src/framework/ir/types.ts | WalkOptions | no external users | src/framework: src/framework/ir/traversal.ts, src/framework/ir/view.ts |
 | src/framework/ir/types.ts | WalkVisit | no external users | src/framework: src/framework/ir/traversal.ts, src/framework/ir/view.ts |
 | src/framework/ir/view.ts | openIR | src/conformance, src/labs, src/tensor, tests | src/conformance: src/conformance/05-custom-adapter.ts<br>src/framework: src/framework/dataflow/analysis.ts, src/framework/passes/define-pass.ts, src/framework/passes/transformation.ts<br>src/labs: src/labs/conformance/02-ir-manipulation.ts, src/labs/conformance/03-strategy-contracts.ts, src/labs/lab.ts<br>src/tensor: src/tensor/cuda-contract.ts<br>tests: tests/framework/ext-e1-e2.test.mjs, tests/framework/ext-e4.test.mjs, tests/framework/ir-foundation.test.mjs, tests/framework/ir-review.test.mjs, tests/labs/ir-examples.test.mjs, tests/labs/ir-rewriting.test.mjs, tests/typed/backend.test.mjs, tests/typed/ingest.test.mjs |
@@ -643,7 +617,7 @@ Member references are syntactic candidates; inspect receivers before attributing
 
 ## Comparison with the design
 
-This revision has 383 of 583 defining symbols with no Typed or Tix import; the design reported 262 of 404 names by word match at an earlier revision. The units, source revision, and detection method differ; these numbers are not a controlled before/after measurement.
+This revision has 357 of 557 defining symbols with no Typed or Tix import; the design reported 262 of 404 names by word match at an earlier revision. The units, source revision, and detection method differ; these numbers are not a controlled before/after measurement.
 Of 13 node kinds, none have neither an external builder call nor a literal candidate. Restricting builder calls to Typed and Tix, parallel, conditional, forEach, verify, checkpoint, scope have no domain builder call. Literal candidates may be unrelated; passSequence expands conditional attempt.
 
 ## Limits
