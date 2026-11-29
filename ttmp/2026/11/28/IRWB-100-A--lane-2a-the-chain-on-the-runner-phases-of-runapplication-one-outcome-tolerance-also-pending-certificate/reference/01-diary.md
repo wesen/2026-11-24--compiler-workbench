@@ -97,3 +97,41 @@ exactly as `lowerImageValidated`'s checks do.
 ### Code review instructions
 Read `design-doc/01-design-note-the-chain-on-the-runner-s-phases.md`; rerun
 `node --expose-gc scripts/04-stage-costs.mjs chess-search 5`.
+
+## Step 2: the nine statements as todo tests
+
+`tests/framework/c2-chain.test.mjs` states the guide's items 1-9 (section 4.5) against the API of the design
+note, each marked `todo: 'IRWB-100-A: the chain is not on the runner yet'`. Committed before any source change.
+
+### What I did
+Wrote the nine tests; fixtures reused from `c1-evidence` (the toy `cse` on the expression lab),
+`outcome-consumers` (lvn lying about `loops` on value-numbering) and probe 05 (the planted coalescing bug on
+bytecode-vm and sha-chacha).
+
+### Why
+The brief asks for the tests first, failing for the stated reason.
+
+### What worked
+`node --test --test-reporter=tap tests/framework/c2-chain.test.mjs`: 9 todo, 0 pass, 0 fail. The reasons, item by
+item: 1 `stepwise: preserves:typed.cfg` (no preservation part); 2 no evidence parts (the meaning contract did not
+run: `also` is unknown); 3 `bytecode-vm stepwise` accepted where rejected is expected (probe 05); 4 not
+undecided (no `pending`); 5 `Pass c2.cse must declare its relation: 'exact' or 'tolerance'`; 6 the contract could
+not bind `origin` without `inputs`; 7 the Evidence answer is read as a `CheckResult` without `ok` (rejected); 8
+and 9 the chain's outcome has no `result`.
+
+### What didn't work
+My first fixture read `p.source.meta.inputs`; `Program.source` is the text. `Program.inputs` is what
+`applyWithOutcome` passes to `optimizationContract`; fixed before committing.
+
+### What I learned
+Item 6 is a real observable: the meaning contract's port `origin` is bound only through the `inputs` bag today.
+
+### What was tricky
+Item 3 needs both projects' plants to strike; the test asserts at least one does, as probe 05 found three.
+
+### What warrants a second pair of eyes
+Item 9 compares `result.obligations` with `deepEqual`, including the contract's recorded checks; fresh managers
+number invocations alike, so the records should be equal.
+
+### Code review instructions
+`node --test tests/framework/c2-chain.test.mjs` (9 todo at this commit).
