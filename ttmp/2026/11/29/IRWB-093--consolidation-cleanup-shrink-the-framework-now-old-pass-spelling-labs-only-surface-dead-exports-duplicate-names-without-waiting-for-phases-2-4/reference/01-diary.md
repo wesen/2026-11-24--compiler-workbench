@@ -150,3 +150,15 @@ The follow-up cell moved `verify` and `checkpoint` into `src/labs/strategy-leave
 ### What should be done next
 - The vault report on the cleanup (report 19).
 - Phase 2 (IRWB-079 §7), with D1–D9 as working defaults.
+
+## Step 4: vault report 19, and corrections to steps 1–2
+
+An Opus agent wrote the cleanup's vault report from the cells' reports and the git history; I checked one of its corrections against the brief generator, scanned it, and committed and pushed it to the go-go-parc vault (report 19, about 13,900 words). The writer found errors in my own records, listed here; the earlier steps are left as written.
+
+### Corrections
+- **Old-spelling test files:** 19, not "about 107 mentions in 27 files" (step 1 and the K1 brief). The 27 included source files and hits on `TypedPassSpec`; IRWB-094-A counted 108 mentions with comments.
+- **Interpreter kinds:** `executeSteps` had 13 switch labels, not 19; the 19 was the count of unused `strategy/ir.ts` types.
+- **K1 removed 8 names,** not the brief's 7 (`ApplyOptions` too).
+- **Time limit:** K2's brief gave four hours, not three (step 2 says "within the three-hour limit"); checked in `27-write-briefs-k.py:32`.
+- **K1-A versus K1-B** (step 2, "comments and type spelling only"): A also removed three unused imports in `define-pass.ts`; the tests differ more (B adds a local `gated` helper in seven files). The pick stands.
+- **K2's tests:** 5 removed and 3 moved to labs (its report), not "removed eight" (its diary).
