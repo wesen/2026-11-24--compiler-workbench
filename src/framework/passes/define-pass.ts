@@ -33,16 +33,7 @@ import type {
   IRStore,
   IRView,
 } from '../ir/index.js';
-import type {
-  AnalysisDefinition,
-  AnalysisRecord,
-  CheckResult,
-  Correspondence,
-  IRType,
-  Ports,
-  PreparedTransformation,
-  TransformationDefinition,
-} from '../contracts/types.js';
+import type { AnalysisDefinition, AnalysisRecord, Correspondence, PreparedTransformation } from '../contracts/types.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
 
 export class PassError extends Error {
@@ -94,30 +85,7 @@ export interface NativeResult<S> {
   readonly report?: unknown;
 }
 
-/**
- * The earlier spelling of a transformation, which `definePass` still accepts: `run` for `prepare`, `legal` for
- * `eligible`, and `preserves` and `contract` beside the body instead of under `obligations`.
- */
-export interface PassSpec<S, N extends Needs, P = unknown> {
-  readonly id: string;
-  readonly version: string;
-  readonly description: string;
-  readonly ir: IRType<S>;
-  readonly adapter: IRAdapter<S>;
-  readonly needs?: N;
-  /** Entity kinds (glob `prefix*`) and relation kinds the pass may change. */
-  readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
-  readonly preserves?: readonly AnalysisDefinition<any, any>[];
-  readonly contract?: TransformationDefinition<Ports, Ports>;
-  /**
-   * IRWB-033-D: whether the pass may be applied to this revision with these parameters, decided from the IR before
-   * `run`. A refusal is `PassError('illegal', reason)` and nothing runs, so a caller can tell a step that does not
-   * apply from a pass that failed or a candidate that a contract rejected.
-   */
-  legal?(ctx: { readonly before: Artifact<S>; readonly view: IRView<S>; readonly params: P }): CheckResult;
-  run(ctx: PassRunContext<S, N, P>): void | NativeResult<S> | Promise<void | NativeResult<S>>;
-}
-
+/** The outcome of a preservation claim the runner checked: transferred, or recomputed and confirmed. */
 export interface PreservationOutcome {
   readonly analysis: string;
   readonly how: 'transferred' | 'confirmed-by-recompute';
@@ -143,9 +111,9 @@ export interface PassResult<S, Out = S> {
 const glob = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 
-/** The changes a pass made outside what it declared it writes. */
+/** The changes a transformation made outside what it declared it writes (glob `prefix*`). */
 export function undeclaredWrites(
-  writes: PassSpec<any, any>['writes'],
+  writes: { readonly entities: readonly string[]; readonly relations: readonly string[] },
   changes: ChangeSet,
 ): readonly string[] {
   const out = new Set<string>();
@@ -305,7 +273,13 @@ export function prepareCross<In, Out>(
   };
 }
 
-export function enforceWrites(pass: Pick<PassSpec<unknown, Needs>, 'writes' | 'id'>, changes: ChangeSet) {
+export function enforceWrites(
+  pass: {
+    readonly id: string;
+    readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
+  },
+  changes: ChangeSet,
+) {
   const undeclared = undeclaredWrites(pass.writes, changes);
   if (undeclared.length)
     throw new PassError('undeclaredWrite', `Pass ${pass.id} changed kinds it did not declare in writes`, {

@@ -17,13 +17,7 @@ import type { AnalysisDefinition, TransformationDefinition } from '../contracts/
 import type { IRStore } from '../ir/index.js';
 import type { AlgorithmContext, StrategyAlgorithm } from '../strategy/ir.js';
 import { PassError, type Needs, type PassResult } from './define-pass.js';
-import {
-  asTransformation,
-  gatedBy,
-  runTransformation,
-  type ApplicationInputs,
-  type PassLike,
-} from './transformation.js';
+import { runTransformation, type ApplicationInputs, type Transformation } from './transformation.js';
 
 export interface BridgeOptions {
   /** Needed when a pass declares `needs` or `preserves`, or is checked by a contract. */
@@ -31,7 +25,7 @@ export interface BridgeOptions {
   readonly store?: IRStore;
   /** The application's inputs beside `input` (e.g. `origin`: r0), which obligations and contracts read. */
   readonly contractInputs?: (input: Artifact<any>) => ApplicationInputs;
-  /** The gate of every application, in place of the passes' own (see `gatedBy`). */
+  /** The gate of every application, in place of the passes' own (the one `ensures` obligation). */
   readonly contract?: TransformationDefinition<any, any>;
   readonly onResult?: (result: PassResult<any>) => void;
 }
@@ -40,10 +34,14 @@ const isArtifact = (x: unknown): x is Artifact<any> =>
   !!x && typeof x === 'object' && typeof (x as Artifact).revision === 'string' && 'value' in (x as object);
 
 export function passAlgorithm<S>(
-  pass: PassLike<S, Needs, any>,
+  pass: Transformation<S, Needs, any>,
   options: BridgeOptions = {},
 ): StrategyAlgorithm {
-  const t = gatedBy(asTransformation(pass), options.contract);
+  // the caller's gate, when one is given, replaces the transformation's own `ensures` (the one gate of the
+  // application; `TransformationOptions.ensures` would add it beside the pass's own instead)
+  const t = options.contract
+    ? { ...pass, obligations: { ...pass.obligations, ensures: [options.contract] } }
+    : pass;
   function* steps(ctx: AlgorithmContext, input: unknown, args: unknown): Steps<unknown> {
     if (!isArtifact(input)) ctx.reject('not-an-artifact', `${t.id} needs an artifact as its current value`);
     try {

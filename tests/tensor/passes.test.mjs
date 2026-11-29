@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import { compileTix, optimizeTix, runTix } from '../../dist/tensor/index.js';
 import { meaningGate } from '../../dist/tensor/contract.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyNativePassSync } from '../../dist/framework/passes/index.js';
-const checked = (p, pass, relation) => applyNativePassSync(pass, p.current, meaningGate(p.origin, relation));
+import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+// a caller's gate as the pass's one `ensures` obligation, in place of its own (what `applyNativePassSync`'s
+// gate argument did; `TransformationOptions.ensures` would add it beside the pass's own instead)
+const gated = (pass, gate) => ({
+  ...pass,
+  obligations: { ...pass.obligations, ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }] },
+});
+const checked = (p, pass, relation) => applyTransformationSync(gated(pass, meaningGate(p.origin, relation)), p.current);
 const sum = compileTix('fn f(x:f32[1,K]):f32[1]{y[i]=sum(k)x[i,k];return y;}');
 const mutate = (pass, change) => ({
   ...pass,
-  run(ctx) {
+  prepare(ctx) {
     const native = structuredClone(pass.prepare(ctx).native);
     change(native.functions[0].statements.at(-1).expr);
     return { native };
@@ -128,7 +134,7 @@ test('the meaning gate tells every pair of shape symbols apart (IRWB-019 F21)', 
   };
   const alias = {
     ...inlinePass,
-    run(ctx) {
+    prepare(ctx) {
       const native = structuredClone(inlinePass.prepare(ctx).native);
       for (const s of native.functions[0].statements) shorten(s.expr);
       return { native };

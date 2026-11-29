@@ -1,6 +1,6 @@
 // IRWB-051-C (phase 3 spike): one runner with a synchronous and an asynchronous driver, and `analyseSync`.
 //   - the two ported passes (Tix inline, Typed strength) give the same revisions under both drivers and under
-//     today's runners (applyNativePassSync, applyPass), on the corpus;
+//     a caller-supplied gate in place of the pass's own, on the corpus;
 //   - the synchronous driver reads and writes the analysis manager's cache and records;
 //   - it stops, leaving nothing behind, when a step answers with a promise.
 import test from 'node:test';
@@ -20,8 +20,6 @@ import {
 } from '../../dist/framework/contracts/index.js';
 import { IRStore } from '../../dist/framework/ir/index.js';
 import {
-  applyNativePassSync,
-  applyPass,
   applyTransformation,
   applyTransformationSync,
   isTransformation,
@@ -41,6 +39,13 @@ const { strength, optimizationContract } = await import('../../dist/typed/passes
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const A = await import('../../dist/typed/analyses.js');
 
+// a caller's gate as the pass's one `ensures` obligation, in place of its own (what `applyNativePassSync`'s
+// gate argument did; `TransformationOptions.ensures` would add it beside the pass's own instead)
+const gated = (pass, gate) => ({
+  ...pass,
+  obligations: { ...pass.obligations, ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }] },
+});
+
 const canon = x => JSON.stringify(x);
 /** What must agree between two runs of one pass on one input. */
 const summary = r => ({
@@ -52,14 +57,14 @@ const summary = r => ({
   changes: [r.changes?.entities.length ?? 0, r.changes?.relations.length ?? 0],
 });
 
-test('Tix inline: the same revisions from both drivers, applyNativePassSync and optimizeTix, on corpus/tensor', async () => {
+test('Tix inline: the same revisions from both drivers, a caller-supplied gate and optimizeTix, on corpus/tensor', async () => {
   assert.ok(isTransformation(inlinePass));
   assert.equal(inlinePass.relation, 'exact');
   const dir = new URL('../../corpus/tensor/', import.meta.url);
   let changed = 0;
   for (const name of readdirSync(dir)) {
     const p = T.compileTix(readFileSync(new URL(`${name}/main.tix`, dir), 'utf8'));
-    const today = applyNativePassSync(inlinePass, p.current, meaningGate(p.origin, 'exact'));
+    const today = applyTransformationSync(gated(inlinePass, meaningGate(p.origin, 'exact')), p.current);
     const sync = applyTransformationSync(inlinePass, p.current, { inputs: { origin: p.origin } });
     const async_ = await applyTransformation(inlinePass, p.current, { inputs: { origin: p.origin } });
     assert.deepEqual(summary(sync), summary(today), name);
@@ -121,10 +126,10 @@ async function threeWays(p, input) {
   const params = { inputs: p.inputs, count: 40, seed: 7, ...(p.options.entries ? { roots: p.options.entries } : {}) };
   const contract = optimizationContract(params);
   const managers = [new AnalysisManager(), new AnalysisManager(), new AnalysisManager()];
-  const today = await applyPass(strength, input, {
+  const today = await applyTransformation(strength, input, {
     manager: managers[0],
-    contract,
-    contractInputs: { origin: p.origin },
+    ensures: [contract],
+    inputs: { origin: p.origin },
     auditPreservation: true,
   });
   const async_ = await applyTransformation(strength, input, {
@@ -142,7 +147,7 @@ async function threeWays(p, input) {
   return { today, async_, sync, managers };
 }
 
-test('Typed strength: the same revisions, preservation outcomes and analysis records from both drivers and applyPass, at r0 of every corpus project', async () => {
+test('Typed strength: the same revisions, preservation outcomes and analysis records from both drivers, at r0 of every corpus project', async () => {
   assert.ok(isTransformation(strength));
   assert.deepEqual(Object.keys(strength.needs), ['ranges']);
   assert.deepEqual(
@@ -171,7 +176,7 @@ test('Typed strength: the same revisions, preservation outcomes and analysis rec
   assert.deepEqual(changed, ['chess-search', 'sha-chacha', 'strength']);
 });
 
-test('Typed strength inside O2: both drivers reproduce the revision the pipeline made with applyPass', async () => {
+test('Typed strength inside O2: both drivers reproduce the revision the pipeline made', async () => {
   for (const id of ['strength']) {
     const p = Program.fromProject(projectSource(id, projectFiles(id)));
     await p.pipeline('O2');
@@ -383,6 +388,6 @@ test('an edit-style prepare gives the same revision as a native one under both d
   assert.equal(viaSync.artifact.revision, expected);
   assert.equal((await applyTransformation(edit, before)).artifact.revision, expected);
   assert.equal(applyTransformationSync(edit, viaSync.artifact).changed, false);
-  // and the pass view: today's runner accepts the transformation
-  assert.equal((await applyPass(native, before, { manager: new AnalysisManager() })).artifact.revision, expected);
+  // and a second, independent application agrees (as the earlier `applyPass` leg did)
+  assert.equal((await applyTransformation(native, before, { manager: new AnalysisManager() })).artifact.revision, expected);
 });

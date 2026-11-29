@@ -15,7 +15,7 @@ const F = await import('../../dist/typed/f32.js');
 const P = await import('../../dist/typed/passes.js');
 const { runPipeline } = await import('../../dist/typed/project.js');
 const { referenceCompile, referenceRun } = await import('../../dist/typed/reference.js');
-const { applyPass, PassError } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation, PassError } = await import('../../dist/framework/passes/index.js');
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 
 const lifted = () => createIRArtifact(blocksAdapter, 'fixture', ingest('fixture', F32_FIXTURE, { tape: true }).toNative());
@@ -160,7 +160,7 @@ test('P4.2: unsound f32 rewrites are rejected by the meaning check with NaN, -0 
   const contract = P.optimizationContract({ count: 40 });
   for (const [fn, about, body] of wrong) {
     const pass = P.typedPass({ name: `wrong-${fn}`, about, writes: ['values'], body });
-    await assert.rejects(applyPass(pass, r0, { manager: new AnalysisManager(), contract, contractInputs: { origin: r0 } }), e => {
+    await assert.rejects(applyTransformation(pass, r0, { manager: new AnalysisManager(), ensures: [contract], inputs: { origin: r0 } }), e => {
       assert.ok(e instanceof PassError && e.code === 'contractRejected', String(e));
       assert.match(e.message, /disagree/);
       return true;
@@ -168,7 +168,7 @@ test('P4.2: unsound f32 rewrites are rejected by the meaning check with NaN, -0 
   }
   // the counterexample of x + 0 = x is x = -0: r0 gives +0 (bits 0), the rewrite -0
   const pass = P.typedPass({ name: 'wrong-add-zero', about: '', writes: ['values'], body: wrong[0][2] });
-  const out = await applyPass(pass, r0, { manager: new AnalysisManager() });
+  const out = await applyTransformation(pass, r0, { manager: new AnalysisManager() });
   const ev = (await new AnalysisManager().checkInvariant(E.meaningKept({ count: 40 }), { origin: r0, candidate: out.artifact })).evidence;
   assert.ok(ev.counterexamples.some(c => c.case.fn === 'addZero' && c.case.args[0] === b(-0)), JSON.stringify(ev.counterexamples));
 });

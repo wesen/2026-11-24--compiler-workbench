@@ -21,7 +21,7 @@ const { rule, ruleSet, op, v, c, ruleText, patternVars } = await import('../../d
 const { rulesListing, RULE_SETS } = await import('../../dist/typed/rules/listing.js');
 const { binop, F32_EDGES } = await import('../../dist/typed/evaluate.js');
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 const { canonical } = await import('../../dist/framework/core/data.js');
 
 const FULL = process.env.IRWB_FULL === '1';
@@ -58,9 +58,9 @@ async function compareOnCorpus(ids, alt) {
         contract = optimizationContract({ inputs: p.meta.inputs });
       let cur = r0;
       for (const name of PIPELINES[pl]) {
-        const r = await applyPass(PASSES[name], cur, { manager, contract, contractInputs: { origin: r0 } });
+        const r = await applyTransformation(PASSES[name], cur, { manager, ensures: [contract], inputs: { origin: r0 } });
         if (alt[name]) {
-          const got = sig(await applyPass(alt[name], cur, { manager: new AnalysisManager() }));
+          const got = sig(await applyTransformation(alt[name], cur, { manager: new AnalysisManager() }));
           compared++;
           if (r.changed) changed++;
           if (canonical(got) !== canonical(sig(r))) differ.push(`${id} ${pl} ${name}`);
@@ -89,7 +89,7 @@ test(
 test('IRWB-056-B: the table-driven passes cite the rule of every record they make, the hand-written bodies do not', async () => {
   const p = projectSource('blend', projectFiles('blend')),
     r0 = ingestProject(p);
-  const table = await applyPass(PASSES.simplify, r0, { manager: new AnalysisManager() });
+  const table = await applyTransformation(PASSES.simplify, r0, { manager: new AnalysisManager() });
   assert.ok(table.changed);
   const rules = new Set(
     table.report.edits
@@ -102,7 +102,7 @@ test('IRWB-056-B: the table-driven passes cite the rule of every record they mak
     [...rules].every(r => r.startsWith('simplify/')),
     [...rules].join(' '),
   );
-  const hand = await applyPass(R.simplifyHandwritten, r0, { manager: new AnalysisManager() });
+  const hand = await applyTransformation(R.simplifyHandwritten, r0, { manager: new AnalysisManager() });
   assert.deepEqual(
     hand.report.edits
       .flatMap(e => (e.steps ?? []).map(i => hand.derivation.steps[i]))

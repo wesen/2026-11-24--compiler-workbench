@@ -17,7 +17,7 @@ const { PASSES, PIPELINES, optimizationContract } = await import('../../dist/typ
 const { Program } = await import('../../dist/typed/program.js');
 const { Store } = await import('../../dist/typed/model.js');
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 
 const facts = async art => {
   const m = new AnalysisManager();
@@ -102,7 +102,7 @@ test('A2: sccp finds the constant behind a decided branch, which constprop canno
   assert.deepEqual(res.values.get(ssa.uses[Object.keys(ssa.uses).find(g => ssa.names[ssa.uses[g]].kind === 'phi')]), { value: { v: 7, t: 'i32' } });
   const contract = optimizationContract({}), made = {};
   for (const pass of [PASSES.constprop, sccp]) {
-    const r = await applyPass(pass, r0, { manager: new AnalysisManager(), contract, contractInputs: { origin: r0 } });
+    const r = await applyTransformation(pass, r0, { manager: new AnalysisManager(), ensures: [contract], inputs: { origin: r0 } });
     made[pass.typed.name] = Object.values(r.artifact.value.values).filter(v => v.op === 'const' && v.origin[0]?.via === pass.typed.name).map(v => v.imm).sort();
   }
   assert.deepEqual(made, { constprop: [1], sccp: [1, 7] });

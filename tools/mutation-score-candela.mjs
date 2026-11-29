@@ -6,7 +6,7 @@
 //
 // A whole-program revision of Candela costs about as much as bcm's application (30 s: clone, validate, hash and
 // diff 235,000 records), so a mutant is a revision of a *small* program: the mutated function f and its callees
-// (mutate.ts `closure`, `subProgram`), made by mutantPass through applyPass like the corpus's mutants. It is judged
+// (mutate.ts `closure`, `subProgram`), made by mutantPass through applyTransformation like the corpus's mutants. It is judged
 // by overlaying it on the full base (`overlay`): the functions that reach f by calls (A) run their unchanged code
 // around the mutated f. The gate's rules are applied on the cases of A: cases per function from the seed (version
 // 1: casesFrom on the r0 artifact's store, exactly as meaningKept generates them; version 2: strongCasesFrom),
@@ -30,7 +30,7 @@ const { ingest } = await import('../dist/typed/lift.js');
 const { blocksAdapter, storeOf } = await import('../dist/typed/ir.js');
 const { createIRArtifact } = await import('../dist/framework/ir/index.js');
 const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
-const { applyPass } = await import('../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../dist/framework/passes/index.js');
 const { bcm } = await import('../dist/typed/passes.js');
 const { ANALYSES, liveView } = await import('../dist/typed/analyses.js');
 const { casesFrom, evaluate, agrees, meaningKept } = await import('../dist/typed/evaluate.js');
@@ -58,7 +58,7 @@ const t0 = performance.now();
 const st0 = ingest('candela', candelaSource(), { tape: true, maxSourceLength: MAX_SOURCE });
 const r0 = createIRArtifact(blocksAdapter, 'candela', st0.toNative());
 const inputs = candelaInputs(st0);
-const bcmRun = await applyPass(bcm, r0, { manager: new AnalysisManager() });
+const bcmRun = await applyTransformation(bcm, r0, { manager: new AnalysisManager() });
 const base = bcmRun.artifact, r0st = storeOf(r0.value), basest = storeOf(base.value);
 console.error(`ingest + bcm ${Math.round(performance.now() - t0)} ms; bcm changed ${bcmRun.report.fns.length} functions`);
 
@@ -177,7 +177,7 @@ for (const f of chosen) {
     const rec = { subject: 'candela', base: 'r0+bcm', fn: site.fn, operator: site.operator, variant: site.variant, target: site.target, stmt: site.stmt, text: site.text, affected: A.length, gates: {} };
     let mutant;
     try {
-      mutant = (await applyPass(M.mutantPass, tiny, { manager, params: { site } })).artifact;
+      mutant = (await applyTransformation(M.mutantPass, tiny, { manager, params: { site } })).artifact;
     } catch (e) {
       rec.invalid = e.message.split('\n')[0].slice(0, 200);
       records.push(rec);

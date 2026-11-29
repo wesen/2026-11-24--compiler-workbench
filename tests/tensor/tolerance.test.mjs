@@ -8,7 +8,14 @@ import { cases, meaningGate, runningVerdict, seed } from '../../dist/tensor/cont
 import { evaluate, evaluateBounded } from '../../dist/tensor/evaluate.js';
 import { constantBound, opBound, sumBound, U } from '../../dist/tensor/error-bound.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyNativePassSync, applyOutcomeSync, applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyOutcomeSync, applyTransformationSync } from '../../dist/framework/passes/index.js';
+// a caller's gate as the pass's one `ensures` obligation, in place of its own (what `applyNativePassSync`'s
+// gate argument did; `TransformationOptions.ensures` would add it beside the pass's own instead)
+const gated = (pass, gate) => ({
+  ...pass,
+  obligations: { ...pass.obligations, ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }] },
+});
+
 import { createIRArtifact } from '../../dist/framework/ir/index.js';
 import { seededRandom } from '../../dist/framework/contracts/index.js';
 import { adapter, TixIR } from '../../dist/tensor/ir.js';
@@ -17,11 +24,11 @@ import { CLASSES, legal, mutants } from './mutants.mjs';
 const PROGRAMS = ['attention', 'conv2d', 'layernorm', 'matmul', 'mlp', 'softmax'];
 const corpus = name => compileTix(fs.readFileSync(`corpus/tensor/${name}/main.tix`, 'utf8'));
 const checked = (p, pass, relation, rule) =>
-  applyNativePassSync(pass, p.current, meaningGate(p.origin, relation, { rule }));
+  applyTransformationSync(gated(pass, meaningGate(p.origin, relation, { rule })), p.current);
 const rejected = e => e.code === 'contractRejected' && e.evidence.disagree > 0;
 const mutate = (pass, change) => ({
   ...pass,
-  run(ctx) {
+  prepare(ctx) {
     const native = structuredClone(pass.prepare(ctx).native);
     change(native.functions[0].statements.at(-1).expr);
     return { native };

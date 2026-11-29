@@ -1,23 +1,23 @@
 // IRWB-039 phase 1a: R3 synthesis probe 02 as a test of the CORRECT behaviour (BACKLOG F27, restated).
-// Tix passes run in strategy plans through the bridge, but today their meaning gate is a closure handed to
-// applyNativePassSync, so a plan drops it. The fix exports `tixAlgorithm(pass, { origin })` from src/tensor: a
+// Tix passes run in strategy plans through the bridge, but before the fix their meaning gate was a closure
+// handed to the application, so a plan dropped it. The fix exports `tixAlgorithm(pass, { origin })` from src/tensor: a
 // strategy algorithm that carries the pass's meaning gate as a contract (relation declared by the pass, not chosen
 // by its name), and `optimizeTix` runs its sequence as a plan of these. Remove `todo` in the fixing commit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const S = await import('../../dist/framework/strategy/index.js');
-const { definePass } = await import('../../dist/framework/passes/index.js');
+const { transformation } = await import('../../dist/framework/passes/index.js');
 const T = await import('../../dist/tensor/index.js');
 const { inlinePass, splitPass } = await import('../../dist/tensor/passes.js');
 const { parse } = await import('../../dist/tensor/parser.js');
 
 const src = 'fn f(x:f32[N,K]):f32[N] { a[i,k] = x[i,k] * 2; y[i] = sum(k) a[i,k]; return y; }';
-const wrong = definePass({
+const wrong = transformation({
   ...inlinePass,
   id: 'r3.wrong',
   description: 'inline, but multiplies by 3',
-  run: () => ({ native: parse('fn f(x:f32[N,K]):f32[N] { y[i] = sum(k) x[i,k] * 3; return y; }') }),
+  prepare: () => ({ native: parse('fn f(x:f32[N,K]):f32[N] { y[i] = sum(k) x[i,k] * 3; return y; }') }),
 });
 
 test(

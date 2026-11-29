@@ -12,7 +12,7 @@ const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const { setMeaningExecutor } = await import('../../dist/typed/meaning-exec.js');
 const { startMeaningPool } = await import('../../dist/typed/parallel/node-pool.js');
 const C = await import('../../dist/framework/contracts/index.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 
 const project = id => projectSource(id, projectFiles(id));
 const evidenceOf = async (check, origin, candidate) => (await check.check(null, { origin, candidate })).evidence;
@@ -32,7 +32,7 @@ test('IRWB-004 F4: workers decide the same verdicts as the calling thread', asyn
   }
   const p = project('wrong-shift'),
     r0 = ingestProject(p);
-  const bad = await applyPass(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
+  const bad = await applyTransformation(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
   subjects.push(['wrong-shift', meaningKept({ inputs: p.meta.inputs }), r0, bad.artifact]);
 
   for (const reuse of [false, true]) {
