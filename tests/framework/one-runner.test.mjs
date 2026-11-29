@@ -277,7 +277,8 @@ function passByPass(program, names) {
         inputs: { origin: program.origin },
       });
       current = r.artifact;
-      return { pass, accepted: true, changed: r.changed };
+      // IRWB-090-A: the steps carry each application's evidence, so the oracle does too
+      return { pass, accepted: true, changed: r.changed, evidence: r.evidence };
     } catch (e) {
       if (!(e instanceof PassError && e.code === 'contractRejected')) throw e;
       return {
@@ -285,6 +286,7 @@ function passByPass(program, names) {
         accepted: false,
         changed: false,
         reason: e.evidence?.counterexamples[0]?.reason ?? e.message,
+        ...(e.evidence ? { evidence: e.evidence } : {}),
       };
     }
   });

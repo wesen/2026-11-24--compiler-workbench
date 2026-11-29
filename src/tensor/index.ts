@@ -1,7 +1,14 @@
 import type { DifferentialEvidence } from '../framework/contracts/index.js';
+import type { Evidence } from '../framework/check/evidence.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/index.js';
-import { applyTransformationSync, passAlgorithm, type PassLike } from '../framework/passes/index.js';
+import type { TransformationResult } from '../framework/passes/index.js';
+import {
+  applyTransformationSync,
+  passAlgorithm,
+  type PassLike,
+  type PassResult,
+} from '../framework/passes/index.js';
 import {
   AlgorithmRegistry,
   algorithm,
@@ -14,7 +21,13 @@ import {
 import { evaluate, type Inputs, type Precision, type BufferValue } from './evaluate.js';
 import { adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
-import { checkCudaLowering, createCudaLowering, cudaLowering, type CudaUnit } from './cuda-contract.js';
+import {
+  checkCudaLowering,
+  createCudaLowering,
+  cudaLowering,
+  type CudaCheckResult,
+  type CudaUnit,
+} from './cuda-contract.js';
 import { runCudaBatch, type CudaInputs, type CudaResult } from './cuda-runtime.js';
 import { parse } from './parser.js';
 import { inlinePass, splitPass } from './passes.js';
@@ -35,6 +48,21 @@ export function runTix(
 ): BufferValue {
   return evaluate(selectFunction(program.current.value, fn), inputs, options?.precision ?? 'f32');
 }
+/** One optimization step of `optimizeTix`, with its evidence (IRWB-090-A). */
+export interface TixStep {
+  readonly pass: string;
+  readonly accepted: boolean;
+  readonly changed: boolean;
+  readonly reason?: string;
+  /**
+   * IRWB-090-A: the step's evidence. An accepted step carries its application's evidence (the `all` over its
+   * obligations, `TransformationResult.evidence`); a refused step the failing check's own record (the gate's
+   * tally: a `fails` with counterexamples, an `unknown` from the running rule's conclusive-case guard). Absent
+   * when the step failed by a fault, not a check.
+   */
+  readonly evidence?: Evidence;
+}
+
 /**
  * Apply the named passes in order. The list is a strategy plan: a sequence with one `attempt` per pass, whose
  * fallback keeps the program when the pass's meaning gate rejects the candidate. The plan runs under the
@@ -43,10 +71,21 @@ export function runTix(
 export function optimizeTix(program: TixProgram, passes: string[]) {
   const { origin } = program;
   const registry = new AlgorithmRegistry().register(identityAlgorithm);
+  // the evidence of each accepted application, in the order the plan completes them: a sequence runs its nodes
+  // one after another, so the queue matches the succeeded records below (the bridge keeps only the error of a
+  // refused step, whose evidence is the failing check's own record)
+  const accepted: Evidence[] = [];
   const nodes = passes.map((pass, i) => {
     const definition = pass === 'inline' ? inlinePass : pass === 'split-sum' ? splitPass : undefined;
     if (!definition) throw Error('Unknown pass ' + pass);
-    if (!registry.has(definition)) registry.register(tixAlgorithm(definition, { origin }));
+    if (!registry.has(definition))
+      registry.register(
+        tixAlgorithm(definition, {
+          origin,
+          // the bridge hands the runner's full result (a TransformationResult), typed as its PassResult view
+          onResult: result => accepted.push((result as TransformationResult<Module>).evidence),
+        }),
+      );
     return { id: `${i}`, algorithm: algorithm(definition.id, definition.version), tolerate: true };
   });
   const execution = executeSync(
@@ -55,26 +94,30 @@ export function optimizeTix(program: TixProgram, passes: string[]) {
     program.current,
   );
   if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);
-  const steps = passes.map((pass, i) => {
+  const steps: TixStep[] = passes.map((pass, i) => {
     const record = execution.records.find(r => r.nodeId === `${i}`)!;
     if (record.status === 'succeeded') {
       const { changed } = record.evidence.find(e => e.label === 'pass')!.data as { changed: boolean };
-      return { pass, accepted: true, changed };
+      return { pass, accepted: true, changed, evidence: accepted.shift() };
     }
     const evidence = record.error!.evidence as DifferentialEvidence | undefined;
     return {
       pass,
       accepted: false,
       changed: false,
-      reason: evidence?.counterexamples[0]?.reason ?? record.error!.message,
+      reason: evidence?.counterexamples?.[0]?.reason ?? record.error!.message,
+      ...(evidence ? { evidence: evidence as Evidence } : {}),
     };
   });
   return { program: { origin, current: execution.value as Artifact<Module> }, steps };
 }
 
 /** A Tix pass as a strategy algorithm: the pass runner, with the origin its meaning gate compares against. */
-export function tixAlgorithm(pass: PassLike<Module>, { origin }: { origin: Artifact<Module> }) {
-  return passAlgorithm(pass, { contractInputs: () => ({ origin }) });
+export function tixAlgorithm(
+  pass: PassLike<Module>,
+  { origin, onResult }: { origin: Artifact<Module>; onResult?: (result: PassResult<Module>) => void },
+) {
+  return passAlgorithm(pass, { contractInputs: () => ({ origin }), onResult });
 }
 
 export interface LoweringOptions {
@@ -165,7 +208,11 @@ export async function runCudaUnit(
       fuse: options?.fuse !== false,
     });
     if (!verdict.accepted)
-      throw Error(`tensor.lower-cuda rejected the CUDA unit of ${fn}: ${verdict.reason}`);
+      throw Error(
+        verdict.status === 'undecided'
+          ? `tensor.lower-cuda could not decide the CUDA unit of ${fn}: ${verdict.reason}`
+          : `tensor.lower-cuda rejected the CUDA unit of ${fn}: ${verdict.reason}`,
+      );
     lowering = { status: 'accepted', check: 'tensor.cuda-meaning', relation: verdict.relation };
   }
   const { source, kernels } = unit.value;
@@ -182,6 +229,6 @@ export function checkLowering(
   program: TixProgram,
   fn: string,
   options?: LoweringOptions,
-): Promise<{ accepted: boolean; relation: 'exact' | 'tolerance'; reason?: string }> {
+): Promise<CudaCheckResult> {
   return checkCudaLowering(program.current, fn, undefined, { fuse: options?.fuse !== false });
 }
