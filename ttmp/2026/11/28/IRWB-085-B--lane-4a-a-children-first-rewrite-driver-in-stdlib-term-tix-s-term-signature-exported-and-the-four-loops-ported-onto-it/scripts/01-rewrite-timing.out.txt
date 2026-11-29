@@ -1,0 +1,5 @@
+{"program":"attention","statements":6,"loopMs":0.0083,"driverMs":0.0075,"ratio":0.909}
+{"program":"mlp","statements":3,"loopMs":0.0045,"driverMs":0.0064,"ratio":1.403}
+{"program":"softmax","statements":4,"loopMs":0.0025,"driverMs":0.0029,"ratio":1.147}
+{"program":"matmul","statements":1,"loopMs":0.0013,"driverMs":0.0016,"ratio":1.242}
+{"inlineOnAttentionMsPerApplication":[24.502,25.771,24.905,20.655,24.951]}
