@@ -1,0 +1,1620 @@
+TAP version 13
+# Subtest: the law: on every revision of O2 and speed, the manager's answer by parts is the whole-program analysis
+ok 1 - the law: on every revision of O2 and speed, the manager's answer by parts is the whole-program analysis
+  ---
+  duration_ms: 14963.40666
+  type: 'test'
+  ...
+# Subtest: an edit to one function recomputes that function's facts and no other function's
+ok 2 - an edit to one function recomputes that function's facts and no other function's
+  ---
+  duration_ms: 3419.45987
+  type: 'test'
+  ...
+# Subtest: an edit that changes a fact changes it for that function only; an edit to two functions recomputes both
+ok 3 - an edit that changes a fact changes it for that function only; an edit to two functions recomputes both
+  ---
+  duration_ms: 4286.097384
+  type: 'test'
+  ...
+# Subtest: a header with two back edges is one loop, and its preheader is outside it
+ok 4 - a header with two back edges is one loop, and its preheader is outside it
+  ---
+  duration_ms: 134.790289
+  type: 'test'
+  ...
+# Subtest: the rows of an attribution sum to the emulator counts, and licm hoists out of a two-latch loop
+ok 5 - the rows of an attribution sum to the emulator counts, and licm hoists out of a two-latch loop
+  ---
+  duration_ms: 415.460467
+  type: 'test'
+  ...
+# Subtest: a call that does not finish is refused
+ok 6 - a call that does not finish is refused
+  ---
+  duration_ms: 66.158132
+  type: 'test'
+  ...
+# Subtest: bytecode VM: speed runs no more instructions than r0, and no licm decision costs a dispatch
+ok 7 - bytecode VM: speed runs no more instructions than r0, and no licm decision costs a dispatch
+  ---
+  duration_ms: 3961.875134
+  type: 'test'
+  ...
+# Subtest: licm hoists equal invariant trees into one local (share: false gives one per use)
+ok 8 - licm hoists equal invariant trees into one local (share: false gives one per use)
+  ---
+  duration_ms: 48.69748
+  type: 'test'
+  ...
+# Subtest: audit: Compiler Workbench's dce claimed to preserve loops; ramp@r3 shows it does not
+ok 9 - audit: Compiler Workbench's dce claimed to preserve loops; ramp@r3 shows it does not
+  ---
+  duration_ms: 377.460911
+  type: 'test'
+  ...
+# Subtest: stepwise is lowerImageStepped and fused is lowerImageValidated: image, pairs, evidence
+ok 10 - stepwise is lowerImageStepped and fused is lowerImageValidated: image, pairs, evidence
+  ---
+  duration_ms: 4363.707823
+  type: 'test'
+  ...
+# Subtest: question 3: the manager records what it records for lowerImageStepped, in both modes
+ok 11 - question 3: the manager records what it records for lowerImageStepped, in both modes
+  ---
+  duration_ms: 918.565527
+  type: 'test'
+  ...
+# Subtest: J1's check as byParts over blocks with firstDecided(symbolic, sampled)
+ok 12 - J1's check as byParts over blocks with firstDecided(symbolic, sampled)
+  ---
+  duration_ms: 2334.744732
+  type: 'test'
+  ...
+# Subtest: each planted bug is rejected by the step that made it, in both modes
+ok 13 - each planted bug is rejected by the step that made it, in both modes
+  ---
+  duration_ms: 1358.771835
+  type: 'test'
+  ...
+# Subtest: with a store, stepwise publishes every stage and fused only the image
+ok 14 - with a store, stepwise publishes every stage and fused only the image
+  ---
+  duration_ms: 71.735011
+  type: 'test'
+  ...
+# Subtest: the four steps are cross-IR transformations, each with its own ensures
+ok 15 - the four steps are cross-IR transformations, each with its own ensures
+  ---
+  duration_ms: 5.779932
+  type: 'test'
+  ...
+# Subtest: on the whole corpus at r0 the stepped lowering gives the image and the correspondence of the direct one
+ok 16 - on the whole corpus at r0 the stepped lowering gives the image and the correspondence of the direct one
+  ---
+  duration_ms: 17384.858272
+  type: 'test'
+  ...
+# Subtest: after O2, with the default 40 cases, and published to a store
+ok 17 - after O2, with the default 40 cases, and published to a store
+  ---
+  duration_ms: 3697.270586
+  type: 'test'
+  ...
+# Subtest: under the IRWB-003 options the coalescing step runs and is accepted
+ok 18 - under the IRWB-003 options the coalescing step runs and is accepted
+  ---
+  duration_ms: 9123.120141
+  type: 'test'
+  ...
+# Subtest: the machine interpreter runs the physical stage as the emulator runs the image
+ok 19 - the machine interpreter runs the physical stage as the emulator runs the image
+  ---
+  duration_ms: 2126.71349
+  type: 'test'
+  ...
+# Subtest: each planted bug is rejected by the check of the step that made it, and traced to a statement
+ok 20 - each planted bug is rejected by the check of the step that made it, and traced to a statement
+  ---
+  duration_ms: 1524.627481
+  type: 'test'
+  ...
+# Subtest: with endToEnd the finished image also passes rv32.image-agrees, recorded as a fifth application
+ok 21 - with endToEnd the finished image also passes rv32.image-agrees, recorded as a fifth application
+  ---
+  duration_ms: 94.296399
+  type: 'test'
+  ...
+# Subtest: lowerImageValidated: the same image and checks in one transformation; plants named by step
+ok 22 - lowerImageValidated: the same image and checks in one transformation; plants named by step
+  ---
+  duration_ms: 1153.197934
+  type: 'test'
+  ...
+# Subtest: the machine interpreter on hand-written code: undefined values and a lost return address are faults
+ok 23 - the machine interpreter on hand-written code: undefined values and a lost return address are faults
+  ---
+  duration_ms: 2.656242
+  type: 'test'
+  ...
+# Subtest: the decode validator accepts a relaxed far branch and rejects another target
+ok 24 - the decode validator accepts a relaxed far branch and rejects another target
+  ---
+  duration_ms: 16.980336
+  type: 'test'
+  ...
+# Subtest: the equation validator on hand-written code
+ok 25 - the equation validator on hand-written code
+  ---
+  duration_ms: 1.762728
+  type: 'test'
+  ...
+# Subtest: P2.4: Blend at r0 matches the book: 96 bytes, 531 instructions on 40 cells with n = 40
+ok 26 - P2.4: Blend at r0 matches the book: 96 bytes, 531 instructions on 40 cells with n = 40
+  ---
+  duration_ms: 130.628351
+  type: 'test'
+  ...
+# Subtest: P2.6: after O2 the images match the book: Blend 88 bytes / 451, Checksum 52 bytes / 366
+ok 27 - P2.6: after O2 the images match the book: Blend 88 bytes / 451, Checksum 52 bytes / 366
+  ---
+  duration_ms: 483.794876
+  type: 'test'
+  ...
+# Subtest: P2.4: the book's other r0 numbers reproduce
+ok 28 - P2.4: the book's other r0 numbers reproduce
+  ---
+  duration_ms: 368.906618
+  type: 'test'
+  ...
+# Subtest: P2.4: rv32.image-agrees holds for every function of every corpus project at r0
+ok 29 - P2.4: rv32.image-agrees holds for every function of every corpus project at r0
+  ---
+  duration_ms: 7794.493241
+  type: 'test'
+  ...
+# Subtest: P2.4: the reference compiler (oracle) agrees with the evaluator, and with our images on results
+ok 30 - P2.4: the reference compiler (oracle) agrees with the evaluator, and with our images on results
+  ---
+  duration_ms: 417.230941
+  type: 'test'
+  ...
+# Subtest: P2.4: encoders and the disassembler round-trip
+ok 31 - P2.4: encoders and the disassembler round-trip
+  ---
+  duration_ms: 105.927142
+  type: 'test'
+  ...
+# Subtest: P2.4: options are validated with the prototype's codes
+ok 32 - P2.4: options are validated with the prototype's codes
+  ---
+  duration_ms: 32.443848
+  type: 'test'
+  ...
+# Subtest: P2.4: a calling-convention fault in the emulator counts as disagreement
+ok 33 - P2.4: a calling-convention fault in the emulator counts as disagreement
+  ---
+  duration_ms: 7.275705
+  type: 'test'
+  ...
+# Subtest: P2.4: imageAgrees is one definition per parameter set; limits make cases inconclusive
+ok 34 - P2.4: imageAgrees is one definition per parameter set; limits make cases inconclusive
+  ---
+  duration_ms: 23.445833
+  type: 'test'
+  ...
+# Subtest: P2.4: rv32.image is a v6 IR: projection, validation, serialization
+ok 35 - P2.4: rv32.image is a v6 IR: projection, validation, serialization
+  ---
+  duration_ms: 34.927746
+  type: 'test'
+  ...
+# Subtest: P2.4: the correspondence maps program entities to the instructions that cover them
+ok 36 - P2.4: the correspondence maps program entities to the instructions that cover them
+  ---
+  duration_ms: 21.222886
+  type: 'test'
+  ...
+# Subtest: P2.4: heat, diffs, machine stages and image status
+ok 37 - P2.4: heat, diffs, machine stages and image status
+  ---
+  duration_ms: 40.207651
+  type: 'test'
+  ...
+# Subtest: P2.6: the book's table against the reference compiler, and 5160 bytes against 7628
+ok 38 - P2.6: the book's table against the reference compiler, and 5160 bytes against 7628
+  ---
+  duration_ms: 567.23588
+  type: 'test'
+  ...
+# Subtest: P2.6: the evaluator at r0 agrees with the reference images on 8286 decided cases (14 at the step limit)
+ok 39 - P2.6: the evaluator at r0 agrees with the reference images on 8286 decided cases (14 at the step limit)
+  ---
+  duration_ms: 5792.393374
+  type: 'test'
+  ...
+# Subtest: bcm: constant positions are checked once, for the largest, at the first site
+ok 40 - bcm: constant positions are checked once, for the largest, at the first site
+  ---
+  duration_ms: 310.607874
+  type: 'test'
+  ...
+# Subtest: bcm: one base plus offsets keeps the smallest and the largest check, three sites become two
+ok 41 - bcm: one base plus offsets keeps the smallest and the largest check, three sites become two
+  ---
+  duration_ms: 126.136025
+  type: 'test'
+  ...
+# Subtest: bcm: a call ends a group (it might not return), so both checks stay
+ok 42 - bcm: a call ends a group (it might not return), so both checks stay
+  ---
+  duration_ms: 46.991876
+  type: 'test'
+  ...
+# Subtest: bcm: why on an unchecked address reaches the statement where the group is checked
+ok 43 - bcm: why on an unchecked address reaches the statement where the group is checked
+  ---
+  duration_ms: 53.044147
+  type: 'test'
+  ...
+# Subtest: bytecode fixtures match independent results and dispatch counts
+ok 44 - bytecode fixtures match independent results and dispatch counts
+  ---
+  duration_ms: 3.906682
+  type: 'test'
+  ...
+# Subtest: generated and exhaustive VM cases agree across evaluators and RV32 compilers
+ok 45 - generated and exhaustive VM cases agree across evaluators and RV32 compilers
+  ---
+  duration_ms: 3360.657118
+  type: 'test'
+  ...
+# entry 0, 184 guest instructions. RV32 r0/speed/specialized: 7678 / 6301 / 75 instructions, 41.73 / 34.24 / 0.41 per guest instruction
+# entry 34, 160 guest instructions. RV32 r0/speed/specialized: 6874 / 5605 / 74 instructions, 42.96 / 35.03 / 0.46 per guest instruction
+# maximum evaluator statements by entry: {"0":{"r0":4131,"speed":2384},"34":{"r0":3699,"speed":2108}}
+# Subtest: the workbench opens the project and explores both entries on a fresh copy
+ok 46 - the workbench opens the project and explores both entries on a fresh copy
+  ---
+  duration_ms: 1997.822217
+  type: 'test'
+  ...
+# Subtest: the mapping: every recorded strength row, read from a real record
+ok 47 - the mapping: every recorded strength row, read from a real record
+  ---
+  duration_ms: 7.319461
+  type: 'test'
+  ...
+# Subtest: the mapping over the three tables: every record is proved, premises exactly where a row states one
+ok 48 - the mapping over the three tables: every record is proved, premises exactly where a row states one
+  ---
+  duration_ms: 6.043276
+  type: 'test'
+  ...
+# Subtest: the verifier: a proof, the width argument as a premise, by construction, a sample, a counterexample
+ok 49 - the verifier: a proof, the width argument as a premise, by construction, a sample, a counterexample
+  ---
+  duration_ms: 165.531386
+  type: 'test'
+  ...
+# Subtest: verifyAlgebraRule is firstDecided: the verifier proved, a procedure proved, or a failure
+ok 50 - verifyAlgebraRule is firstDecided: the verifier proved, a procedure proved, or a failure
+  ---
+  duration_ms: 188.874135
+  type: 'test'
+  ...
+# Subtest: the validators are proofs: a pass, a planted fault, an early refusal, and through the runner
+ok 51 - the validators are proofs: a pass, a planted fault, an early refusal, and through the runner
+  ---
+  duration_ms: 347.111258
+  type: 'test'
+  ...
+# Subtest: J1: a proof where every block is decided, a sampled pass where one is open
+ok 52 - J1: a proof where every block is decided, a sampled pass where one is open
+  ---
+  duration_ms: 1033.747506
+  type: 'test'
+  ...
+# Subtest: J1: a counterexample is a proved failure blamed on the planted instruction
+ok 53 - J1: a counterexample is a proved failure blamed on the planted instruction
+  ---
+  duration_ms: 59.555873
+  type: 'test'
+  ...
+# Subtest: J1: an open block whose every sampled case hits the step limit is inconclusive, not accepted
+ok 54 - J1: an open block whose every sampled case hits the step limit is inconclusive, not accepted
+  ---
+  duration_ms: 781.108524
+  type: 'test'
+  ...
+# Subtest: Program.check: the rows are the differential counts; evidence agrees, fails and is inconclusive
+ok 55 - Program.check: the rows are the differential counts; evidence agrees, fails and is inconclusive
+  ---
+  duration_ms: 237.090173
+  type: 'test'
+  ...
+# Subtest: compareOn: evidence with counts; agreeing, disagreeing, and a divergence the gate cannot see
+ok 56 - compareOn: evidence with counts; agreeing, disagreeing, and a divergence the gate cannot see
+  ---
+  duration_ms: 1913.559894
+  type: 'test'
+  ...
+# Subtest: call graph: the value scan is the statement walk, in sets and in call-site counts, at r0 and after O2
+ok 57 - call graph: the value scan is the statement walk, in sets and in call-site counts, at r0 and after O2
+  ---
+  duration_ms: 2861.134715
+  type: 'test'
+  ...
+# Subtest: call graph: one definition, so closureOf and mutate.closure agree, and a callee count of 1 is a single site
+ok 58 - call graph: one definition, so closureOf and mutate.closure agree, and a callee count of 1 is a single site
+  ---
+  duration_ms: 200.981166
+  type: 'test'
+  ...
+# Subtest: P4.2: the evaluator at r0 agrees with the reference compiler's image on every Candela function
+ok 59 - P4.2: the evaluator at r0 agrees with the reference compiler's image on every Candela function
+  ---
+  duration_ms: 39710.452244
+  type: 'test'
+  ...
+# Subtest: P4.2: the program host ingests Candela from the tape and runs f32 functions on bits
+ok 60 - P4.2: the program host ingests Candela from the tape and runs f32 functions on bits
+  ---
+  duration_ms: 8915.367087
+  type: 'test'
+  ...
+# Subtest: P4.2: O2 on Candela keeps its meaning (IRWB_CANDELA=1)
+ok 61 - P4.2: O2 on Candela keeps its meaning (IRWB_CANDELA=1) # SKIP
+  ---
+  duration_ms: 1.369804
+  type: 'test'
+  ...
+# Subtest: chess-search generated entries agree through speed and all RV32 images
+ok 62 - chess-search generated entries agree through speed and all RV32 images
+  ---
+  duration_ms: 58757.492866
+  type: 'test'
+  ...
+# Subtest: chess-search legal moves, check status, and perft match the reference positions
+ok 63 - chess-search legal moves, check status, and perft match the reference positions
+  ---
+  duration_ms: 6863.819492
+  type: 'test'
+  ...
+# Subtest: chess-search finds mates, handles terminal positions, and avoids the poisoned pawn
+ok 64 - chess-search finds mates, handles terminal positions, and avoids the poisoned pawn
+  ---
+  duration_ms: 4703.206333
+  type: 'test'
+  ...
+# Subtest: chess-search workbench and fresh inspector check the configured roots
+ok 65 - chess-search workbench and fresh inspector check the configured roots
+  ---
+  duration_ms: 64229.185185
+  type: 'test'
+  ...
+# Subtest: F36: bce keeps a bounds check when the index is reassigned between the guard and the check
+ok 66 - F36: bce keeps a bounds check when the index is reassigned between the guard and the check
+  ---
+  duration_ms: 175.907732
+  type: 'test'
+  ...
+# Subtest: F37: typed.ranges keeps an outer loop counter non-negative under an inner loop
+ok 67 - F37: typed.ranges keeps an outer loop counter non-negative under an inner loop
+  ---
+  duration_ms: 33960.911533
+  type: 'test'
+  ...
+# Subtest: F38: lvn can run a second time (speed with lvn again before rotate, on regex-nfa)
+ok 68 - F38: lvn can run a second time (speed with lvn again before rotate, on regex-nfa)
+  ---
+  duration_ms: 3168.296984
+  type: 'test'
+  ...
+# Subtest: the derivation computes the correspondence revisionCorrespondence computes, on every O2 revision
+ok 69 - the derivation computes the correspondence revisionCorrespondence computes, on every O2 revision
+  ---
+  duration_ms: 78741.607383
+  type: 'test'
+  ...
+# Subtest: edit records that cite a rule: 183 under O2 (R3: 0; simplify 140 and fold 43)
+ok 70 - edit records that cite a rule: 183 under O2 (R3: 0; simplify 140 and fold 43)
+  ---
+  duration_ms: 3.483706
+  type: 'test'
+  ...
+# Subtest: every rule-citing record names the rules the trees were rewritten by, and the premise it used
+ok 71 - every rule-citing record names the rules the trees were rewritten by, and the premise it used
+  ---
+  duration_ms: 2.887832
+  type: 'test'
+  ...
+# Subtest: both policies as queries over the same records: 203 (scoped) and 395 (in-place)
+ok 72 - both policies as queries over the same records: 203 (scoped) and 395 (in-place)
+  ---
+  duration_ms: 33.111703
+  type: 'test'
+  ...
+# Subtest: Tix inline records which statement was merged into which, and the correspondence says the merge (F40)
+ok 73 - Tix inline records which statement was merged into which, and the correspondence says the merge (F40)
+  ---
+  duration_ms: 11.502389
+  type: 'test'
+  ...
+# Subtest: the audit: what the rule tables re-derive is what the cited steps recorded, on every rule-licensed chain
+ok 74 - the audit: what the rule tables re-derive is what the cited steps recorded, on every rule-licensed chain
+  ---
+  duration_ms: 29.979399
+  type: 'test'
+  ...
+# Subtest: dfe: removes functions no call reaches from the entries, and refuses to run without entries
+ok 75 - dfe: removes functions no call reaches from the entries, and refuses to run without entries
+  ---
+  duration_ms: 102.65429
+  type: 'test'
+  ...
+# Subtest: specialize on a record field, then cfg and dfe: one branch and its callee remain, checked on the entry
+ok 76 - specialize on a record field, then cfg and dfe: one branch and its callee remain, checked on the entry
+  ---
+  duration_ms: 160.339667
+  type: 'test'
+  ...
+# Subtest: specialize refuses a field binding the program itself writes
+ok 77 - specialize refuses a field binding the program itself writes
+  ---
+  duration_ms: 5.919048
+  type: 'test'
+  ...
+# Subtest: rederive: a tree pair is an instance of a verified table, or it is not
+ok 78 - rederive: a tree pair is an instance of a verified table, or it is not
+  ---
+  duration_ms: 8.123283
+  type: 'test'
+  ...
+# Subtest: blend under O2: the classes of each pass, by edits
+ok 79 - blend under O2: the classes of each pass, by edits
+  ---
+  duration_ms: 419.029757
+  type: 'test'
+  ...
+# Subtest: speed on six projects: classes agree with the per-pass table, rule edits re-derive, every change is accounted for
+ok 80 - speed on six projects: classes agree with the per-pass table, rule edits re-derive, every change is accounted for
+  ---
+  duration_ms: 1698.456328
+  type: 'test'
+  ...
+# Subtest: a pass with no table and no because: div-to-shift is local/uncited, with its shape
+ok 81 - a pass with no table and no because: div-to-shift is local/uncited, with its shape
+  ---
+  duration_ms: 14.869133
+  type: 'test'
+  ...
+# Subtest: the class is a query over the records: no derivation, no claim about a replace
+ok 82 - the class is a query over the records: no derivation, no claim about a replace
+  ---
+  duration_ms: 16.953558
+  type: 'test'
+  ...
+# Subtest: hashcons: equal terms are one node; congruence: equal children give equal parents after rebuild
+ok 83 - hashcons: equal terms are one node; congruence: equal children give equal parents after rebuild
+  ---
+  duration_ms: 4.405883
+  type: 'test'
+  ...
+# Subtest: saturation, extraction and explanation: (x + 1) + 2 is x + 3 by assoc and fold
+ok 84 - saturation, extraction and explanation: (x + 1) + 2 is x + 3 by assoc and fold
+  ---
+  duration_ms: 6.209982
+  type: 'test'
+  ...
+# Subtest: an explanation is a proof: the cited rules alone prove the two terms equal
+ok 85 - an explanation is a proof: the cited rules alone prove the two terms equal
+  ---
+  duration_ms: 244.857908
+  type: 'test'
+  ...
+# Subtest: guards, repeats and constants: half folds only an even constant; x + x is twice(x)
+ok 86 - guards, repeats and constants: half folds only an even constant; x + x is twice(x)
+  ---
+  duration_ms: 0.583856
+  type: 'test'
+  ...
+# Subtest: the budget stops saturation, and the graph is still usable
+ok 87 - the budget stops saturation, and the graph is still usable
+  ---
+  duration_ms: 5.717907
+  type: 'test'
+  ...
+# Subtest: extraction by context: a constant is free as an immediate, and only a constant can be one
+ok 88 - extraction by context: a constant is free as an immediate, and only a constant can be one
+  ---
+  duration_ms: 3.995253
+  type: 'test'
+  ...
+# Subtest: unsound input is refused: two different constants cannot be merged; a function rhs is not supported
+ok 89 - unsound input is refused: two different constants cannot be merged; a function rhs is not supported
+  ---
+  duration_ms: 1.160322
+  type: 'test'
+  ...
+# Subtest: algebra: every rule has recorded evidence for its current form, sound, and none is only sampled
+ok 90 - algebra: every rule has recorded evidence for its current form, sound, and none is only sampled
+  ---
+  duration_ms: 8.534352
+  type: 'test'
+  ...
+# Subtest: algebra: the verifier, re-run with fewer samples, reproduces every recorded strength
+ok 91 - algebra: the verifier, re-run with fewer samples, reproduces every recorded strength
+  ---
+  duration_ms: 2493.371892
+  type: 'test'
+  ...
+# Subtest: decision procedures: the polynomial normal form proves ring laws and nothing else
+ok 92 - decision procedures: the polynomial normal form proves ring laws and nothing else
+  ---
+  duration_ms: 9.784196
+  type: 'test'
+  ...
+# Subtest: decision procedures: shift amounts congruent modulo 32, for one shift and one shifted value
+ok 93 - decision procedures: shift amounts congruent modulo 32, for one shift and one shifted value
+  ---
+  duration_ms: 5.933999
+  type: 'test'
+  ...
+# Subtest: cost model: the contexts of backend/select.ts
+ok 94 - cost model: the contexts of backend/select.ts
+  ---
+  duration_ms: 1.857077
+  type: 'test'
+  ...
+# Subtest: eqsat: distribution, folding and reassociation together; each edit cites its rules
+ok 95 - eqsat: distribution, folding and reassociation together; each edit cites its rules
+  ---
+  duration_ms: 217.933656
+  type: 'test'
+  ...
+# Subtest: eqsat: an edit's cited rules are a proof: replayed alone in a fresh graph they prove the rewrite
+ok 96 - eqsat: an edit's cited rules are a proof: replayed alone in a fresh graph they prove the rewrite
+  ---
+  duration_ms: 119.876149
+  type: 'test'
+  ...
+# Subtest: eqsat: effects are kept: calls are not dropped, duplicated or reordered, and a load is not a pure value
+ok 97 - eqsat: effects are kept: calls are not dropped, duplicated or reordered, and a load is not a pure value
+  ---
+  duration_ms: 120.774202
+  type: 'test'
+  ...
+# Subtest: eqsat: the budget is a parameter; with one iteration the three-step rewrite is not found
+ok 98 - eqsat: the budget is a parameter; with one iteration the three-step rewrite is not found
+  ---
+  duration_ms: 21.034011
+  type: 'test'
+  ...
+# Subtest: eqsat: a planted unsound rule is caught twice: by the e-graph (an inconsistency) and by the gate
+ok 99 - eqsat: a planted unsound rule is caught twice: by the e-graph (an inconsistency) and by the gate
+  ---
+  duration_ms: 40.598886
+  type: 'test'
+  ...
+# Subtest: pipelines: O2+egraph and speed+egraph are O2 and speed with eqsat added; O2 and speed are as they were
+ok 100 - pipelines: O2+egraph and speed+egraph are O2 and speed with eqsat added; O2 and speed are as they were
+  ---
+  duration_ms: 0.464895
+  type: 'test'
+  ...
+# Subtest: corpus: f32-dsp under O2+egraph runs fewer instructions than under O2, with no rejected pass
+ok 101 - corpus: f32-dsp under O2+egraph runs fewer instructions than under O2, with no rejected pass
+  ---
+  duration_ms: 3510.64682
+  type: 'test'
+  ...
+# Subtest: P2.2: Compiler Workbench's generator and hash are reproduced
+ok 102 - P2.2: Compiler Workbench's generator and hash are reproduced
+  ---
+  duration_ms: 1.518207
+  type: 'test'
+  ...
+# Subtest: P2.2: the evaluator runs Blend; cases are deterministic; traps are outcomes
+ok 103 - P2.2: the evaluator runs Blend; cases are deterministic; traps are outcomes
+  ---
+  duration_ms: 52.330928
+  type: 'test'
+  ...
+# Subtest: P2.2: typed.meaning-kept is a framework differential invariant
+ok 104 - P2.2: typed.meaning-kept is a framework differential invariant
+  ---
+  duration_ms: 58.124598
+  type: 'test'
+  ...
+# Subtest: P2.3: Blend facts: one loop with a preheader, liveness, reaching definitions, ranges
+ok 105 - P2.3: Blend facts: one loop with a preheader, liveness, reaching definitions, ranges
+  ---
+  duration_ms: 54.59047
+  type: 'test'
+  ...
+# Subtest: P2.3: every corpus function gets every fact
+ok 106 - P2.3: every corpus function gets every fact
+  ---
+  duration_ms: 5326.062768
+  type: 'test'
+  ...
+# Subtest: P4.5: RV32F encodings decode to their assembly, and a register of the wrong class is refused
+ok 107 - P4.5: RV32F encodings decode to their assembly, and a register of the wrong class is refused
+  ---
+  duration_ms: 6.593827
+  type: 'test'
+  ...
+# Subtest: P4.5: f32 tiles compute RV32F bits: NaN, -0, ±∞, saturation and rounding direction
+ok 108 - P4.5: f32 tiles compute RV32F bits: NaN, -0, ±∞, saturation and rounding direction
+  ---
+  duration_ms: 9128.680484
+  type: 'test'
+  ...
+# Subtest: P4.5: ilp32f record results, stack words and f32 arguments beyond fa7; the reference image agrees
+ok 109 - P4.5: ilp32f record results, stack words and f32 arguments beyond fa7; the reference image agrees
+  ---
+  duration_ms: 3158.72036
+  type: 'test'
+  ...
+# Subtest: P4.5: f registers spill through ft10 and ft11; the options apply per class; fs0-fs11 are checked
+ok 110 - P4.5: f registers spill through ft10 and ft11; the options apply per class; fs0-fs11 are checked
+  ---
+  duration_ms: 2512.957042
+  type: 'test'
+  ...
+# Subtest: P4.5: a branch beyond ±4 KiB is relaxed into an inverted branch over a jump
+ok 111 - P4.5: a branch beyond ±4 KiB is relaxed into an inverted branch over a jump
+  ---
+  duration_ms: 798.93329
+  type: 'test'
+  ...
+# Subtest: P4.5: every Candela function compiles at r0 and agrees with the evaluator
+ok 112 - P4.5: every Candela function compiles at r0 and agrees with the evaluator
+  ---
+  duration_ms: 16765.448953
+  type: 'test'
+  ...
+# Subtest: P4.5: Candela images agree on 100 cases per function at r0 and at the O2 head (IRWB_CANDELA=1)
+ok 113 - P4.5: Candela images agree on 100 cases per function at r0 and at the O2 head (IRWB_CANDELA=1) # SKIP
+  ---
+  duration_ms: 1.442466
+  type: 'test'
+  ...
+# Subtest: reference images require signatures
+ok 114 - reference images require signatures
+  ---
+  duration_ms: 0.98007
+  type: 'test'
+  ...
+# Subtest: f32 DSP agrees with the binary64 oracles and both RV32 compilers
+ok 115 - f32 DSP agrees with the binary64 oracles and both RV32 compilers
+  ---
+  duration_ms: 3422.395245
+  type: 'test'
+  ...
+# {"fft(8)":{"errorDb":-143.1191794631096,"r0Statements":913,"r0Instructions":1591,"speedInstructions":1536,"checkedStatements":913},"fft(16)":{"errorDb":-141.60053532496528,"r0Statements":2337,"r0Instructions":4154,"speedInstructions":4041,"checkedStatements":2337},"biquadBank":{"errorDb":-138.91748039422097,"r0Statements":674,"r0Instructions":1464,"speedInstructions":1096,"checkedStatements":898}}
+# Subtest: binding FFT length preserves sampled results and measures the size-16 images on identical inputs
+ok 116 - binding FFT length preserves sampled results and measures the size-16 images on identical inputs
+  ---
+  duration_ms: 5405.566015
+  type: 'test'
+  ...
+# {"generalInstructions":4041,"specializedInstructions":4028}
+# Subtest: the workbench comparison runs on a fresh copy
+ok 117 - the workbench comparison runs on a fresh copy
+  ---
+  duration_ms: 2695.339604
+  type: 'test'
+  ...
+# [{"fn":"fft","r0Instructions":4154,"speedInstructions":4041},{"fn":"biquadBank","r0Instructions":1464,"speedInstructions":1096}]
+# Subtest: P4.2: f32 operations on bits follow RV32F
+ok 118 - P4.2: f32 operations on bits follow RV32F
+  ---
+  duration_ms: 3.33846
+  type: 'test'
+  ...
+# Subtest: P4.2: the evaluator agrees with the reference compiler on every pair of f32 edge values
+ok 119 - P4.2: the evaluator agrees with the reference compiler on every pair of f32 edge values
+  ---
+  duration_ms: 605.114532
+  type: 'test'
+  ...
+# Subtest: P4.2: values carry their type; a mistyped table is refused
+ok 120 - P4.2: values carry their type; a mistyped table is refused
+  ---
+  duration_ms: 46.401155
+  type: 'test'
+  ...
+# Subtest: P4.2: O2 keeps the meaning of f32 code; f32 identities are not applied; fold rounds as the target does
+ok 121 - P4.2: O2 keeps the meaning of f32 code; f32 identities are not applied; fold rounds as the target does
+  ---
+  duration_ms: 814.025103
+  type: 'test'
+  ...
+# Subtest: P4.2: unsound f32 rewrites are rejected by the meaning check with NaN, -0 and ∞ counterexamples
+ok 122 - P4.2: unsound f32 rewrites are rejected by the meaning check with NaN, -0 and ∞ counterexamples
+  ---
+  duration_ms: 130.112407
+  type: 'test'
+  ...
+# Subtest: IRWB-005 C5: the range facts of Blend hold at every revision of O2, and a narrowed fact is reported
+ok 123 - IRWB-005 C5: the range facts of Blend hold at every revision of O2, and a narrowed fact is reported
+  ---
+  duration_ms: 422.111631
+  type: 'test'
+  ...
+# Subtest: IRWB-005 C5: observing a run changes nothing in it
+ok 124 - IRWB-005 C5: observing a run changes nothing in it
+  ---
+  duration_ms: 44.709507
+  type: 'test'
+  ...
+# Subtest: format: JSON keeps what fits on one line, breaks the rest, and round-trips
+ok 125 - format: JSON keeps what fits on one line, breaks the rest, and round-trips
+  ---
+  duration_ms: 3.569786
+  type: 'test'
+  ...
+# Subtest: format: prose wraps without changing blocks; lists keep their items
+ok 126 - format: prose wraps without changing blocks; lists keep their items
+  ---
+  duration_ms: 1.425857
+  type: 'test'
+  ...
+# Subtest: format: every corpus file the workbench shows fits a tile; formatted ones fit TILE_WIDTH
+ok 127 - format: every corpus file the workbench shows fits a tile; formatted ones fit TILE_WIDTH
+  ---
+  duration_ms: 241.219611
+  type: 'test'
+  ...
+# Subtest: format: strategy presets and plans fit TILE_WIDTH
+ok 128 - format: strategy presets and plans fit TILE_WIDTH
+  ---
+  duration_ms: 26.637883
+  type: 'test'
+  ...
+# Subtest: format: already wrapped list continuations remain indented and idempotent
+ok 129 - format: already wrapped list continuations remain indented and idempotent
+  ---
+  duration_ms: 0.548516
+  type: 'test'
+  ...
+# Subtest: thread: the join of an && is copied into its arms, and the stored boolean goes
+ok 130 - thread: the join of an && is copied into its arms, and the stored boolean goes
+  ---
+  duration_ms: 129.606942
+  type: 'test'
+  ...
+# Subtest: thread leaves a loop head alone (copying a head is rotation, which runs after licm)
+ok 131 - thread leaves a loop head alone (copying a head is rotation, which runs after licm)
+  ---
+  duration_ms: 18.268621
+  type: 'test'
+  ...
+# Subtest: guards: one check of state decides the later ones, and those of 5 * state + k
+ok 132 - guards: one check of state decides the later ones, and those of 5 * state + k
+  ---
+  duration_ms: 83.370611
+  type: 'test'
+  ...
+# Subtest: guards: a check stays when its index was assigned after the check that would decide it
+ok 133 - guards: a check stays when its index was assigned after the check that would decide it
+  ---
+  duration_ms: 22.999657
+  type: 'test'
+  ...
+# Subtest: guards: only checks by default; params.all decides any branch
+ok 134 - guards: only checks by default; params.all decides any branch
+  ---
+  duration_ms: 48.643289
+  type: 'test'
+  ...
+# Subtest: guards: a counter that only goes up is not negative, so x / 8 and x % 8 are a shift and a mask
+ok 135 - guards: a counter that only goes up is not negative, so x / 8 and x % 8 are a shift and a mask
+  ---
+  duration_ms: 307.457575
+  type: 'test'
+  ...
+# Subtest: copies: a read of a copy reads the source, unless the source was assigned since
+ok 136 - copies: a read of a copy reads the source, unless the source was assigned since
+  ---
+  duration_ms: 114.709122
+  type: 'test'
+  ...
+# Subtest: subst-mem: a load moves into its reader, not past a store
+ok 137 - subst-mem: a load moves into its reader, not past a store
+  ---
+  duration_ms: 34.196292
+  type: 'test'
+  ...
+# Subtest: speed is inline, inline, O2+, rotate, cfg with the new passes inserted; O2 does not name them
+ok 138 - speed is inline, inline, O2+, rotate, cfg with the new passes inserted; O2 does not name them
+  ---
+  duration_ms: 0.375909
+  type: 'test'
+  ...
+# Subtest: decideCompare says true or false only when every pair of values agrees (28 x 28 intervals, 8 operators)
+ok 139 - decideCompare says true or false only when every pair of values agrees (28 x 28 intervals, 8 operators)
+  ---
+  duration_ms: 14.922104
+  type: 'test'
+  ...
+# Subtest: narrowBy keeps every x for which x op y holds for some y of the interval
+ok 140 - narrowBy keeps every x for which x op y holds for some y of the interval
+  ---
+  duration_ms: 59.24065
+  type: 'test'
+  ...
+# Subtest: identities: every rule has recorded evidence for its current form, it says sound, and a re-run agrees
+ok 141 - identities: every rule has recorded evidence for its current form, it says sound, and a re-run agrees
+  ---
+  duration_ms: 11.070512
+  type: 'test'
+  ...
+# Subtest: the same shapes over a division are refused by the verifier: they are wrong for negative x
+ok 142 - the same shapes over a division are refused by the verifier: they are wrong for negative x
+  ---
+  duration_ms: 1.047403
+  type: 'test'
+  ...
+# Subtest: identities after guards: a board index loses its division, then its shift pair and its comparison
+ok 143 - identities after guards: a board index loses its division, then its shift pair and its comparison
+  ---
+  duration_ms: 69.879885
+  type: 'test'
+  ...
+# Subtest: P2.1: Blend lifts to the book's r0 shape (7 blocks, 13 statements)
+ok 144 - P2.1: Blend lifts to the book's r0 shape (7 blocks, 13 statements)
+  ---
+  duration_ms: 19.878969
+  type: 'test'
+  ...
+# Subtest: P2.1: provenance reaches front-end ops and source lines
+ok 145 - P2.1: provenance reaches front-end ops and source lines
+  ---
+  duration_ms: 2.496704
+  type: 'test'
+  ...
+# Subtest: P2.1: the native value round-trips through Store and through the v6 projection
+ok 146 - P2.1: the native value round-trips through Store and through the v6 projection
+  ---
+  duration_ms: 1084.486223
+  type: 'test'
+  ...
+# Subtest: P2.1: a v6 IREdit on the projection rebuilds into valid native tables
+ok 147 - P2.1: a v6 IREdit on the projection rebuilds into valid native tables
+  ---
+  duration_ms: 38.527315
+  type: 'test'
+  ...
+# Subtest: P2.1: the validator refuses broken tables
+ok 148 - P2.1: the validator refuses broken tables
+  ---
+  duration_ms: 4.198889
+  type: 'test'
+  ...
+# Subtest: P2.1: front-end errors carry positions
+ok 149 - P2.1: front-end errors carry positions
+  ---
+  duration_ms: 0.554594
+  type: 'test'
+  ...
+# Subtest: inline: a whole-program pass, registered, in the speed pipeline twice, and not scoped per function
+ok 150 - inline: a whole-program pass, registered, in the speed pipeline twice, and not scoped per function
+  ---
+  duration_ms: 2.964463
+  type: 'test'
+  ...
+# Subtest: inline on calls: energy calls nothing afterwards, the check agrees, and why reaches callee and call
+ok 151 - inline on calls: energy calls nothing afterwards, the check agrees, and why reaches callee and call
+  ---
+  duration_ms: 185.582933
+  type: 'test'
+  ...
+# Subtest: inline: record results become locals; leaf reads read them; f32 code stays correct through the backend
+ok 152 - inline: record results become locals; leaf reads read them; f32 code stays correct through the backend
+  ---
+  duration_ms: 1586.387401
+  type: 'test'
+  ...
+# Subtest: inline: limits and refusals
+ok 153 - inline: limits and refusals
+  ---
+  duration_ms: 114.214964
+  type: 'test'
+  ...
+# Subtest: inline under an entry-only contract, then dfe: the inlined callees disappear
+ok 154 - inline under an entry-only contract, then dfe: the inlined callees disappear
+  ---
+  duration_ms: 191.054795
+  type: 'test'
+  ...
+# Subtest: inline: a callee local read before written starts at 0 at every inlined call
+ok 155 - inline: a callee local read before written starts at 0 at every inlined call
+  ---
+  duration_ms: 164.732857
+  type: 'test'
+  ...
+# Subtest: speed on every corpus project agrees with r0 under the default and the new backend options (IRWB_FULL)
+ok 156 - speed on every corpus project agrees with r0 under the default and the new backend options (IRWB_FULL)
+  ---
+  duration_ms: 1.658691
+  type: 'test'
+  ...
+# Subtest: typed.lower-rv32 is a cross-IR transformation with rv32.image-agrees as its ensures
+ok 157 - typed.lower-rv32 is a cross-IR transformation with rv32.image-agrees as its ensures
+  ---
+  duration_ms: 4.889436
+  type: 'test'
+  ...
+# Subtest: on the whole corpus, at r0 and after O2, the image and the correspondence equal the direct construction
+ok 158 - on the whole corpus, at r0 and after O2, the image and the correspondence equal the direct construction
+  ---
+  duration_ms: 38711.805683
+  type: 'test'
+  ...
+# Subtest: backend options, facts and the image id pass through lowerToImage unchanged
+ok 159 - backend options, facts and the image id pass through lowerToImage unchanged
+  ---
+  duration_ms: 58.526563
+  type: 'test'
+  ...
+# Subtest: the correspondence composes with the passes: r0 through O2 into the image
+ok 160 - the correspondence composes with the passes: r0 through O2 into the image
+  ---
+  duration_ms: 123.434339
+  type: 'test'
+  ...
+# Subtest: a planted wrong image (one spill reload dropped) is rejected by the lowering through its ensures
+ok 161 - a planted wrong image (one spill reload dropped) is rejected by the lowering through its ensures
+  ---
+  duration_ms: 104.29895
+  type: 'test'
+  ...
+# Subtest: LZ exact tokens, byte-for-byte round trips, and checked instruction measurements
+ok 162 - LZ exact tokens, byte-for-byte round trips, and checked instruction measurements
+  ---
+  duration_ms: 4206.006245
+  type: 'test'
+  ...
+# general speed pass verdicts: r1 inline 400/400, r2 cfg 400/400, r3 thread 400/400, r4 simplify 400/400, r5 copies 400/400, r6 dce 400/400, r7 cfg 400/400, r8 licm 400/400, r9 guards 400/400, r10 subst-mem 400/400, r11 subst-mem 400/400, r12 cfg 400/400, r13 subst-mem 400/400, r14 rotate 400/400
+# Maximum generated evaluator steps: r0 1703, speed 995
+# Evaluator steps for 24 A cells: r0 1745, speed 971
+# Evaluator steps for 24 collision-heavy cells: r0 1767, speed 1032
+# Scalar binding verdict: 160/160
+# specialized speed pass verdicts: r2 inline 400/400, r3 cfg 400/400, r4 thread 400/400, r5 simplify 400/400, r6 copies 400/400, r7 dce 400/400, r8 cfg 400/400, r9 licm 400/400, r10 guards 400/400, r11 subst-mem 400/400, r12 subst-mem 400/400, r13 cfg 400/400, r14 subst-mem 400/400, r15 rotate 400/400
+# RV32 instructions over 100 seed-7 cases: {"r0":185876,"speed":140194,"reference":156405}
+# RV32 instructions over the same 34 cases at limit 3: general 48782, specialized 48748
+# Subtest: LZ workbench opens the tape project and runs explore on a fresh program
+ok 163 - LZ workbench opens the tape project and runs explore on a fresh program
+  ---
+  duration_ms: 1193.216447
+  type: 'test'
+  ...
+# Subtest: IRWB-004 F1: a pass that changes some functions keeps the other functions' parts, by identity
+ok 164 - IRWB-004 F1: a pass that changes some functions keeps the other functions' parts, by identity
+  ---
+  duration_ms: 109.326371
+  type: 'test'
+  ...
+# Subtest: IRWB-004 F1: a closure key covers the callees and the frame-array flag, and nothing else
+ok 165 - IRWB-004 F1: a closure key covers the callees and the frame-array flag, and nothing else
+  ---
+  duration_ms: 6.707581
+  type: 'test'
+  ...
+# Subtest: IRWB-004 D1: reuse gives the evidence of evaluating every case, agreeing and disagreeing
+ok 166 - IRWB-004 D1: reuse gives the evidence of evaluating every case, agreeing and disagreeing
+  ---
+  duration_ms: 160.911027
+  type: 'test'
+  ...
+# Subtest: IRWB-004 F4: a decide hook gets exactly the cases nobody decided, and the evidence is assembled in case order
+ok 167 - IRWB-004 F4: a decide hook gets exactly the cases nobody decided, and the evidence is assembled in case order
+  ---
+  duration_ms: 0.910439
+  type: 'test'
+  ...
+# Subtest: a callee edit decides precisely its own and its callers’ regenerated cases
+ok 168 - a callee edit decides precisely its own and its callers’ regenerated cases
+  ---
+  duration_ms: 33.895262
+  type: 'test'
+  ...
+# Subtest: distinct f32 inputs select distinct case configurations
+ok 169 - distinct f32 inputs select distinct case configurations
+  ---
+  duration_ms: 0.634846
+  type: 'test'
+  ...
+# Subtest: at r0 every executed instruction of a statement is untouched, and both tables sum to the run
+ok 170 - at r0 every executed instruction of a statement is untouched, and both tables sum to the run
+  ---
+  duration_ms: 703.933226
+  type: 'test'
+  ...
+# Subtest: after speed the constant bounds checks that remain are the hottest untouched shape, and rows name their passes
+ok 171 - after speed the constant bounds checks that remain are the hottest untouched shape, and rows name their passes
+  ---
+  duration_ms: 2332.534155
+  type: 'test'
+  ...
+# Subtest: guards removes the checks the table showed: fewer instructions in the shape than with the old speed list
+ok 172 - guards removes the checks the table showed: fewer instructions in the shape than with the old speed list
+  ---
+  duration_ms: 3837.527793
+  type: 'test'
+  ...
+# Subtest: IRWB-005: the default contract is unchanged (pinned versions)
+ok 173 - IRWB-005: the default contract is unchanged (pinned versions)
+  ---
+  duration_ms: 20.875292
+  type: 'test'
+  ...
+# Subtest: IRWB-005: sites are enumerated deterministically and cover the operators Blend has
+ok 174 - IRWB-005: sites are enumerated deterministically and cover the operators Blend has
+  ---
+  duration_ms: 129.239984
+  type: 'test'
+  ...
+# Subtest: IRWB-005: every mutant of Blend and of the f32 fixture is a valid, changed revision
+ok 175 - IRWB-005: every mutant of Blend and of the f32 fixture is a valid, changed revision
+  ---
+  duration_ms: 1106.356703
+  type: 'test'
+  ...
+# Subtest: IRWB-005: a mutant is judged by Program.apply as a pass is, and checkInvariant gives the same verdict
+ok 176 - IRWB-005: a mutant is judged by Program.apply as a pass is, and checkInvariant gives the same verdict
+  ---
+  duration_ms: 532.455729
+  type: 'test'
+  ...
+# Subtest: IRWB-005: the divergence rule of version 2 rejects a loop made infinite that version 1 accepts
+ok 177 - IRWB-005: the divergence rule of version 2 rejects a loop made infinite that version 1 accepts
+  ---
+  duration_ms: 1833.986428
+  type: 'test'
+  ...
+# Subtest: IRWB-005: finite domains and the functions a mutation can reach
+ok 178 - IRWB-005: finite domains and the functions a mutation can reach
+  ---
+  duration_ms: 86.458846
+  type: 'test'
+  ...
+# Subtest: IRWB-005: strong cases extend the default cases and reach the boundaries
+ok 179 - IRWB-005: strong cases extend the default cases and reach the boundaries
+  ---
+  duration_ms: 212.822797
+  type: 'test'
+  ...
+# Subtest: IRWB-005: the strong contract accepts every O2 revision of Blend and rejects div-to-shift
+ok 180 - IRWB-005: the strong contract accepts every O2 revision of Blend and rejects div-to-shift
+  ---
+  duration_ms: 292.347348
+  type: 'test'
+  ...
+# Subtest: IRWB-005: records are laid out at their offsets in version 2 (version 1 writes them in key order)
+ok 181 - IRWB-005: records are laid out at their offsets in version 2 (version 1 writes them in key order)
+  ---
+  duration_ms: 7.484218
+  type: 'test'
+  ...
+# Subtest: IRWB-005: a float rewrite wrong only on NaN payloads (x + -0 -> x) passes version 1 and fails version 2
+ok 182 - IRWB-005: a float rewrite wrong only on NaN payloads (x + -0 -> x) passes version 1 and fails version 2
+  ---
+  duration_ms: 112.195999
+  type: 'test'
+  ...
+# Subtest: applyWithOutcome: a gate rejection carries the outcome, and apply throws the same error
+ok 183 - applyWithOutcome: a gate rejection carries the outcome, and apply throws the same error
+  ---
+  duration_ms: 112.777717
+  type: 'test'
+  ...
+# Subtest: pipeline and runPasses record a gate rejection and continue; runPipeline records it too
+ok 184 - pipeline and runPasses record a gate rejection and continue; runPipeline records it too
+  ---
+  duration_ms: 78.566003
+  type: 'test'
+  ...
+# Subtest: a false preservation claim is a refused outcome whose failing part claims preserves:<analysis>
+ok 185 - a false preservation claim is a refused outcome whose failing part claims preserves:<analysis>
+  ---
+  duration_ms: 66.209531
+  type: 'test'
+  ...
+# Subtest: IRWB-004 F4: workers decide the same verdicts as the calling thread
+ok 186 - IRWB-004 F4: workers decide the same verdicts as the calling thread
+  ---
+  duration_ms: 997.076999
+  type: 'test'
+  ...
+# Subtest: IRWB-004 F4: small jobs stay on the calling thread
+ok 187 - IRWB-004 F4: small jobs stay on the calling thread
+  ---
+  duration_ms: 15.612295
+  type: 'test'
+  ...
+# Subtest: P2.6: O2 on Blend makes the book's six revisions, each checked against r0
+ok 188 - P2.6: O2 on Blend makes the book's six revisions, each checked against r0
+  ---
+  duration_ms: 139.700068
+  type: 'test'
+  ...
+# Subtest: P2.6: pipelines are deterministic: the same input gives the same revisions
+ok 189 - P2.6: pipelines are deterministic: the same input gives the same revisions
+  ---
+  duration_ms: 109.114858
+  type: 'test'
+  ...
+# Subtest: P2.4: the deliberately wrong pass is rejected with a counterexample; nothing is published
+ok 190 - P2.4: the deliberately wrong pass is rejected with a counterexample; nothing is published
+  ---
+  duration_ms: 47.04187
+  type: 'test'
+  ...
+# Subtest: P2.4: a false preservation claim is caught (Compiler Workbench's lvn claimed loops)
+ok 191 - P2.4: a false preservation claim is caught (Compiler Workbench's lvn claimed loops)
+  ---
+  duration_ms: 39.291725
+  type: 'test'
+  ...
+# Subtest: P2.4: transactions enforce declared write kinds and reasons for removals
+ok 192 - P2.4: transactions enforce declared write kinds and reasons for removals
+  ---
+  duration_ms: 8.235447
+  type: 'test'
+  ...
+# Subtest: P2.6: corpus parity (subset)
+ok 193 - P2.6: corpus parity (subset)
+  ---
+  duration_ms: 1658.27509
+  type: 'test'
+  ...
+# Subtest: P2.6: O2 as a Strategy IR plan gives the same revisions as the pipeline runner
+ok 194 - P2.6: O2 as a Strategy IR plan gives the same revisions as the pipeline runner
+  ---
+  duration_ms: 144.995521
+  type: 'test'
+  ...
+# Subtest: binding times: the code image and the entry make pc, sp and the decoded instruction static
+ok 195 - binding times: the code image and the entry make pc, sp and the decoded instruction static
+  ---
+  duration_ms: 153.263634
+  type: 'test'
+  ...
+# Subtest: pe: the VM specialized on entry 0 is a checked loop over scalars and agrees on every valid call
+ok 196 - pe: the VM specialized on entry 0 is a checked loop over scalars and agrees on every valid call
+  ---
+  duration_ms: 701.197353
+  type: 'test'
+  ...
+# Subtest: pe: the VM specialized on entry 34 is a checked loop over scalars and agrees on every valid call
+ok 197 - pe: the VM specialized on entry 34 is a checked loop over scalars and agrees on every valid call
+  ---
+  duration_ms: 559.695133
+  type: 'test'
+  ...
+# Subtest: pe stops: a budget below what the residual needs is refused, and nothing changes
+ok 198 - pe stops: a budget below what the residual needs is refused, and nothing changes
+  ---
+  duration_ms: 145.500476
+  type: 'test'
+  ...
+# Subtest: pe stops: a static counter under a dynamic exit never repeats its store and runs into the budget
+ok 199 - pe stops: a static counter under a dynamic exit never repeats its store and runs into the budget
+  ---
+  duration_ms: 20.963682
+  type: 'test'
+  ...
+# Subtest: buffer binding: refused when the program may write the buffer, accepted and folded at constant positions
+ok 200 - buffer binding: refused when the program may write the buffer, accepted and folded at constant positions
+  ---
+  duration_ms: 82.620148
+  type: 'test'
+  ...
+# Subtest: promote leaves the general VM alone: its stack index is dynamic
+ok 201 - promote leaves the general VM alone: its stack index is dynamic
+  ---
+  duration_ms: 27.804912
+  type: 'test'
+  ...
+# Subtest: P3.1: p.pipeline(O2) reports each step with its check, as the prototype does
+ok 202 - P3.1: p.pipeline(O2) reports each step with its check, as the prototype does
+  ---
+  duration_ms: 121.703991
+  type: 'test'
+  ...
+# Subtest: P3.1: the book's why tree for s:blend.15
+ok 203 - P3.1: the book's why tree for s:blend.15
+  ---
+  duration_ms: 56.368998
+  type: 'test'
+  ...
+# Subtest: P3.1: removed things keep their fields; statuses name the revision
+ok 204 - P3.1: removed things keep their fields; statuses name the revision
+  ---
+  duration_ms: 80.816258
+  type: 'test'
+  ...
+# Subtest: P3.1: undo and checkout move the head back; r0 stays the meaning
+ok 205 - P3.1: undo and checkout move the head back; r0 stays the meaning
+  ---
+  duration_ms: 55.118896
+  type: 'test'
+  ...
+# Subtest: P3.1: exec, cases, check, facts, actions, dryRun
+ok 206 - P3.1: exec, cases, check, facts, actions, dryRun
+  ---
+  duration_ms: 131.944748
+  type: 'test'
+  ...
+# Subtest: P3.1: front-end errors and unknown names are refusals with codes
+ok 207 - P3.1: front-end errors and unknown names are refusals with codes
+  ---
+  duration_ms: 9.665562
+  type: 'test'
+  ...
+# Subtest: without ingest metadata the frame array fails the default ingest
+ok 208 - without ingest metadata the frame array fails the default ingest
+  ---
+  duration_ms: 5.920567
+  type: 'test'
+  ...
+# Subtest: ingest from project.json reaches ingestProject and Program.fromProject
+ok 209 - ingest from project.json reaches ingestProject and Program.fromProject
+  ---
+  duration_ms: 27.516213
+  type: 'test'
+  ...
+# Subtest: entries from project.json limit the checked functions
+ok 210 - entries from project.json limit the checked functions
+  ---
+  duration_ms: 40.926383
+  type: 'test'
+  ...
+# Subtest: runPipeline checks from the given roots
+ok 211 - runPipeline checks from the given roots
+  ---
+  duration_ms: 86.602699
+  type: 'test'
+  ...
+# Subtest: reference check selects projects and rejects unknown ids
+ok 212 - reference check selects projects and rejects unknown ids
+  ---
+  duration_ms: 337.982949
+  type: 'test'
+  ...
+# Subtest: Thompson NFA agrees with RegExp in the evaluator and both RV32 backends
+ok 213 - Thompson NFA agrees with RegExp in the evaluator and both RV32 backends
+  ---
+  duration_ms: 2722.812994
+  type: 'test'
+  ...
+# Maximal active-set IR statements: r0 5290, speed 2962
+# Benchmark r0: 8183 RV32 instructions
+# Benchmark speed: 6052 RV32 instructions
+# Benchmark reference: 6628 RV32 instructions
+# Subtest: the workbench opens the project and runs the exploration script on a fresh copy
+ok 214 - the workbench opens the project and runs the exploration script on a fresh copy
+  ---
+  duration_ms: 2035.855543
+  type: 'test'
+  ...
+# Subtest: B1: the tables give the hand-written passes' revisions, edits and correspondences (subset)
+ok 215 - B1: the tables give the hand-written passes' revisions, edits and correspondences (subset)
+  ---
+  duration_ms: 2170.234845
+  type: 'test'
+  ...
+# Subtest: IRWB-056-B: the table-driven passes cite the rule of every record they make, the hand-written bodies do not
+ok 216 - IRWB-056-B: the table-driven passes cite the rule of every record they make, the hand-written bodies do not
+  ---
+  duration_ms: 36.373279
+  type: 'test'
+  ...
+# Subtest: B1: the comparison sees a one-rule difference (a rule with another note changes the revision)
+ok 217 - B1: the comparison sees a one-rule difference (a rule with another note changes the revision)
+  ---
+  duration_ms: 207.323354
+  type: 'test'
+  ...
+# Subtest: B1: the tables are data: names, text, 27 simplify and 40 fold rules, structural term patterns
+ok 218 - B1: the tables are data: names, text, 27 simplify and 40 fold rules, structural term patterns
+  ---
+  duration_ms: 0.91664
+  type: 'test'
+  ...
+# Subtest: B2: binopW at 32 bits is the evaluator's binop (boundary values crossed, every i32 operator)
+ok 219 - B2: binopW at 32 bits is the evaluator's binop (boundary values crossed, every i32 operator)
+  ---
+  duration_ms: 13.092884
+  type: 'test'
+  ...
+# Subtest: B2: every table rule has recorded evidence for its current version, and it says sound
+ok 220 - B2: every table rule has recorded evidence for its current version, and it says sound
+  ---
+  duration_ms: 1.774168
+  type: 'test'
+  ...
+# Subtest: B2: the fast methods, re-run, agree with the recorded evidence
+ok 221 - B2: the fast methods, re-run, agree with the recorded evidence
+  ---
+  duration_ms: 816.054685
+  type: 'test'
+  ...
+# Subtest: B2: deliberately unsound rules are rejected, each with a counterexample or a structural reason
+ok 222 - B2: deliberately unsound rules are rejected, each with a counterexample or a structural reason
+  ---
+  duration_ms: 1.694341
+  type: 'test'
+  ...
+# Subtest: B2: x + (-0) -> x passes the meaning check's f32 edge values and is refuted by NaN payloads
+ok 223 - B2: x + (-0) -> x passes the meaning check's f32 edge values and is refuted by NaN payloads
+  ---
+  duration_ms: 11.216474
+  type: 'test'
+  ...
+# Subtest: workbench: the rules listing fits 72 columns and shows every rule with its evidence
+ok 224 - workbench: the rules listing fits 72 columns and shows every rule with its evidence
+  ---
+  duration_ms: 6.415364
+  type: 'test'
+  ...
+# Subtest: on the corpus at r0 no block is different, and only loops inside a block are inconclusive
+ok 225 - on the corpus at r0 no block is different, and only loops inside a block are inconclusive
+  ---
+  duration_ms: 1907.102698
+  type: 'test'
+  ...
+# Subtest: stepped and symbolic: the direct image; exact where all is decided, the sampled fallback elsewhere
+ok 226 - stepped and symbolic: the direct image; exact where all is decided, the sampled fallback elsewhere
+  ---
+  duration_ms: 991.989059
+  type: 'test'
+  ...
+# Subtest: each plant is rejected by rv32.select-symbolic and blamed on the planted instruction
+ok 227 - each plant is rejected by rv32.select-symbolic and blamed on the planted instruction
+  ---
+  duration_ms: 883.420271
+  type: 'test'
+  ...
+# Subtest: the default path is unchanged: rv32.mach-agrees, sampled
+ok 228 - the default path is unchanged: rv32.mach-agrees, sampled
+  ---
+  duration_ms: 49.526902
+  type: 'test'
+  ...
+# Subtest: divmagic: the lemma finds the divisor of every magic number the selector makes
+ok 229 - divmagic: the lemma finds the divisor of every magic number the selector makes
+  ---
+  duration_ms: 5.080947
+  type: 'test'
+  ...
+# Subtest: the f32 readings: sign injections and reinterpretations are the f32 operators
+ok 230 - the f32 readings: sign injections and reinterpretations are the f32 operators
+  ---
+  duration_ms: 1.666997
+  type: 'test'
+  ...
+# Subtest: a guard the code lacks is accepted only on a range premise
+ok 231 - a guard the code lacks is accepted only on a range premise
+  ---
+  duration_ms: 0.392963
+  type: 'test'
+  ...
+# Subtest: polynomials at another word width (Z/2^8) and the shift congruence
+ok 232 - polynomials at another word width (Z/2^8) and the shift congruence
+  ---
+  duration_ms: 0.324468
+  type: 'test'
+  ...
+# Subtest: SHA-256 and ChaCha20 vectors, generated cases, and checked RV32 images
+ok 233 - SHA-256 and ChaCha20 vectors, generated cases, and checked RV32 images
+  ---
+  duration_ms: 5987.37894
+  type: 'test'
+  ...
+# sha256Block statements: r0 4737, speed r17 2467, peak 6465
+# chacha20Block statements: r0 2568, speed r17 1618, peak 3528
+# Subtest: fresh SHA-256 and ChaCha20 exploration measures one block per kernel
+ok 234 - fresh SHA-256 and ChaCha20 exploration measures one block per kernel
+  ---
+  duration_ms: 3822.545496
+  type: 'test'
+  ...
+# Subtest: specialize: an outer fact turns a dispatch into one case, under a restricted contract
+ok 235 - specialize: an outer fact turns a dispatch into one case, under a restricted contract
+  ---
+  duration_ms: 173.76511
+  type: 'test'
+  ...
+# Subtest: specialize: a bad binding is refused and the assumptions are restored
+ok 236 - specialize: a bad binding is refused and the assumptions are restored
+  ---
+  duration_ms: 13.287122
+  type: 'test'
+  ...
+# Subtest: specialize: undoing the specialization drops its assumption
+ok 237 - specialize: undoing the specialization drops its assumption
+  ---
+  duration_ms: 37.002382
+  type: 'test'
+  ...
+# Subtest: IRWB-003 options: extras are absent at their defaults, validated, and recorded when on
+ok 238 - IRWB-003 options: extras are absent at their defaults, validated, and recorded when on
+  ---
+  duration_ms: 63.784039
+  type: 'test'
+  ...
+# Subtest: IRWB-003 frequencies and chains: rotated Blend runs its loop 7.33 times per call and ends it in one branch
+ok 239 - IRWB-003 frequencies and chains: rotated Blend runs its loop 7.33 times per call and ends it in one branch
+  ---
+  duration_ms: 124.38994
+  type: 'test'
+  ...
+# Subtest: IRWB-003 coalesce: the copy t7 = i in Blend disappears, and Blend runs in 370 with rotation
+ok 240 - IRWB-003 coalesce: the copy t7 = i in Blend disappears, and Blend runs in 370 with rotation
+  ---
+  duration_ms: 84.290401
+  type: 'test'
+  ...
+# Subtest: IRWB-034-G coalesce: two copies of one register (orders: a = inv, b = inv) both disappear
+ok 241 - IRWB-034-G coalesce: two copies of one register (orders: a = inv, b = inv) both disappear
+  ---
+  duration_ms: 188.333052
+  type: 'test'
+  ...
+# Subtest: IRWB-003 homes: Collatz builds 1, 2 and 3 once, outside its loop
+ok 242 - IRWB-003 homes: Collatz builds 1, 2 and 3 once, outside its loop
+  ---
+  duration_ms: 26.62692
+  type: 'test'
+  ...
+# Subtest: IRWB-003 rotate: Blend's header is duplicated into the preheader and the latch, checked, with provenance
+ok 243 - IRWB-003 rotate: Blend's header is duplicated into the preheader and the latch, checked, with provenance
+  ---
+  duration_ms: 56.804798
+  type: 'test'
+  ...
+# Subtest: IRWB-003 rotate: a header that is not the exit test (Collatz) gives a two-entry loop, still checked and analysable
+ok 244 - IRWB-003 rotate: a header that is not the exit test (Collatz) gives a two-entry loop, still checked and analysable
+  ---
+  duration_ms: 85.839889
+  type: 'test'
+  ...
+# Subtest: IRWB-003: the benchmarks under O2+, rotate, cfg and all three options
+ok 245 - IRWB-003: the benchmarks under O2+, rotate, cfg and all three options
+  ---
+  duration_ms: 301.591881
+  type: 'test'
+  ...
+# Subtest: IRWB-003: every corpus project agrees with r0 under each option alone and all together (IRWB_FULL)
+ok 246 - IRWB-003: every corpus project agrees with r0 under each option alone and all together (IRWB_FULL)
+  ---
+  duration_ms: 0.403365
+  type: 'test'
+  ...
+# Subtest: A1: Blend at r0: phis at the loop head, names mapped back to statements and values
+ok 247 - A1: Blend at r0: phis at the loop head, names mapped back to statements and values
+  ---
+  duration_ms: 26.611699
+  type: 'test'
+  ...
+# Subtest: A1: on every corpus function at r0, SSA def-use agrees with reaching definitions
+ok 248 - A1: on every corpus function at r0, SSA def-use agrees with reaching definitions
+  ---
+  duration_ms: 1687.865212
+  type: 'test'
+  ...
+# Subtest: A1: the check sees a wrong name, and a loop whose header is the entry block gets entry phis
+ok 249 - A1: the check sees a wrong name, and a loop whose header is the entry block gets entry phis
+  ---
+  duration_ms: 10.111735
+  type: 'test'
+  ...
+# Subtest: A1: every O2 revision of a few projects agrees too (the full run is scripts/05-ssa-check-corpus.mjs)
+ok 250 - A1: every O2 revision of a few projects agrees too (the full run is scripts/05-ssa-check-corpus.mjs)
+  ---
+  duration_ms: 316.30252
+  type: 'test'
+  ...
+# Subtest: A2: sccp finds the constant behind a decided branch, which constprop cannot see
+ok 251 - A2: sccp finds the constant behind a decided branch, which constprop cannot see
+  ---
+  duration_ms: 15.914245
+  type: 'test'
+  ...
+# Subtest: A2: O2-sccp is O2 with sccp for constprop, accepted by the meaning contract; O2 itself is unchanged
+ok 252 - A2: O2-sccp is O2 with sccp for constprop, accepted by the meaning contract; O2 itself is unchanged
+  ---
+  duration_ms: 168.268883
+  type: 'test'
+  ...
+# Subtest: SCCP follows a second edge when a backedge makes a branch condition vary
+ok 253 - SCCP follows a second edge when a backedge makes a branch condition vary
+  ---
+  duration_ms: 1.086046
+  type: 'test'
+  ...
+# Subtest: strategies: chooseBest picks O2 for Blend by instructions; the winner is published with its provenance
+ok 254 - strategies: chooseBest picks O2 for Blend by instructions; the winner is published with its provenance
+  ---
+  duration_ms: 208.542578
+  type: 'test'
+  ...
+# Subtest: strategies: the objective decides; ties break by candidate name, as the decision records
+ok 255 - strategies: the objective decides; ties break by candidate name, as the decision records
+  ---
+  duration_ms: 117.871747
+  type: 'test'
+  ...
+# Subtest: strategies: a candidate whose pass breaks the contract is a rejected alternative, not a failure
+ok 256 - strategies: a candidate whose pass breaks the contract is a rejected alternative, not a failure
+  ---
+  duration_ms: 80.073891
+  type: 'test'
+  ...
+# Subtest: user passes: the builder makes framework passes held to the same rules
+ok 257 - user passes: the builder makes framework passes held to the same rules
+  ---
+  duration_ms: 45.310907
+  type: 'test'
+  ...
+# Subtest: strategies are data: JSON round trip, project strategy files, repeat until stable
+ok 258 - strategies are data: JSON round trip, project strategy files, repeat until stable
+  ---
+  duration_ms: 41.32397
+  type: 'test'
+  ...
+# Subtest: strategies: per-function search chooses a chain for each function, each checked
+ok 259 - strategies: per-function search chooses a chain for each function, each checked
+  ---
+  duration_ms: 119.418427
+  type: 'test'
+  ...
+# Subtest: strategies: a run that hits the step limit costs the limit, not NaN
+ok 260 - strategies: a run that hits the step limit costs the limit, not NaN
+  ---
+  duration_ms: 15.555725
+  type: 'test'
+  ...
+# Subtest: pipelines: O2+ is O2 then subst, and removes the loop copy O2 leaves in Checksum
+ok 261 - pipelines: O2+ is O2 then subst, and removes the loop copy O2 leaves in Checksum
+  ---
+  duration_ms: 81.587891
+  type: 'test'
+  ...
+# Subtest: P4.2: the inspection path cannot lift Candela; its Wasm encoding has operations the tape does not
+ok 262 - P4.2: the inspection path cannot lift Candela; its Wasm encoding has operations the tape does not
+  ---
+  duration_ms: 10.535782
+  type: 'test'
+  ...
+# Subtest: P4.2: all 332 Candela functions lift from the tape, with spans and raw; the tables validate and round-trip
+ok 263 - P4.2: all 332 Candela functions lift from the tape, with spans and raw; the tables validate and round-trip
+  ---
+  duration_ms: 15420.929311
+  type: 'test'
+  ...
+# Subtest: P4.2: local types inferred from the tape agree with the front end's localTypes
+ok 264 - P4.2: local types inferred from the tape agree with the front end's localTypes
+  ---
+  duration_ms: 250.586923
+  type: 'test'
+  ...
+# Subtest: P4.2: the corpus lifted from the tape gives the inspection path's tables, or the same meaning where a checked address differs
+ok 265 - P4.2: the corpus lifted from the tape gives the inspection path's tables, or the same meaning where a checked address differs
+  ---
+  duration_ms: 3754.096063
+  type: 'test'
+  ...
+1..265
+# tests 265
+# suites 0
+# pass 263
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 601596.49603

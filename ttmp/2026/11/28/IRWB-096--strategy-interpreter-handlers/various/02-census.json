@@ -6258,35 +6258,6 @@
       "category": "src/labs, src/typed, tests"
     },
     {
-      "name": "conditional",
-      "definition": "src/framework/strategy/builders.ts",
-      "exportedAs": [
-        "src/framework/strategy/builders.ts#conditional",
-        "src/framework/strategy/index.ts#conditional"
-      ],
-      "users": {
-        "tests": [
-          "tests/framework/strategy.test.mjs"
-        ]
-      },
-      "category": "tests only"
-    },
-    {
-      "name": "forEach",
-      "definition": "src/framework/strategy/builders.ts",
-      "exportedAs": [
-        "src/framework/strategy/builders.ts#forEach",
-        "src/framework/strategy/index.ts#forEach"
-      ],
-      "users": {
-        "tests": [
-          "tests/framework/one-runner.test.mjs",
-          "tests/framework/strategy.test.mjs"
-        ]
-      },
-      "category": "tests only"
-    },
-    {
       "name": "fork",
       "definition": "src/framework/strategy/builders.ts",
       "exportedAs": [
@@ -6460,20 +6431,6 @@
         ]
       },
       "category": "src/labs, src/tensor, tests"
-    },
-    {
-      "name": "scope",
-      "definition": "src/framework/strategy/builders.ts",
-      "exportedAs": [
-        "src/framework/strategy/builders.ts#scope",
-        "src/framework/strategy/index.ts#scope"
-      ],
-      "users": {
-        "tests": [
-          "tests/framework/strategy.test.mjs"
-        ]
-      },
-      "category": "tests only"
     },
     {
       "name": "sequence",
@@ -6927,6 +6884,16 @@
       "category": "src/tensor, tests"
     },
     {
+      "name": "registerStrategyLeaf",
+      "definition": "src/framework/strategy/interpreter.ts",
+      "exportedAs": [
+        "src/framework/strategy/index.ts#registerStrategyLeaf",
+        "src/framework/strategy/interpreter.ts#registerStrategyLeaf"
+      ],
+      "users": {},
+      "category": "no external users"
+    },
+    {
       "name": "StrategyCancelled",
       "definition": "src/framework/strategy/interpreter.ts",
       "exportedAs": [
@@ -7023,26 +6990,6 @@
       "category": "no external users"
     },
     {
-      "name": "ApplyNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ApplyNode",
-        "src/framework/strategy/ir.ts#ApplyNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "AttemptNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#AttemptNode",
-        "src/framework/strategy/ir.ts#AttemptNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "Branch",
       "definition": "src/framework/strategy/ir.ts",
       "exportedAs": [
@@ -7085,16 +7032,6 @@
       "category": "no external users"
     },
     {
-      "name": "CandidateEvaluation",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#CandidateEvaluation",
-        "src/framework/strategy/ir.ts#CandidateEvaluation"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "CandidateSet",
       "definition": "src/framework/strategy/ir.ts",
       "exportedAs": [
@@ -7106,36 +7043,6 @@
           "src/framework/strategy/interpreter.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "CheckpointNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#CheckpointNode",
-        "src/framework/strategy/ir.ts#CheckpointNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ChooseNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ChooseNode",
-        "src/framework/strategy/ir.ts#ChooseNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ConditionalNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ConditionalNode",
-        "src/framework/strategy/ir.ts#ConditionalNode"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -7151,16 +7058,6 @@
           "src/framework/strategy/interpreter.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "Evidence",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#Evidence",
-        "src/framework/strategy/ir.ts#Evidence"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -7189,46 +7086,6 @@
           "src/framework/strategy/interpreter.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "ExecutionStatus",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ExecutionStatus",
-        "src/framework/strategy/ir.ts#ExecutionStatus"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ForEachNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ForEachNode",
-        "src/framework/strategy/ir.ts#ForEachNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ForkNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ForkNode",
-        "src/framework/strategy/ir.ts#ForkNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "Literal",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#Literal",
-        "src/framework/strategy/ir.ts#Literal"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -7263,16 +7120,6 @@
       "category": "src/typed"
     },
     {
-      "name": "NodeKind",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#NodeKind",
-        "src/framework/strategy/ir.ts#NodeKind"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "NodeVisit",
       "definition": "src/framework/strategy/ir.ts",
       "exportedAs": [
@@ -7298,16 +7145,6 @@
           "src/framework/strategy/builders.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "ParallelNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ParallelNode",
-        "src/framework/strategy/ir.ts#ParallelNode"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -7368,56 +7205,6 @@
       "category": "no external users"
     },
     {
-      "name": "RepeatNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#RepeatNode",
-        "src/framework/strategy/ir.ts#RepeatNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "RequireNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#RequireNode",
-        "src/framework/strategy/ir.ts#RequireNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ScopeNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#ScopeNode",
-        "src/framework/strategy/ir.ts#ScopeNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "SelectionDecision",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#SelectionDecision",
-        "src/framework/strategy/ir.ts#SelectionDecision"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "SequenceNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#SequenceNode",
-        "src/framework/strategy/ir.ts#SequenceNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "StrategyAlgorithm",
       "definition": "src/framework/strategy/ir.ts",
       "exportedAs": [
@@ -7459,6 +7246,20 @@
         ]
       },
       "category": "src/labs, src/tensor"
+    },
+    {
+      "name": "StrategyLeafNodes",
+      "definition": "src/framework/strategy/ir.ts",
+      "exportedAs": [
+        "src/framework/strategy/index.ts#StrategyLeafNodes",
+        "src/framework/strategy/ir.ts#StrategyLeafNodes"
+      ],
+      "users": {
+        "src/framework": [
+          "src/framework/strategy/interpreter.ts"
+        ]
+      },
+      "category": "no external users"
     },
     {
       "name": "StrategyNode",
@@ -7587,16 +7388,6 @@
       "category": "no external users"
     },
     {
-      "name": "VerifyNode",
-      "definition": "src/framework/strategy/ir.ts",
-      "exportedAs": [
-        "src/framework/strategy/index.ts#VerifyNode",
-        "src/framework/strategy/ir.ts#VerifyNode"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "AlgorithmRegistry",
       "definition": "src/framework/strategy/registry.ts",
       "exportedAs": [
@@ -7702,6 +7493,19 @@
         ]
       },
       "category": "tests only"
+    },
+    {
+      "name": "registerLeafSchema",
+      "definition": "src/framework/strategy/validation.ts",
+      "exportedAs": [
+        "src/framework/strategy/validation.ts#registerLeafSchema"
+      ],
+      "users": {
+        "src/framework": [
+          "src/framework/strategy/interpreter.ts"
+        ]
+      },
+      "category": "no external users"
     },
     {
       "name": "validate",
@@ -9782,101 +9586,101 @@
         "tests/framework/ext-e3-e6.test.mjs:134 (apply)",
         "tests/framework/ext-e3-e6.test.mjs:134 (apply)",
         "tests/framework/ext-e3-e6.test.mjs:145 (apply)",
-        "tests/framework/one-runner.test.mjs:358 (apply)",
-        "tests/framework/one-runner.test.mjs:359 (apply)",
-        "tests/framework/one-runner.test.mjs:359 (apply)",
+        "tests/framework/one-runner.test.mjs:351 (apply)",
+        "tests/framework/one-runner.test.mjs:352 (apply)",
+        "tests/framework/one-runner.test.mjs:352 (apply)",
+        "tests/framework/one-runner.test.mjs:356 (apply)",
+        "tests/framework/one-runner.test.mjs:357 (apply)",
         "tests/framework/one-runner.test.mjs:363 (apply)",
         "tests/framework/one-runner.test.mjs:364 (apply)",
-        "tests/framework/one-runner.test.mjs:369 (apply)",
-        "tests/framework/one-runner.test.mjs:370 (apply)",
-        "tests/framework/one-runner.test.mjs:370 (apply)",
-        "tests/framework/one-runner.test.mjs:387 (apply)",
-        "tests/framework/one-runner.test.mjs:390 (apply)",
-        "tests/framework/strategy.test.mjs:27 (apply)",
-        "tests/framework/strategy.test.mjs:30 (apply)",
+        "tests/framework/one-runner.test.mjs:364 (apply)",
+        "tests/framework/one-runner.test.mjs:366 (apply)",
+        "tests/framework/one-runner.test.mjs:366 (apply)",
+        "tests/framework/one-runner.test.mjs:383 (apply)",
+        "tests/framework/one-runner.test.mjs:386 (apply)",
+        "tests/framework/strategy.test.mjs:25 (apply)",
+        "tests/framework/strategy.test.mjs:28 (apply)",
+        "tests/framework/strategy.test.mjs:29 (apply)",
+        "tests/framework/strategy.test.mjs:29 (apply)",
         "tests/framework/strategy.test.mjs:31 (apply)",
-        "tests/framework/strategy.test.mjs:31 (apply)",
-        "tests/framework/strategy.test.mjs:33 (apply)",
-        "tests/framework/strategy.test.mjs:34 (apply)",
+        "tests/framework/strategy.test.mjs:32 (apply)",
+        "tests/framework/strategy.test.mjs:32 (apply)",
         "tests/framework/strategy.test.mjs:34 (apply)",
         "tests/framework/strategy.test.mjs:35 (apply)",
-        "tests/framework/strategy.test.mjs:37 (apply)",
+        "tests/framework/strategy.test.mjs:36 (apply)",
         "tests/framework/strategy.test.mjs:38 (apply)",
-        "tests/framework/strategy.test.mjs:39 (apply)",
-        "tests/framework/strategy.test.mjs:41 (apply)",
-        "tests/framework/strategy.test.mjs:41 (apply)",
-        "tests/framework/strategy.test.mjs:59 (apply)",
-        "tests/framework/strategy.test.mjs:70 (apply)",
-        "tests/framework/strategy.test.mjs:76 (apply)",
-        "tests/framework/strategy.test.mjs:84 (apply)",
-        "tests/framework/strategy.test.mjs:85 (apply)",
-        "tests/framework/strategy.test.mjs:86 (apply)",
-        "tests/framework/strategy.test.mjs:87 (apply)",
-        "tests/framework/strategy.test.mjs:93 (apply)",
-        "tests/framework/strategy.test.mjs:102 (apply)",
-        "tests/framework/strategy.test.mjs:102 (apply)",
-        "tests/framework/strategy.test.mjs:102 (apply)",
-        "tests/framework/strategy.test.mjs:108 (apply)",
+        "tests/framework/strategy.test.mjs:38 (apply)",
+        "tests/framework/strategy.test.mjs:54 (apply)",
+        "tests/framework/strategy.test.mjs:65 (apply)",
+        "tests/framework/strategy.test.mjs:71 (apply)",
+        "tests/framework/strategy.test.mjs:79 (apply)",
+        "tests/framework/strategy.test.mjs:80 (apply)",
+        "tests/framework/strategy.test.mjs:81 (apply)",
+        "tests/framework/strategy.test.mjs:82 (apply)",
+        "tests/framework/strategy.test.mjs:88 (apply)",
+        "tests/framework/strategy.test.mjs:97 (apply)",
+        "tests/framework/strategy.test.mjs:97 (apply)",
+        "tests/framework/strategy.test.mjs:97 (apply)",
+        "tests/framework/strategy.test.mjs:103 (apply)",
+        "tests/framework/strategy.test.mjs:104 (apply)",
+        "tests/framework/strategy.test.mjs:105 (apply)",
+        "tests/framework/strategy.test.mjs:106 (apply)",
         "tests/framework/strategy.test.mjs:109 (apply)",
-        "tests/framework/strategy.test.mjs:110 (apply)",
-        "tests/framework/strategy.test.mjs:111 (apply)",
+        "tests/framework/strategy.test.mjs:113 (apply)",
         "tests/framework/strategy.test.mjs:114 (apply)",
-        "tests/framework/strategy.test.mjs:118 (apply)",
-        "tests/framework/strategy.test.mjs:119 (apply)",
-        "tests/framework/strategy.test.mjs:127 (apply)",
-        "tests/framework/strategy.test.mjs:133 (apply)",
-        "tests/framework/strategy.test.mjs:134 (apply)",
+        "tests/framework/strategy.test.mjs:122 (apply)",
+        "tests/framework/strategy.test.mjs:128 (apply)",
+        "tests/framework/strategy.test.mjs:129 (apply)",
+        "tests/framework/strategy.test.mjs:130 (apply)",
         "tests/framework/strategy.test.mjs:135 (apply)",
-        "tests/framework/strategy.test.mjs:140 (apply)",
-        "tests/framework/strategy.test.mjs:140 (apply)",
+        "tests/framework/strategy.test.mjs:135 (apply)",
+        "tests/framework/strategy.test.mjs:137 (apply)",
+        "tests/framework/strategy.test.mjs:137 (apply)",
+        "tests/framework/strategy.test.mjs:138 (apply)",
+        "tests/framework/strategy.test.mjs:138 (apply)",
         "tests/framework/strategy.test.mjs:142 (apply)",
         "tests/framework/strategy.test.mjs:142 (apply)",
         "tests/framework/strategy.test.mjs:143 (apply)",
         "tests/framework/strategy.test.mjs:143 (apply)",
-        "tests/framework/strategy.test.mjs:147 (apply)",
-        "tests/framework/strategy.test.mjs:147 (apply)",
-        "tests/framework/strategy.test.mjs:148 (apply)",
-        "tests/framework/strategy.test.mjs:148 (apply)",
-        "tests/framework/strategy.test.mjs:155 (apply)",
+        "tests/framework/strategy.test.mjs:150 (apply)",
+        "tests/framework/strategy.test.mjs:153 (apply)",
         "tests/framework/strategy.test.mjs:158 (apply)",
-        "tests/framework/strategy.test.mjs:163 (apply)",
-        "tests/framework/strategy.test.mjs:164 (apply)",
+        "tests/framework/strategy.test.mjs:159 (apply)",
+        "tests/framework/strategy.test.mjs:161 (apply)",
         "tests/framework/strategy.test.mjs:166 (apply)",
-        "tests/framework/strategy.test.mjs:170 (apply)",
-        "tests/framework/strategy.test.mjs:179 (apply)",
-        "tests/framework/strategy.test.mjs:186 (apply)",
-        "tests/framework/strategy.test.mjs:194 (apply)",
-        "tests/framework/strategy.test.mjs:199 (apply)",
-        "tests/framework/strategy.test.mjs:202 (apply)",
-        "tests/framework/strategy.test.mjs:202 (apply)",
-        "tests/framework/strategy.test.mjs:209 (apply)",
-        "tests/framework/strategy.test.mjs:214 (apply)",
-        "tests/framework/strategy.test.mjs:214 (apply)",
-        "tests/framework/strategy.test.mjs:214 (apply)",
-        "tests/framework/strategy.test.mjs:220 (apply)",
-        "tests/framework/strategy.test.mjs:224 (apply)",
+        "tests/framework/strategy.test.mjs:173 (apply)",
+        "tests/framework/strategy.test.mjs:180 (apply)",
+        "tests/framework/strategy.test.mjs:185 (apply)",
+        "tests/framework/strategy.test.mjs:188 (apply)",
+        "tests/framework/strategy.test.mjs:188 (apply)",
+        "tests/framework/strategy.test.mjs:195 (apply)",
+        "tests/framework/strategy.test.mjs:200 (apply)",
+        "tests/framework/strategy.test.mjs:200 (apply)",
+        "tests/framework/strategy.test.mjs:200 (apply)",
+        "tests/framework/strategy.test.mjs:206 (apply)",
+        "tests/framework/strategy.test.mjs:210 (apply)",
+        "tests/framework/strategy.test.mjs:211 (apply)",
+        "tests/framework/strategy.test.mjs:212 (apply)",
+        "tests/framework/strategy.test.mjs:216 (apply)",
+        "tests/framework/strategy.test.mjs:218 (apply)",
+        "tests/framework/strategy.test.mjs:219 (apply)",
         "tests/framework/strategy.test.mjs:225 (apply)",
-        "tests/framework/strategy.test.mjs:226 (apply)",
-        "tests/framework/strategy.test.mjs:230 (apply)",
-        "tests/framework/strategy.test.mjs:232 (apply)",
+        "tests/framework/strategy.test.mjs:231 (apply)",
+        "tests/framework/strategy.test.mjs:231 (apply)",
         "tests/framework/strategy.test.mjs:233 (apply)",
-        "tests/framework/strategy.test.mjs:239 (apply)",
-        "tests/framework/strategy.test.mjs:246 (apply)",
-        "tests/framework/strategy.test.mjs:246 (apply)",
+        "tests/framework/strategy.test.mjs:240 (apply)",
         "tests/framework/strategy.test.mjs:248 (apply)",
-        "tests/framework/strategy.test.mjs:255 (apply)",
-        "tests/framework/strategy.test.mjs:263 (apply)",
-        "tests/framework/strategy.test.mjs:269 (apply)",
-        "tests/framework/strategy.test.mjs:269 (apply)",
-        "tests/framework/strategy.test.mjs:269 (apply)",
-        "tests/framework/strategy.test.mjs:276 (apply)",
-        "tests/framework/strategy.test.mjs:282 (apply)",
+        "tests/framework/strategy.test.mjs:254 (apply)",
+        "tests/framework/strategy.test.mjs:254 (apply)",
+        "tests/framework/strategy.test.mjs:254 (apply)",
+        "tests/framework/strategy.test.mjs:261 (apply)",
+        "tests/framework/strategy.test.mjs:267 (apply)",
+        "tests/framework/strategy.test.mjs:275 (apply)",
+        "tests/framework/strategy.test.mjs:279 (apply)",
         "tests/framework/strategy.test.mjs:290 (apply)",
-        "tests/framework/strategy.test.mjs:294 (apply)",
-        "tests/framework/strategy.test.mjs:305 (apply)",
-        "tests/framework/strategy.test.mjs:312 (apply)",
-        "tests/framework/strategy.test.mjs:312 (apply)",
-        "tests/framework/strategy.test.mjs:313 (apply)",
+        "tests/framework/strategy.test.mjs:297 (apply)",
+        "tests/framework/strategy.test.mjs:297 (apply)",
+        "tests/framework/strategy.test.mjs:298 (apply)",
         "tests/tensor/r3-tix-in-plans.test.mjs:35 (apply)",
         "tests/tensor/r3-tix-in-plans.test.mjs:44 (apply)",
         "tests/tensor/r3-tix-in-plans.test.mjs:44 (apply)",
@@ -9884,8 +9688,8 @@
         "tests/tensor/r3-tix-in-plans.test.mjs:58 (apply)"
       ],
       "literals": [
-        "tests/framework/strategy.test.mjs:234",
-        "tests/framework/strategy.test.mjs:235"
+        "tests/framework/strategy.test.mjs:220",
+        "tests/framework/strategy.test.mjs:221"
       ]
     },
     "sequence": {
@@ -9901,37 +9705,39 @@
         "src/typed/strategies.ts:357 (sequence)",
         "src/typed/strategy.ts:33 (passSequence)",
         "tests/framework/ext-e3-e6.test.mjs:134 (sequence)",
-        "tests/framework/one-runner.test.mjs:356 (sequence)",
-        "tests/framework/strategy.test.mjs:21 (sequence)",
-        "tests/framework/strategy.test.mjs:147 (sequence)",
-        "tests/framework/strategy.test.mjs:181 (sequence)",
-        "tests/framework/strategy.test.mjs:192 (sequence)",
-        "tests/framework/strategy.test.mjs:192 (sequence)",
-        "tests/framework/strategy.test.mjs:214 (sequence)",
-        "tests/framework/strategy.test.mjs:240 (sequence)",
+        "tests/framework/one-runner.test.mjs:349 (sequence)",
+        "tests/framework/one-runner.test.mjs:364 (sequence)",
+        "tests/framework/strategy.test.mjs:19 (sequence)",
+        "tests/framework/strategy.test.mjs:142 (sequence)",
+        "tests/framework/strategy.test.mjs:168 (sequence)",
+        "tests/framework/strategy.test.mjs:168 (sequence)",
+        "tests/framework/strategy.test.mjs:200 (sequence)",
+        "tests/framework/strategy.test.mjs:226 (sequence)",
+        "tests/framework/strategy.test.mjs:227 (sequence)",
+        "tests/framework/strategy.test.mjs:227 (sequence)",
+        "tests/framework/strategy.test.mjs:231 (sequence)",
         "tests/framework/strategy.test.mjs:241 (sequence)",
         "tests/framework/strategy.test.mjs:242 (sequence)",
-        "tests/framework/strategy.test.mjs:242 (sequence)",
-        "tests/framework/strategy.test.mjs:256 (sequence)",
-        "tests/framework/strategy.test.mjs:257 (sequence)",
-        "tests/framework/strategy.test.mjs:259 (sequence)",
-        "tests/framework/strategy.test.mjs:259 (sequence)",
-        "tests/framework/strategy.test.mjs:281 (sequence)",
-        "tests/framework/strategy.test.mjs:294 (sequence)",
+        "tests/framework/strategy.test.mjs:244 (sequence)",
+        "tests/framework/strategy.test.mjs:244 (sequence)",
+        "tests/framework/strategy.test.mjs:266 (sequence)",
+        "tests/framework/strategy.test.mjs:279 (sequence)",
+        "tests/framework/strategy.test.mjs:290 (sequence)",
         "tests/tensor/r3-tix-in-plans.test.mjs:55 (sequence)"
       ],
       "literals": []
     },
     "parallel": {
       "builders": [
-        "tests/framework/one-runner.test.mjs:370 (parallel)",
-        "tests/framework/strategy.test.mjs:34 (parallel)",
-        "tests/framework/strategy.test.mjs:93 (parallel)",
-        "tests/framework/strategy.test.mjs:94 (parallel)",
-        "tests/framework/strategy.test.mjs:102 (parallel)",
-        "tests/framework/strategy.test.mjs:209 (parallel)",
-        "tests/framework/strategy.test.mjs:269 (parallel)",
-        "tests/framework/strategy.test.mjs:276 (parallel)"
+        "tests/framework/one-runner.test.mjs:362 (parallel)",
+        "tests/framework/one-runner.test.mjs:366 (parallel)",
+        "tests/framework/strategy.test.mjs:32 (parallel)",
+        "tests/framework/strategy.test.mjs:88 (parallel)",
+        "tests/framework/strategy.test.mjs:89 (parallel)",
+        "tests/framework/strategy.test.mjs:97 (parallel)",
+        "tests/framework/strategy.test.mjs:195 (parallel)",
+        "tests/framework/strategy.test.mjs:254 (parallel)",
+        "tests/framework/strategy.test.mjs:261 (parallel)"
       ],
       "literals": [
         "src/stdlib/affine/directions.ts:79",
@@ -9943,17 +9749,17 @@
         "src/labs/lab.ts:265 (fork)",
         "src/typed/strategies.ts:184 (fork)",
         "src/typed/strategies.ts:352 (fork)",
-        "tests/framework/one-runner.test.mjs:362 (fork)",
-        "tests/framework/strategy.test.mjs:36 (fork)",
-        "tests/framework/strategy.test.mjs:108 (fork)",
-        "tests/framework/strategy.test.mjs:114 (fork)",
-        "tests/framework/strategy.test.mjs:120 (fork)",
-        "tests/framework/strategy.test.mjs:129 (fork)",
-        "tests/framework/strategy.test.mjs:133 (fork)",
-        "tests/framework/strategy.test.mjs:135 (fork)",
-        "tests/framework/strategy.test.mjs:242 (fork)",
-        "tests/framework/strategy.test.mjs:259 (fork)",
-        "tests/framework/strategy.test.mjs:312 (fork)"
+        "tests/framework/one-runner.test.mjs:355 (fork)",
+        "tests/framework/strategy.test.mjs:33 (fork)",
+        "tests/framework/strategy.test.mjs:103 (fork)",
+        "tests/framework/strategy.test.mjs:109 (fork)",
+        "tests/framework/strategy.test.mjs:115 (fork)",
+        "tests/framework/strategy.test.mjs:124 (fork)",
+        "tests/framework/strategy.test.mjs:128 (fork)",
+        "tests/framework/strategy.test.mjs:130 (fork)",
+        "tests/framework/strategy.test.mjs:227 (fork)",
+        "tests/framework/strategy.test.mjs:244 (fork)",
+        "tests/framework/strategy.test.mjs:297 (fork)"
       ],
       "literals": []
     },
@@ -9962,47 +9768,39 @@
         "src/labs/lab.ts:263 (chooseBest)",
         "src/typed/strategies.ts:182 (chooseBest)",
         "src/typed/strategies.ts:350 (chooseBest)",
-        "tests/framework/one-runner.test.mjs:360 (chooseBest)",
-        "tests/framework/strategy.test.mjs:36 (chooseBest)",
-        "tests/framework/strategy.test.mjs:120 (chooseBest)",
-        "tests/framework/strategy.test.mjs:129 (chooseBest)",
-        "tests/framework/strategy.test.mjs:133 (chooseBest)",
-        "tests/framework/strategy.test.mjs:135 (chooseBest)",
-        "tests/framework/strategy.test.mjs:313 (chooseBest)",
-        "tests/framework/strategy.test.mjs:313 (chooseBest)",
-        "tests/framework/strategy.test.mjs:315 (chooseBest)"
+        "tests/framework/one-runner.test.mjs:353 (chooseBest)",
+        "tests/framework/strategy.test.mjs:33 (chooseBest)",
+        "tests/framework/strategy.test.mjs:115 (chooseBest)",
+        "tests/framework/strategy.test.mjs:124 (chooseBest)",
+        "tests/framework/strategy.test.mjs:128 (chooseBest)",
+        "tests/framework/strategy.test.mjs:130 (chooseBest)",
+        "tests/framework/strategy.test.mjs:298 (chooseBest)",
+        "tests/framework/strategy.test.mjs:298 (chooseBest)",
+        "tests/framework/strategy.test.mjs:300 (chooseBest)"
       ],
       "literals": []
     },
     "conditional": {
-      "builders": [
-        "tests/framework/strategy.test.mjs:31 (conditional)",
-        "tests/framework/strategy.test.mjs:192 (conditional)",
-        "tests/framework/strategy.test.mjs:282 (conditional)"
-      ],
+      "builders": [],
       "literals": []
     },
     "repeatUntilStable": {
       "builders": [
         "src/typed/strategies.ts:198 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:33 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:155 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:31 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:150 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:153 (repeatUntilStable)",
         "tests/framework/strategy.test.mjs:158 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:163 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:164 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:166 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:241 (repeatUntilStable)",
-        "tests/framework/strategy.test.mjs:283 (repeatUntilStable)"
+        "tests/framework/strategy.test.mjs:159 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:161 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:226 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:240 (repeatUntilStable)",
+        "tests/framework/strategy.test.mjs:268 (repeatUntilStable)"
       ],
       "literals": []
     },
     "forEach": {
-      "builders": [
-        "tests/framework/one-runner.test.mjs:369 (forEach)",
-        "tests/framework/strategy.test.mjs:35 (forEach)",
-        "tests/framework/strategy.test.mjs:171 (forEach)",
-        "tests/framework/strategy.test.mjs:240 (forEach)"
-      ],
+      "builders": [],
       "literals": []
     },
     "require": {
@@ -10014,19 +9812,19 @@
         "src/tensor/strategy.ts:250 (require)",
         "src/tensor/strategy.ts:252 (require)",
         "src/tensor/strategy.ts:254 (require)",
-        "tests/framework/strategy.test.mjs:28 (require)",
-        "tests/framework/strategy.test.mjs:179 (require)",
-        "tests/framework/strategy.test.mjs:181 (require)",
-        "tests/framework/strategy.test.mjs:258 (require)"
+        "tests/framework/strategy.test.mjs:26 (require)",
+        "tests/framework/strategy.test.mjs:166 (require)",
+        "tests/framework/strategy.test.mjs:168 (require)",
+        "tests/framework/strategy.test.mjs:243 (require)"
       ],
       "literals": []
     },
     "verify": {
       "builders": [
         "src/labs/conformance/03-strategy-contracts.ts:154 (verify)",
-        "tests/framework/strategy.test.mjs:32 (verify)",
-        "tests/framework/strategy.test.mjs:186 (verify)",
-        "tests/framework/strategy.test.mjs:193 (verify)"
+        "tests/framework/strategy.test.mjs:30 (verify)",
+        "tests/framework/strategy.test.mjs:173 (verify)",
+        "tests/framework/strategy.test.mjs:179 (verify)"
       ],
       "literals": []
     },
@@ -10036,14 +9834,14 @@
         "src/labs/conformance/03-strategy-contracts.ts:167 (checkpoint)",
         "src/labs/lab.ts:303 (checkpoint)",
         "src/labs/lab.ts:323 (checkpoint)",
-        "tests/framework/strategy.test.mjs:29 (checkpoint)",
-        "tests/framework/strategy.test.mjs:181 (checkpoint)",
-        "tests/framework/strategy.test.mjs:248 (checkpoint)",
-        "tests/framework/strategy.test.mjs:248 (checkpoint)",
-        "tests/framework/strategy.test.mjs:255 (checkpoint)",
-        "tests/framework/strategy.test.mjs:258 (checkpoint)",
-        "tests/framework/strategy.test.mjs:281 (checkpoint)",
-        "tests/framework/strategy.test.mjs:305 (checkpoint)"
+        "tests/framework/strategy.test.mjs:27 (checkpoint)",
+        "tests/framework/strategy.test.mjs:168 (checkpoint)",
+        "tests/framework/strategy.test.mjs:233 (checkpoint)",
+        "tests/framework/strategy.test.mjs:233 (checkpoint)",
+        "tests/framework/strategy.test.mjs:240 (checkpoint)",
+        "tests/framework/strategy.test.mjs:243 (checkpoint)",
+        "tests/framework/strategy.test.mjs:266 (checkpoint)",
+        "tests/framework/strategy.test.mjs:290 (checkpoint)"
       ],
       "literals": []
     },
@@ -10051,29 +9849,25 @@
       "builders": [
         "src/tensor/index.ts:92 (passSequence)",
         "src/typed/strategy.ts:33 (passSequence)",
-        "tests/framework/one-runner.test.mjs:359 (attempt)",
-        "tests/framework/strategy.test.mjs:41 (attempt)",
-        "tests/framework/strategy.test.mjs:134 (attempt)",
-        "tests/framework/strategy.test.mjs:140 (attempt)",
-        "tests/framework/strategy.test.mjs:142 (attempt)",
+        "tests/framework/one-runner.test.mjs:352 (attempt)",
+        "tests/framework/strategy.test.mjs:29 (attempt)",
+        "tests/framework/strategy.test.mjs:38 (attempt)",
+        "tests/framework/strategy.test.mjs:129 (attempt)",
+        "tests/framework/strategy.test.mjs:135 (attempt)",
+        "tests/framework/strategy.test.mjs:137 (attempt)",
+        "tests/framework/strategy.test.mjs:138 (attempt)",
         "tests/framework/strategy.test.mjs:143 (attempt)",
-        "tests/framework/strategy.test.mjs:148 (attempt)",
-        "tests/framework/strategy.test.mjs:186 (attempt)",
-        "tests/framework/strategy.test.mjs:202 (attempt)",
-        "tests/framework/strategy.test.mjs:214 (attempt)",
-        "tests/framework/strategy.test.mjs:269 (attempt)",
+        "tests/framework/strategy.test.mjs:173 (attempt)",
+        "tests/framework/strategy.test.mjs:188 (attempt)",
+        "tests/framework/strategy.test.mjs:200 (attempt)",
+        "tests/framework/strategy.test.mjs:254 (attempt)",
+        "tests/framework/strategy.test.mjs:267 (attempt)",
         "tests/tensor/r3-tix-in-plans.test.mjs:44 (attempt)"
       ],
       "literals": []
     },
     "scope": {
-      "builders": [
-        "tests/framework/strategy.test.mjs:33 (scope)",
-        "tests/framework/strategy.test.mjs:181 (scope)",
-        "tests/framework/strategy.test.mjs:246 (scope)",
-        "tests/framework/strategy.test.mjs:255 (scope)",
-        "tests/framework/strategy.test.mjs:305 (scope)"
-      ],
+      "builders": [],
       "literals": []
     }
   },
@@ -10386,10 +10180,10 @@
       "tests/framework/contracts.test.mjs:158",
       "tests/framework/contracts.test.mjs:165",
       "tests/framework/contracts.test.mjs:200",
-      "tests/framework/one-runner.test.mjs:374",
-      "tests/framework/one-runner.test.mjs:385",
-      "tests/framework/one-runner.test.mjs:390",
-      "tests/framework/strategy.test.mjs:22",
+      "tests/framework/one-runner.test.mjs:370",
+      "tests/framework/one-runner.test.mjs:381",
+      "tests/framework/one-runner.test.mjs:386",
+      "tests/framework/strategy.test.mjs:20",
       "tests/tensor/r3-tix-in-plans.test.mjs:35",
       "tests/tensor/r3-tix-in-plans.test.mjs:41",
       "tests/tensor/r3-tix-in-plans.test.mjs:52"
@@ -10491,10 +10285,10 @@
       "tests/typed/program.test.mjs:41"
     ],
     "alternatives": [
-      "tests/framework/strategy.test.mjs:122",
-      "tests/framework/strategy.test.mjs:122",
-      "tests/framework/strategy.test.mjs:122",
-      "tests/framework/strategy.test.mjs:123",
+      "tests/framework/strategy.test.mjs:117",
+      "tests/framework/strategy.test.mjs:117",
+      "tests/framework/strategy.test.mjs:117",
+      "tests/framework/strategy.test.mjs:118",
       "tests/typed/strategies.test.mjs:24",
       "tests/typed/strategies.test.mjs:41",
       "tests/typed/strategies.test.mjs:68",
@@ -10621,12 +10415,13 @@
     "src/framework/strategy/chain.ts:323",
     "src/framework/strategy/chain.ts:412",
     "src/framework/strategy/chain.ts:436",
-    "src/framework/strategy/interpreter.ts:460",
-    "src/framework/strategy/interpreter.ts:642",
-    "src/framework/strategy/interpreter.ts:643",
-    "src/framework/strategy/interpreter.ts:656",
-    "src/framework/strategy/interpreter.ts:656",
-    "src/framework/strategy/interpreter.ts:662",
+    "src/framework/strategy/interpreter.ts:288",
+    "src/framework/strategy/interpreter.ts:289",
+    "src/framework/strategy/interpreter.ts:302",
+    "src/framework/strategy/interpreter.ts:302",
+    "src/framework/strategy/interpreter.ts:308",
+    "src/framework/strategy/interpreter.ts:746",
+    "src/framework/strategy/interpreter.ts:770",
     "src/labs/common.ts:63",
     "src/labs/patterns.ts:673",
     "src/labs/patterns.ts:819",
@@ -11877,24 +11672,23 @@
     "tests/framework/runtime.test.mjs:106",
     "tests/framework/runtime.test.mjs:107",
     "tests/framework/separable-analysis.test.mjs:145",
-    "tests/framework/strategy.test.mjs:47",
-    "tests/framework/strategy.test.mjs:61",
-    "tests/framework/strategy.test.mjs:61",
-    "tests/framework/strategy.test.mjs:62",
-    "tests/framework/strategy.test.mjs:62",
-    "tests/framework/strategy.test.mjs:62",
-    "tests/framework/strategy.test.mjs:63",
-    "tests/framework/strategy.test.mjs:64",
-    "tests/framework/strategy.test.mjs:64",
-    "tests/framework/strategy.test.mjs:78",
-    "tests/framework/strategy.test.mjs:78",
-    "tests/framework/strategy.test.mjs:78",
-    "tests/framework/strategy.test.mjs:78",
-    "tests/framework/strategy.test.mjs:121",
-    "tests/framework/strategy.test.mjs:173",
-    "tests/framework/strategy.test.mjs:231",
-    "tests/framework/strategy.test.mjs:255",
-    "tests/framework/strategy.test.mjs:290",
+    "tests/framework/strategy.test.mjs:44",
+    "tests/framework/strategy.test.mjs:56",
+    "tests/framework/strategy.test.mjs:56",
+    "tests/framework/strategy.test.mjs:57",
+    "tests/framework/strategy.test.mjs:57",
+    "tests/framework/strategy.test.mjs:57",
+    "tests/framework/strategy.test.mjs:58",
+    "tests/framework/strategy.test.mjs:59",
+    "tests/framework/strategy.test.mjs:59",
+    "tests/framework/strategy.test.mjs:73",
+    "tests/framework/strategy.test.mjs:73",
+    "tests/framework/strategy.test.mjs:73",
+    "tests/framework/strategy.test.mjs:73",
+    "tests/framework/strategy.test.mjs:116",
+    "tests/framework/strategy.test.mjs:217",
+    "tests/framework/strategy.test.mjs:240",
+    "tests/framework/strategy.test.mjs:275",
     "tests/framework/transformation-drivers.test.mjs:76",
     "tests/framework/transformation-drivers.test.mjs:108",
     "tests/framework/transformation-drivers.test.mjs:125",

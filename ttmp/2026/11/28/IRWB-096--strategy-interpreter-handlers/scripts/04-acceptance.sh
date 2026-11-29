@@ -2,7 +2,8 @@
 # Run from the repository root. Each suite uses Node's normal process isolation.
 set -eu
 ticket=ttmp/2026/11/28/IRWB-096--strategy-interpreter-handlers
-log="$ticket/various"
+log=${1:-"$ticket/various"}
+mkdir -p "$log"
 npm run check > "$log/check.log" 2>&1
 npm run build > "$log/build.log" 2>&1
 node tools/build-site.mjs > "$log/site.log" 2>&1
