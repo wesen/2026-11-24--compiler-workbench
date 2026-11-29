@@ -775,6 +775,8 @@ export class CompilationRun {
 
   /** Sequential traversal. Delegation lets the owner close every active query at its first asynchronous step. */
   private *resolveSerialSteps(request: Task, parent?: string, synchronous = false): Steps<Artifact> {
+    // Once the body has launched parallel work, join that scheduler, including its in-flight sharing.
+    if (!synchronous && this.pending.size) return yield* wait(this.resolve(request, parent));
     const task = this.admit(request, parent);
     try {
       const completed = this.completed.get(task.id);

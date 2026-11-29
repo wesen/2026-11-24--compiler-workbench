@@ -257,3 +257,43 @@ Review the part query's finally and CompilationRun.querySteps' pending-work clea
 ### Code review instructions
 
 Run query-steps.test.mjs and compare the separable refusal message in the original separable-analysis.test.mjs.
+
+## Step 6 — Use the existing scheduler when a serial traversal meets parallel work
+
+Exercised an explicitly launched dependency beside a delegated steps dependency. The enclosing traversal now hands requests to the existing concurrent resolver whenever parallel work is already pending.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Exercised an explicitly launched dependency beside a delegated steps dependency. The enclosing traversal now hands requests to the existing concurrent resolver whenever parallel work is already pending.
+
+### Why
+
+A part-by-part traversal is sequential until a query explicitly launches work with ctx.require. At that point all branches need the same pending table.
+
+### What worked
+
+The seven new tests pass. The sibling case runs a shared leaf once and records both parent dependencies. The original async resolve method remains byte-identical to 88c1a88. The first broad run completed with zero failures, three opt-in skips, one round-level TODO and a matching corpus.
+
+### What didn't work
+
+`node --test --test-isolation=none --test-name-pattern='already requested' tests/framework/query-steps.test.mjs` first reported `CompileError: root: Task leaf is being computed asynchronously; await it`. Delegating to resolve when the enclosing traversal has parallel work fixed it. The previous `git add src/framework/contracts/analysis-manager.ts src/framework/core/runtime.ts tests/framework/query-steps.test.mjs …/reference/01-diary.md` hit `index.lock': Read-only file system`; escalated staging succeeded and the refusal fix was committed at 915509d.
+
+### What I learned
+
+The existing pending table handles a diamond as well as repeated roots. Sharing the scheduler at the point a query forks avoids another promise registry.
+
+### What was tricky
+
+A pending sibling can request the same leaf even when the leaf itself has no pending entry yet.
+
+### What warrants a second pair of eyes
+
+Check that an explicitly synchronous request still refuses pending work, and that the delegated path routes through resolve before admitting the child a second time.
+
+### Code review instructions
+
+Run the new sibling test and compare the complete private async resolve method with 88c1a88.
