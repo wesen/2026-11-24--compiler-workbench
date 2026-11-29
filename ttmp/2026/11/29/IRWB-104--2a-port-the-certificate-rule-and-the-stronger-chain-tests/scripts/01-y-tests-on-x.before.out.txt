@@ -1,0 +1,54 @@
+✔ 1. a step runs its preservation claims in both modes; a false one refuses at preserves (66.973951ms)
+✔ 2. step(t, { also }) runs the added obligation: Typed's meaning contract through the chain (47.896964ms)
+✔ 3. attemptStep(coalesce) with the default tolerance rejects the planted coalescing bug in both modes (2655.263527ms)
+✖ 4. RunContext.pending owes every step and publishes nothing (22.533604ms)
+✔ 5. a relation object is accepted, the spelling kept, and the application's relation is the object (2.493022ms)
+✔ 6. TransformationOptions.origin reaches EnsuresContext.origin and the default port origin (3.283326ms)
+✔ 7. an ensures answering Evidence keeps its premises, in the record and in the certificate (2.166863ms)
+✖ 8. composeCertificate(run(a), run(b)) is run(seq(a, b)) on relation, evidence and pairs (43.942132ms)
+✔ 9. one Outcome: the chain's accepted outcome records the application's obligations field by field (14.825806ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3010.806796
+
+✖ failing tests:
+
+test at ttmp/2026/11/29/IRWB-104--2a-port-the-certificate-rule-and-the-stronger-chain-tests/scripts/01-y-tests-on-x.test.mjs:176:1
+✖ 4. RunContext.pending owes every step and publishes nothing (22.533604ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-a-port-irwb-103/ttmp/2026/11/29/IRWB-104--2a-port-the-certificate-rule-and-the-stronger-chain-tests/scripts/01-y-tests-on-x.test.mjs:203:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /publishes nothing/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/11/29/IRWB-104--2a-port-the-certificate-rule-and-the-stronger-chain-tests/scripts/01-y-tests-on-x.test.mjs:275:1
+✖ 8. composeCertificate(run(a), run(b)) is run(seq(a, b)) on relation, evidence and pairs (43.942132ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(composed)
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-a-port-irwb-103/ttmp/2026/11/29/IRWB-104--2a-port-the-certificate-rule-and-the-stronger-chain-tests/scripts/01-y-tests-on-x.test.mjs:282:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
