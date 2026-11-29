@@ -33,7 +33,7 @@ export interface NamingRecord {
 }
 
 /** One link of a revision chain: the correspondence its producer recorded, and the records that name its sites. */
-export interface CreditLink {
+interface CreditLink {
   readonly correspondence: EntityCorrespondence;
   /** The link's derivation, when its producer records one: the per-entity words for what it made. */
   readonly derivation?: Derivation;
@@ -41,13 +41,13 @@ export interface CreditLink {
 }
 
 /** One side of a link, as the credit query sees it: which entities are sites, and each site's weight. */
-export interface CreditSide {
+interface CreditSide {
   readonly sites: ReadonlySet<string>;
   readonly weights: ReadonlyMap<string, number>;
 }
 
 /** One group a link's records join: the sites of both revisions the entry binds, and what the records say of them. */
-export interface CreditGroup {
+interface CreditGroup {
   /** The group's site of the revision before (a new site joins the source entity its entry maps, as D1's join did). */
   readonly key: string;
   /** Every site of either revision in the group, sorted; a site no instruction ran can still be named. */

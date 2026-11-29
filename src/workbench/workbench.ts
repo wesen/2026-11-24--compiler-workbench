@@ -9,7 +9,7 @@
  * Scripts, UI scripts, the console and the agent all run this way.
  */
 import { dataflow } from '../framework/dataflow/analysis.js';
-import { intervalLattice, mapLattice, setLattice } from '../framework/dataflow/lattices.js';
+import { intervalLattice, mapLattice, setLattice } from '../stdlib/lattice/lattices.js';
 import { plan as planOf } from '../framework/strategy/builders.js';
 import type { StrategyNode, StrategyPlan } from '../framework/strategy/ir.js';
 import { ANALYSES, flowGraph } from '../typed/analyses.js';

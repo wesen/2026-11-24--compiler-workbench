@@ -35,7 +35,7 @@ import {
 } from '../../framework/strategy/index.js';
 import { openIR } from '../../framework/ir/index.js';
 import { saturate } from '../rewrites.js';
-import type { EditAcceptance, TransformationResult } from '../../framework/ir/types.js';
+import type { EditAcceptance, EditResult } from '../../framework/ir/types.js';
 import {
   ExpressionIR,
   expressionAdapter,
@@ -64,7 +64,7 @@ function expression(value: unknown): Artifact<ExpressionProgram> {
   return value;
 }
 
-function correspondence(result: TransformationResult<ExpressionProgram>): Correspondence {
+function correspondence(result: EditResult<ExpressionProgram>): Correspondence {
   const map = result.correspondence;
   return {
     id: 'entities',
@@ -82,7 +82,7 @@ function correspondence(result: TransformationResult<ExpressionProgram>): Corres
 // Return prepared acceptance. The IR edit commits it only after its own
 // validation and exact-base revision check have also succeeded.
 async function acceptEdit(
-  result: TransformationResult<ExpressionProgram>,
+  result: EditResult<ExpressionProgram>,
   before: Artifact<ExpressionProgram>,
 ): Promise<EditAcceptance> {
   const transaction = await manager.beginTransformation(expressionContract, { input: before });

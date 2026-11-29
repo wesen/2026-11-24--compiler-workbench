@@ -20,7 +20,7 @@ import {
   type EntityCorrespondence,
   type IRAdapter,
   type IRView,
-  type TransformationResult,
+  type EditResult,
   type EditOptions,
 } from '../framework/ir/index.js';
 import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';
@@ -347,7 +347,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   } = definition(domain);
   defs.ir.validate(source);
   const rewrites: IRLabRewrite[] = [],
-    changes: TransformationResult['changes'][] = [],
+    changes: EditResult['changes'][] = [],
     correspondence: EntityCorrespondence[] = [],
     artifacts = new Map<string, Artifact>(),
     patterns: IRLabPattern[] = [],
@@ -356,7 +356,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   const remember = (a: Artifact) => {
     artifacts.set(`${a.id}@${a.revision}`, a);
   };
-  const rememberResult = (result: TransformationResult) => {
+  const rememberResult = (result: EditResult) => {
     remember(result.artifact);
     changes.push(result.changes);
     correspondence.push(result.correspondence);

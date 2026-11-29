@@ -5,8 +5,8 @@ import type {
   IREdit,
   IRView,
   RevisionRef,
-  TransformationResult,
-  VersionRef,
+  EditResult,
+  IRVersionRef,
 } from '../framework/ir/types.js';
 import { describePattern, orderedCandidates, PatternBudgetError, searchPattern } from './patterns.js';
 import type { PatternDescriptor, PatternInput, PatternMatch, PatternPredicateRegistry } from './patterns.js';
@@ -41,20 +41,20 @@ export interface RewriteDefinition<T = unknown> {
   readonly match: PatternInput;
   readonly guard?: (match: PatternMatch, view: IRReader<T>) => RewriteGuardResult;
   readonly replace: (match: PatternMatch, edit: RewriteEdit<T>, view: IRReader<T>) => void | Promise<void>;
-  readonly preserves?: readonly VersionRef[];
+  readonly preserves?: readonly IRVersionRef[];
 }
-export interface RewriteDescriptor extends VersionRef {
+export interface RewriteDescriptor extends IRVersionRef {
   readonly description: string;
   readonly match: PatternDescriptor;
   readonly guarded: boolean;
-  readonly preserves: readonly VersionRef[];
+  readonly preserves: readonly IRVersionRef[];
 }
-export interface RewriteRule<T = unknown> extends VersionRef {
+export interface RewriteRule<T = unknown> extends IRVersionRef {
   readonly description: string;
   readonly match: PatternDescriptor;
   readonly guard?: (match: PatternMatch, view: IRReader<T>) => RewriteGuardResult;
   readonly replace: (match: PatternMatch, edit: RewriteEdit<T>, view: IRReader<T>) => void | Promise<void>;
-  readonly preserves: readonly VersionRef[];
+  readonly preserves: readonly IRVersionRef[];
   readonly descriptor: RewriteDescriptor;
 }
 function nonempty(value: unknown, label: string): asserts value is string {
@@ -117,7 +117,7 @@ export class RewriteRegistry {
     this.rules.set(key, copy);
     return this;
   }
-  get<T = unknown>(ref: VersionRef): RewriteRule<T> {
+  get<T = unknown>(ref: IRVersionRef): RewriteRule<T> {
     const rule = this.rules.get(canonical([ref.id, ref.version]));
     if (!rule) throw new Error('Unregistered rewrite ' + ref.id + '@' + ref.version);
     return rule;
@@ -172,16 +172,16 @@ export interface RewriteOptions<T = unknown> {
 }
 export interface RewriteStep<T = unknown> {
   readonly index: number;
-  readonly rule: VersionRef;
+  readonly rule: IRVersionRef;
   readonly status: RewriteStepStatus;
   readonly before: RevisionRef;
   readonly after?: RevisionRef;
   readonly match: PatternMatch;
   readonly reason?: string;
   /** Provisional results in rejected steps are evidence; only status=applied publishes them. */
-  readonly result?: TransformationResult<T>;
+  readonly result?: EditResult<T>;
   readonly preservation: {
-    readonly declared: readonly VersionRef[];
+    readonly declared: readonly IRVersionRef[];
     readonly verification: 'unverified' | 'host-accepted';
   };
 }
@@ -201,7 +201,7 @@ export interface RewriteResult<T = unknown> {
 export interface RewriteScheduleDescriptor {
   readonly formatVersion: 1;
   readonly mode: RewriteMode;
-  readonly rules: readonly VersionRef[];
+  readonly rules: readonly IRVersionRef[];
   readonly budget: Required<RewriteBudget>;
   readonly relations?: readonly string[];
 }
@@ -419,7 +419,7 @@ export async function executeRewrites<T>(
     status: RewriteStepStatus,
     before: RevisionRef,
     reason?: string,
-    transformed?: TransformationResult<T>,
+    transformed?: EditResult<T>,
     accepted = false,
   ): void {
     steps.push(
@@ -457,7 +457,7 @@ export async function executeRewrites<T>(
       throw new Error('A stale pattern match cannot be applied to a different revision');
     attempts++;
     const before = revision(current.artifact);
-    let edit: IREdit<T> | undefined, provisional: TransformationResult<T> | undefined;
+    let edit: IREdit<T> | undefined, provisional: EditResult<T> | undefined;
     try {
       if (rule.guard) {
         const guard = synchronous(rule.guard(found, readIR(current)), 'Rewrite guard');

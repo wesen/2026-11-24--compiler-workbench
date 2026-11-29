@@ -6,7 +6,7 @@ import type {
   ChangeSet,
   EntityCorrespondence,
   IRGraph,
-  TransformationResult,
+  EditResult,
 } from '../framework/ir/types.js';
 import type { MatchExplanation, PatternDescriptor, PatternMatch } from './patterns.js';
 import type { RewriteStep } from './rewrites.js';
@@ -47,7 +47,7 @@ export interface IRLabRewrite {
     attempts: number;
     steps: readonly RewriteStep[];
   };
-  result?: TransformationResult;
+  result?: EditResult;
 }
 export interface IRLabResult {
   domain: IRLabDomain;

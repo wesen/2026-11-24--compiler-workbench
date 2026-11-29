@@ -2,7 +2,7 @@ import type {
   Artifact,
   Checkpoint,
   Decision,
-  Derivation,
+  DerivationEdge,
   Diagnostic,
   EntityRef,
   IREdge,
@@ -10,19 +10,20 @@ import type {
   Task,
 } from './types.js';
 
-export interface InputDependency {
+interface InputDependency {
   type: 'input';
   key: string;
   fingerprint: string;
   value: unknown;
 }
-export interface TaskDependency {
+interface TaskDependency {
   type: 'task';
   task: Task;
   artifact: EntityRef;
   fingerprint: string;
 }
-export type Dependency = InputDependency | TaskDependency;
+/** The input or task dependency an invocation recorded, reused to explain and invalidate cache entries. */
+export type InvocationDependency = InputDependency | TaskDependency;
 export interface CacheChange {
   dependency: string;
   reason: string;
@@ -51,7 +52,7 @@ export interface InvocationRecord {
   startedAt: number;
   durationMs: number;
   output?: EntityRef;
-  dependencies: Dependency[];
+  dependencies: InvocationDependency[];
   /** Requests include failed child calls; distinct from successful value dependencies. */
   requests: string[];
   cache: CacheExplanation;
@@ -82,12 +83,12 @@ export interface PassDescriptor {
   role: string;
   cache: boolean;
 }
-export interface KindDescriptor {
+interface KindDescriptor {
   id: string;
   version: string;
   description: string;
 }
-export interface DerivationRecord extends Derivation {
+export interface DerivationRecord extends DerivationEdge {
   invocationId: string;
   runId: string;
 }

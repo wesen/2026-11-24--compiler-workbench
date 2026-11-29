@@ -4,14 +4,12 @@
 //   - an unreachable block: it keeps bottom and no reachable fact joins from it;
 //   - the refusal cases (infinite height without a widening operator) and the two schedules agreeing
 //     on a finite lattice;
-//   - one copy, not two: the framework dataflow layer re-exports the library's own solver;
 //   - liveness through the solver equals the old hand-rolled liveness on generated graphs, both
 //     scopes, against a copy of the old function kept in this file.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solve, DataflowError, liveness } from '../../dist/stdlib/index.js';
 import { setLattice, intervalLattice } from '../../dist/stdlib/lattice/lattices.js';
-import { solve as frameworkSolve, DataflowError as FrameworkError } from '../../dist/framework/dataflow/index.js';
 
 const set = (...xs) => new Set(xs);
 const same = (got, want) => assert.deepEqual([...got].sort(), [...want].sort());
@@ -193,11 +191,6 @@ test('solve: the worklist and the round-robin schedules agree on a finite lattic
   }
   assert.equal(work.rounds, 0);
   assert.ok(rr.rounds >= 2, `the sweeps ran, not ${rr.rounds}`);
-});
-
-test('solve: the framework dataflow layer re-exports the library solver, one copy not two', () => {
-  assert.equal(frameworkSolve, solve);
-  assert.equal(FrameworkError, DataflowError);
 });
 
 // ---------- liveness through the solver equals the old hand-rolled liveness ----------

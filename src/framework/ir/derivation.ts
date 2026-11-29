@@ -32,7 +32,7 @@ import { compareText, IRError, requireText } from './common.js';
 import { checkCoverage, makeCorrespondence, type Coverage } from './correspondence.js';
 
 /** How a step relates its site in the input revision to its site in the output revision. */
-export type DerivationRelation = 'modified' | 'merged' | 'split' | 'inserted' | 'removed' | 'retained';
+type DerivationRelation = 'modified' | 'merged' | 'split' | 'inserted' | 'removed' | 'retained';
 /** What licensed a step: a verified rule (with the table it belongs to), or a pass-local decision id. */
 export type DerivationBy = { readonly rule: string; readonly table?: string } | { readonly decision: string };
 
@@ -259,7 +259,7 @@ export function correspondenceFromDerivation(
 }
 
 /** How a step's work is read, for a query: `local` (the claim is about the input revision alone) or not. */
-export type LocalityPolicy = 'scoped' | 'in-place';
+type LocalityPolicy = 'scoped' | 'in-place';
 
 /**
  * Classification as a query (R3: no `class` field on a step). It reads one step and the facts it cited, and answers
