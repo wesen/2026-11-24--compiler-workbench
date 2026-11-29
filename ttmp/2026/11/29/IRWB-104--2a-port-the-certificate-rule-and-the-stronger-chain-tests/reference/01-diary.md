@@ -213,3 +213,51 @@ mutation fails its test.
 
 ### Technical details
 - Mutations are `sed` replacements on the compiled JS; each prints the match count (1) before running.
+
+## Step 4: Acceptance gates, the report
+
+I ran the acceptance gates on ea283a3 and wrote `reference/02-report.md`. Every gate passed; the first suite run
+failed for a shell reason, not a test reason.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** the brief's acceptance list and report.
+**Inferred user intent:** a mergeable port with evidence.
+**Commit (code):** ea283a3; bookkeeping fbfbfa8 and this step's commit.
+
+### What I did
+- `npm run check` (clean), `npm run build`, `node tools/build-site.mjs` (`dist/site built in 416 ms`).
+- Suites, one `node --test <files>` per directory, `*-gpu.test.mjs` excluded, outputs in `scripts/03-suite-*.out.txt`.
+- `node ttmp/2026/11/27/IRWB-039--.../scripts/02-baselines.mjs check` → `no differences` (`scripts/04-baselines-check.out.txt`).
+- `node --test tests/framework/c0-laws.test.mjs` → `exported names in src/framework: 384`.
+- `npm run format:check`: six files flagged, none changed here; two checked at the base with `git show p2-2a-sol:<f> | npx prettier --check` (also fail there).
+
+### Why
+- The brief's acceptance list.
+
+### What worked
+- typed 263/265 (2 skipped), framework 246/247 (1 todo), workbench 34/35 (1 skipped), stdlib 93, labs 73, tensor 103; 0 fail anywhere.
+
+### What didn't work
+- First suite loop, in zsh: `files=$(ls tests/$d/*.test.mjs | grep -v -- '-gpu\.test\.mjs$'); node --test $files`
+  → every directory `exit 1`, e.g. `Could not find 'tests/stdlib/affine.test.mjs\ntests/stdlib/error-bound.test.mjs
+  ...'`: zsh does not word-split an unquoted parameter, so `node --test` got one newline-joined path. Reran the same
+  loop under `bash -c`; all passed.
+
+### What I learned
+- The Bash tool's shell is zsh; loops that rely on word splitting need `bash -c` or `${=files}`.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- The skipped tests are the Candela ones gated on `IRWB_CANDELA`/`IRWB_FULL`, as at the base.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `reference/02-report.md`.
+
+### Technical details
+- N/A.

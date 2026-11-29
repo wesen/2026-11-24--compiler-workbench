@@ -9,9 +9,15 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/passes/transformation.ts
+      Note: eligible refusal phase
+    - Path: repo://src/framework/strategy/chain.ts
+      Note: composeCertificate, Certificate.input, pending store refusal
+    - Path: repo://tests/framework/c2-chain.test.mjs
+      Note: the eleven chain tests
 ExternalSources: []
-Summary: "composeCertificate on Certificate.input (Y's rule, flat evidence), pending refuses a store, eligible on Outcome.refused; Y's nine chain tests plus refusedBy and eligible tests; all gates green."
+Summary: composeCertificate on Certificate.input (Y's rule, flat evidence), pending refuses a store, eligible on Outcome.refused; Y's nine chain tests plus refusedBy and eligible tests; all gates green.
 LastUpdated: 2026-11-29T16:25:10.537668753-05:00
 WhatFor: ""
 WhenToUse: ""
