@@ -50,3 +50,25 @@ The guide describes the prototype and the merged runner reports describe the cod
 **What warrants a second pair of eyes** — Check the treatment of a caller-supplied current revision with no optimization history.
 
 **Code review instructions** — Read the design note and compare the planned data flow with `composeCertificate` and the current supplied CUDA transformation.
+
+## 2. Commit the design and reproduce the missing behavior
+
+The design was committed as `f29e18a`. Three CPU TODOs exercise certificate access, composition and the proposed supplied-unit checker entry point.
+
+**Prompt Context** — See step 1.
+
+**What I did** — Added the three TODOs and a GPU field assertion alongside the existing deep equality on `lowering`.
+
+**Why** — These assertions specify the new results before the production paths change.
+
+**What worked** — The resumed Git command staged and committed via escalation. The TODO run reported three TODOs and zero failures in the process summary, with a failing body for each case.
+
+**What didn't work** — `git add <ticket> && git commit -m 'IRWB-106: document the Tix chain adoption'` first hit `fatal: Unable to create '…/.git/worktrees/p2-c2-sm-irwb-106/index.lock': Read-only file system`. The targeted command `node --test --test-name-pattern 'optimizeTix certifies|optimizing twice|CUDA run receipt' tests/tensor/chain.test.mjs` reported `TypeError: Cannot read properties of undefined (reading 'origin')` for both optimization tests and `TypeError: checker.certify is not a function` for the CUDA test.
+
+**What I learned** — The CPU fake executor can exercise the real CUDA differential without making a GPU request. The GPU assertion remains for the coordinator.
+
+**What was tricky** — The test compares correspondence pairs rather than the framework's entry grouping, as required by the chain law.
+
+**What warrants a second pair of eyes** — Check that the accepted and pending CPU cases use the same unit and composition path.
+
+**Code review instructions** — Read the new cases in `tests/tensor/chain.test.mjs` and compare their fields with the expected CUDA result shape.

@@ -23,6 +23,9 @@ test('GB10: runTixCuda runs a checked unit, and a planted wrong kernel is reject
   const x = { x: buf([2, 2], [1, 2, 3, 4]) };
   const run = await runTixCuda(program, 'f', x);
   assert.deepEqual(run.lowering, { status: 'accepted', check: 'tensor.cuda-meaning', relation: 'exact' });
+  assert.deepEqual(run.certificate.origin, { artifact: p.origin.id, revision: p.origin.revision });
+  assert.deepEqual(run.certificate.steps.map(step => step.id), ['tensor.inline', 'tensor.lower-cuda']);
+  assert.equal(run.certificate.evidence.verdict, 'holds');
   assert.deepEqual(words(run), words(runTix(program, 'f', x)));
 
   // the planted bug (cuda-gpu.test.mjs's index mutant): the transpose read the wrong way round, in the unit's
