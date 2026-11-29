@@ -145,7 +145,7 @@ The follow-up cell moved `verify` and `checkpoint` into `src/labs/strategy-leave
 ### The cleanup in numbers (k-base → now)
 - Exported names in `src/framework`: 459 → 384 (−75). The round's target is 269.
 - TypeScript lines in `src/framework`: 13181 → 12199.
-- The lanes: K1 −8, K2 −21, K3 −16 and the follow-up −4, K4 −26 (each measured alone against `k-base`; the merge's total is not their sum because some names were counted by two lanes).
+- The lanes: K1 −8, K2 −21, K3 −16 and the follow-up −4, K4 −26 (each measured alone against `k-base`, the follow-up against `k-merged`); they sum to the merged total, so no name was removed by two lanes.
 
 ### What should be done next
 - The vault report on the cleanup (report 19).
