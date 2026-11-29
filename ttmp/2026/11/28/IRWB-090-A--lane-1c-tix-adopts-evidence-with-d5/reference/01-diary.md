@@ -106,3 +106,176 @@ reviewer should confirm.
 **Code review instructions.** Read the design note first (sections 2 and 3 carry the decisions); then the diff
 of `src/tensor/contract.ts` (the hook and the two guard verdicts), `cuda-contract.ts` (the catch), `index.ts`
 (the queue and the step type). The acceptance runs are in the later steps below.
+
+## Step 2 — the meaning gate (2026-11-28, ~21:40)
+
+**Summary.** Implemented D5 in `src/tensor/contract.ts`: the gate's `CheckResult` carries the three-valued
+verdict, the conclusive-case guard answers `unknown` with hand-built evidence, both coverage guards attach
+their evidence, and the running rule's per-case inconclusiveness goes through the differential's
+`inconclusive` hook.
+
+**What I did.** (1) The differential path returns `{ ok: tally.verdict === 'holds', verdict, reason:
+counterexamples[0]?.reason, evidence: tally }` — `ok` derived, reason unchanged. (2) `noConclusiveCase(claim,
+fn, cases)` builds the `unknown` evidence (strength `sampled`, method `coverage`, counts with all cases
+unknown, the numbers repeated as `agree`/`disagree`/`inconclusive` so the framework's `fromCheckResult`
+lifts them); the guard returns it with `verdict: 'unknown'`. (3) `noComparableCase` (decided `fails`, strength
+`declared`, nothing was sampled) attached to the rule-independent guard — an addition beyond the brief so that
+every gate-refused `optimizeTix` step carries evidence. (4) The `inconclusive` hook, defined only under
+`running`: `run('subject')` stashes the candidate's buffer per case; the hook scans the pair elementwise,
+returns `false` on a `differ` (so `compare` reports the counterexample) or on a shape mismatch / missing
+bounds, and `true` when an element is inconclusive and none differs.
+
+**Why.** Each piece follows a design-note decision (1, 2, 3 and the coverage-guard addition); the fails-absorbs
+rule lives inside the hook because `decideCase` calls it after both sides and before `compare`.
+
+**What worked.** The probe (`scripts/01-gate-verdicts.mjs`, output saved beside it) confirmed every scenario
+before any test was written: agree `holds` under both rules, differ `fails` with the counterexample reason, the
+inconclusive-element program tallying `inconclusive: 3` where today it tallied `agree: 15`, the all-NaN
+program `unknown` with the application `undecided` and today's driver still throwing
+`[contractRejected] No conclusive case for f`, F15's acceptance and decided rejection unchanged, and
+`optimizeTix`'s steps carrying `holds/sampled` (changed), `holds/declared` "unchanged" (unchanged) and
+`fails` with counterexamples (rejected).
+
+**What didn't work.** (1) The first probe fetched a refused candidate with `applyOutcomeSync(...).candidate`
+— fine — but built the mutant as `{ ...splitPass, run(ctx) {...} }`, which `applyTransformationSync` ignores
+(it uses `prepare`), so the "mutant" was accepted; the probe now overrides `prepare` and uses `pending` to
+prepare the candidate without its check. (2) The probe passed a candidate from a different program to the gate
+and hit the gate's own 'Function signatures differ' guard — the probe's bug, not the gate's.
+
+**What I learned.** The `inconclusive`-hook design costs one extra elementwise scan per case (no extra
+evaluation: the subject's buffer is stashed during `run`). The verdict-level `unknown` needs the guard, not
+the hook: without the guard the all-NaN program's identical `Inf`/`NaN` elements agree vacuously and the
+candidate would be published.
+
+**What was tricky.** Keeping the `CheckResult`'s reason the first *counterexample's* reason: the tally is now
+an `Evidence` with its own summary reason ("12/15 sampled cases disagree"), and using `toCheckResult`
+verbatim would have leaked that into the `PassError` message and `optimizeTix`'s step reason, which
+`tests/tensor/passes.test.mjs` and `tools/mutation-score.mjs` read.
+
+**What warrants a second pair of eyes.** The hook's shape-mismatch guard: it must return `false` so `compare`
+rejects the shape difference as today; a reviewer should check the guard covers every way `compare` could see
+mismatched buffers (`length`, `shape`).
+
+**Code review instructions.** `git show b954c07 -- src/tensor/contract.ts`; compare with design note 2.1. The
+probe output `scripts/01-gate-verdicts.out.txt` shows every scenario's evidence.
+
+## Step 3 — the GPU check and optimizeTix (2026-11-28, ~21:55)
+
+**Summary.** `createCudaLowering`'s `check` gains `CudaCheckResult` with `status: 'rejected' | 'undecided'`;
+`optimizeTix` returns each step's evidence through an `onResult` queue; `runCudaUnit` says "could not decide"
+for an undecided check; `checkLowering`'s declared type follows.
+
+**What I did.** The catch classifies by cause: a `ContractError` (any code) is the manager's own decision —
+`rejected`, with the postcondition branch keeping today's dig for the first counterexample; anything else is
+`undecided` with today's `'CUDA evidence unavailable: '` message. `optimizeTix` pushes each accepted
+application's `result.evidence` (the `all` over its obligations) through the bridge's `onResult`, which
+`tixAlgorithm` now passes through as an optional second option; the steps map shifts the queue for succeeded
+records and reads `record.error.evidence` for refused ones. `tixMeaning`'s doc comment says the answer is
+three-valued; its type does not change.
+
+**Why.** Design note decisions 5, 6 and 7: the brief's "a check that cannot run" is exactly the non-`ContractError`
+branch once the manager's decided failures (a counterexample, a correspondence the manifest does not satisfy)
+are separated out; the queue is the only route to the accepted application's combined evidence because the
+strategy bridge keeps the `PassError` and not the outcome.
+
+**What worked.** The new `tests/tensor/evidence.test.mjs` GPU test drives all three statuses with engines that
+never touch a machine: one that throws (`undecided`, message matched), one that nudges a ulp (`rejected`,
+'At [0], expected'), one that evaluates exactly (`deepEqual { accepted: true, relation: 'exact' }` — the shape
+pinned by `cuda.test.mjs` and the gpu suites, so `status` must not appear on the accepted answer).
+
+**What didn't work.** `tsc` rejected `onResult?: (result: TransformationResult<Module>) => void`: the bridge
+declares `(result: PassResult<any, any>) => void` and the parameter is contravariant. The callback is typed as
+the bridge types it and `optimizeTix` casts the result to read `evidence` (the bridge hands the runner's full
+result at runtime). Also: the first edit batch on `index.ts` failed atomically because one `oldText` did not
+match (`counterexamples?.[0]` where the file has `counterexamples[0]`); the whole batch was re-applied after
+fixing the match.
+
+**What I learned.** A coverage guard's evidence must not carry a `counterexamples` field it does not have:
+`optimizeTix`'s step reason reads `evidence?.counterexamples[0]?.reason`, which throws on an evidence object
+without the field — today's code only ever met evidence objects that had it. The optional chain now covers
+that (`counterexamples?.[0]`), and the `never`-function step carries its `fails/declared` evidence.
+
+**What was tricky.** Keeping `runCudaUnit`'s pinned message (`run-checked-gpu.test.mjs` matches
+`/tensor\.lower-cuda rejected the CUDA unit of f: .*At \[.*\], expected/`) while making the undecided case say
+something true: the message is now chosen by the check's status.
+
+**What warrants a second pair of eyes.** The `ContractError`-means-decided rule: a transaction-fault
+`ContractError` (`stale-evidence`, `baseline-key`) would be labelled `rejected` rather than `undecided`. I
+judged those unreachable on this path (fresh manager, `cache: 'never'`, the caller supplies the unit), but
+that is a judgement, not a proof.
+
+**Code review instructions.** `git show b954c07 -- src/tensor/cuda-contract.ts src/tensor/index.ts
+src/tensor/passes.ts`; design note 2.2-2.4 and decisions 5-7.
+
+## Step 4 — the tests, including the pinned ones (2026-11-28, ~22:05)
+
+**Summary.** Wrote `tests/tensor/evidence.test.mjs` (five tests: the gate's verdicts under both rules, the
+inconclusive element, no conclusive case, `optimizeTix`'s step evidence, the GPU check's three statuses);
+updated the pinned all-NaN assertion in `tolerance.test.mjs` and the three steps `deepEqual`s in
+`passes.test.mjs`; updated `one-runner.test.mjs`'s pass-by-pass oracle to carry evidence.
+
+**What I did.** Tolerance test (before/after in the report): the all-NaN program's assertion moved from
+"throws with 'No conclusive case'" to the undecided outcome (`applyOutcomeSync`), with the thrown-error
+assertion kept and extended to check the unknown verdict on the error's evidence. The three `deepEqual`s on
+`optimizeTix`'s steps project to `[pass, accepted, changed, verdict, strength]` tuples (the full evidence
+objects are deterministic but unreadable in a failure diff). The one-runner oracle attaches `r.evidence` /
+`e.evidence` to its steps, so it still asserts that the plan and the pass-by-pass loop give the same steps,
+now including evidence.
+
+**Why.** The brief names the tolerance test; the other two files assert the exact shape of what item 3
+changes, so the "existing tests" rule applies — each is named in the report with its before and after.
+
+**What worked.** Every scenario the acceptance section asks for ("agree, differ, inconclusive element, no
+conclusive case, under both rules") is pinned twice: at the gate (`CheckResult` + tally counts) and at the
+application (`applyOutcomeSync` status), except the GPU's statuses which are pinned at the check.
+
+**What didn't work.** The first version of the new test's `run` helper spread a string rule
+(`{ ...'running' }`), which produced garbage `inputs` and a 'No comparable case' rejection instead of the
+expected conclusive-case one; fixed by taking the rule as a string.
+
+**What I learned.** The differ-absorbs rule is testable with the same inconclusive-element program: a
+candidate `x + 1` differs on the conclusive elements, and the case is a *disagreement* with a counterexample
+even though the same cases carry inconclusive elements — that test pins the hook's most subtle line.
+
+**What was tricky.** Choosing programs whose evidence counts are deterministic: the half-ulp stream's pattern
+(1, 0, 0, 0, 2^-24, ...) puts zeros at fixed element indices, so exactly the three cases of extent >= 2 flip
+to inconclusive for the `x*(x/x)` origin.
+
+**What warrants a second pair of eyes.** The projection tuples in `passes.test.mjs`: they drop the evidence's
+`claim` and `counts` from the assertion (the new test file covers those); a reviewer may prefer the full
+objects.
+
+**Code review instructions.** `git show b954c07 -- tests/`; every changed assertion is listed in the report's
+"changed tests" table.
+
+## Step 5 — the acceptance runs (2026-11-28, ~22:15)
+
+**Summary.** `npm run build` clean; `npm run check` clean; Prettier clean on the four changed `src` files (six
+pre-existing warnings elsewhere, untouched); the baselines check prints `no differences`; the suites pass:
+tensor 100 tests across 17 files (0 fail), typed 250 across 46 (0 fail), framework 239 across 29 (0 fail,
+plus the pre-existing phase-5 surface `todo` in `c0-laws`, which fails at the wave-1 base too and counts exported
+names of `src/framework`, untouched here), stdlib 93 across 13 (0 fail), workbench 31 across 6 (0 fail). `tools/build-site.mjs` not needed (no `src/framework`,
+`src/stdlib` or `src/workbench` file changed).
+
+**What I did.** Ran each suite file by file under `node --test`, the coordinator's baseline script three times
+(the timing line varies 0.895-1.687 ms per application across runs on this shared machine, overlapping the
+pre-change 0.93, so it is noise, not a cost), and `npm run check`.
+
+**Why.** The brief's acceptance, checked before the last commit.
+
+**What worked.** The baselines are untouched on the first run after the change: the gate's `fixed`-rule
+arithmetic is byte-identical (no bounds, no hook) and the running rule's new verdicts do not publish.
+
+**What didn't work.** Nothing in the acceptance runs.
+
+**What I learned.** `tests/framework/one-runner.test.mjs` is the second file outside the tensor directory that
+asserts `optimizeTix`'s step shape; a lane that changes a domain's return type should grep the framework tests
+too, not only the domain's.
+
+**What was tricky.** Distinguishing pre-existing failures from mine: `c0-laws`' surface `todo` fails at the
+wave-1 base as well (IRWB-084's report records it), and it counts exported names of `src/framework`, which this
+lane does not touch.
+
+**What warrants a second pair of eyes.** Nothing beyond steps 2-4's items.
+
+**Code review instructions.** The commands and outputs are in the report (section "Acceptance").
