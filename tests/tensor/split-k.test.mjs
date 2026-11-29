@@ -191,37 +191,34 @@ test('a one-statement kernel with a split reduction runs on warp lanes; others a
   assert.equal(S.warpPass.eligible({ before: { value: fused }, params: { kernels: ['k0'] } }).ok, false);
 });
 
-// IRWB-085-A (decision 4A-1, IRWB-083 guide finding 7): today's behaviour of `split-k` after `contract`, pinned.
-// `split-k`'s matching signature predates the `:fused` mark (IRWB-078-A), so it matches a fused sum as
-// `reduce:sum`, splits it, and its right-hand side drops the mark. The shared `exprSig` would leave fused
-// sums alone; keeping today's behaviour is this lane's rule, and the semantic choice belongs to lane 2C.
-test("split-k after contract splits a fused sum and drops its mark (today's behaviour, pinned)", () => {
-  const marks = m => {
-    let sums = 0,
-      fused = 0,
-      split = 0;
-    for (const s of m.functions[0].statements)
+test('split-k after contract preserves each fused sum and splits the remaining ordinary sum', () => {
+  const fusedSums = statements => {
+    const fused = [];
+    for (const s of statements)
       visit(s.expr, e => {
-        if (e.kind === 'reduce' && e.op === 'sum') {
-          sums++;
-          if (e.fused) fused++;
-          if (e.axes.some(a => a.extent.kind !== 'dim')) split++;
-        }
+        if (e.kind === 'reduce' && e.fused) fused.push(e);
       });
-    return { sums, fused, split };
+    return fused;
   };
   for (const name of ['matmul', 'mlp', 'attention']) {
     const p = compileTix(corpusText(name));
     const inputs = gate(p);
     const c = applyTransformationSync(contractPass, p.current, { inputs });
     assert.ok(c.changed, `${name}: contract fused its sums`);
-    assert.ok(marks(c.artifact.value).fused > 0, `${name}: a fused sum to split`);
-    const before = marks(c.artifact.value);
+    const before = c.artifact.value.functions[0].statements;
+    assert.ok(fusedSums(before).length > 0, name);
     const s = applyTransformationSync(splitKPass, c.artifact, { params: { width: 4 }, inputs });
-    assert.ok(s.changed, `${name}: split-k split the fused sums`);
-    const after = marks(s.artifact.value);
-    assert.equal(after.fused, 0, `${name}: the mark is dropped, as today`);
-    assert.equal(after.sums, before.sums * 2);
-    assert.equal(after.split, before.sums * 2); // both the blocks and the tail reduce are split
+    const after = s.artifact.value.functions[0].statements;
+    assert.deepEqual(fusedSums(after), fusedSums(before), name);
+    assert.equal(s.changed, name === 'attention', name);
+    if (name === 'attention') {
+      const z = after.find(stmt => stmt.name === 'z').expr;
+      assert.equal(z.axes[0].extent.kind, 'blocks');
+      assert.equal(z.body.axes[0].extent.kind, 'tail');
+      assert.deepEqual(
+        after.filter(stmt => stmt.name !== 'z'),
+        before.filter(stmt => stmt.name !== 'z'),
+      );
+    } else assert.equal(s.artifact.revision, c.artifact.revision, name);
   }
 });
