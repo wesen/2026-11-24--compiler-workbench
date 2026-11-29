@@ -246,3 +246,31 @@ One run at one load level; the projects over 1.05 are not the same set as in the
 
 ### Code review instructions
 `npm run build && node --expose-gc ttmp/2026/11/28/IRWB-100-A--*/scripts/01-mode-cost.mjs 5`.
+
+## Step 5: final checks and the report
+
+### What I did
+On a98eb8c: `02-baselines.mjs check` again (after the lazy stages and the owed-result change), a 5-round
+confirmation of the gate, `npm run check`, `node tools/build-site.mjs`, the suites (`scripts/06-suites.sh`), and
+wrote `reference/02-report.md`.
+
+### What worked
+Baselines: `no differences` (`scripts/07-baselines.out.txt`). Suites: 117 files, 734 pass, 0 fail. tsc clean;
+site built. Gate (5 rounds): fused/validated geomean 1.031, stepwise/stepped 0.998.
+
+### What didn't work
+The confirmation run shows `algebra` (19 ms) at 2.325 stepwise and 1.591 fused, which the 7-round run had at
+1.194 and 0.930. Flagged in the report as over 1.5; not attributed.
+
+### What I learned
+At this load the aggregate moves by about ±0.05 between runs (fused 0.984 vs 1.031); the gate is met in both runs
+but its margin in fused mode is within that spread.
+
+### What was tricky
+Nothing new.
+
+### What warrants a second pair of eyes
+Lines went up (+342), against the guide's estimate of a decrease; the report attributes them by file.
+
+### Code review instructions
+Read `reference/02-report.md`; the acceptance commands are in its section 3.
