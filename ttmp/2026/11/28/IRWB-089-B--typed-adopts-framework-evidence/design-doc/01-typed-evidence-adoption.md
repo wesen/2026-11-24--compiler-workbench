@@ -12,45 +12,13 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: Framework evidence for Typed rules, backend obligations and differential tallies.
 LastUpdated: 2026-11-28T20:02:35.741439784-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
 
 # Typed evidence adoption
-
-## Executive Summary
-
-<!-- Provide a high-level overview of the design proposal -->
-
-## Problem Statement
-
-<!-- Describe the problem this design addresses -->
-
-## Proposed Solution
-
-<!-- Describe the proposed solution in detail -->
-
-## Design Decisions
-
-<!-- Document key design decisions and rationale -->
-
-## Alternatives Considered
-
-<!-- List alternative approaches that were considered and why they were rejected -->
-
-## Implementation Plan
-
-<!-- Outline the steps to implement this design -->
-
-## Open Questions
-
-<!-- List any unresolved questions or concerns -->
-
-## References
-
-<!-- Link to related documents, RFCs, or external resources -->
 
 ## Supported inputs
 
@@ -96,7 +64,9 @@ paths. Validate once and evaluate sampled cases once per fallback function. Reus
 contract's differential specification and preserve the validator's diagnostic fields for existing
 consumers. Preserve symbolic rejection precedence by keeping the function sampling idle when symbolic
 validation already found a counterexample. A block reported as sampled has function-wide evidence,
-which does not imply a sample reached that block. Report no decided sample as unknown. The runner's
+which does not imply a sample reached that block. Report no decided sample as unknown. The ordinary symbolic gate historically permits the open
+fallback. Preserve that publication policy as holds/declared with the unknown/sampled observation
+attached. The chain continues to consume the observation directly. The runner's
 EnsuresContext lacks facts and functionSteps discards them, so the stepped path retains the existing
 selectedWith table. Threading facts by changing functionSteps belongs in a framework lane. The chain
 already supplies facts through its Application.

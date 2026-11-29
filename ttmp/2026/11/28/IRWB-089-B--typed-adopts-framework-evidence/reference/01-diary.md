@@ -12,33 +12,13 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: Chronological design, implementation and verification evidence for IRWB-089-B.
 LastUpdated: 2026-11-28T20:02:36.460693991-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
 
 # Diary
-
-## Goal
-
-<!-- What is the purpose of this reference document? -->
-
-## Context
-
-<!-- Provide background context needed to use this reference -->
-
-## Quick Reference
-
-<!-- Provide copy/paste-ready content, API contracts, or quick-look tables -->
-
-## Usage Examples
-
-<!-- Show how to use this reference in practice -->
-
-## Related
-
-<!-- Link to related documents or resources -->
 
 ## Step 1 — Inspect the adoption boundaries
 
@@ -114,7 +94,7 @@ The date-based ticket template created the requested path. Node reports v24.18.0
 ### What didn't work
 
 `npm ci --offline` failed during esbuild's install hook with
-`Error: spawnSync …/node_modules/esbuild/bin/esbuild EPERM`. Skipping install hooks sufficed for TypeScript.
+`Error: spawnSync /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1w2-1b-sm-irwb-089-b/node_modules/esbuild/bin/esbuild EPERM`. Skipping install hooks sufficed for TypeScript.
 
 ### What I learned
 
@@ -205,7 +185,7 @@ The escalated git command committed the design on the current worktree branch.
 ### What didn't work
 
 `git add "$lane"` and `git commit -m 'IRWB-089-B: design Typed evidence adoption'` initially failed
-with `fatal: Unable to create '…/.git/worktrees/c1w2-1b-sm-irwb-089-b/index.lock': Read-only file system`.
+with `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/c1w2-1b-sm-irwb-089-b/index.lock': Read-only file system`.
 
 ### What I learned
 
@@ -428,3 +408,149 @@ application in a later policy change.
 
 Review selectionGate and the new J1 test, then run the baseline oracle and check both obligations
 for the resulting revision.
+
+## Step 8 — Commit the implementation
+
+I committed the six scoped source files and their test changes after a clean build and six focused
+adoption tests.
+
+### Prompt Context
+
+See step 1. The code commit is 4bf401f, “IRWB-089-B: adopt framework evidence in Typed checks”.
+
+### What I did
+
+Ran `npm run build` and `node --test --test-isolation=none tests/typed/evidence-adoption.test.mjs`
+on the final source edits, then staged the scoped sources, four test files, and the ticket updates.
+
+### Why
+
+A source commit gives the wider verification an exact revision to check.
+
+### What worked
+
+The generated JavaScript built, the six adoption tests passed, and the escalated index write
+committed the work.
+
+### What didn't work
+
+No failures at this step.
+
+### What I learned
+
+The two full source revisions tested so far agree with the baseline oracle. The detailed test
+counts use the escalated Node process so the parent receives the child reports.
+
+### What was tricky
+
+Only the report and ticket metadata still need changes after this code revision.
+
+### What warrants a second pair of eyes
+
+The early-stop classification and the boundary between J1 policy evidence and the actual observation.
+
+### Code review instructions
+
+Review the source diff for 4bf401f, then run the adoption tests after rebuilding.
+
+## Step 9 — Check the baseline oracle and source surface
+
+The committed implementation produces the same oracle projection. Framework exports stay at 459
+and the scoped source domains contain 42,683 lines.
+
+### Prompt Context
+
+See step 1, acceptance and the requested line and export census.
+
+### What I did
+
+Ran the read-only `02-baselines.mjs check` from the named IRWB-039 ticket against the compiled
+source, ran `npm run check`, and checked formatting of the six source files and the new test.
+Ran the numbered count script on the six implementation files and the three source domains.
+
+### Why
+
+The oracle checks corpus images, instruction and edit counts, CUDA source, and tensor revisions.
+The census measures the adoption against the initial worktree state.
+
+### What worked
+
+The oracle printed `no differences` from its main.json. It printed the timing note
+`inline on attention 0.562 -> 1.036 ms per application`. TypeScript and the scoped Prettier check
+were clean. Typed grew by 177 lines and four named exports.
+
+### What didn't work
+
+No failures at this step.
+
+### What I learned
+
+The old selectedWith path has an additional boundary. prepareCross calls createIRArtifact on the
+selection's plain output, and immutable canonicalizes it. The value seen by the function check can
+therefore use the old factsFor recomputation path.
+
+### What was tricky
+
+The baseline projections certify specific corpus outcomes. The extra empty-sample J1 test checks
+the off-baseline publication behavior directly.
+
+### What warrants a second pair of eyes
+
+The framework census counts named declarations per file and excludes wildcard re-exports. The
+report uses the same convention for all three domains.
+
+### Code review instructions
+
+Run scripts/01-count-surface.mjs and compare the report tables. Inspect prepareCross, functionSteps,
+and the selection gate together to trace fact and evidence flow.
+
+## Step 10 — Verify the non-GPU suites and file the report
+
+The complete suite run passed with the existing skips and one framework TODO. The report ties
+the resulting evidence to the implementation commit and identifies the archive-scope follow-up.
+
+### Prompt Context
+
+See step 1, acceptance and report.
+
+### What I did
+
+Ran `bash ttmp/2026/11/28/IRWB-089-B--typed-adopts-framework-evidence/scripts/02-non-gpu-suites.sh`
+with normal Node process isolation. Validated report metadata and staged only ticket files for
+the final report commit.
+
+### Why
+
+The five suite totals cover both Typed behavior and compatibility with the rest of the workbench.
+The final ticket records the separate constraints on ordinary runner facts and archive consumer scope.
+
+### What worked
+
+Typed reported 256 passes, framework 239, workbench 31, standard library 93 and Tix 95.
+Every suite reported zero failures.
+
+### What didn't work
+
+The framework's pre-existing TODO in `tests/framework/c0-laws.test.mjs:249` printed
+`AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:`
+for `assert.ok(exportedNames() <= 269)`. Node counts it as a TODO, which is the end-of-phase-five
+target. The framework count is 459 on both ends of this lane.
+
+### What I learned
+
+The acceptance suites confirm live evidence and leave the archive fingerprint checks and the
+baseline projections intact.
+
+### What was tricky
+
+The sequential isolated suite reports only the totals, so the long Typed suite appeared quiet
+even while its observed child process advanced through the files.
+
+### What warrants a second pair of eyes
+
+The report's archive follow-up still requires the loader and display files to be within scope.
+
+### Code review instructions
+
+Use the report's acceptance table and the source measurements. Compare the report commit with
+4bf401f to confirm the tested inputs are the same.
