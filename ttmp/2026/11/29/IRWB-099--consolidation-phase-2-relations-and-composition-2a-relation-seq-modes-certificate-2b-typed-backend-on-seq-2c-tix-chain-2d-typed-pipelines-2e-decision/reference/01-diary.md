@@ -94,3 +94,20 @@ Briefs: `IRWB-039/scripts/29-write-briefs-p2w1.py` (2A five hours, 2E two, 2C-1 
 
 ### What should be done next
 - When wave 1 returns: score with `BASEREF=p2-base`, compare the two 2A cells, merge, run `IRWB-093/scripts/02-validate-merged.sh --gpu`; then write wave 2 (2B Opus, 2C-2 Sol medium, 2D Astra medium + GLM high).
+
+## Step 3: wave 1 restarted, because the base lacked the guide
+
+All three Codex cells stopped within minutes with the same report: the phase 2 guide and its probes were missing from their worktrees. They were right. I tagged `p2-base` (`2b32508`) before the guide writer finished, and committed the guide, probes and briefs afterwards in `3879b3f`; the launcher built every worktree from `p2-base`. The Opus cell's worktree was made the same way.
+
+### What went wrong
+- **The cells' final messages** (`IRWB-039/various/kit/p2-*-run1/logs/*.last-message.md`): "IRWB-102 is blocked before implementation. The required IRWB-099 intern guide and its probes are absent from this worktree." IRWB-100-B and IRWB-101 said the same. Each made only a ticket, a diary and (IRWB-100-B, IRWB-102) starting measurements: 384 names, 42,220 lines, baselines no differences, suites green.
+- **Cause:** a base tag taken before the documents the briefs reference were committed. Rule from now on: tag a wave's base only after its guide and briefs are committed, and check one worktree for the guide before launching.
+
+### What I did
+- Sent the Opus cell (IRWB-100-A) a message: fast-forward to `3879b3f` (only `ttmp/` differs from `p2-base`), and continue from the brief's start if it had stopped.
+- Rebased the three Codex branches onto `3879b3f` (their commits only touch their own tickets) and checked the guide is present in each.
+- Wrote a continuation note into each item file (`various/prompts/p2-*/IRWB-*.md`, appended to the prompt by the launcher): why the first session stopped, the new base, read your ticket and continue.
+- Kept the first run's logs as `various/kit/p2-*-run1/`; relaunched with `scripts/31-relaunch-p2w1.sh` (a copy of 30- with `BASE=3879b3f`), timeout 18,000 s, `run_in_background`.
+
+### What I learned
+- The cells' refusal to proceed without the guide is the behaviour the brief asked for ("Read the intern guide first"); a cell that had improvised from the brief alone would have built 2A without probe 05's plant or the nine test statements.
