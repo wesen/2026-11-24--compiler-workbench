@@ -16,7 +16,7 @@ import {
   type IREntity,
   type IRRelation,
 } from '../framework/ir/index.js';
-import { transformation } from '../framework/passes/index.js';
+import { decision } from '../framework/passes/index.js';
 import { createIRArtifact } from '../framework/ir/index.js';
 import { canonical } from '../framework/core/data.js';
 import type { Artifact } from '../framework/core/types.js';
@@ -361,35 +361,7 @@ export const scheduleAdapter = defineAdapter<Schedule>({
 
 const ok: CheckResult = { ok: true };
 const no = (reason: string): CheckResult => ({ ok: false, reason });
-type Native = { native: Schedule; correspondence?: CorrespondenceEntry[] };
-function planPass<P>(spec: {
-  name: string;
-  description: string;
-  eligible: (s: Schedule, plan: P) => CheckResult;
-  prepare: (s: Schedule, plan: P) => Native;
-  /** Whether the candidate schedule is what the plan says. */
-  conforms: (candidate: Schedule, plan: P, before: Schedule) => CheckResult;
-}) {
-  return transformation<Schedule, {}, P>({
-    id: 'tensor.schedule.' + spec.name,
-    version: '1',
-    description: spec.description,
-    ir: ScheduleIR,
-    adapter: scheduleAdapter,
-    writes: { entities: ['kernel', 'variant', 'loop', 'stage'], relations: ['contains'] },
-    relation: 'exact',
-    eligible: ({ before, params }) => spec.eligible(before.value, params),
-    prepare: ({ before, params }) => spec.prepare(before.value, params),
-    obligations: {
-      ensures: [
-        {
-          id: 'tensor.schedule.conforms',
-          check: ({ before, candidate, params }) => spec.conforms(candidate.value, params, before.value),
-        },
-      ],
-    },
-  });
-}
+const scheduleWrites = { entities: ['kernel', 'variant', 'loop', 'stage'], relations: ['contains'] };
 
 /** Schedule kernels for a fusion plan: block-mode groups are rows kernels, the others pointwise. */
 export function scheduleKernels(plan: FusionPlan): ScheduleKernel[] {
@@ -447,8 +419,12 @@ function regrouped(
  * Fusion: the plan is the grouping (`FusionChoice`), legal by `fusionEligible` (zero dependence distance in each
  * kernel's block domain). It applies before any loop scheduling.
  */
-export const fusePass = planPass<FusionChoice>({
-  name: 'fuse',
+export const fusePass = decision<Schedule, FusionChoice>({
+  id: 'tensor.schedule.fuse',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
   description: 'Group the statements into kernels as the plan says',
   eligible: (s, plan) =>
     s.kernels.some(k => k.kind === 'contraction')
@@ -641,8 +617,12 @@ export function loopsEligible(s: Schedule, plan: LoopPlan): CheckResult {
 }
 
 /** Loop scheduling: the named pointwise kernels become contraction kernels with the plan's variants and rule. */
-export const loopsPass = planPass<LoopPlan>({
-  name: 'loops',
+export const loopsPass = decision<Schedule, LoopPlan>({
+  id: 'tensor.schedule.loops',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
   description:
     'Give each contraction kernel the loop nests, bindings, staged tiles and launch rule of the plan',
   eligible: loopsEligible,
@@ -717,8 +697,12 @@ export function warpViolation(s: Schedule, kernel: string): string | undefined {
     : `${st.name} has no outermost split reduction`;
 }
 /** Warp lanes: the named one-statement kernels are printed with one warp per element. */
-export const warpPass = planPass<WarpPlan>({
-  name: 'warp',
+export const warpPass = decision<Schedule, WarpPlan>({
+  id: 'tensor.schedule.warp',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
   description: 'Print the named one-statement kernels with one warp per element for their split reductions',
   eligible: (s, plan) => {
     if (!Array.isArray(plan?.kernels)) return no('the plan is not a list of kernels');
