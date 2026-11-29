@@ -2,8 +2,24 @@
 Title: Move decision construction into framework passes
 Ticket: IRWB-101
 Status: active
-Topics: [framework, tensor]
+Topics:
+    - framework
+    - tensor
 DocType: design-doc
+Intent: ""
+Owners: []
+RelatedFiles:
+    - Path: repo://src/framework/passes/decision.ts
+      Note: Generic plan validation constructor
+    - Path: repo://src/tensor/schedule.ts
+      Note: Three schedule decision clients
+    - Path: repo://tests/framework/decision.test.mjs
+      Note: Decision outcome coverage
+ExternalSources: []
+Summary: ""
+LastUpdated: 0001-01-01T00:00:00Z
+WhatFor: ""
+WhenToUse: ""
 ---
 
 # Decision constructor
