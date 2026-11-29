@@ -68,3 +68,51 @@ WhenToUse: ""
 ### Why
 - **Delete before phases 2–4 only what nothing still has to replace.** The other half of phase 5 is the payoff of phases 2 and 3 and stays there.
 - **Disjoint source files per lane;** test files may conflict, and I resolve those at merge.
+
+## Step 2: six cells scored, one per lane merged, 459 → 388 exported names
+
+All six cells delivered within the three-hour limit. I scored each against `k-base` with `07-score-lanes.sh`, compared the two-cell lanes file by file, and cherry-picked K2, K3, K4-A and K1-A onto `research/r5` in that order. The merged branch passes every suite, the GPU suites included, the baselines show no differences, and the framework's exported names went from 459 to 388 (`df6aeba`, tag `k-merged`). K3 finished only half its lane; a follow-up cell (IRWB-098, Opus) is moving `verify` and `checkpoint` to labs and deleting `parallel`.
+
+### Prompt Context
+> "ok, then cleanup now." (Step 1.)
+
+### What I did
+- **Scores** (`IRWB-039/various/results/lanes-scores.jsonl`, `BASEREF=k-base`): every cell built, type-checked, passed every suite and left its worktree clean; none touched an oracle file.
+
+  | Cell | Names after | Notes from the score |
+  |---|---:|---|
+  | K1-A Sol | 451 | baselines script crashed (8 "differences"): it calls the deleted `applyNativePassSync` |
+  | K1-B GLM | 451 | the same crash; both cells ran a ticket-local copy with the timing call ported: no differences |
+  | K2 Opus | 438 | no differences |
+  | K3 Astra | 443 | no differences |
+  | K4-A GLM | 433 | stdlib 93 → 91: deleted the two "the framework re-exports the library" tests with the shims |
+  | K4-B DeepSeek | 433 | stdlib 93: rewrote those two tests to check no second path remains |
+
+- **K1, A over B.** The two diffs differ in comments and in type spelling only (A keeps `Pick<TransformationSpec, …>`, B writes the structural type inline). Both removed the old-spelling assertions by porting them, not by deleting the checks. A is the tighter of the two.
+- **K4, A over B, with B's two tests.** B renamed the duplicate names in the framework and then imported them back into labs under the old names (`EditResult as TransformationResult`, `NamedVersion as VersionRef`), which keeps the duplicate the lane exists to remove. A renamed through. B's two stdlib tests are better than A's deletion: they assert the shims leave no path through `framework/dataflow`. I took B's two test files on top of A.
+- **K2,** the only cell in its lane: the brief was half wrong. The runner does call `verifyTransformationSteps`, which was `beginFrom` plus `verifySteps`; the cell folded those two into one function with the same checks, order and records, and deleted only what the runner never used. `analysis-manager.ts` 2,143 → 1,722 lines; `src/labs` +369 lines (the effect runner, 318 lines, and objectives).
+- **K3,** the only cell in its lane: the interpreter is a table of typed generator handlers with `registerStrategyLeaf`; `executeSteps` 737 → 369 lines; `conditional`, `forEach` and `scope` deleted. `verify`, `checkpoint` and `parallel` stayed, because moving them touches `src/labs/lab.ts`, `labs/conformance/03-strategy-contracts.ts` and `workbench/workbench.ts:797`, outside its file list.
+- **One conflict,** in `src/labs/conformance/03-strategy-contracts.ts`: K2 added the `../effects.js` import beside the line K4 renamed (`TransformationResult` → `EditResult`). Resolved by keeping both.
+- **Coordinator commit `df6aeba`:**
+  - ported the baselines script's informational timing call to `applyTransformationSync` with the same accepting gate, as both K1 cells' copies did; the comparison is unchanged;
+  - K4-B's two stdlib test files;
+  - `scripts/02-validate-merged.sh` and its output `various/04-validate-merged.txt`.
+
+### Validation on the merged branch (`bash scripts/02-validate-merged.sh --gpu`)
+| Check | Result |
+|---|---|
+| build, tsc | ok |
+| typed / framework / workbench | 263 / 237 (1 todo, the 269 target) / 34, 0 failures |
+| tensor CPU / stdlib / labs | 101 / 93 / 70, 0 failures |
+| GPU suites (8 files) | 30 pass, 0 fail |
+| baselines | no differences; timing 0.562 → 0.59 ms |
+| site | builds |
+| exported names in `src/framework` | **388** (459 at `k-base`) |
+
+### What was tricky
+- The scorer reported K1's crash as 8 baseline differences. The cause was my own oracle script calling the API the lane deletes; the cells correctly left the script alone and ran a copy.
+- Two cells that look the same by diffstat (K4) differed in the one thing that matters for the lane: whether the old names survive under an alias.
+
+### What should be done next
+- Merge IRWB-098 when it returns; validate again.
+- Correction for the phase 1 record (from the report 18 writer): the IRWB-083 guide has 20 findings, not 17 as IRWB-083 diary step 2 and commit `8bf72fc` say; 4C's probe has five mutants, not four.
