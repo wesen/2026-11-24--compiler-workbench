@@ -9,7 +9,17 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/strategy/README.md
+      Note: strategy kinds and extension point
+    - Path: repo://src/framework/strategy/interpreter.ts
+      Note: handler table and registerStrategyLeaf
+    - Path: repo://src/labs/strategy-leaves.ts
+      Note: verify and checkpoint as registered leaves
+    - Path: repo://tests/labs/strategy-leaves.test.mjs
+      Note: moved leaf tests
+    - Path: repo://ttmp/2026/11/29/IRWB-098--k3-follow-up-verify-and-checkpoint-to-labs-parallel-deleted/scripts/01-acceptance.sh
+      Note: acceptance receipt
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-29T11:59:51.45693724-05:00

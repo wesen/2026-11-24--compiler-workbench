@@ -1,0 +1,12 @@
+check exit=0
+build exit=0
+site exit=0
+baselines exit=0
+baselines last line: timing: inline on attention 0.562 -> 0.721 ms per application
+typed exit=0 tests=265 pass=263 fail=0 skipped=2 todo=0 
+framework exit=0 tests=235 pass=234 fail=0 skipped=0 todo=1 
+workbench exit=0 tests=35 pass=34 fail=0 skipped=1 todo=0 
+tensor exit=0 tests=101 pass=101 fail=0 skipped=0 todo=0 
+stdlib exit=0 tests=93 pass=93 fail=0 skipped=0 todo=0 
+labs exit=0 tests=73 pass=73 fail=0 skipped=0 todo=0 
+exported names in src/framework: 384
