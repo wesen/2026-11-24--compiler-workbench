@@ -29,7 +29,6 @@ import {
   AlgorithmRegistry,
   algorithm,
   apply,
-  checkpoint,
   chooseBest,
   execute,
   fork,
@@ -39,6 +38,7 @@ import {
   type StrategyPlan,
   type StrategyExecution,
 } from '../framework/strategy/index.js';
+import { checkpoint } from './strategy-leaves.js';
 import {
   ExpressionIR,
   expressionAdapter,

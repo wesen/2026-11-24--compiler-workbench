@@ -39,11 +39,6 @@ interface SequenceNode extends NodeBase {
   readonly kind: 'sequence';
   readonly steps: readonly StrategyNode[];
 }
-interface ParallelNode extends NodeBase {
-  readonly kind: 'parallel';
-  readonly steps: readonly StrategyNode[];
-  readonly concurrency?: number;
-}
 export interface Branch {
   readonly name: string;
   readonly strategy: StrategyNode;
@@ -82,32 +77,21 @@ interface RequireNode extends NodeBase, CallOptions {
   readonly analysis: AlgorithmRef;
   readonly as: string;
 }
-interface VerifyNode extends NodeBase, CallOptions {
-  readonly kind: 'verify';
-  readonly invariant: AlgorithmRef;
-  readonly code?: string;
-}
-interface CheckpointNode extends NodeBase {
-  readonly kind: 'checkpoint';
-  readonly name: string;
-  readonly data?: Template;
-}
 interface AttemptNode extends NodeBase {
   readonly kind: 'attempt';
   readonly body: StrategyNode;
   readonly fallback: StrategyNode;
   readonly codes?: readonly string[];
 }
-/** Leaf extensions add their discriminated node type here by module augmentation. */
-export interface StrategyLeafNodes {
-  verify: VerifyNode;
-  checkpoint: CheckpointNode;
-}
+/**
+ * Leaf extensions add their discriminated node type here by module augmentation and install it with
+ * registerStrategyLeaf (src/labs/strategy-leaves.ts adds verify and checkpoint this way).
+ */
+export interface StrategyLeafNodes {}
 export type StrategyNode =
   | StrategyLeafNodes[keyof StrategyLeafNodes]
   | ApplyNode
   | SequenceNode
-  | ParallelNode
   | ForkNode
   | ChooseNode
   | RepeatNode
@@ -121,11 +105,6 @@ export interface StrategyPlan {
   /** Transitive host dependencies that remain pinned even when direct call nodes are edited. */ readonly requirements?: readonly AlgorithmRef[];
 }
 type NodeKind = StrategyNode['kind'];
-export interface Verification {
-  readonly ok: boolean;
-  readonly reason?: string;
-  readonly evidence?: unknown;
-}
 export interface Rejection {
   readonly code: string;
   readonly message: string;

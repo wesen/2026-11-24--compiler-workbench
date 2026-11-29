@@ -794,7 +794,6 @@ export function createWb(config: WbConfig = {}) {
           out.push(`${pad}apply ${k.algorithm.id}@${k.algorithm.version}`);
           return;
         case 'sequence':
-        case 'parallel':
           if (k.steps.every((x: StrategyNode) => x.kind === 'apply'))
             out.push(
               `${pad}${n.kind}: ${k.steps.map((x: any) => x.algorithm.id.replace(/^typed\./, '')).join(' → ')}`,
@@ -826,8 +825,7 @@ export function createWb(config: WbConfig = {}) {
           return;
         default:
           out.push(`${pad}${n.kind} ${n.id}`);
-          for (const c of ['body', 'then', 'else', 'fallback'] as const)
-            if (k[c]) walk(k[c], depth + 1, `${c}: `);
+          for (const c of ['body', 'fallback'] as const) if (k[c]) walk(k[c], depth + 1, `${c}: `);
       }
     };
     walk(pl.root, 1);

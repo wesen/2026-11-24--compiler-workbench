@@ -335,6 +335,7 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
     .register(transform('no', c => c.reject('no', 'refused')))
     .register(transform('length', (_c, xs) => xs.length))
     .register(transform('total', (_c, xs) => xs.reduce((a, b) => a + b, 0)))
+    .register(transform('values', (_c, set) => set.candidates.map(c => c.value)))
     .register(transform('later', async (_c, n) => n))
     .register({
       id: 'cost',
@@ -359,11 +360,19 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
         { metric: 'cost', direction: 'min' },
         { metrics: A('cost') },
       ),
-      S.parallel('pair', [
-        S.apply('first', A('inc')),
-        S.sequence('second', S.apply('next', A('inc')), S.apply('again', A('inc'))),
+      S.fork('pair', [
+        { name: 'first', strategy: S.apply('first', A('inc')) },
+        {
+          name: 'second',
+          strategy: S.sequence('second', S.apply('next', A('inc')), S.apply('again', A('inc'))),
+        },
       ]),
-      S.parallel('par', [S.apply('p1', A('length')), S.apply('p2', A('total'))]),
+      S.apply('pair-values', A('values')),
+      S.fork('par', [
+        { name: 'p1', strategy: S.apply('p1', A('length')) },
+        { name: 'p2', strategy: S.apply('p2', A('total')) },
+      ]),
+      S.apply('par-values', A('values')),
     ),
   );
   const sync = S.executeSync(plan, registry, 1),
