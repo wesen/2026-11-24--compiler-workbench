@@ -235,3 +235,27 @@ store, which does *not* build parts — the store variant scans `st.ents` direct
 
 **Code review instructions:** read `scripts/03b-inline-timing.mjs` and its output; check
 `02-baselines.mjs:12` for the "informational, never compared" marking.
+
+## Step 7 — final acceptance on the finished code
+
+**What I did:** wrote `reference/02-report.md`, then re-ran the full acceptance on the finished tree:
+`npm run build`, the baselines check, the five suites one file at a time, `npm run check`, and
+`tools/build-site.mjs`.
+
+**Why:** the acceptance must hold on the last commit.
+
+**What worked:** everything: baselines `no differences`; typed 45/248/0, framework 28/232/0,
+workbench 6/31/0, stdlib 11/79/0, tensor 16/94/0 (files/passed/failed, gpu excluded); `tsc` clean;
+site built.
+
+**What didn't work:** nothing.
+
+**What I learned:** the acceptance is stable across re-runs (only the informational Tix timing line
+moves, with the machine's load).
+
+**What was tricky:** none.
+
+**What warrants a second pair of eyes:** nothing beyond what steps 3 and 6 already name.
+
+**Code review instructions:** read `reference/02-report.md` against this diary, then spot-check the
+probes' outputs.
