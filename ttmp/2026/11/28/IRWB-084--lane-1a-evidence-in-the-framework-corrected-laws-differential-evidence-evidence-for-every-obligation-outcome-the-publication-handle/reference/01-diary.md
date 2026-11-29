@@ -254,3 +254,63 @@ The order `below` in the test is the graded order exactly as the doc comment sta
 
 `node --test tests/framework/c1-evidence.test.mjs`; for probe 02, build the base as above and run
 `node scripts/02-error-shapes.mjs <base dist>` and `python3 scripts/02b-compare-error-shapes.py`.
+
+## Step 5: the suites; one existing test updated
+
+### What I did
+
+Ran every acceptance suite one file at a time under bash (`scripts/04-suites.sh`, output in `04-suites.out.txt`,
+18.5 min under load): typed 248/0, framework 236/3, workbench 31/0, stdlib 70/0, tensor (no GPU files) 94/0, labs
+67/0. `npm run check` clean; `node tools/build-site.mjs` built.
+
+### What didn't work
+
+`tests/framework/cross-transformation.test.mjs` failed three tests, each a literal of a result's exact shape:
+`Object.keys(result).sort()` lacked `'evidence'` (`:148`), and two `deepEqual(result.obligations, [...])` literals
+lacked the new `check` (`:217`, `:276`), e.g.
+
+```text
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++     check: { claim: 'counted', method: 'declared', premises: [], reason: 'owed: the code only', ... }
+```
+
+### What I did about it
+
+This step is meant to add these fields, so I updated the three assertions to state the new fields in full (the
+function check's evidence, and the owed one's `unknown/declared`, `owed: the code only`), keeping every old field.
+The file then passed 6/6 and the framework suite 239/0.
+
+### What I learned
+
+The guide's "no test compares a literal" covered `DifferentialEvidence`; the result's own shape is pinned here.
+
+### What warrants a second pair of eyes
+
+That updating, not weakening: each old field is still asserted, and the new ones literally.
+
+### Code review instructions
+
+`git show 9025d55`.
+
+## Step 6: the final checks and the report
+
+### What I did
+
+- Rebuilt and reran the baselines on the last code: `no differences` (`scripts/00-baseline-final.out.txt`).
+- Reran probe 03 against the clean base build: median 1.949 ms (base) and 1.956 ms (lane) per application, inside the
+  noise of a machine at load average 17.
+- Wrote the report (`reference/02-report.md`).
+
+### What I learned
+
+The baselines' own timing line (`inline on attention 0.562 -> 1.265 ms`) moved between 1.24 and 1.56 ms over my
+three runs, base included; it is informational and load-dominated, which is why probe 03 alternates the two builds.
+
+### What was tricky
+
+Waiting on a zsh `time` line: zsh prints `... total`, not bash's `real`, so my first wait loop would never have
+ended; I stopped it and waited on `total`.
+
+### Code review instructions
+
+Read the report; `git log --oneline 8bf72fc..` lists the lane's commits.
