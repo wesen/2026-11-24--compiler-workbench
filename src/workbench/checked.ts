@@ -13,7 +13,13 @@ import { AnalysisManager, assuranceOf, type DifferentialEvidence } from '../fram
 import { applyOutcome } from '../framework/passes/index.js';
 import type { Evidence } from '../framework/check/evidence.js';
 import type { Outcome } from '../framework/passes/outcome.js';
-import { imageLowering, type BackendOptionsInput, type ImageCheckParams, type Lowered, type Rv32Image } from '../typed/backend/index.js';
+import {
+  imageLowering,
+  type BackendOptionsInput,
+  type ImageCheckParams,
+  type Lowered,
+  type Rv32Image,
+} from '../typed/backend/index.js';
 import type { TypedBlocks } from '../typed/model.js';
 
 /** `typed.lower-rv32`'s application as the workbench runs it: the outcome a caller shows. */

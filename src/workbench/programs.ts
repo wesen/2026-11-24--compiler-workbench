@@ -728,7 +728,10 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
             steps.push({ pass: name, skipped: true });
             continue;
           }
-          const applied = await s.applyWithOutcome(env.resolvePass(name), { check: checkEach, count: opts.count });
+          const applied = await s.applyWithOutcome(env.resolvePass(name), {
+            check: checkEach,
+            count: opts.count,
+          });
           if ('step' in applied) {
             steps.push(applied.step);
             continue;

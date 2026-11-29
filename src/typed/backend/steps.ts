@@ -1259,8 +1259,7 @@ export async function lowerImageStepped(
     });
     if ('result' in o) applied.push({ id: 'rv32.end-to-end', result: o.result });
     else if (o.status === 'ineligible') throw o.error;
-    else
-      throw new StepRejected('rv32.end-to-end', 'rv32.image-agrees', [], o.error.evidence, o.error);
+    else throw new StepRejected('rv32.end-to-end', 'rv32.image-agrees', [], o.error.evidence, o.error);
   }
   // composed on first use: a caller that only wants the image does not pay for relating every entity to it
   let composed: EntityCorrespondence | undefined;

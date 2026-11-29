@@ -20,11 +20,7 @@ import {
   type CorrespondenceEntry,
   type IREntity,
 } from '../framework/ir/index.js';
-import {
-  applyOutcome,
-  transformation,
-  type CrossResult,
-} from '../framework/passes/index.js';
+import { applyOutcome, transformation, type CrossResult } from '../framework/passes/index.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import type { Evidence } from '../framework/check/evidence.js';
 import { coordinate, cudaCases, seed } from './contract.js';
@@ -284,7 +280,8 @@ const tallyOf = (o: Outcome<Module, CudaUnit>): DifferentialEvidence | undefined
  * own message otherwise), anything else is evidence that could not be produced, and the answer is undecided.
  */
 const byCause = (error: unknown, tally: DifferentialEvidence | undefined): CudaCheckResult => {
-  if (!(error instanceof ContractError)) return cudaUndecided(error instanceof Error ? error.message : String(error));
+  if (!(error instanceof ContractError))
+    return cudaUndecided(error instanceof Error ? error.message : String(error));
   const first = tally?.counterexamples[0];
   return {
     accepted: false,
