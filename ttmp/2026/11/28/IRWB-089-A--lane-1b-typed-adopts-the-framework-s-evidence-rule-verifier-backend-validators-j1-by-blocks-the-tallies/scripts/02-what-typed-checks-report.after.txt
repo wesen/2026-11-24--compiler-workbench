@@ -1,0 +1,20 @@
+first-steps sampled rv32.select rv32.select: {"claim":"rv32.select","verdict":"holds","strength":"sampled","method":"contract","premises":0,"counts":"80/0/0 case"}
+first-steps sampled rv32.allocate rv32.equations: {"claim":"rv32.equations","verdict":"holds","strength":"proved","method":"exact","premises":0}
+first-steps sampled rv32.encode rv32.decodes: {"claim":"rv32.decodes","verdict":"holds","strength":"proved","method":"exhaustive","premises":0}
+first-steps sampled result.evidence of rv32.select: {"claim":"rv32.select","verdict":"holds","strength":"sampled","method":"all","premises":0}
+regalloc-lab symbolic rv32.select rv32.select-symbolic: {"claim":"rv32.select-symbolic","verdict":"holds","strength":"proved","method":"exact","premises":0}
+regalloc-lab symbolic rv32.allocate rv32.equations: {"claim":"rv32.equations","verdict":"holds","strength":"proved","method":"exact","premises":0}
+regalloc-lab symbolic rv32.encode rv32.decodes: {"claim":"rv32.decodes","verdict":"holds","strength":"proved","method":"exhaustive","premises":0}
+regalloc-lab symbolic result.evidence of rv32.select: {"claim":"rv32.select","verdict":"holds","strength":"proved","method":"all","premises":0}
+sha-chacha symbolic rv32.select rv32.select-symbolic: {"claim":"rv32.select-symbolic","verdict":"holds","strength":"sampled","method":"sampled","premises":0}
+sha-chacha symbolic rv32.allocate rv32.equations: {"claim":"rv32.equations","verdict":"holds","strength":"proved","method":"exact","premises":0}
+sha-chacha symbolic rv32.encode rv32.decodes: {"claim":"rv32.decodes","verdict":"holds","strength":"proved","method":"exhaustive","premises":0}
+sha-chacha symbolic result.evidence of rv32.select: {"claim":"rv32.select","verdict":"holds","strength":"sampled","method":"all","premises":0}
+plant select-wrong-opcode: {"name":"StepRejected","step":"rv32.select","check":"rv32.select-symbolic","problems":1}
+Program.apply fold check: "40/40"
+Program.check: {"status":"agree","fns":[["blend",20,20,0,"agree"]],"evidence":{"claim":"typed.check","verdict":"holds","strength":"sampled","method":"all","premises":0}}
+compareOn: {"total":20,"agree":20,"disagree":0,"inconclusive":0,"diverge":0,"evidence":{"claim":"typed.compare","verdict":"holds","strength":"sampled","method":"sampled","premises":0,"counts":"20/0/0 case"}}
+rule add-zero: {"verdict":"holds","strength":"proved","method":"symbolic-linear","premises":0,"methods":"structural:holds symbolic-linear:holds exhaustive-w8:holds random-32:holds"}
+rule not-lt: {"verdict":"holds","strength":"proved","method":"exhaustive-w8","premises":1,"methods":"structural:holds exhaustive-w8:holds random-32:holds exhaustive-32:unknown"}
+rule fold-eqz: {"verdict":"holds","strength":"proved","method":"by-construction","premises":1,"methods":"structural:holds by-construction:holds random-32:holds"}
+rule shl-amount-32 (algebra): {"verdict":"holds","strength":"proved","method":"shift-amount-congruence","premises":0,"methods":"structural:holds symbolic-linear:unknown random-32:holds exhaustive-32:unknown symbolic-polynomial:unknown shift-amount-congruence:holds"}
