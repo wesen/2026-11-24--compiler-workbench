@@ -7,7 +7,7 @@ import {
   type EntityRef,
   type IRKind,
   type Metric,
-  type Pass,
+  type QueryDefinition,
   type PassContext,
   type PassPolicy,
   type PassPolicyContext,
@@ -29,7 +29,7 @@ import type {
 } from './records.js';
 import { Queries } from './query.js';
 
-type AnyPass = Pass<any, any>;
+type AnyQuery = QueryDefinition<any, any>;
 type AnyKind = IRKind<any>;
 type AnyPolicy = PassPolicy<any>;
 interface PendingDerivation {
@@ -96,9 +96,9 @@ export function artifactKey(artifact: Artifact | EntityRef): string {
 }
 
 /** In-memory orchestrator and compilation database. It knows no CAD, game, or physics concepts. */
-export class Compiler implements Registry {
+export class QueryRuntime implements Registry {
   private readonly kinds = new Map<string, AnyKind>();
-  private readonly passes = new Map<string, AnyPass>();
+  private readonly passes = new Map<string, AnyQuery>();
   private readonly passHistory = new Map<string, PassDescriptor>();
   private readonly policies = new Map<string, AnyPolicy>();
   private readonly policyHistory = new Set<string>();
@@ -143,7 +143,7 @@ export class Compiler implements Registry {
     this.kinds.set(kind.id, Object.freeze({ ...kind }));
   }
 
-  register<P, T>(pass: Pass<P, T>): void {
+  register<P, T>(pass: QueryDefinition<P, T>): void {
     assert(
       !this.passes.has(pass.id),
       `Pass ${pass.id} is already registered; use replacePass with a new version`,
@@ -151,14 +151,14 @@ export class Compiler implements Registry {
     this.install(pass);
   }
 
-  replacePass<P, T>(pass: Pass<P, T>): void {
+  replacePass<P, T>(pass: QueryDefinition<P, T>): void {
     const old = this.passes.get(pass.id);
     assert(old, `Cannot replace unregistered pass ${pass.id}`);
     assert(old.version !== pass.version, 'Replacing algorithm code requires a new pass version');
     this.install(pass);
   }
 
-  private install(pass: AnyPass): void {
+  private install(pass: AnyQuery): void {
     assert(this.active === 0, 'Cannot change registry during a run');
     assert(pass.id.length && pass.version.length, 'Pass id and version are required');
     assert(this.kinds.has(pass.kind), `Unknown output IR kind ${pass.kind}`);
@@ -438,6 +438,122 @@ export class Compiler implements Registry {
   }
 }
 
+function beginInvocation(
+  runtime: QueryRuntime,
+  runId: string,
+  task: Task,
+  pass: AnyQuery | undefined,
+  policy: AnyPolicy | undefined,
+) {
+  const record: InvocationRecord = {
+    id: runtime._newInvocation(),
+    runId,
+    taskId: task.id,
+    passId: task.pass,
+    passVersion: pass?.version ?? 'unregistered',
+    role: pass?.role ?? 'transform',
+    params: task.params,
+    status: 'failed',
+    startedAt: Date.now(),
+    durationMs: 0,
+    ...(policy ? { policy: { id: policy.id, version: policy.version } } : {}),
+    dependencies: [],
+    requests: [],
+    cache: { status: 'miss', reason: 'No previous cache entry', changes: [], checkedEntries: 0 },
+    decisions: [],
+    metrics: [],
+    diagnostics: [],
+    checkpoints: [],
+  };
+  const identity: PassInvocationIdentity = Object.freeze({
+    runId,
+    invocationId: record.id,
+    task,
+    passVersion: record.passVersion,
+  });
+  // Only algorithm observations are replayable. Policy observations describe this invocation.
+  const passDependencies: Dependency[] = [];
+  const passDecisions: Decision[] = [];
+  const passDiagnostics: Diagnostic[] = [];
+  const passMetrics: Metric[] = [];
+  const passCheckpoints: Checkpoint[] = [];
+  const passDerivations: PendingDerivation[] = [];
+  const policyDerivations: PendingDerivation[] = [];
+  const recordRequest = (child: Task) => {
+    if (!record.requests.includes(child.id)) record.requests.push(child.id);
+  };
+  const dependencyKey = (d: Dependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
+  // the keys of `record.dependencies` and of `passDependencies` (IRWB-069: a task with n dependencies scanned
+  // both lists per dependency)
+  const recorded = new Set<string>(),
+    recordedByPass = new Set<string>();
+  const addDependency = (dependency: Dependency, isPolicy = true) => {
+    const key = dependencyKey(dependency);
+    if (!recorded.has(key)) {
+      recorded.add(key);
+      record.dependencies.push(dependency);
+    }
+    if (!isPolicy && !recordedByPass.has(key)) {
+      recordedByPass.add(key);
+      passDependencies.push(dependency);
+    }
+  };
+  return {
+    record,
+    identity,
+    policy,
+    policyState: undefined as unknown,
+    cacheEligible: true,
+    passDependencies,
+    passDecisions,
+    passDiagnostics,
+    passMetrics,
+    passCheckpoints,
+    passDerivations,
+    policyDerivations,
+    addDependency,
+    recordRequest,
+  };
+}
+type Invocation = ReturnType<typeof beginInvocation>;
+
+function assertNoError(record: InvocationRecord): void {
+  assert(
+    !record.diagnostics.some(d => d.severity === 'error'),
+    'Pass or policy reported an error diagnostic',
+  );
+}
+
+function synchronous(value: unknown, label: string): void {
+  if (value && typeof (value as { then?: unknown }).then === 'function') {
+    void Promise.resolve(value).catch(() => {});
+    throw new Error(`Policy ${label} must be synchronous`);
+  }
+}
+
+function canonicalize(
+  task: Task,
+  pass: AnyQuery,
+  kind: AnyKind,
+  result: unknown,
+  record: InvocationRecord,
+): Artifact {
+  // Canonicalize before validation so caller-owned objects and executable values cannot enter storage.
+  const value = immutable(result);
+  kind.validate(value);
+  assertNoError(record);
+  const contentHash = fingerprint(value);
+  return immutable({
+    id: task.id,
+    kind: pass.kind,
+    schemaVersion: kind.version,
+    contentHash,
+    // `fingerprint({ kind, schemaVersion, value })`, hashed from its pieces (data.ts)
+    revision: revisionOf(pass.kind, kind.version, value),
+    value,
+  });
+}
+
 export class CompilationRun {
   private readonly completed = new Map<string, Artifact>();
   private readonly pending = new Map<string, Promise<Artifact>>();
@@ -450,9 +566,9 @@ export class CompilationRun {
   private failed = false;
 
   constructor(
-    private readonly compiler: Compiler,
+    private readonly compiler: QueryRuntime,
     private readonly state: RunRecord,
-    private readonly passes: Map<string, AnyPass>,
+    private readonly passes: Map<string, AnyQuery>,
     private readonly kinds: Map<string, AnyKind>,
     private readonly cacheEnabled: boolean,
     private readonly policies: Map<string, AnyPolicy> = new Map(),
@@ -654,427 +770,22 @@ export class CompilationRun {
     const start = performance.now();
     const pass = this.passes.get(task.pass);
     const policy = this.policies.get(task.pass);
-    const record: InvocationRecord = {
-      id: this.compiler._newInvocation(),
-      runId: this.id,
-      taskId: task.id,
-      passId: task.pass,
-      passVersion: pass?.version ?? 'unregistered',
-      role: pass?.role ?? 'transform',
-      params: task.params,
-      status: 'failed',
-      startedAt: Date.now(),
-      durationMs: 0,
-      ...(policy ? { policy: { id: policy.id, version: policy.version } } : {}),
-      dependencies: [],
-      requests: [],
-      cache: { status: 'miss', reason: 'No previous cache entry', changes: [], checkedEntries: 0 },
-      decisions: [],
-      metrics: [],
-      diagnostics: [],
-      checkpoints: [],
-    };
+    const frame = beginInvocation(this.compiler, this.id, task, pass, policy);
+    const { record, identity } = frame;
     this.allInvocations.push(record);
     this.compiler._record(record);
-    const identity: PassInvocationIdentity = Object.freeze({
-      runId: this.id,
-      invocationId: record.id,
-      task,
-      passVersion: record.passVersion,
-    });
-    // Only algorithm observations are replayable. Policy observations describe this invocation.
-    const passDependencies: Dependency[] = [];
-    const passDecisions: Decision[] = [];
-    const passDiagnostics: Diagnostic[] = [];
-    const passMetrics: Metric[] = [];
-    const passCheckpoints: Checkpoint[] = [];
-    const passDerivations: PendingDerivation[] = [];
-    const policyDerivations: PendingDerivation[] = [];
-    let policyState: unknown;
-    let cacheEligible = true;
-    const recordRequest = (child: Task) => {
-      if (!record.requests.includes(child.id)) record.requests.push(child.id);
-    };
-    const dependencyKey = (d: Dependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
-    // the keys of `record.dependencies` and of `passDependencies` (IRWB-069: a task with n dependencies scanned
-    // both lists per dependency)
-    const recorded = new Set<string>(),
-      recordedByPass = new Set<string>();
-    const addDependency = (dependency: Dependency, isPolicy = true) => {
-      const key = dependencyKey(dependency);
-      if (!recorded.has(key)) {
-        recorded.add(key);
-        record.dependencies.push(dependency);
-      }
-      if (!isPolicy && !recordedByPass.has(key)) {
-        recordedByPass.add(key);
-        passDependencies.push(dependency);
-      }
-    };
-    // Each hook gets a separate lifetime. A retained pass context cannot mutate a later hook.
-    const run = this;
-    const withContext = function* <T>(
-      isPolicy: boolean,
-      action: (ctx: PassPolicyContext) => T | Promise<T>,
-    ): Steps<T> {
-      let open = true;
-      const outstanding = new Set<Promise<Artifact>>();
-      const checkContext = () =>
-        assert(
-          open,
-          `${isPolicy ? 'Policy' : 'Pass'} context cannot be used after the ${isPolicy ? 'hook' : 'pass'} returns`,
-        );
-      const ctx: PassPolicyContext = {
-        ...identity,
-        read: <V>(key: string): V => {
-          checkContext();
-          if (!Object.hasOwn(run.state.inputs, key)) {
-            cacheEligible = false;
-            throw new Error(`Input ${key} is not defined`);
-          }
-          const value = run.state.inputs[key];
-          addDependency({ type: 'input', key, value, fingerprint: fingerprint(value) }, isPolicy);
-          return value as V;
-        },
-        require: <V>(child: Task): Promise<Artifact<V>> => {
-          checkContext();
-          const captured = immutable(child);
-          recordRequest(captured);
-          const request = run.resolve(captured, task.id).then(
-            artifact => {
-              checkContext();
-              addDependency(
-                { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
-                isPolicy,
-              );
-              return artifact;
-            },
-            error => {
-              cacheEligible = false;
-              throw error;
-            },
-          );
-          outstanding.add(request);
-          void request.then(
-            () => outstanding.delete(request),
-            () => outstanding.delete(request),
-          );
-          return request as Promise<Artifact<V>>;
-        },
-        requireNow: <V>(child: Task): Artifact<V> => {
-          checkContext();
-          const captured = immutable(child);
-          recordRequest(captured);
-          let artifact: Artifact;
-          try {
-            artifact = run.resolveSync(captured, task.id);
-          } catch (error) {
-            cacheEligible = false;
-            throw error;
-          }
-          addDependency(
-            { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
-            isPolicy,
-          );
-          return artifact as Artifact<V>;
-        },
-        decision: d => {
-          checkContext();
-          const value = immutable(d);
-          record.decisions.push(value);
-          if (!isPolicy) passDecisions.push(value);
-        },
-        diagnostic: d => {
-          checkContext();
-          const value = immutable(d);
-          record.diagnostics.push(value);
-          if (!isPolicy) passDiagnostics.push(value);
-        },
-        metric: (name, value, unit) => {
-          checkContext();
-          assert(Number.isFinite(value), `Metric ${name} is nonfinite`);
-          const item = unit ? { name, value, unit } : { name, value };
-          record.metrics.push(item);
-          if (!isPolicy) passMetrics.push(item);
-        },
-        checkpoint: (label, data) => {
-          checkContext();
-          if (run.state.trace === 'full') {
-            const value = immutable({ label, data });
-            record.checkpoints.push(value);
-            if (!isPolicy) passCheckpoints.push(value);
-          }
-        },
-        derive: (source, mapping = {}) => {
-          checkContext();
-          assert(
-            record.dependencies.some(
-              d => d.type === 'task' && artifactKey(d.artifact) === artifactKey(source),
-            ),
-            'Provenance must refer to an artifact required by this pass',
-          );
-          (isPolicy ? policyDerivations : passDerivations).push(
-            immutable({
-              source: ref(source),
-              from: mapping.from ?? [],
-              to: mapping.to ?? [],
-              relation: mapping.relation ?? 'derived-from',
-            }),
-          );
-        },
-      };
-      try {
-        const value = (yield action(ctx)) as T;
-        if (outstanding.size) {
-          yield Promise.allSettled([...outstanding]);
-          throw new Error(
-            `${isPolicy ? 'Policy hook' : 'Pass'} returned before its required tasks completed; await every ctx.require call`,
-          );
-        }
-        return value;
-      } finally {
-        try {
-          if (outstanding.size) yield Promise.allSettled([...outstanding]);
-        } finally {
-          open = false;
-        }
-      }
-    };
-    const assertNoError = () =>
-      assert(
-        !record.diagnostics.some(d => d.severity === 'error'),
-        'Pass or policy reported an error diagnostic',
-      );
-    const synchronous = (value: unknown, label: string) => {
-      if (value && typeof (value as { then?: unknown }).then === 'function') {
-        void Promise.resolve(value).catch(() => {});
-        throw new Error(`Policy ${label} must be synchronous`);
-      }
-    };
-    const accept = function* (artifact: Artifact, cached: boolean): Steps<void> {
-      if (policy?.after)
-        yield* withContext(true, ctx => policy.after!(ctx, task.params, artifact, policyState, { cached }));
-      assertNoError();
-      if (policy?.committed)
-        synchronous(
-          policy.committed(identity, task.params, artifact, policyState, { cached }),
-          'committed hook',
-        );
-    };
     try {
       assert(pass, `Pass ${task.pass} is not registered`);
       const kind: AnyKind = this.kinds.get(pass.kind)!;
-      if (policy?.before) policyState = yield* withContext(true, ctx => policy.before!(ctx, task.params));
-      assertNoError();
-      if (this.cacheEnabled && pass.cache !== false && policy?.cache !== false) {
-        const candidates = this.compiler._candidates(task.id);
-        let firstChanges: CacheChange[] = [];
-        for (const candidate of candidates) {
-          record.cache.checkedEntries++;
-          const changes: CacheChange[] = [];
-          if (candidate.task.pass !== task.pass)
-            changes.push({
-              dependency: 'pass',
-              reason: 'Pass identity changed',
-              before: candidate.task.pass,
-              after: task.pass,
-            });
-          if (candidate.passVersion !== pass.version)
-            changes.push({
-              dependency: 'version',
-              reason: 'Algorithm version changed',
-              before: candidate.passVersion,
-              after: pass.version,
-            });
-          if (candidate.kind !== pass.kind || candidate.schemaVersion !== kind.version)
-            changes.push({
-              dependency: 'schema',
-              reason: 'Output IR schema changed',
-              before: `${candidate.kind}@${candidate.schemaVersion}`,
-              after: `${pass.kind}@${kind.version}`,
-            });
-          if (
-            candidate.task.params !== task.params &&
-            canonical(candidate.task.params) !== canonical(task.params)
-          )
-            changes.push({
-              dependency: 'params',
-              reason: 'Explicit task parameters changed',
-              before: candidate.task.params,
-              after: task.params,
-            });
-          if (this.state.trace === 'full' && candidate.trace !== 'full')
-            changes.push({
-              dependency: 'trace',
-              reason: 'Full trace was not retained by the cached invocation',
-            });
-          // Never resolve a stale parameterization: its logical child IDs may legitimately have new definitions.
-          if (changes.length === 0) {
-            for (const dependency of candidate.dependencies.filter(d => d.type === 'input')) {
-              const exists = Object.hasOwn(this.state.inputs, dependency.key);
-              const current = exists ? this.state.inputs[dependency.key] : null;
-              // IRWB-069: the value the entry recorded (a primitive, or the canonical object itself) has the
-              // recorded fingerprint, so only a different value is hashed
-              if (
-                !exists ||
-                (!Object.is(current, dependency.value) && fingerprint(current) !== dependency.fingerprint)
-              )
-                changes.push({
-                  dependency: dependency.key,
-                  reason: exists ? 'Read input changed' : 'Read input was removed',
-                  before: dependency.value,
-                  after: current,
-                });
-            }
-            if (changes.length === 0) {
-              for (const dependency of candidate.dependencies.filter(d => d.type === 'task')) {
-                recordRequest(dependency.task);
-                let current: Artifact;
-                try {
-                  current = sync
-                    ? this.resolveSync(dependency.task, task.id)
-                    : ((yield this.resolve(dependency.task, task.id)) as Artifact);
-                } catch (error) {
-                  changes.push({
-                    dependency: dependency.task.id,
-                    reason: 'Previously required task no longer succeeds',
-                    before: dependency.artifact,
-                    after: error instanceof Error ? error.message : String(error),
-                  });
-                  break;
-                }
-                if (current.revision !== dependency.fingerprint) {
-                  changes.push({
-                    dependency: dependency.task.id,
-                    reason: 'Required artifact revision changed',
-                    before: dependency.artifact,
-                    after: ref(current),
-                  });
-                  break;
-                }
-              }
-            }
-          }
-          if (changes.length === 0 && policy?.reuse) {
-            const reuse = yield* withContext(true, ctx =>
-              policy.reuse!(ctx, task.params, candidate.artifact, policyState, {
-                originInvocation: candidate.originInvocation,
-                key: candidate.key,
-              }),
-            );
-            assert(
-              reuse && typeof reuse.allow === 'boolean' && typeof reuse.reason === 'string',
-              'Policy reuse must return an allow decision and a reason',
-            );
-            if (!reuse.allow)
-              changes.push({
-                dependency: 'policy',
-                reason: reuse.reason,
-                before: candidate.originInvocation,
-              });
-          }
-          if (changes.length === 0) {
-            for (const dependency of candidate.dependencies) addDependency(dependency);
-            record.decisions.push(...candidate.decisions);
-            record.diagnostics.push(...candidate.diagnostics);
-            record.metrics.push(...candidate.metrics);
-            if (this.state.trace === 'full') record.checkpoints.push(...candidate.checkpoints);
-            record.cache = {
-              status: 'hit',
-              reason:
-                'Algorithm, parameters, schema, and every recorded dependency match; current acceptance policy is checked separately',
-              changes: [],
-              key: candidate.key,
-              originInvocation: candidate.originInvocation,
-              checkedEntries: record.cache.checkedEntries,
-            };
-            if (policy) yield* accept(candidate.artifact, true);
-            else assertNoError();
-            this.compiler._touch(candidate);
-            record.status = 'cached';
-            record.output = ref(candidate.artifact);
-            this.compiler._artifact(candidate.artifact);
-            this.recordDerivations(
-              [...candidate.derivations, ...policyDerivations],
-              candidate.artifact,
-              record,
-            );
-            return candidate.artifact;
-          }
-          if (firstChanges.length === 0) firstChanges = changes;
-        }
-        record.cache.changes = firstChanges;
-        record.cache.reason = firstChanges.length
-          ? firstChanges.map(c => `${c.dependency}: ${c.reason}`).join('; ')
-          : (this.compiler._lost(task.id) ?? 'No previous cache entry');
-      } else
-        record.cache = {
-          status: 'disabled',
-          reason:
-            pass.cache === false
-              ? 'Pass declared noncacheable'
-              : policy?.cache === false
-                ? 'Acceptance policy requires algorithm execution'
-                : 'Caching disabled for this run',
-          changes: [],
-          checkedEntries: 0,
-        };
-
-      const result = yield* withContext(false, ctx => pass.run(ctx, task.params));
-      // Canonicalize before validation so caller-owned objects and executable values cannot enter storage.
-      const value = immutable(result);
-      kind.validate(value);
-      assertNoError();
-      const contentHash = fingerprint(value);
-      const artifact: Artifact = immutable({
-        id: task.id,
-        kind: pass.kind,
-        schemaVersion: kind.version,
-        contentHash,
-        // `fingerprint({ kind, schemaVersion, value })`, hashed from its pieces (data.ts)
-        revision: revisionOf(pass.kind, kind.version, value),
-        value,
-      });
-      if (policy) yield* accept(artifact, false);
-      else assertNoError();
-      record.status = 'executed';
-      record.output = ref(artifact);
-      this.compiler._artifact(artifact);
-      this.recordDerivations([...passDerivations, ...policyDerivations], artifact, record);
-      if (!cacheEligible)
-        record.cache = {
-          status: 'disabled',
-          reason:
-            'A missing input or failed requirement was caught by this pass; fallback results are not cacheable',
-          changes: record.cache.changes,
-          checkedEntries: record.cache.checkedEntries,
-        };
-      if (this.cacheEnabled && pass.cache !== false && policy?.cache !== false && cacheEligible) {
-        const key = fingerprint({
-          task,
-          passVersion: pass.version,
-          schemaVersion: kind.version,
-          dependencies: passDependencies,
-        });
-        record.cache.key = key;
-        this.compiler._store({
-          key,
-          task,
-          passVersion: pass.version,
-          schemaVersion: kind.version,
-          kind: pass.kind,
-          artifact,
-          dependencies: immutable(passDependencies),
-          decisions: listOf(passDecisions),
-          diagnostics: listOf(passDiagnostics),
-          metrics: listOf(passMetrics),
-          checkpoints: listOf(passCheckpoints),
-          derivations: listOf(passDerivations),
-          originInvocation: record.id,
-          trace: this.state.trace,
-          used: 0,
-        });
-      }
+      if (policy?.before)
+        frame.policyState = yield* this.withContext(frame, true, ctx => policy.before!(ctx, task.params));
+      assertNoError(record);
+      const replay = yield* this.checkReplay(frame, pass, kind, sync);
+      if (replay) return replay;
+      const result = yield* this.withContext(frame, false, ctx => pass.run(ctx, task.params));
+      const artifact = canonicalize(task, pass, kind, result, record);
+      yield* this.accept(frame, artifact, false);
+      this.storeResult(frame, pass, kind, artifact);
       return artifact;
     } catch (error) {
       this.failed = true;
@@ -1083,7 +794,7 @@ export class CompilationRun {
       record.diagnostics.push({ severity: 'error', code: 'PASS_FAILED', message: record.error });
       if (policy?.failed)
         try {
-          yield policy.failed(identity, task.params, policyState, error);
+          yield policy.failed(identity, task.params, frame.policyState, error);
         } catch (failureError) {
           record.diagnostics.push({
             severity: 'warning',
@@ -1094,6 +805,393 @@ export class CompilationRun {
       throw new CompileError(`${task.id}: ${record.error}`, record.id, task.id, { cause: error });
     } finally {
       record.durationMs = performance.now() - start;
+    }
+  }
+
+  // Each hook gets a separate lifetime. A retained context cannot mutate a later hook.
+  private *withContext<T>(
+    frame: Invocation,
+    isPolicy: boolean,
+    action: (ctx: PassPolicyContext) => T | Promise<T>,
+  ): Steps<T> {
+    const {
+      identity,
+      record,
+      addDependency,
+      recordRequest,
+      passDecisions,
+      passDiagnostics,
+      passMetrics,
+      passCheckpoints,
+      policyDerivations,
+      passDerivations,
+    } = frame;
+    const { task } = identity;
+    let open = true;
+    const outstanding = new Set<Promise<Artifact>>();
+    const checkContext = () =>
+      assert(
+        open,
+        `${isPolicy ? 'Policy' : 'Pass'} context cannot be used after the ${isPolicy ? 'hook' : 'pass'} returns`,
+      );
+    const ctx: PassPolicyContext = {
+      ...identity,
+      read: <V>(key: string): V => {
+        checkContext();
+        if (!Object.hasOwn(this.state.inputs, key)) {
+          frame.cacheEligible = false;
+          throw new Error(`Input ${key} is not defined`);
+        }
+        const value = this.state.inputs[key];
+        addDependency({ type: 'input', key, value, fingerprint: fingerprint(value) }, isPolicy);
+        return value as V;
+      },
+      require: <V>(child: Task): Promise<Artifact<V>> => {
+        checkContext();
+        const captured = immutable(child);
+        recordRequest(captured);
+        const request = this.resolve(captured, task.id).then(
+          artifact => {
+            checkContext();
+            addDependency(
+              { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
+              isPolicy,
+            );
+            return artifact;
+          },
+          error => {
+            frame.cacheEligible = false;
+            throw error;
+          },
+        );
+        outstanding.add(request);
+        void request.then(
+          () => outstanding.delete(request),
+          () => outstanding.delete(request),
+        );
+        return request as Promise<Artifact<V>>;
+      },
+      requireNow: <V>(child: Task): Artifact<V> => {
+        checkContext();
+        const captured = immutable(child);
+        recordRequest(captured);
+        let artifact: Artifact;
+        try {
+          artifact = this.resolveSync(captured, task.id);
+        } catch (error) {
+          frame.cacheEligible = false;
+          throw error;
+        }
+        addDependency(
+          { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
+          isPolicy,
+        );
+        return artifact as Artifact<V>;
+      },
+      decision: d => {
+        checkContext();
+        const value = immutable(d);
+        record.decisions.push(value);
+        if (!isPolicy) passDecisions.push(value);
+      },
+      diagnostic: d => {
+        checkContext();
+        const value = immutable(d);
+        record.diagnostics.push(value);
+        if (!isPolicy) passDiagnostics.push(value);
+      },
+      metric: (name, value, unit) => {
+        checkContext();
+        assert(Number.isFinite(value), `Metric ${name} is nonfinite`);
+        const item = unit ? { name, value, unit } : { name, value };
+        record.metrics.push(item);
+        if (!isPolicy) passMetrics.push(item);
+      },
+      checkpoint: (label, data) => {
+        checkContext();
+        if (this.state.trace === 'full') {
+          const value = immutable({ label, data });
+          record.checkpoints.push(value);
+          if (!isPolicy) passCheckpoints.push(value);
+        }
+      },
+      derive: (source, mapping = {}) => {
+        checkContext();
+        assert(
+          record.dependencies.some(d => d.type === 'task' && artifactKey(d.artifact) === artifactKey(source)),
+          'Provenance must refer to an artifact required by this pass',
+        );
+        (isPolicy ? policyDerivations : passDerivations).push(
+          immutable({
+            source: ref(source),
+            from: mapping.from ?? [],
+            to: mapping.to ?? [],
+            relation: mapping.relation ?? 'derived-from',
+          }),
+        );
+      },
+    };
+    try {
+      const value = (yield action(ctx)) as T;
+      if (outstanding.size) {
+        yield Promise.allSettled([...outstanding]);
+        throw new Error(
+          `${isPolicy ? 'Policy hook' : 'Pass'} returned before its required tasks completed; await every ctx.require call`,
+        );
+      }
+      return value;
+    } finally {
+      try {
+        if (outstanding.size) yield Promise.allSettled([...outstanding]);
+      } finally {
+        open = false;
+      }
+    }
+  }
+
+  private *accept(frame: Invocation, artifact: Artifact, cached: boolean): Steps<void> {
+    const { identity, policy, policyState, record } = frame;
+    const { task } = identity;
+    if (policy?.after)
+      yield* this.withContext(frame, true, ctx =>
+        policy.after!(ctx, task.params, artifact, policyState, { cached }),
+      );
+    assertNoError(record);
+    if (policy?.committed)
+      synchronous(
+        policy.committed(identity, task.params, artifact, policyState, { cached }),
+        'committed hook',
+      );
+  }
+
+  private *checkReplay(
+    frame: Invocation,
+    pass: AnyQuery,
+    kind: AnyKind,
+    sync: boolean,
+  ): Steps<Artifact | undefined> {
+    const {
+      policy,
+      record,
+      policyState,
+      identity: { task },
+    } = frame;
+    if (this.cacheEnabled && pass.cache !== false && policy?.cache !== false) {
+      const candidates = this.compiler._candidates(task.id);
+      let firstChanges: CacheChange[] = [];
+      for (const candidate of candidates) {
+        record.cache.checkedEntries++;
+        const changes = yield* this.replayChanges(frame, pass, kind, candidate, sync);
+        if (changes.length === 0 && policy?.reuse) {
+          const reuse = yield* this.withContext(frame, true, ctx =>
+            policy.reuse!(ctx, task.params, candidate.artifact, policyState, {
+              originInvocation: candidate.originInvocation,
+              key: candidate.key,
+            }),
+          );
+          assert(
+            reuse && typeof reuse.allow === 'boolean' && typeof reuse.reason === 'string',
+            'Policy reuse must return an allow decision and a reason',
+          );
+          if (!reuse.allow)
+            changes.push({
+              dependency: 'policy',
+              reason: reuse.reason,
+              before: candidate.originInvocation,
+            });
+        }
+        if (changes.length === 0) return yield* this.publishReplay(frame, candidate);
+        if (firstChanges.length === 0) firstChanges = changes;
+      }
+      record.cache.changes = firstChanges;
+      record.cache.reason = firstChanges.length
+        ? firstChanges.map(c => `${c.dependency}: ${c.reason}`).join('; ')
+        : (this.compiler._lost(task.id) ?? 'No previous cache entry');
+    } else
+      record.cache = {
+        status: 'disabled',
+        reason:
+          pass.cache === false
+            ? 'Pass declared noncacheable'
+            : policy?.cache === false
+              ? 'Acceptance policy requires algorithm execution'
+              : 'Caching disabled for this run',
+        changes: [],
+        checkedEntries: 0,
+      };
+  }
+
+  private *replayChanges(
+    frame: Invocation,
+    pass: AnyQuery,
+    kind: AnyKind,
+    candidate: CacheEntry,
+    sync: boolean,
+  ): Steps<CacheChange[]> {
+    const {
+      identity: { task },
+      recordRequest,
+    } = frame;
+    const changes: CacheChange[] = [];
+    if (candidate.task.pass !== task.pass)
+      changes.push({
+        dependency: 'pass',
+        reason: 'Pass identity changed',
+        before: candidate.task.pass,
+        after: task.pass,
+      });
+    if (candidate.passVersion !== pass.version)
+      changes.push({
+        dependency: 'version',
+        reason: 'Algorithm version changed',
+        before: candidate.passVersion,
+        after: pass.version,
+      });
+    if (candidate.kind !== pass.kind || candidate.schemaVersion !== kind.version)
+      changes.push({
+        dependency: 'schema',
+        reason: 'Output IR schema changed',
+        before: `${candidate.kind}@${candidate.schemaVersion}`,
+        after: `${pass.kind}@${kind.version}`,
+      });
+    if (candidate.task.params !== task.params && canonical(candidate.task.params) !== canonical(task.params))
+      changes.push({
+        dependency: 'params',
+        reason: 'Explicit task parameters changed',
+        before: candidate.task.params,
+        after: task.params,
+      });
+    if (this.state.trace === 'full' && candidate.trace !== 'full')
+      changes.push({
+        dependency: 'trace',
+        reason: 'Full trace was not retained by the cached invocation',
+      });
+    // Never resolve a stale parameterization: its logical child IDs may legitimately have new definitions.
+    if (changes.length === 0) {
+      for (const dependency of candidate.dependencies.filter(d => d.type === 'input')) {
+        const exists = Object.hasOwn(this.state.inputs, dependency.key);
+        const current = exists ? this.state.inputs[dependency.key] : null;
+        // IRWB-069: the value the entry recorded (a primitive, or the canonical object itself) has the
+        // recorded fingerprint, so only a different value is hashed
+        if (
+          !exists ||
+          (!Object.is(current, dependency.value) && fingerprint(current) !== dependency.fingerprint)
+        )
+          changes.push({
+            dependency: dependency.key,
+            reason: exists ? 'Read input changed' : 'Read input was removed',
+            before: dependency.value,
+            after: current,
+          });
+      }
+      if (changes.length === 0) {
+        for (const dependency of candidate.dependencies.filter(d => d.type === 'task')) {
+          recordRequest(dependency.task);
+          let current: Artifact;
+          try {
+            current = sync
+              ? this.resolveSync(dependency.task, task.id)
+              : ((yield this.resolve(dependency.task, task.id)) as Artifact);
+          } catch (error) {
+            changes.push({
+              dependency: dependency.task.id,
+              reason: 'Previously required task no longer succeeds',
+              before: dependency.artifact,
+              after: error instanceof Error ? error.message : String(error),
+            });
+            break;
+          }
+          if (current.revision !== dependency.fingerprint) {
+            changes.push({
+              dependency: dependency.task.id,
+              reason: 'Required artifact revision changed',
+              before: dependency.artifact,
+              after: ref(current),
+            });
+            break;
+          }
+        }
+      }
+    }
+    return changes;
+  }
+
+  private *publishReplay(frame: Invocation, candidate: CacheEntry): Steps<Artifact> {
+    const { record, addDependency, policyDerivations } = frame;
+    for (const dependency of candidate.dependencies) addDependency(dependency);
+    record.decisions.push(...candidate.decisions);
+    record.diagnostics.push(...candidate.diagnostics);
+    record.metrics.push(...candidate.metrics);
+    if (this.state.trace === 'full') record.checkpoints.push(...candidate.checkpoints);
+    record.cache = {
+      status: 'hit',
+      reason:
+        'Algorithm, parameters, schema, and every recorded dependency match; current acceptance policy is checked separately',
+      changes: [],
+      key: candidate.key,
+      originInvocation: candidate.originInvocation,
+      checkedEntries: record.cache.checkedEntries,
+    };
+    yield* this.accept(frame, candidate.artifact, true);
+    this.compiler._touch(candidate);
+    record.status = 'cached';
+    record.output = ref(candidate.artifact);
+    this.compiler._artifact(candidate.artifact);
+    this.recordDerivations([...candidate.derivations, ...policyDerivations], candidate.artifact, record);
+    return candidate.artifact;
+  }
+
+  private storeResult(frame: Invocation, pass: AnyQuery, kind: AnyKind, artifact: Artifact): void {
+    const {
+      record,
+      identity: { task },
+      policy,
+      cacheEligible,
+      passDependencies,
+      passDecisions,
+      passDiagnostics,
+      passMetrics,
+      passCheckpoints,
+      passDerivations,
+      policyDerivations,
+    } = frame;
+    record.status = 'executed';
+    record.output = ref(artifact);
+    this.compiler._artifact(artifact);
+    this.recordDerivations([...passDerivations, ...policyDerivations], artifact, record);
+    if (!cacheEligible)
+      record.cache = {
+        status: 'disabled',
+        reason:
+          'A missing input or failed requirement was caught by this pass; fallback results are not cacheable',
+        changes: record.cache.changes,
+        checkedEntries: record.cache.checkedEntries,
+      };
+    if (this.cacheEnabled && pass.cache !== false && policy?.cache !== false && cacheEligible) {
+      const key = fingerprint({
+        task,
+        passVersion: pass.version,
+        schemaVersion: kind.version,
+        dependencies: passDependencies,
+      });
+      record.cache.key = key;
+      this.compiler._store({
+        key,
+        task,
+        passVersion: pass.version,
+        schemaVersion: kind.version,
+        kind: pass.kind,
+        artifact,
+        dependencies: immutable(passDependencies),
+        decisions: listOf(passDecisions),
+        diagnostics: listOf(passDiagnostics),
+        metrics: listOf(passMetrics),
+        checkpoints: listOf(passCheckpoints),
+        derivations: listOf(passDerivations),
+        originInvocation: record.id,
+        trace: this.state.trace,
+        used: 0,
+      });
     }
   }
 

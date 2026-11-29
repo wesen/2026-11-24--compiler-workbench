@@ -1,6 +1,6 @@
 import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js';
 import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
-import { CompileError, Compiler } from '../core/runtime.js';
+import { CompileError, QueryRuntime } from '../core/runtime.js';
 import { diffGraphs } from '../ir/diff.js';
 import { checkCoverage } from '../ir/correspondence.js';
 import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
@@ -230,7 +230,7 @@ export class AnalysisManager {
   private readonly epochs = new Map<string, number>();
   private readonly activeFrames = new Map<string, Frame>();
   private readonly transformCache = new Map<string, CacheEntry>();
-  private runtime: Compiler | undefined;
+  private runtime: QueryRuntime | undefined;
   /** The parts of the request being answered, by input key, and what its queries ran. */
   private partsNow:
     | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
@@ -258,11 +258,11 @@ export class AnalysisManager {
    * IRWB-069: the query runtime that answers separable analyses; its records say what was reused and why. Made at
    * its first use, so a manager that is asked no separable analysis does not pay for one.
    */
-  get queries(): Compiler {
+  get queries(): QueryRuntime {
     return (this.runtime ??= this.makeQueries());
   }
-  private makeQueries(): Compiler {
-    const queries = new Compiler({ maxCacheEntries: QUERY_CACHE, maxRuns: QUERY_RUNS });
+  private makeQueries(): QueryRuntime {
+    const queries = new QueryRuntime({ maxCacheEntries: QUERY_CACHE, maxRuns: QUERY_RUNS });
     queries.registerKind({
       id: QUERY_VALUE,
       version: '1',

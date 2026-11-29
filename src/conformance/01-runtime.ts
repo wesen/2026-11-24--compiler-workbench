@@ -1,11 +1,11 @@
 /** Run after building: node dist/conformance/01-runtime.js */
-import { Compiler } from '../framework/core/runtime.js';
+import { QueryRuntime } from '../framework/core/runtime.js';
 import { assert, task, type Task } from '../framework/core/types.js';
 
 interface Scalar {
   value: number;
 }
-const compiler = new Compiler();
+const compiler = new QueryRuntime();
 compiler.registerKind<Scalar>({
   id: 'guide.scalar',
   version: '1',

@@ -2,11 +2,11 @@
 // one over core/steps.ts, and the bounds a long-lived owner sets (maxRuns), with the cache's order and index.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Compiler } from '../../dist/framework/core/runtime.js';
+import { QueryRuntime } from '../../dist/framework/core/runtime.js';
 import { task } from '../../dist/framework/core/types.js';
 
 function compiler(options = {}) {
-  const c = new Compiler(options);
+  const c = new QueryRuntime(options);
   c.registerKind({ id: 'number', version: '1', description: 'Finite scalar', validate(v) { assert.equal(typeof v, 'number'); } });
   return c;
 }
@@ -94,7 +94,7 @@ test('maxRuns keeps the newest runs and their records; the cache still answers',
   const back = c.runSync('the first inputs again', run => run.requireSync(total));
   assert.equal(back.value.value, 7);
   assert.equal(back.run.invocation('total').status, 'cached', 'a forgotten run\'s cache entry is still used');
-  assert.throws(() => new Compiler({ maxRuns: 0 }), /at least one run/);
+  assert.throws(() => new QueryRuntime({ maxRuns: 0 }), /at least one run/);
 });
 
 test('the cache evicts the least recently used entry, per task or not, as before the index', () => {

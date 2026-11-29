@@ -1,7 +1,7 @@
 /** Composition root for the three reusable layers: strategies, semantics, and native IR edits. */
 import { assert, task, type Artifact, type PassContext, type Task } from '../framework/core/types.js';
 import { immutable } from '../framework/core/data.js';
-import { Compiler, type CompilationRun } from '../framework/core/runtime.js';
+import { QueryRuntime, type CompilationRun } from '../framework/core/runtime.js';
 import {
   AnalysisManager,
   defineTransformation,
@@ -337,7 +337,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
     'Mesh tolerance must be finite and nonnegative',
   );
   const adapter = getIRLabAdapter(domain),
-    compiler = new Compiler(),
+    compiler = new QueryRuntime(),
     manager = new AnalysisManager(),
     prefix = `ir-lab/${domain}`;
   const defs: {
