@@ -20,10 +20,30 @@
  *
  * `lowerImageValidated` runs the same step functions and the same validators inside one transformation, without
  * publishing the stages: what the checks cost when the intermediate artifacts are not wanted.
+ *
+ * IRWB-089-A (IRWB-083 lane 1B): every check answers the framework's `Evidence` (check/evidence.ts), its
+ * `CheckResult` the derived view (`toCheckResult`). The validators are proofs (`rv32.equations`: translation
+ * validation per function, `rv32.decodes`: every word), with the assumptions they state as premises; J1's check is
+ * `byParts` over the blocks of `firstDecided(symbolic, sampled)` (`symbolicSelection`), the one implementation the
+ * runner's obligation and the spike's chain (chain.ts) share.
  */
 import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
+import {
+  byParts,
+  firstDecided,
+  toCheckResult,
+  type Check,
+  type Evidence,
+} from '../../framework/check/evidence.js';
+import { fromDifferential } from '../../framework/check/application.js';
 import { defineTransformation } from '../../framework/contracts/definitions.js';
-import { differential } from '../../framework/contracts/differential.js';
+import {
+  differential,
+  differentialSpec,
+  runDifferential,
+  type DifferentialInvariant,
+  type DifferentialSpec,
+} from '../../framework/contracts/differential.js';
 import type { CheckResult, TransformationDefinition } from '../../framework/contracts/types.js';
 import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
@@ -77,7 +97,12 @@ import { checkBackendOptions, type BackendOptions, type BackendOptionsInput } fr
 import { allocate } from './regalloc.js';
 import { loweringContract, type ImageCheckParams } from './run.js';
 import { select, type Selection } from './select.js';
-import { validateSelection, type SelectionFacts } from './select-check.js';
+import {
+  validateSelection,
+  type BlockOutcome,
+  type SelectionFacts,
+  type SelectionValidation,
+} from './select-check.js';
 
 /** The functions the steps call; a test replaces one to plant a bug. */
 export interface StepFunctions {
@@ -305,28 +330,68 @@ export interface StepProblem {
   /** The typed.blocks ids the instruction at fault covers (its statement last). */
   readonly covers?: readonly string[];
 }
-const verdict = (problems: StepProblem[], evidence: Record<string, unknown>): CheckResult =>
+const problemText = (p: StepProblem) => `${p.fn}: ${p.message}`;
+/**
+ * A validator's answer as evidence: proved either way (a validator decides), the first problem its witness, and its
+ * own record (`record`, with the problems) as `detail`, which is what `toCheckResult` gives the obligation.
+ */
+const validated = (
+  claim: string,
+  method: string,
+  premises: readonly string[],
+  problems: readonly StepProblem[],
+  record: Record<string, unknown>,
+): Evidence =>
   problems.length
-    ? { ok: false, reason: `${problems[0].fn}: ${problems[0].message}`, evidence: { ...evidence, problems } }
-    : { ok: true, evidence };
+    ? {
+        claim,
+        verdict: 'fails',
+        strength: 'proved',
+        method,
+        premises,
+        witness: problems[0],
+        reason: problemText(problems[0]),
+        detail: { ...record, problems },
+      }
+    : { claim, verdict: 'holds', strength: 'proved', method, premises, detail: record };
+/** A validator's refusal before it compared anything: the two artifacts do not even line up. */
+const refused = (claim: string, method: string, premises: readonly string[], reason: string): Evidence => ({
+  claim,
+  verdict: 'fails',
+  strength: 'proved',
+  method,
+  premises,
+  reason,
+});
+
+/** What `rv32.equations` assumes (equations.ts, its header): the calling convention, and frame arrays kept inside. */
+export const EQUATIONS_PREMISES: readonly string[] = [
+  "a callee reads its argument registers and memory only, writes its result registers, and preserves the callee-saved registers and its caller's frame above the outgoing words",
+  'the program addresses a frame array only inside the array area',
+];
+/** What `rv32.decodes` assumes: the disassembler, which it trusts in place of the encoder. */
+export const DECODES_PREMISES: readonly string[] = [
+  'the disassembler (encode.ts `decode`) reads each word as the processor does',
+];
 
 /**
  * `rv32.equations` on two stages of one program: per function, the equation validator on the code before and
- * after, with the candidate's `origin` as its witness. Assurance: a proof for each function, under the validator's
- * stated assumptions; no cases are run.
+ * after, with the candidate's `origin` as its witness. Evidence: proved for each function (translation validation),
+ * under the validator's stated assumptions (`EQUATIONS_PREMISES`); no cases are run.
  */
-export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
+export function equationsEvidence(before: Rv32Mach, after: Rv32Mach): Evidence {
+  const no = (reason: string) => refused('rv32.equations', 'exact', EQUATIONS_PREMISES, reason);
   const problems: StepProblem[] = [];
   const physical = after.stage === 'physical';
   let visits = 0,
     equations = 0;
   if (canonical(before.fns.map(f => f.name)) !== canonical(after.fns.map(f => f.name)))
-    return { ok: false, reason: 'the functions differ' };
+    return no('the functions differ');
   if (
     canonical([before.program, before.source, before.options]) !==
     canonical([after.program, after.source, after.options])
   )
-    return { ok: false, reason: 'the program, source revision or options changed' };
+    return no('the program, source revision or options changed');
   after.fns.forEach((t, i) => {
     const s = before.fns[i];
     // what the step carries and may not change: the frame areas of the source, the signature, the register count
@@ -379,9 +444,9 @@ export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
     equations = Math.max(equations, r.equations);
     r.problems.forEach(add);
   });
-  // `exact`: the framework's word for a checker that decides (assuranceOf: 'checked-exact'); what it decides here
-  // is a proof obligation per function, not an outcome on cases
-  return verdict(problems, {
+  // `exact`: the framework's word for a checker that decides (assuranceOf: 'checked-exact', strengthOfMethod:
+  // 'proved'); what it decides here is a proof obligation per function, not an outcome on cases
+  return validated('rv32.equations', 'exact', EQUATIONS_PREMISES, problems, {
     method: 'exact',
     assurance: 'a proof per function by translation validation, under the assumptions of equations.ts',
     validator: 'equations',
@@ -390,6 +455,9 @@ export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
     equations,
   });
 }
+/** `rv32.equations` as the obligation's result: `equationsEvidence`'s view. */
+export const checkEquations = (before: Rv32Mach, after: Rv32Mach): CheckResult =>
+  toCheckResult(equationsEvidence(before, after));
 
 const ROUNDING = ['rne', 'rtz', 'rdn', 'rup', 'rmm'];
 /** A physical instruction at `pc` as the disassembler writes it; `target` is its branch, jump or call address. */
@@ -435,18 +503,19 @@ export function assembly(m: MInsn, target?: number): string {
 /**
  * `rv32.decodes`: the image is the physical code, laid out in function order. Each word, read by the disassembler,
  * is its instruction's text; a conditional branch may instead be its inverse over the next word, a jump to its
- * target (branch relaxation). Assurance: exhaustive over the image's words; it trusts the disassembler, not the
- * encoder.
+ * target (branch relaxation). Evidence: proved, exhaustively over the image's words; it trusts the disassembler,
+ * not the encoder (`DECODES_PREMISES`).
  */
-export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
+export function encodingEvidence(mach: Rv32Mach, image: Rv32Image): Evidence {
+  const no = (reason: string) => refused('rv32.decodes', 'exhaustive', DECODES_PREMISES, reason);
   const problems: StepProblem[] = [];
   if (canonical(image.fnOrder) !== canonical(mach.fns.map(f => f.name)))
-    return { ok: false, reason: 'the image lays out other functions than the machine code has' };
+    return no('the image lays out other functions than the machine code has');
   if (
     canonical([image.program, image.source, image.options]) !==
     canonical([mach.program, mach.source, mach.options])
   )
-    return { ok: false, reason: 'the image names another program, source revision or options' };
+    return no('the image names another program, source revision or options');
   // every word is disassembled once, here; nothing below reads the text the image itself records
   const texts = image.insns.map(x => decode(x.word, x.offset).text);
   const text = (n: number) => texts[n];
@@ -470,7 +539,7 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
     return { entry, labels, at, far, words: n - entry / 4 };
   });
   if (n !== image.insns.length)
-    return { ok: false, reason: `the image has ${image.insns.length} words for ${n} of the machine code` };
+    return no(`the image has ${image.insns.length} words for ${n} of the machine code`);
   const entries = new Map(mach.fns.map((f, i) => [f.name, layout[i].entry]));
   mach.fns.forEach((f, i) => {
     const { entry, labels, at, far, words } = layout[i];
@@ -506,8 +575,15 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
       });
     });
   });
-  return verdict(problems, { method: 'exhaustive', validator: 'decode', words: n });
+  return validated('rv32.decodes', 'exhaustive', DECODES_PREMISES, problems, {
+    method: 'exhaustive',
+    validator: 'decode',
+    words: n,
+  });
 }
+/** `rv32.decodes` as the obligation's result: `encodingEvidence`'s view. */
+export const checkEncoding = (mach: Rv32Mach, image: Rv32Image): CheckResult =>
+  toCheckResult(encodingEvidence(mach, image));
 
 type MachPorts = { program: typeof BlocksIR; mach: typeof MachIR };
 const programSig = (st: Store, fn: string): CallSignature => {
@@ -688,75 +764,155 @@ const factsFor = (blocks: Artifact<TypedBlocks>, mach: Rv32Mach): SelectionFacts
     ranges: rangesAnalysis.solveArtifact(blocks),
   };
 
+/** What J1's check reads: the revision, the selected code, and the facts selection read. An `Application` is one. */
+export interface SelectionContext {
+  readonly before: Artifact<TypedBlocks>;
+  readonly candidate: Artifact<Rv32Mach>;
+  readonly facts: SelectionFacts;
+}
+
 /**
- * `rv32.select-symbolic`: `validateSelection` on every block (select-check.ts). A block found different rejects,
- * blamed on its instruction. The functions with an inconclusive block are then checked as `rv32.mach-agrees`
- * checks them (the machine interpreter against the evaluator on `check`'s cases), and only they. Evidence: method
- * `exact` when every block is decided, else `sampled`; the outcome counts, each inconclusive block with its reason,
- * the coverage of decided blocks, and the derivation whose steps carry the premises.
+ * `rv32.mach-agrees` (the differential of `selectionContract`) on the cases of `fn`, or of every function, as
+ * evidence. A failing case is located (`locateSelection`): `located` is the problem, absent when the location found
+ * no statement; the evidence's witness is it, or the failing case's own text.
  */
+function machAgrees(
+  blocks: Artifact<TypedBlocks>,
+  mach: Rv32Mach,
+  check: ImageCheckParams = {},
+  fn?: string,
+): { readonly evidence: Evidence; readonly located?: StepProblem } {
+  const spec = differentialSpec(
+    (selectionContract(check).ensures[0] as unknown as { invariant: DifferentialInvariant<any> }).invariant,
+  ) as DifferentialSpec<any, Case, unknown>;
+  const st = storeOf(blocks.value),
+    count = check.count ?? 40,
+    seed = check.seed ?? 7;
+  const casesOf = (g: string) => casesFrom(st, g, { count, seed, inputs: check.inputs?.[g] ?? {} });
+  const tally = runDifferential(fn ? { ...spec, id: `${spec.id}/${fn}`, cases: () => casesOf(fn) } : spec, {
+    program: blocks,
+    mach: { value: mach } as Artifact<Rv32Mach>,
+  });
+  const e = fromDifferential('rv32.mach-agrees', tally);
+  const cx = tally.counterexamples[0];
+  if (e.verdict !== 'fails' || !cx) return { evidence: e };
+  const at = cx.case as { fn: string; n: number };
+  const c = casesOf(at.fn).find(x => x.n === at.n);
+  const located = c && locateSelection(blocks, mach, c, check);
+  const problem: StepProblem = located ?? { fn: at.fn, message: `case ${cx.reason}` };
+  return { evidence: { ...e, witness: problem }, ...(located ? { located } : {}) };
+}
+
+/**
+ * J1's selection check (IRWB-075-A), as the core's combinators: `byParts` over the blocks, each block
+ * `firstDecided(symbolic, sampled)`. The symbolic part reads the block's outcome from one `validateSelection` of the
+ * selected code (equal: proved, with the facts it used as premises; different: a proved failure, blamed on its
+ * instruction; inconclusive: unknown); the sampled part is `rv32.mach-agrees` on the cases of the block's function,
+ * run once per function. The evidence counts the blocks; its `detail` is the record `rv32.select-symbolic` has
+ * always reported: method `exact` when proved, else `sampled`, the block outcomes, the inconclusive blocks with
+ * their reasons, the coverage of decided blocks, the derivation, the functions sampled, and the problems (the
+ * failing blocks' witnesses, proved ones first, each once).
+ */
+export function symbolicSelection(check: ImageCheckParams = {}): Check<SelectionContext> {
+  return {
+    id: 'rv32.select',
+    version: `1+${selectionContract(check).version}`,
+    run(ctx): Evidence {
+      const v: SelectionValidation = validateSelection(ctx.before, ctx.candidate.value, ctx.facts);
+      const runs = new Map<string, Evidence>();
+      type Part = readonly [SelectionContext, BlockOutcome];
+      const symbolic: Check<Part> = {
+        id: 'rv32.select-symbolic',
+        version: '1',
+        run: ([, o]): Evidence => {
+          const claim = `${o.fn}/${o.block}`;
+          if (o.outcome === 'equal')
+            return { claim, verdict: 'holds', strength: 'proved', method: 'symbolic', premises: o.premises };
+          if (o.outcome === 'inconclusive')
+            return {
+              claim,
+              verdict: 'unknown',
+              strength: 'proved',
+              method: 'symbolic',
+              premises: [],
+              reason: o.reason,
+            };
+          const mach = ctx.candidate.value,
+            f = mach.fns.find(x => x.name === o.fn)!,
+            m = f.code[o.at];
+          const problem: StepProblem = {
+            fn: o.fn,
+            message: `block ${o.block}: ${m ? `\`${showInsn(m, f.fregs)}\`: ` : ''}${o.message}`,
+            output: machId(mach.stage, o.fn, o.at),
+            covers: o.covers,
+          };
+          const reason = problemText(problem);
+          return {
+            claim,
+            verdict: 'fails',
+            strength: 'proved',
+            method: 'symbolic',
+            premises: [],
+            witness: problem,
+            reason,
+          };
+        },
+      };
+      const sampled: Check<Part> = {
+        id: 'rv32.mach-agrees',
+        version: '1',
+        run: ([, o]): Evidence => {
+          let e = runs.get(o.fn);
+          if (!e) runs.set(o.fn, (e = machAgrees(ctx.before, ctx.candidate.value, check, o.fn).evidence));
+          return { ...e, claim: `${o.fn}/${o.block}` };
+        },
+      };
+      const e = byParts<SelectionContext, BlockOutcome>(
+        'rv32.select',
+        () => v.blocks,
+        firstDecided('rv32.select.block', symbolic, sampled),
+        'block',
+      ).run(ctx) as Evidence;
+      const failing = (e.parts ?? []).filter(p => p.verdict === 'fails');
+      const problems = [
+        ...new Set(
+          [
+            ...failing.filter(p => p.strength === 'proved'),
+            ...failing.filter(p => p.strength !== 'proved'),
+          ].map(p => p.witness as StepProblem),
+        ),
+      ];
+      const count = { equal: 0, different: 0, inconclusive: 0 };
+      for (const o of v.blocks) count[o.outcome]++;
+      const inconclusive = v.blocks.flatMap(o =>
+        o.outcome === 'inconclusive' ? [{ fn: o.fn, block: o.block, reason: o.reason }] : [],
+      );
+      const record = {
+        method: e.strength === 'proved' ? 'exact' : 'sampled',
+        validator: 'symbolic',
+        blocks: v.blocks.length,
+        ...count,
+        inconclusive,
+        coverage: v.coverage ?? 'complete',
+        derivation: v.derivation,
+        sampled: { functions: [...runs.keys()], count: check.count ?? 40, seed: check.seed ?? 7 },
+        check: 'rv32.select-symbolic',
+        ...(problems.length ? { problems } : {}),
+      };
+      return { ...e, ...(problems.length ? { reason: problemText(problems[0]) } : {}), detail: record };
+    },
+  };
+}
+
+/** `rv32.select-symbolic` as an obligation's result: `symbolicSelection`'s view (`toCheckResult`). */
 export function checkSelectionSymbolic(
   blocks: Artifact<TypedBlocks>,
   mach: Rv32Mach,
   facts: SelectionFacts,
   check: ImageCheckParams = {},
 ): CheckResult {
-  const v = validateSelection(blocks, mach, facts);
-  const count = { equal: 0, different: 0, inconclusive: 0 };
-  for (const o of v.blocks) count[o.outcome]++;
-  const inconclusive = v.blocks.flatMap(o =>
-    o.outcome === 'inconclusive' ? [{ fn: o.fn, block: o.block, reason: o.reason }] : [],
-  );
-  const fallback = [...new Set(inconclusive.map(o => o.fn))];
-  const evidence = {
-    method: fallback.length ? 'sampled' : 'exact',
-    validator: 'symbolic',
-    blocks: v.blocks.length,
-    ...count,
-    inconclusive,
-    coverage: v.coverage ?? 'complete',
-    derivation: v.derivation,
-    sampled: { functions: fallback, count: check.count ?? 40, seed: check.seed ?? 7 },
-  };
-  const problems: StepProblem[] = v.blocks.flatMap(o => {
-    if (o.outcome !== 'different') return [];
-    const f = mach.fns.find(x => x.name === o.fn)!;
-    const m = f.code[o.at];
-    return [
-      {
-        fn: o.fn,
-        message: `block ${o.block}: ${m ? `\`${showInsn(m, f.fregs)}\`: ` : ''}${o.message}`,
-        output: machId(mach.stage, o.fn, o.at),
-        covers: o.covers,
-      },
-    ];
-  });
-  if (!problems.length && fallback.length) {
-    const st = storeOf(blocks.value);
-    for (const fn of fallback) {
-      for (const c of casesFrom(st, fn, {
-        count: check.count ?? 40,
-        seed: check.seed ?? 7,
-        inputs: check.inputs?.[fn] ?? {},
-      })) {
-        const expected = evaluate(st, c.fn, c.args, c.memory, { limit: check.limit ?? 2e4 }),
-          got = runMach(mach, c.fn, c.args, c.memory, programSig(st, c.fn), {
-            limit: check.imageLimit ?? 2e5,
-          });
-        if (expected.limit || got.limit || agrees(expected, { ...got, counts: null } as RunResult)) continue;
-        const p = locateSelection(blocks, mach, c, check);
-        problems.push(
-          p ?? {
-            fn,
-            message: `case ${fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
-          },
-        );
-        break;
-      }
-      if (problems.length) break;
-    }
-  }
-  return verdict(problems, { ...evidence, check: 'rv32.select-symbolic' });
+  const ctx: SelectionContext = { before: blocks, candidate: { value: mach } as Artifact<Rv32Mach>, facts };
+  return toCheckResult(symbolicSelection(check).run(ctx) as Evidence);
 }
 
 // -------------------------------------------------------------------------------------------- the transformations
@@ -1018,20 +1174,8 @@ function firstDisagreement(
   mach: Rv32Mach,
   check: ImageCheckParams = {},
 ): StepProblem[] {
-  const st = storeOf(blocks.value);
-  for (const fn of st.fns.keys())
-    for (const c of casesFrom(st, fn, {
-      count: check.count ?? 40,
-      seed: check.seed ?? 7,
-      inputs: check.inputs?.[fn] ?? {},
-    })) {
-      const expected = evaluate(st, c.fn, c.args, c.memory, { limit: check.limit ?? 2e4 }),
-        got = runMach(mach, c.fn, c.args, c.memory, programSig(st, c.fn), { limit: check.imageLimit ?? 2e5 });
-      if (expected.limit || got.limit || agrees(expected, { ...got, counts: null } as RunResult)) continue;
-      const p = locateSelection(blocks, mach, c, check);
-      return p ? [p] : [];
-    }
-  return [];
+  const { located } = machAgrees(blocks, mach, check);
+  return located ? [located] : [];
 }
 
 /**
