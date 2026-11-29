@@ -155,3 +155,59 @@ Briefs from `IRWB-039/scripts/23-write-briefs-c1w2.py`, launcher `24-launch-c1w2
 | 3A, runtime additions and renames, with S4's phase split | IRWB-091 | Astra medium |
 
 The briefs carry the guide's wave 2 findings: 1C's pinned test is `tolerance.test.mjs:132-142`; 3A's one-evaluation-in-flight already exists; renaming `Compiler` touches `analysis-manager.ts:3`; the merged `Application` carries `facts`, so 1B can drop the `selectedWith` `WeakMap`.
+
+## Step 4: wave 2 scored, compared and merged (1B Opus, 1C GLM, 3A Astra); wave 3 briefed
+
+All five wave 2 cells finished and scored clean against `c1w2-base`:
+
+| Check | Result for every cell |
+|---|---|
+| Build, `tsc` | clean |
+| Baselines | 0 differences |
+| Suites | all passing |
+| Oracle files touched | none |
+| Uncommitted files | none |
+
+No process was left running.
+
+### Choices
+| Lane | Merged | Why |
+|---|---|---|
+| 1B | Opus (+633/−341 in `src/`, 10 files) over Sol medium (+547/−370, 6 files) | Both did the same work, and both kept `selectedWith`: `EnsuresContext` has no `facts`, which Opus reported as a framework gap. Opus proved parity against a saved base build: 100 of 100 selection results on 50 projects, and 286 of 286 `Program.check` and `compareOn` results, identical in every old field. It names its two intended behaviour changes, which no corpus program reaches, and has 10 tests against Sol's 6. For a lane whose risk is silent drift, the parity evidence decided it. |
+| 1C | GLM (+193/−29) over DeepSeek (+248/−56) | The same verdicts, the same four test files changed, and D5 implemented. The "no case decides → `unknown`" case DeepSeek listed as new comes from 1A's tally for both cells. GLM is smaller. |
+| 3A | Astra medium (one cell) | `executeSteps` went from 446 to 45 lines, as named phase functions; steps-bodied queries work under both drivers; one evaluation in flight per key is verified; renames complete. |
+
+**Reviewing 1B's test changes.** 1B changed three existing rule tests (`rules`, `eqsat`, `guards`). I read the diff:
+- **Renames:** the changes are almost all one-for-one vocabulary renames (`pass` → `holds`, `n/a` → `unknown`, `unsound` → `fails`, `proof` → `proved`, `counterexample` → `witness`).
+- **Stronger:** the re-run comparisons now also check the deciding method and premises.
+- **One relaxation, justified:** in `eqsat`, the list of methods that passed drops the decision procedures when the verifier itself proved the rule. That follows from `verifyAlgebraRule` now being a `firstDecided`, and it explains the 5 of 40 algebra records that no longer list `symbolic-polynomial`.
+
+### Merge and validation
+- **Merge:** cherry-picked 1B, 1C, then 3A, with no conflicts.
+- **Validation on the merged branch:**
+
+  | Check | Result |
+  |---|---|
+  | Build, `tsc` | clean |
+  | typed | 260 |
+  | framework | 246, plus 1 todo |
+  | workbench | 31 |
+  | tensor | 100 |
+  | stdlib | 93 |
+  | labs | 67 |
+  | Baselines | `no differences` |
+  | Site | builds |
+  | Surface | 459 |
+
+- **The renames:** a `grep` finds no remaining use of the runtime's `Compiler` or `Pass`. The hits are the product name "Compiler Workbench", plus `typed/passes.ts:212`'s `Pass<…>`, which is the transformation `Pass`, a different type that stays.
+
+### Framework gaps the wave 2 cells reported (for later lanes)
+- **Premises are dropped:** `fromCheckResult` takes the strength from the method string and sets `premises: []`, so a check's premises never reach the runner's record (1B).
+- **`EnsuresContext` has no `facts`,** so the `selectedWith` `WeakMap` stays (1B).
+- **The differential** has no early stop, cannot see both outcomes of a case, and does not export `tally`, so `compareOn` keeps its own loop (1B).
+
+### Wave 3
+`IRWB-039/scripts/25-write-briefs-c1w3.py`, launcher `26-launch-c1w3.sh`, base `c1w3-base`. The lane is 1D, consumers read `Outcome` (IRWB-092-A Terra low, -B GLM high). Its sites were re-found on the merged branch:
+- 12 string matches of error codes in 9 files, two of them tools;
+- 2 places that dig verdicts out of records;
+- `strategy/chain.ts:203` is out of scope (lane 2A's).
