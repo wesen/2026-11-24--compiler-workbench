@@ -14,6 +14,8 @@ import {
   splitSelection,
 } from '../../dist/tensor/strategy.js';
 import { hasSplit, splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';
+import { contractPass } from '../../dist/tensor/passes.js';
+import { visit } from '../../dist/tensor/model.js';
 import { lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
 
 const corpusText = name =>
@@ -187,4 +189,39 @@ test('a one-statement kernel with a split reduction runs on warp lanes; others a
   const fused = scheduleSplitFunction(softmax, true).schedule.value;
   assert.match(S.warpViolation(fused, 'k0'), /has 4 statements, not one/);
   assert.equal(S.warpPass.eligible({ before: { value: fused }, params: { kernels: ['k0'] } }).ok, false);
+});
+
+// IRWB-085-A (decision 4A-1, IRWB-083 guide finding 7): today's behaviour of `split-k` after `contract`, pinned.
+// `split-k`'s matching signature predates the `:fused` mark (IRWB-078-A), so it matches a fused sum as
+// `reduce:sum`, splits it, and its right-hand side drops the mark. The shared `exprSig` would leave fused
+// sums alone; keeping today's behaviour is this lane's rule, and the semantic choice belongs to lane 2C.
+test("split-k after contract splits a fused sum and drops its mark (today's behaviour, pinned)", () => {
+  const marks = m => {
+    let sums = 0,
+      fused = 0,
+      split = 0;
+    for (const s of m.functions[0].statements)
+      visit(s.expr, e => {
+        if (e.kind === 'reduce' && e.op === 'sum') {
+          sums++;
+          if (e.fused) fused++;
+          if (e.axes.some(a => a.extent.kind !== 'dim')) split++;
+        }
+      });
+    return { sums, fused, split };
+  };
+  for (const name of ['matmul', 'mlp', 'attention']) {
+    const p = compileTix(corpusText(name));
+    const inputs = gate(p);
+    const c = applyTransformationSync(contractPass, p.current, { inputs });
+    assert.ok(c.changed, `${name}: contract fused its sums`);
+    assert.ok(marks(c.artifact.value).fused > 0, `${name}: a fused sum to split`);
+    const before = marks(c.artifact.value);
+    const s = applyTransformationSync(splitKPass, c.artifact, { params: { width: 4 }, inputs });
+    assert.ok(s.changed, `${name}: split-k split the fused sums`);
+    const after = marks(s.artifact.value);
+    assert.equal(after.fused, 0, `${name}: the mark is dropped, as today`);
+    assert.equal(after.sums, before.sums * 2);
+    assert.equal(after.split, before.sums * 2); // both the blocks and the tail reduce are split
+  }
 });

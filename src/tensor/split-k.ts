@@ -13,7 +13,8 @@
 // not an affine form over the shape symbols that an extent's `dim` must be (ir.ts). A statement named for a split
 // whose reduction is already split is rejected with an error (design note, section 7: the extent it would need).
 import { transformation, type Transformation } from '../framework/passes/index.js';
-import { firstMatch, indexRules, type Bindings, type Signature } from '../stdlib/term/terms.js';
+import { indexRules, type Bindings, type Signature } from '../stdlib/term/terms.js';
+import { rewriteBottomUp } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';
 import { adapter, TixIR } from './ir.js';
 import {
@@ -27,7 +28,7 @@ import {
   type Fn,
   type Module,
 } from './model.js';
-import { tixMeaning } from './passes.js';
+import { exprRebuild, exprSig, tixMeaning } from './passes.js';
 
 /** The width of every split this application makes, and the statements it splits (default: every statement). */
 export interface SplitParams {
@@ -35,29 +36,16 @@ export interface SplitParams {
   readonly statements?: readonly string[];
 }
 
-// Tix expressions as the term library sees them: a copy of `exprSig` in passes.ts, which does not export it (the
-// report proposes exporting it).
-const exprSig: Signature<Expr> = {
-  op: e =>
-    e.kind === 'load'
-      ? `load:${e.name}`
-      : e.kind === 'reduce'
-        ? `reduce:${e.op}`
-        : e.kind === 'op'
-          ? e.op
-          : e.kind,
-  args: e => (e.kind === 'op' ? e.args : e.kind === 'reduce' ? [e.body] : []),
-  constant: e => (e.kind === 'literal' ? Number(e.text) : undefined),
-  attr: e =>
-    e.kind === 'load'
-      ? JSON.stringify(e.indices)
-      : e.kind === 'reduce'
-        ? JSON.stringify(e.axes)
-        : e.kind === 'shape'
-          ? e.name
-          : e.kind === 'literal'
-            ? e.text
-            : '',
+// Tix expressions for matching in the split passes: the shared `exprSig` (exported from passes.ts since
+// IRWB-085-A) with one read overridden. Decision 4A-1 (IRWB-083 guide finding 7): a fused sum is matched as
+// `reduce:sum`, as before the `:fused` mark existed (IRWB-078-A), so a split still applies to a fused sum and
+// its right-hand side still drops the mark — today's behaviour, which no baseline covered, kept exactly and
+// pinned by a test. The shared signature would leave fused sums alone; whether a fused sum should be split
+// (and its mark kept) or left alone is a semantic choice that belongs to lane 2C, not to a refactor.
+// `args`, `constant` and `attr` are the shared signature's, so the two cannot drift apart but here.
+const splitSig: Signature<Expr> = {
+  ...exprSig,
+  op: e => (e.kind === 'reduce' ? `reduce:${e.op}` : exprSig.op(e)),
 };
 
 type Guard = { readonly oneDimAxis: true };
@@ -106,20 +94,23 @@ function splitRule(op: 'sum' | 'max', width: number): TermRule<Guard, never, Exp
 function split(fn: Fn, op: 'sum' | 'max', { width, statements }: SplitParams): Fn {
   const rule = splitRule(op, width);
   const index = indexRules([rule]);
-  const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
   return {
     ...fn,
     statements: fn.statements.map(s => {
       if (statements && !statements.includes(s.name)) return s;
-      let sites = 0,
-        nested = false;
-      const expr = mapExpr(s.expr, e => {
-        const m = firstMatch(index, exprSig, e, holds);
-        if (m) sites++;
-        else if (e.kind === 'reduce' && e.op === op && e.axes.some(a => a.extent.kind !== 'dim'))
-          nested = true;
-        return m ? build(m.bindings, e) : e;
+      let sites = 0;
+      const expr = rewriteBottomUp(splitSig, exprRebuild, index, s.expr, {
+        holds,
+        onRewrite: () => sites++,
       });
+      // the nested-split check reads nodes that did not match: a reduce of this op with an extent other
+      // than `dim`. It reads each node's own data (kind, op, axes), which the rewrite never touches, so it
+      // runs as a `visit` over the input expression.
+      let nested = false;
+      if (statements)
+        visit(s.expr, e => {
+          if (e.kind === 'reduce' && e.op === op && e.axes.some(a => a.extent.kind !== 'dim')) nested = true;
+        });
       if (statements && !sites && nested)
         throw Error(
           `split-${op === 'sum' ? 'k' : 'max'}: ${fn.name}/${s.name}'s ${op} is already split; a nested split needs ` +

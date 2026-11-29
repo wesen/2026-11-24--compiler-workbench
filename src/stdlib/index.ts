@@ -24,7 +24,10 @@
  *             binary32 fused multiply-add
  *   term/     terms — first-order rewriting over a signature: structural hash and equality, pattern
  *             matching and template instantiation, a rule index and first match; verify — rule
- *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics)
+ *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics);
+ *             poly — polynomial normal forms over Z/2^w read through a signature (sound, incomplete:
+ *             one normal form is one function, not conversely); rewrite — the rewrite driver, children
+ *             first, first rule of the table wins, a rewritten node not revisited (bottomup(try(s)))
  *
  * Later modules, one line each (each enters under the admission rule, with its two clients):
  *   graph/    dominance frontiers
@@ -109,3 +112,19 @@ export type {
   RuleSemantics,
   RuleVerdict,
 } from './term/verify.js';
+export { rewriteBottomUp } from './term/rewrite.js';
+export type { Rebuild, RewriteOptions } from './term/rewrite.js';
+export {
+  polyConstant,
+  polyConstantValue,
+  polyEqual,
+  polyMonomials,
+  polyModulo,
+  polyPlus,
+  polySymbol,
+  polyText,
+  polyTimes,
+  polynomialOf,
+  wrapWord,
+} from './term/poly.js';
+export type { Poly, PolynomialOptions, RingReading } from './term/poly.js';
