@@ -1,0 +1,23 @@
+# Diary — IRWB-094-B: delete the old pass spelling (lane K1)
+
+## Step 1: orientation, ticket, baseline evidence, design note
+
+**Prompt Context** (the task, quoted once): "Your task is lane K1, delete the old pass spelling (design section 4, K1): Delete `PassSpec`, `PassLike`, `asTransformation`, `definePass`, `applyPass`, `applyNativePassSync` and `gatedBy`, and port their users to `transformation` and `applyTransformation`/`applyTransformationSync`: One source caller (`src/tensor/index.ts:76`, `tixAlgorithm(pass: PassLike<Module>)`); Two tools (`tools/mutation-score.mjs`, `tools/mutation-score-candela.mjs`), output identical on a sample; Tests: rewrite each mention, keeping what the test asserts. `publishAccepted` and `Held` stay; the bridge takes a `Transformation`."
+
+**What I did.** Read the intern guide (IRWB-093's design, §1–3 and §4's K1 part) and the round design's §5 references. Read every file that mentions the old names: `passes/define-pass.ts`, `passes/transformation.ts`, `passes/bridge.ts`, `src/tensor/index.ts`, both tools, and the 19 test files. Created the ticket (`docmgr ticket create-ticket IRWB-094-B`), copied IRWB-093's census script into `scripts/01-census.mjs` (parametrized to write into this ticket), built (`npm run build`), and took the before evidence.
+
+**Why.** The lane is a wide mechanical port; the risk is in the call-shape decisions, so I wanted the census's user lists and every call site read before touching anything, and the evidence taken before any change.
+
+**What worked.** The census confirms the design's numbers: 457 defining symbols in `src/framework`; `definePass` used by 5 test files, `applyPass` by 14 test files + the 2 tools, `applyNativePassSync` by 7 test files, `asTransformation`/`gatedBy` by the bridge only, `PassSpec` by transformation.ts only. `PassLike` by bridge.ts + `src/tensor/index.ts`. The grep hits in `src/typed/*.ts` are `TypedPassSpec` — Typed's own type, not the framework's `PassSpec`.
+
+**What didn't work.** First census run crashed nothing but wrote `02-before-census.json` while I read `02-census.json` in the analysis one-liner (file-not-found, fixed by reading the actual name). `node --test tests/framework/c0-laws.test.mjs` before `npm run build` fails 9 tests with `ERR_MODULE_NOT_FOUND` on `dist/framework/check/index.js` — the worktree ships without `dist/`; build first.
+
+**What I learned.** `applyNativePassSync`'s gate *replaces* the pass's own `ensures` (via `gatedBy`), and the Tix passes carry their own gate `tixMeaning`, which needs `inputs.origin`; so the port cannot use `TransformationOptions.ensures` (which *appends*) for Tix passes. And the tensor tests judge a `tolerance`-declared pass under an `exact` caller gate (`checked(sum, splitPass, 'exact')`), so they cannot be ported to "the pass's own gate with different inputs" either: a local `gated` helper replicating the replacement is the faithful port. The Typed passes declare no `ensures` of their own, so there `ensures: [contract]` in the options is exactly the old replacement.
+
+**What was tricky.** `transformation-drivers.test.mjs` compares the old drivers against the new ones; after the port its `applyPass` leg is the same call as the async leg (they always were the same runner). Decided to keep the leg as an independent second application (fresh manager) so the records comparison still compares two runs, and to port the `applyNativePassSync` leg through the same local `gated` helper.
+
+**What warrants a second pair of eyes.** The design note's port shapes (§ "The port shapes"), especially the `gated` helper and the one assertion whose *text* changes: `native-pass-sync.test.mjs` asserts `/legal must be a function/`; under `transformation` the equivalent field is `eligible` and the message says so.
+
+**Code review instructions.** Read `design-doc/01-deleting-the-old-pass-spelling-design-note.md`; then diff each test file against its before (only names, imports and call shapes should move).
+
+**Evidence (before).** `npm run build` clean; `c0-laws` reports `exported names in src/framework: 459`; lines `13,181` (`find src/framework -name '*.ts' | xargs wc -l`); census (`scripts/01-census.mjs 2-before`): 457 framework rows, 32 "no external users" rows in `src/framework/passes/` (names include `PassSpec`, `asTransformation`, `gatedBy`, `ApplyOptions`); baselines: `no differences`; `mutation-score.mjs --projects start-here --gates default --no-classify`: 55 sites, 42/55 killed, `total 2045 ms` (`various/03-mutation-score-before.txt`); `mutation-score-candela.mjs --count 1 --bcm 0 --gates default --no-classify`: `acosf`, 60 sites, 48/60 killed, `total 24525 ms` (`various/04-mutation-score-candela-before.txt`).

@@ -1,0 +1,14 @@
+
+gate default: mutants, killed, survived-wrong, equivalent, kill rate lower..upper
+cmp-flip               6     6    0    0 100.0% 100.0%
+cmp-weaken            10     4    0    0  40.0%  40.0%
+swap                  10    10    0    0 100.0% 100.0%
+shift                  6     6    0    0 100.0% 100.0%
+const                 20    16    0    0  80.0%  80.0%
+drop-check             1     0    0    0   0.0%   0.0%
+check-range            1     0    0    0   0.0%   0.0%
+hoist-trap             1     0    0    0   0.0%   0.0%
+TOTAL                 55    42    0    0  76.4%  76.4%
+
+gate time (ms): {"default":1179.5}
+total 2045 ms
