@@ -8,7 +8,9 @@
  *
  * Methods that run passes, analyses or checks are async (the framework's analyses and contracts are).
  */
+import { all, type Evidence } from '../framework/check/evidence.js';
 import { AnalysisManager } from '../framework/contracts/analysis-manager.js';
+import { runDifferential, type DifferentialEvidence } from '../framework/contracts/differential.js';
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
@@ -25,7 +27,7 @@ import {
   type ProgramInputs,
   type RunResult,
 } from './evaluate.js';
-import { storeOf } from './ir.js';
+import { BlocksIR, storeOf } from './ir.js';
 import { LiftError } from './lift.js';
 import { describeText, lineage, linesOf, listing } from './listing.js';
 import type { TypedBlocks } from './model.js';
@@ -308,7 +310,7 @@ export class Program {
       (r.contract as { execution?: { checks?: { phase: string; evidence?: any }[] } } | undefined)?.execution
         ?.checks ?? [];
     const evidence = checks.find(c => c.phase === 'ensures' && c.evidence?.method === 'sampled')?.evidence as
-      | { agree: number; total: number; inconclusive: number }
+      | DifferentialEvidence
       | undefined;
     return {
       pass: pass.typed.name,
@@ -317,7 +319,10 @@ export class Program {
       changed: true,
       kinds: report.kinds,
       ms,
-      ...(evidence ? { check: `${evidence.agree}/${evidence.total - evidence.inconclusive}` } : {}),
+      // the gate's decided share: holds of holds + fails
+      ...(evidence
+        ? { check: `${evidence.counts!.holds}/${evidence.counts!.holds + evidence.counts!.fails}` }
+        : {}),
     };
   }
   /** What would a pass change now? Runs it without the gate and publishes nothing. */
@@ -613,6 +618,10 @@ export class Program {
   /**
    * The head against r0 per function (Compiler Workbench's `p.check()`): agree / decided, traps on both sides,
    * step-limit hits, counterexamples. `against` may be a function that runs another engine on a case.
+   *
+   * IRWB-089-A: each function is one differential (`runDifferential`, the gate's rules: a step limit on either side
+   * is inconclusive, else `agrees`), and its row is read from the tally's `counts` and `status`; `bothTrap` and each
+   * counterexample's outcomes come from the runs the differential made. `evidence` is `all` over the tallies.
    */
   check(
     opts: {
@@ -625,55 +634,75 @@ export class Program {
     this.requireOk();
     const head = storeOf(this.head.value),
       base = storeOf(this.origin.value);
-    const all = this.options.entries ? this.fns().filter(f => this.options.entries!.includes(f)) : this.fns();
-    const rows = (opts.fn ? [this.fname(opts.fn)] : all).map(f => {
+    const entries = this.options.entries
+      ? this.fns().filter(f => this.options.entries!.includes(f))
+      : this.fns();
+    type C = ReturnType<typeof casesFrom>[number];
+    const tallies: DifferentialEvidence[] = [];
+    const rows = (opts.fn ? [this.fname(opts.fn)] : entries).map(f => {
       const cases = casesFrom(head, f, {
         count: opts.count ?? 100,
         seed: opts.seed ?? 7,
         inputs: this.inputs[f] ?? {},
       });
-      let agree = 0,
-        bothTrap = 0,
-        inconclusive = 0;
-      const counterexamples: unknown[] = [];
-      for (const c of cases) {
-        const expected = opts.against
-          ? evaluate(head, f, c.args, c.memory, { limit: 2e4 })
-          : evaluate(base, f, c.args, c.memory, { limit: 2e4 });
-        const got = opts.against ? opts.against(f, c) : evaluate(head, f, c.args, c.memory, { limit: 2e4 });
-        if (expected.limit || got.limit) {
-          inconclusive++;
-          continue;
-        }
-        if (agrees(expected, got)) {
-          agree++;
-          if (expected.trap) bothTrap++;
-        } else if (counterexamples.length < 5)
-          counterexamples.push({
-            n: c.n,
-            args: c.args,
-            expected: outcome(expected),
-            got: got.fault ? `fault: ${got.trap}` : outcome(got),
-          });
-      }
-      const decided = cases.length - inconclusive;
+      // the outcomes of each case's two runs, kept for the row's trap count and counterexamples
+      const runs = new Map<C, { expected?: RunResult; got?: RunResult }>();
+      const kept = (c: C) => runs.get(c) ?? (runs.set(c, {}), runs.get(c)!);
+      const tally = runDifferential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, C, RunResult>(
+        {
+          id: `typed.check/${f}`,
+          version: '1',
+          description: `${f} of the head agrees with ${opts.against ? 'the other engine' : 'r0'}`,
+          inputs: { origin: BlocksIR, candidate: BlocksIR },
+          baseline: 'origin',
+          subject: 'candidate',
+          count: cases.length,
+          cases: () => cases,
+          run: (side, _value, c) =>
+            side === 'baseline'
+              ? (kept(c).expected = evaluate(opts.against ? head : base, f, c.args, c.memory, { limit: 2e4 }))
+              : (kept(c).got = opts.against
+                  ? opts.against(f, c)
+                  : evaluate(head, f, c.args, c.memory, { limit: 2e4 })),
+          inconclusive: r => r.limit,
+          compare: (expected, got) => agrees(expected, got),
+          describeCase: c => {
+            const { expected, got } = runs.get(c)!;
+            return {
+              n: c.n,
+              args: c.args,
+              expected: outcome(expected!),
+              got: got!.fault ? `fault: ${got!.trap}` : outcome(got!),
+            };
+          },
+          maxCounterexamples: 5,
+        },
+        { origin: this.origin, candidate: this.head },
+      );
+      tallies.push(tally);
+      const { holds, fails, unknown } = tally.counts!;
+      const bothTrap = [...runs.values()].filter(
+        ({ expected, got }) => expected?.trap && !expected.limit && !got?.limit && agrees(expected, got!),
+      ).length;
       return {
         fn: f,
         rev: `r${this.rev}`,
-        agree,
-        total: decided,
+        agree: holds,
+        total: holds + fails,
         bothTrap,
-        inconclusive,
-        status: decided === 0 ? 'inconclusive' : agree === decided ? 'agree' : 'disagree',
-        counterexamples,
+        inconclusive: unknown,
+        status: tally.status,
+        counterexamples: tally.counterexamples.map(x => x.case),
       };
     });
+    const evidence: Evidence = all('typed.check', ...tallies);
     return {
       kind: 'check',
       program: this.id,
       rev: `r${this.rev}`,
       status: rows.every(r => r.status !== 'disagree') ? 'agree' : 'disagree',
       fns: rows,
+      evidence,
     };
   }
   /** The framework invariant behind `check`: one evidence record for the whole program (E5). */

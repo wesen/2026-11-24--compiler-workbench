@@ -1,0 +1,2 @@
+part 1 (Program.check after O2): same 50, different 0; ms base 570, lane 636
+part 2 (mutants): same 236, different 0; mutants by compareOn: {"disagree":47,"diverge":1,"agree":11,"inconclusive":0}
