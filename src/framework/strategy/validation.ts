@@ -2,18 +2,6 @@ import { canonical } from '../core/data.js';
 import type { AlgorithmKind, AlgorithmRef, StrategyPlan, ValidationIssue, ValidationResult } from './ir.js';
 import type { AlgorithmRegistry } from './registry.js';
 
-const kinds = [
-  'apply',
-  'sequence',
-  'parallel',
-  'fork',
-  'chooseBest',
-  'repeatUntilStable',
-  'require',
-  'verify',
-  'checkpoint',
-  'attempt',
-];
 const names = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
@@ -26,10 +14,44 @@ const fields: Record<string, string[]> = {
   chooseBest: ['candidates', 'objective', 'constraints', 'metrics', 'args', 'decisionAs'],
   repeatUntilStable: ['body', 'maxIterations', 'identity'],
   require: ['analysis', 'as', 'args', 'input'],
-  verify: ['invariant', 'code', 'args', 'input'],
-  checkpoint: ['name', 'data'],
   attempt: ['body', 'fallback', 'codes'],
 };
+interface LeafSchema {
+  fields: readonly string[];
+  validate(
+    node: Record<string, unknown>,
+    path: string,
+    checks: {
+      algorithm(value: unknown, kind: AlgorithmKind, path: string): void;
+      issue(path: string, code: string, message: string): void;
+      template(value: unknown, path: string): void;
+    },
+  ): void;
+}
+const leafSchemas = new Map<string, LeafSchema>();
+/** @internal Installed together with the handler by registerStrategyLeaf. */
+export function registerLeafSchema(kind: string, schema: LeafSchema): void {
+  if (Object.hasOwn(fields, kind) || leafSchemas.has(kind))
+    throw new Error(`Strategy kind ${kind} already registered`);
+  leafSchemas.set(kind, { fields: [...schema.fields], validate: schema.validate });
+}
+registerLeafSchema('verify', {
+  fields: ['invariant', 'code', 'args', 'input'],
+  validate(v, path, { algorithm, issue, template }) {
+    if (v.args !== undefined) template(v.args, `${path}.args`);
+    if (v.input !== undefined) template(v.input, `${path}.input`);
+    algorithm(v.invariant, 'invariant', `${path}.invariant`);
+    if (v.code !== undefined && !names(v.code))
+      issue(`${path}.code`, 'rejection-code', 'Verification rejection code must be nonempty');
+  },
+});
+registerLeafSchema('checkpoint', {
+  fields: ['name', 'data'],
+  validate(v, path, { template, issue }) {
+    if (v.data !== undefined) template(v.data, `${path}.data`);
+    if (!names(v.name)) issue(`${path}.name`, 'checkpoint-name', 'Checkpoint needs a nonempty name');
+  },
+});
 export function validate(value: unknown, registry?: AlgorithmRegistry): ValidationResult {
   const issues: ValidationIssue[] = [];
   const issue = (path: string, code: string, message: string, nodeId?: string) =>
@@ -142,23 +164,33 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
     if (!names(v.id)) issue(`${path}.id`, 'node-id', 'Node id must be nonempty');
     else if (seen.has(v.id)) issue(`${path}.id`, 'duplicate-id', `Duplicate strategy node id ${v.id}`, v.id);
     else seen.add(v.id);
-    if (!kinds.includes(v.kind as string)) {
+    const kind = v.kind;
+    const leaf = typeof kind === 'string' ? leafSchemas.get(kind) : undefined;
+    if (typeof kind !== 'string' || (!Object.hasOwn(fields, kind) && !leaf)) {
       issue(`${path}.kind`, 'node-kind', 'Unknown strategy node kind');
       return;
     }
-    const kind = v.kind as string;
-    exact(v, ['id', 'kind', 'bind', 'label', ...fields[kind]], path);
+    exact(v, ['id', 'kind', 'bind', 'label', ...(leaf?.fields ?? fields[kind])], path);
     if (v.bind !== undefined && !names(v.bind))
       issue(`${path}.bind`, 'binding-name', 'bind must be nonempty');
     if (v.label !== undefined && typeof v.label !== 'string')
       issue(`${path}.label`, 'label', 'label must be text');
-    for (const f of ['args', 'input', 'data'])
-      if (v[f] !== undefined) template(v[f], `${path}.${f}`, bindings, inIteration);
-    if (v.concurrency !== undefined && !positiveInteger(v.concurrency))
-      issue(`${path}.concurrency`, 'concurrency', 'Concurrency must be a positive integer');
+    if (!leaf) {
+      for (const f of ['args', 'input'])
+        if (v[f] !== undefined) template(v[f], `${path}.${f}`, bindings, inIteration);
+      if (v.concurrency !== undefined && !positiveInteger(v.concurrency))
+        issue(`${path}.concurrency`, 'concurrency', 'Concurrency must be a positive integer');
+    }
     const child = (x: unknown, slot: string, ctx = inIteration) =>
       node(x, `${path}.${slot}`, new Set(bindings), ctx, depth + 1);
     switch (kind) {
+      default:
+        leaf?.validate(v, path, {
+          algorithm: alg,
+          issue,
+          template: (entry, p) => template(entry, p, bindings, inIteration),
+        });
+        break;
       case 'apply':
         alg(v.algorithm, 'transform', `${path}.algorithm`);
         break;
@@ -241,14 +273,6 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
         alg(v.analysis, 'analysis', `${path}.analysis`);
         if (!names(v.as)) issue(`${path}.as`, 'binding-name', 'require needs an analysis binding name');
         else bindings.add(v.as);
-        break;
-      case 'verify':
-        alg(v.invariant, 'invariant', `${path}.invariant`);
-        if (v.code !== undefined && !names(v.code))
-          issue(`${path}.code`, 'rejection-code', 'Verification rejection code must be nonempty');
-        break;
-      case 'checkpoint':
-        if (!names(v.name)) issue(`${path}.name`, 'checkpoint-name', 'Checkpoint needs a nonempty name');
         break;
       case 'attempt':
         if (

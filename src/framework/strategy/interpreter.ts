@@ -13,6 +13,7 @@ import type {
   Reference,
   Rejection,
   StrategyExecution,
+  StrategyLeafNodes,
   StrategyNode,
   StrategyPlan,
   Template,
@@ -20,7 +21,7 @@ import type {
   Verification,
 } from './ir.js';
 import { AlgorithmRegistry } from './registry.js';
-import { assertValid } from './validation.js';
+import { assertValid, registerLeafSchema } from './validation.js';
 import { childNodes } from './editing.js';
 
 /** The only recoverable failure channel. Compiler errors never become rejected candidates. */
@@ -129,20 +130,12 @@ function satisfies(value: number, c: Constraint) {
 interface HandlerState {
   current: unknown;
   frame: Frame;
-  r: MutableRecord;
-  path: string;
   maxConcurrency: number;
-  evaluate(template: Template | undefined, current: unknown, frame: Frame, fallback: unknown): unknown;
-  call(
-    ref: AlgorithmRef,
-    kind: AlgorithmKind,
-    current: unknown,
-    args: unknown,
-    record: MutableRecord,
-  ): Steps<unknown>;
-  evidence(record: MutableRecord, label: string, data: unknown): void;
+  evaluate(template: Template | undefined, fallback: unknown, value?: unknown): unknown;
+  call(ref: AlgorithmRef, kind: AlgorithmKind, current: unknown, args: unknown): Steps<unknown>;
+  evidence(label: string, data: unknown): void;
   sub(child: StrategyNode, slot: string, value?: unknown, frame?: Frame): Steps<unknown>;
-  skip(child: StrategyNode, record: MutableRecord, path: string, frame: Frame, reason: string): void;
+  skip(child: StrategyNode, slot: string, frame: Frame, reason: string): void;
   group<T>(
     items: readonly T[],
     limit: number,
@@ -156,17 +149,12 @@ type Handlers = {
     state: HandlerState,
   ) => Steps<unknown>;
 };
-const handlers: Handlers = {
-  *apply(node, { current, frame, r, evaluate, call }) {
-    return yield* call(
-      node.algorithm,
-      'transform',
-      evaluate(node.input, current, frame, current),
-      evaluate(node.args, current, frame, {}),
-      r,
-    );
+type LeafKind = keyof StrategyLeafNodes & string;
+const handlers: Omit<Handlers, LeafKind> & Partial<Pick<Handlers, LeafKind>> = {
+  *apply(node, { current, evaluate, call }) {
+    return yield* call(node.algorithm, 'transform', evaluate(node.input, current), evaluate(node.args, {}));
   },
-  *sequence(node, { current, frame, r, path, sub, skip }) {
+  *sequence(node, { current, frame, sub, skip }) {
     const local = copyFrame(frame);
     let value = current;
     for (let i = 0; i < node.steps.length; i++) {
@@ -174,28 +162,22 @@ const handlers: Handlers = {
         value = yield* sub(node.steps[i], `steps[${i}]`, value, local);
       } catch (error) {
         for (let j = i + 1; j < node.steps.length; j++)
-          skip(node.steps[j], r, `${path}/steps[${j}]`, local, 'Earlier sequence step did not succeed');
+          skip(node.steps[j], `steps[${j}]`, local, 'Earlier sequence step did not succeed');
         throw error;
       }
     }
     return value;
   },
-  *parallel(node, { frame, r, path, maxConcurrency, sub, skip, group }) {
+  *parallel(node, { frame, maxConcurrency, sub, skip, group }) {
     return yield* group(
       node.steps,
       node.concurrency ?? maxConcurrency,
       (child, i) => sub(child, `steps[${i}]`),
       (child, i) =>
-        skip(
-          child,
-          r,
-          `${path}/steps[${i}]`,
-          frame,
-          'Parallel execution stopped before scheduling this step',
-        ),
+        skip(child, `steps[${i}]`, frame, 'Parallel execution stopped before scheduling this step'),
     );
   },
-  *fork(node, { current, frame, r, path, maxConcurrency, evidence, sub, skip, group }) {
+  *fork(node, { current, frame, maxConcurrency, evidence, sub, skip, group }) {
     const candidates = yield* group(
       node.branches,
       node.concurrency ?? maxConcurrency,
@@ -222,8 +204,7 @@ const handlers: Handlers = {
       (branch, i) =>
         skip(
           branch.strategy,
-          r,
-          `${path}/branches[${i}]`,
+          `branches[${i}]`,
           { ...frame, branch: branch.name },
           'Fork stopped after a fatal failure',
         ),
@@ -233,7 +214,6 @@ const handlers: Handlers = {
       candidates: candidates as Candidate[],
     } satisfies CandidateSet;
     evidence(
-      r,
       'candidates',
       candidates.map(c => {
         const v = c as Candidate;
@@ -242,7 +222,7 @@ const handlers: Handlers = {
     );
     return value;
   },
-  *chooseBest(node, { frame, r, evaluate, call, evidence, sub }) {
+  *chooseBest(node, { frame, evaluate, call, evidence, sub }) {
     const pool = yield* sub(node.candidates, 'candidates');
     if (!isRecord(pool) || pool.kind !== 'strategy.candidates' || !Array.isArray(pool.candidates))
       throw new StrategyFault('candidate-set', 'chooseBest requires a strategy.candidates value');
@@ -288,13 +268,7 @@ const handlers: Handlers = {
       if (!Object.hasOwn(candidate, 'value'))
         throw new StrategyFault('candidate-value', `Candidate ${candidate.name} is missing its value`);
       const metricData = node.metrics
-        ? yield* call(
-            node.metrics,
-            'metrics',
-            candidate.value,
-            evaluate(node.args, candidate.value, frame, {}),
-            r,
-          )
+        ? yield* call(node.metrics, 'metrics', candidate.value, evaluate(node.args, {}, candidate.value))
         : isRecord(candidate.value)
           ? candidate.value.metrics
           : undefined;
@@ -343,7 +317,7 @@ const handlers: Handlers = {
         selected: entry.name === winner?.name,
       })),
     });
-    evidence(r, 'selection', decision);
+    evidence('selection', decision);
     if (!winner)
       throw new StrategyRejected('no-feasible-candidate', 'No feasible optimization candidate', {
         objective: node.objective,
@@ -352,11 +326,9 @@ const handlers: Handlers = {
     if (node.decisionAs) frame.bindings.set(node.decisionAs, decision);
     return winner.value;
   },
-  *repeatUntilStable(node, { current, frame, r, call, evidence, sub }) {
+  *repeatUntilStable(node, { current, frame, call, evidence, sub }) {
     const identity = function* (v: unknown): Steps<string> {
-      return fingerprint(
-        node.identity ? yield* call(node.identity, 'analysis', v, {}, r) : semanticIdentity(v),
-      );
+      return fingerprint(node.identity ? yield* call(node.identity, 'analysis', v, {}) : semanticIdentity(v));
     };
     let previous = current,
       previousKey = yield* identity(current);
@@ -367,7 +339,7 @@ const handlers: Handlers = {
           iteration: i,
         }),
         key = yield* identity(next);
-      evidence(r, 'iteration', {
+      evidence('iteration', {
         iteration: i,
         before: previousKey,
         after: key,
@@ -386,25 +358,23 @@ const handlers: Handlers = {
       `Fixpoint did not converge within ${node.maxIterations} iterations`,
     );
   },
-  *require(node, { current, frame, r, evaluate, call, evidence }) {
+  *require(node, { current, frame, evaluate, call, evidence }) {
     const result = yield* call(
       node.analysis,
       'analysis',
-      evaluate(node.input, current, frame, current),
-      evaluate(node.args, current, frame, {}),
-      r,
+      evaluate(node.input, current),
+      evaluate(node.args, {}),
     );
     frame.bindings.set(node.as, result);
-    evidence(r, 'analysis', { binding: node.as, value: result });
+    evidence('analysis', { binding: node.as, value: result });
     return current;
   },
-  *verify(node, { current, frame, r, evaluate, call, evidence }) {
+  *verify(node, { current, evaluate, call, evidence }) {
     const raw = yield* call(
       node.invariant,
       'invariant',
-      evaluate(node.input, current, frame, current),
-      evaluate(node.args, current, frame, {}),
-      r,
+      evaluate(node.input, current),
+      evaluate(node.args, {}),
     );
     const verification: Verification = typeof raw === 'boolean' ? { ok: raw } : (raw as Verification);
     if (
@@ -413,7 +383,7 @@ const handlers: Handlers = {
       (verification.reason !== undefined && typeof verification.reason !== 'string')
     )
       throw new StrategyFault('invariant-result', 'Invariant must return boolean or {ok,reason?,evidence?}');
-    evidence(r, 'verification', verification);
+    evidence('verification', verification);
     if (!verification.ok)
       throw new StrategyRejected(
         node.code ?? 'invariant-failed',
@@ -422,31 +392,38 @@ const handlers: Handlers = {
       );
     return current;
   },
-  *checkpoint(node, { current, frame, r, evaluate, evidence }) {
-    evidence(r, node.name, evaluate(node.data, current, frame, current));
+  *checkpoint(node, { current, evaluate, evidence }) {
+    evidence(node.name, evaluate(node.data, current));
     return current;
   },
-  *attempt(node, { frame, r, path, evidence, sub, skip }) {
+  *attempt(node, { frame, evidence, sub, skip }) {
     try {
       const value = yield* sub(node.body, 'body');
-      skip(node.fallback, r, `${path}/fallback`, frame, 'Attempt succeeded; fallback was not needed');
+      skip(node.fallback, `fallback`, frame, 'Attempt succeeded; fallback was not needed');
       return value;
     } catch (error) {
       if (!(error instanceof StrategyRejected) || (node.codes && !node.codes.includes(error.code))) {
-        skip(
-          node.fallback,
-          r,
-          `${path}/fallback`,
-          frame,
-          'Failure does not match recoverable rejection policy',
-        );
+        skip(node.fallback, `fallback`, frame, 'Failure does not match recoverable rejection policy');
         throw error;
       }
-      evidence(r, 'recovery', { rejection: errorInfo(error), fallback: node.fallback.id });
+      evidence('recovery', { rejection: errorInfo(error), fallback: node.fallback.id });
       return yield* sub(node.fallback, 'fallback');
     }
   },
 };
+
+/** Install a leaf's validation and execution together. Leaf nodes have no child slots to edit or walk. */
+export function registerStrategyLeaf<K extends LeafKind>(
+  kind: K,
+  schema: Parameters<typeof registerLeafSchema>[1],
+  handle: (
+    node: StrategyLeafNodes[K],
+    state: Pick<HandlerState, 'current' | 'evaluate' | 'call' | 'evidence'>,
+  ) => Steps<unknown>,
+): void {
+  registerLeafSchema(kind, schema);
+  Object.defineProperty(handlers, kind, { value: handle, enumerable: true });
+}
 
 /** Execute an immutable plan against a snapshot of registered algorithm versions.
  * Parallelism is bounded async scheduling. Already-started algorithms are awaited on failure.
@@ -794,14 +771,12 @@ export function* executeSteps(
       const value = yield* handle(node, {
         current,
         frame,
-        r,
-        path,
         maxConcurrency,
-        evaluate,
-        call,
-        evidence,
+        evaluate: (template, fallback, value = current) => evaluate(template, value, frame, fallback),
+        call: (ref, kind, value, args) => call(ref, kind, value, args, r),
+        evidence: (label, data) => evidence(r, label, data),
         sub,
-        skip,
+        skip: (child, slot, childFrame, reason) => skip(child, r, `${path}/${slot}`, childFrame, reason),
         group,
       });
       check();

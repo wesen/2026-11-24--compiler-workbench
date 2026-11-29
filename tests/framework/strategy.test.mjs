@@ -222,7 +222,7 @@ test('validation rejects unknown nodes, fields, duplicate ids, invalid algorithm
 });
 
 test('validation rejects illegal iteration references, bounds and duplicate candidate names',()=>{
-  const badRefs=[S.ref('iteration')];for(const args of badRefs)assert.ok(errors({formatVersion:1,id:'x',root:S.apply('a',A('constant'),{args})}).includes('unbound-reference'));
+  const args=S.ref('iteration');assert.ok(errors({formatVersion:1,id:'x',root:S.apply('a',A('constant'),{args})}).includes('unbound-reference'));
   const badBound={formatVersion:1,id:'x',root:S.repeatUntilStable('r',S.sequence('body'),{maxIterations:0})};assert.ok(errors(badBound).includes('iteration-bound'));
   const duplicate={formatVersion:1,id:'x',root:S.fork('f',[{name:'n',strategy:S.sequence('a')},{name:'n',strategy:S.sequence('b')}])};assert.ok(errors(duplicate).includes('branch-name'));
 });

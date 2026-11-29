@@ -370,7 +370,7 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
     async_ = await S.execute(plan, registry, 1, { maxConcurrency: 1 });
   assert.equal(sync.status, 'succeeded');
   assert.deepEqual(sync.value, async_.value);
-  assert.deepEqual(sync.value, [2, 13]); // 1; inc 2; refused, so doubled 4; best of 5 and 8 is 5; [5, 6] each inc
+  assert.deepEqual(sync.value, [2, 13]); // The winning value 5 produces the pair [6, 7].
   const shape = x => x.records.map(r => [r.nodeId, r.status, r.path]);
   assert.deepEqual(shape(sync), shape(async_));
   assert.deepEqual(
