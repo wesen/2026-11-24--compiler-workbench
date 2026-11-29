@@ -11,14 +11,7 @@ export function childNodes(node: StrategyNode): Array<{ node: StrategyNode; slot
       return node.branches.map((b, i) => ({ node: b.strategy, slot: `branches[${i}].strategy` }));
     case 'chooseBest':
       return [{ node: node.candidates, slot: 'candidates' }];
-    case 'conditional':
-      return [
-        { node: node.then, slot: 'then' },
-        { node: node.else, slot: 'else' },
-      ];
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       return [{ node: node.body, slot: 'body' }];
     case 'attempt':
       return [
@@ -70,11 +63,7 @@ function mapChildren(n: StrategyNode, fn: (n: StrategyNode) => StrategyNode): St
       return { ...n, branches: n.branches.map(b => ({ ...b, strategy: fn(b.strategy) })) };
     case 'chooseBest':
       return { ...n, candidates: fn(n.candidates) };
-    case 'conditional':
-      return { ...n, then: fn(n.then), else: fn(n.else) };
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       return { ...n, body: fn(n.body) };
     case 'attempt':
       return { ...n, body: fn(n.body), fallback: fn(n.fallback) };
@@ -157,13 +146,7 @@ function localFields(node: StrategyNode): unknown {
     case 'chooseBest':
       copy.candidates = node.candidates.id;
       break;
-    case 'conditional':
-      copy.then = node.then.id;
-      copy.else = node.else.id;
-      break;
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       copy.body = node.body.id;
       break;
     case 'attempt':

@@ -342,13 +342,6 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
       kind: 'metrics',
       description: 'cost',
       run: (_c, n) => ({ cost: n }),
-    })
-    .register({
-      id: 'items',
-      version: '1',
-      kind: 'selector',
-      description: 'items',
-      run: (_c, n) => [n, n + 1],
     });
   const A = id => S.algorithm(id, '1');
   const plan = S.plan(
@@ -366,7 +359,10 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
         { metric: 'cost', direction: 'min' },
         { metrics: A('cost') },
       ),
-      S.forEach('each', S.apply('e', A('inc')), { selector: A('items'), maxItems: 4 }),
+      S.parallel('pair', [
+        S.apply('first', A('inc')),
+        S.sequence('second', S.apply('next', A('inc')), S.apply('again', A('inc'))),
+      ]),
       S.parallel('par', [S.apply('p1', A('length')), S.apply('p2', A('total'))]),
     ),
   );
