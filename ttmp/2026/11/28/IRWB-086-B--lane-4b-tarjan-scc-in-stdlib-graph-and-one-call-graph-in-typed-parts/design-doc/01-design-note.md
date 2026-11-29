@@ -135,3 +135,10 @@ Not touched: `tools/`, `src/framework/`, `src/tensor/`, the IRWB-039 baselines, 
 
 - `reachableFrom` in `stdlib/graph`, once a lane has the two one-liner clients (section 4).
 - Deletion of `mutate.ts`'s `callGraph` wrapper, once 1B moves the tools off it (out of this lane: the tools must keep working unchanged).
+
+## 8. Amendment during implementation (kept, not rewritten)
+
+Two points of sections 3 and 5 changed while building, after measurement; the text above is left as it was written.
+
+1. **`callGraph(v)` does not go through `partsOf`.** The first version read each `call` value record of each function *part*, which is the same set, but `partsOf` costs ~5.9 ms on the corpus' largest program (chess-search, 3,427 values) — an order of magnitude above the statement walk this move replaces. It now makes one pass over the value table with a `Map<record id, name>` built from `fnOrder`. The definition is unchanged (a value record with `op === 'call'`, attributed to its function); the mechanism is not.
+2. **The passes read the store form.** `inline` and `dfe` already hold a `Store` of exactly the input revision, and `callGraphOf` is at or below the old walk's cost (probe 03: 0.57 ms against 0.81–2.7 ms on the largest project) while the value form on a cold frozen table is slower. So `callGraph(before.value)` appears nowhere: `inline` uses `callGraphOf(src)`, `dfe` uses `callGraphOf(st)`, `closureOf` and the tests use `callGraph(v)`.

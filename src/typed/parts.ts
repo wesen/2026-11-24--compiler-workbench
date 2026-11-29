@@ -23,7 +23,7 @@
  */
 import { canonical, immutable, isCanonical } from '../framework/core/data.js';
 import { sha256Parts } from '../framework/core/sha256.js';
-import type { BlockRec, FnRec, OpRec, StmtRec, Store, TypedBlocks, ValueRec } from './model.js';
+import type { BlockRec, Entity, FnRec, OpRec, StmtRec, Store, TypedBlocks, ValueRec } from './model.js';
 
 export interface FunctionPart {
   readonly name: string;
@@ -150,28 +150,52 @@ export interface CallGraph {
 function graphOf() {
   const callees = new Map<string, readonly string[]>(),
     sites = new Map<string, number>();
-  /** Add one function by name and the values it holds; a `call` value names its callee in `imm`. */
-  const functionCalls = (name: string, values: Iterable<ValueRec>) => {
+  /** Add one function by name and its `call` values; a `call` value names its callee in `imm`. */
+  const functionCalls = (name: string, calls: Iterable<ValueRec>) => {
     const set = new Set<string>();
-    for (const x of values)
-      if (x.op === 'call') {
-        const callee = x.imm as string;
-        set.add(callee);
-        sites.set(callee, (sites.get(callee) ?? 0) + 1);
-      }
+    for (const x of calls) {
+      const callee = x.imm as string;
+      set.add(callee);
+      sites.set(callee, (sites.get(callee) ?? 0) + 1);
+    }
     callees.set(name, Object.freeze([...set].sort()));
   };
   return { callees, sites, functionCalls };
 }
 
+/**
+ * The `call` value records of a program's functions, by function name: one pass over any sequence of records whose
+ * values name their function by record id. The one place the call graph decides what a call site is.
+ */
+function callsByName(
+  records: Iterable<Entity>,
+  nameOf: ReadonlyMap<string, string>,
+): Map<string, ValueRec[]> {
+  const calls = new Map<string, ValueRec[]>();
+  for (const x of records) {
+    if (x.kind !== 'value' || x.op !== 'call') continue;
+    const name = nameOf.get(x.fn);
+    if (name === undefined) continue;
+    const list = calls.get(name);
+    if (list) list.push(x);
+    else calls.set(name, [x]);
+  }
+  return calls;
+}
+
 const CALL_GRAPHS = new WeakMap<object, CallGraph>();
-/** The call graph of a value: every `call` value record of every function part, in `fnOrder`; cached per frozen value. */
+/** The call graph of a value: every `call` value record of every function, in `fnOrder`; cached per frozen value. */
 export function callGraph(v: TypedBlocks): CallGraph {
   const cached = CALL_GRAPHS.get(v);
   if (cached) return cached;
-  const parts = partsOf(v),
-    g = graphOf();
-  for (const name of v.fnOrder) g.functionCalls(name, parts.get(name)!.values);
+  // one pass over the value table, by function record id: building the parts (`partsOf`) to name the same values
+  // costs an order of magnitude more on the corpus' largest function set (this lane's probe 03), and a pass's
+  // prepare runs here
+  const nameOf = new Map<string, string>();
+  for (const name of v.fnOrder) nameOf.set(v.fns[name].id, name);
+  const calls = callsByName(Object.values(v.values), nameOf);
+  const g = graphOf();
+  for (const name of v.fnOrder) g.functionCalls(name, calls.get(name) ?? []);
   const out: CallGraph = { callees: g.callees, sites: g.sites };
   if (isCanonical(v)) CALL_GRAPHS.set(v, out);
   return out;
@@ -185,15 +209,7 @@ export function callGraph(v: TypedBlocks): CallGraph {
 export function callGraphOf(st: Store): CallGraph {
   const nameOf = new Map<string, string>();
   for (const [name, f] of st.fns) nameOf.set(f.id, name);
-  const calls = new Map<string, ValueRec[]>();
-  for (const e of st.ents.values()) {
-    if (e.kind !== 'value' || e.op !== 'call') continue;
-    const name = nameOf.get(e.fn);
-    if (name === undefined) continue;
-    const list = calls.get(name);
-    if (list) list.push(e);
-    else calls.set(name, [e]);
-  }
+  const calls = callsByName(st.ents.values(), nameOf);
   const g = graphOf();
   for (const name of st.fns.keys()) g.functionCalls(name, calls.get(name) ?? []);
   return { callees: g.callees, sites: g.sites };

@@ -23,7 +23,23 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Lane 4B of the IRWB-083 consolidation round's phase 1: two library moves that share no file.
+
+1. **Tarjan's strongly connected components into `src/stdlib/graph/scc.ts`**, with `tests/stdlib/scc.test.mjs`, and
+   `src/typed/backend/frequency.ts` on the library's SCC and the library's reverse postorder. Component indices, cycle
+   flags and the block order are identical on 3,645 corpus function graphs (probe 02), and the baselines' image
+   hashes are unchanged.
+2. **One call graph in `src/typed/parts.ts`** — callee sets and call-site counts — replacing the five walks (inline's
+   `cyclic` and its site counter, `dfe`'s `callees`, `mutate.ts`'s `callGraph`, `parts.ts`'s `calleesOf` in
+   `closureOf`), with a `Store` form for the two mutation tools. Sets and counts identical on 850 + 1,350 program
+   states (probe 01).
+
+Status: **done**. Baselines `no differences`; 107 test files, 686 tests, 0 failures; `npm run check` clean;
+`tools/build-site.mjs` builds.
+
+- Design note: `design-doc/01-design-note.md`
+- Diary: `reference/01-diary.md`
+- Report: `reference/02-report.md`
 
 ## Key Links
 
