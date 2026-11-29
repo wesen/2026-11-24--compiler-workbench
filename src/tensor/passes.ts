@@ -2,13 +2,12 @@ import type { Artifact } from '../framework/core/types.js';
 import { transformation, type EnsuresCheck, type Transformation } from '../framework/passes/index.js';
 import { makeDerivation, type Derivation, type DerivationStep } from '../framework/ir/derivation.js';
 import {
-  firstMatch as termFirstMatch,
   indexRules as termIndexRules,
-  instantiate as termInstantiate,
   type Bindings,
   type Build,
   type Signature,
 } from '../stdlib/term/terms.js';
+import { rewriteBottomUp, type Rebuild } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';
 import { meaningGate, type Relation, type ToleranceRule } from './contract.js';
 import { adapter, TixIR } from './ir.js';
@@ -34,7 +33,7 @@ function replaceIndices(expr: Expr, bindings: Map<string, Affine>): Expr {
 
 // ---------- the rules (IRWB-060-A: both passes are rules over Tix's expression signature) ----------
 /** Tix expressions as the term library sees them: the kind (with the operator folded into it) is the operator. */
-const exprSig: Signature<Expr> = {
+export const exprSig: Signature<Expr> = {
   op: e =>
     e.kind === 'load'
       ? `load:${e.name}`
@@ -57,6 +56,15 @@ const exprSig: Signature<Expr> = {
           : e.kind === 'literal'
             ? e.text
             : '',
+};
+
+/**
+ * How Tix rebuilds a term with new children (the rewrite driver's `Rebuild`): an `op` takes new `args`, a `reduce`
+ * its body as the one child; anything else is a leaf, so the driver never rebuilds it.
+ */
+export const exprRebuild: Rebuild<Expr> = {
+  withArgs: (e, args) =>
+    e.kind === 'op' ? { ...e, args: [...args] } : e.kind === 'reduce' ? { ...e, body: args[0] } : e,
 };
 
 /** A split-sum side condition, checked against the matched term. */
@@ -100,14 +108,9 @@ const SPLIT_SUM: TermRule<SplitGuard, never, Expr> = {
   },
 };
 
-/** Every matching site of `rule` in `expr`, rewritten by its template (children first, as `mapExpr` walks). */
+/** Every matching site of `rule` in `expr`, rewritten by its right-hand side (the library's children-first driver). */
 function rewriteWith(rule: TermRule<SplitGuard, never, Expr>, expr: Expr): Expr {
-  const index = termIndexRules([rule]);
-  const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
-  return mapExpr(expr, e => {
-    const m = termFirstMatch(index, exprSig, e, splitGuardHolds);
-    return m ? build(m.bindings, e) : e;
-  });
+  return rewriteBottomUp(exprSig, exprRebuild, termIndexRules([rule]), expr, { holds: splitGuardHolds });
 }
 
 function split(fn: Fn): Fn {
@@ -172,14 +175,7 @@ function inline(fn: Fn): { fn: Fn; merges: readonly { from: string; into: string
     const s = statements[consumer];
     const rule = inlineRule(p);
     const index = termIndexRules([rule]);
-    const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
-    statements[consumer] = {
-      ...s,
-      expr: mapExpr(s.expr, e => {
-        const m = termFirstMatch(index, exprSig, e, () => true);
-        return m ? build(m.bindings, e) : e;
-      }),
-    };
+    statements[consumer] = { ...s, expr: rewriteBottomUp(exprSig, exprRebuild, index, s.expr) };
     statements.splice(i--, 1);
     merges.push({ from: p.name, into: s.name });
   }
@@ -308,12 +304,7 @@ const CONTRACT: readonly TermRule<never, never, Expr>[] = [
 ];
 const contractIndex = termIndexRules(CONTRACT);
 function contractExpr(expr: Expr): Expr {
-  return mapExpr(expr, e => {
-    const m = termFirstMatch(contractIndex, exprSig, e, () => true);
-    if (!m) return e;
-    const { rhs } = m.rule;
-    return typeof rhs === 'function' ? rhs(m.bindings, e) : termInstantiate(rhs, m.bindings, exprBuild);
-  });
+  return rewriteBottomUp(exprSig, exprRebuild, contractIndex, expr, { build: exprBuild });
 }
 function contract(fn: Fn): Fn {
   return { ...fn, statements: fn.statements.map(s => ({ ...s, expr: contractExpr(s.expr) })) };
