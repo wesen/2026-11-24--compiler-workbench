@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Compiler } from '../../dist/framework/core/runtime.js';
+import { QueryRuntime } from '../../dist/framework/core/runtime.js';
 import { task } from '../../dist/framework/core/types.js';
 
 function compiler() {
-  const c = new Compiler();
+  const c = new QueryRuntime();
   c.registerKind({ id: 'number', version: '1', description: 'Finite scalar', validate(v) { assert.equal(typeof v, 'number'); assert.ok(Number.isFinite(v)); } });
   c.registerKind({ id: 'record', version: '1', description: 'Object record', validate(v) { assert.ok(v !== null && typeof v === 'object' && !Array.isArray(v)); } });
   return c;

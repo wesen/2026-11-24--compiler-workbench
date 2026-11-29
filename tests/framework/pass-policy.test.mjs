@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Compiler, ref } from '../../dist/framework/core/runtime.js';
+import { QueryRuntime, ref } from '../../dist/framework/core/runtime.js';
 import { task } from '../../dist/framework/core/types.js';
 
 function fixture(body=()=>7) {
-  const compiler=new Compiler();
+  const compiler=new QueryRuntime();
   compiler.registerKind({id:'number',version:'1',description:'Finite scalar',validate(v){assert.equal(typeof v,'number');assert.ok(Number.isFinite(v));}});
   let calls=0;
   compiler.register({id:'compute',version:'1',kind:'number',description:'Test algorithm',run(ctx,p){calls++;return body(ctx,p);}});

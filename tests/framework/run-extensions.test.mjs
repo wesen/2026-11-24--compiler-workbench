@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Compiler} from '../../dist/framework/core/runtime.js';
+import {QueryRuntime} from '../../dist/framework/core/runtime.js';
 
 test('execution-layer evidence is a captured immutable snapshot with a single-assignment namespace', async () => {
-  const compiler = new Compiler();
+  const compiler = new QueryRuntime();
   const evidence = {plan: {id: 'one'}, records: [{status: 'succeeded'}]};
   const {run} = await compiler.run('evidence', async run => {
     run.recordExtension('strategy.execution', evidence);
@@ -19,7 +19,7 @@ test('execution-layer evidence is a captured immutable snapshot with a single-as
 });
 
 test('failure evidence survives a thrown callback and run closure', async () => {
-  const compiler = new Compiler();
+  const compiler = new QueryRuntime();
   await assert.rejects(compiler.run('failed strategy', async run => {
     run.recordExtension('strategy.execution', {status: 'rejected', error: {code: 'NO_FEASIBLE_CANDIDATE'}});
     throw new Error('No feasible candidate');
@@ -30,7 +30,7 @@ test('failure evidence survives a thrown callback and run closure', async () => 
 });
 
 test('evidence rejects executable data without consuming the namespace', async () => {
-  const compiler = new Compiler();
+  const compiler = new QueryRuntime();
   await compiler.run('invalid evidence', async run => {
     assert.throws(() => run.recordExtension('', {}), /namespace/);
     assert.throws(() => run.recordExtension('strategy.execution', {callback() {}}), /function/);
@@ -41,7 +41,7 @@ test('evidence rejects executable data without consuming the namespace', async (
 });
 
 test('narrow runtime inspection separates current registrations from historical artifact revisions', async () => {
-  const compiler = new Compiler();
+  const compiler = new QueryRuntime();
   compiler.registerKind({id:'n',version:'1',description:'scalar',validate(n){assert.equal(typeof n,'number');}});
   compiler.register({id:'number',version:'1',kind:'n',description:'first',run(){return 1;}});
   const first = await compiler.run('first', run => run.require({id:'same',pass:'number',params:{}}));

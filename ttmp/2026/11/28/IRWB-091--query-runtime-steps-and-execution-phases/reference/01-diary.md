@@ -60,3 +60,43 @@ The whole query revalidates child tasks even on hits. Every child needs the corr
 ### Code review instructions
 
 Start at CompilationRun.resolve, then executeSteps and AnalysisManager.answerByParts. Compare the new phase boundaries with the original sequence at 88c1a88.
+
+## Step 2 — Extract phases and rename the core symbols
+
+Moved the original blocks into beginInvocation, withContext, checkReplay, replayChanges, publishReplay, accept, canonicalize and storeResult. Retained the original dependency-set closures and recordDerivations. Renamed every reference to the two core declarations.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Moved the original blocks into beginInvocation, withContext, checkReplay, replayChanges, publishReplay, accept, canonicalize and storeResult. Retained the original dependency-set closures and recordDerivations. Renamed every reference to the two core declarations.
+
+### Why
+
+A dedicated frame retains the observation arrays and policy state across suspension. Pulling each block out before extending query bodies isolates mechanical movement from new behavior.
+
+### What worked
+
+npm run check and npm run build passed. The six targeted runtime, policy, extension and conformance files passed all 48 cases with --test-isolation=none. The TypeScript source-file probe found 446 lines in the original executeSteps.
+
+### What didn't work
+
+The default node --test invocation in the sandbox displayed only six file-level passes. In-process execution exposed the individual test counts. The first size probe also included property accesses, so its declaration filter needs tightening.
+
+### What I learned
+
+Two additional test files import the class, pass-policy and run-extensions. The transformation Pass is an intentional separate declaration.
+
+### What was tricky
+
+The replay hit accepts policy before touching the cache or publishing. The miss validates the canonical copy before constructing its artifact.
+
+### What warrants a second pair of eyes
+
+Check that replayed and newly computed derivations are recorded only after policy acceptance.
+
+### Code review instructions
+
+Review git diff -w 755bb35 in runtime.ts. Compile and run the six existing test files without process isolation.

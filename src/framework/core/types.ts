@@ -82,7 +82,7 @@ export interface PassContext extends PassInvocationIdentity {
   derive(source: Artifact, mapping?: { from?: string[]; to?: string[]; relation?: string }): void;
 }
 
-export interface Pass<P = unknown, T = unknown> {
+export interface QueryDefinition<P = unknown, T = unknown> {
   readonly id: string;
   readonly version: string;
   readonly kind: string;
@@ -163,7 +163,7 @@ export interface PassPolicy<S = unknown> {
 /** Domain registration accepts this narrow port, never compiler implementation details. */
 export interface Registry {
   registerKind<T>(kind: IRKind<T>): void;
-  register<P, T>(pass: Pass<P, T>): void;
+  register<P, T>(pass: QueryDefinition<P, T>): void;
 }
 
 export function task<P>(id: string, pass: string, params: P): Task<P> {
