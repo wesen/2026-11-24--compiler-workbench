@@ -168,3 +168,25 @@ Both split entry points now use the existing lowering and its schedule-chain cor
 **What warrants a second pair of eyes.** Review the explicit false binding for omitted split and the default fusion choice.
 
 **Code review instructions.** Compare the test’s historical construction with lowerTixCuda, then run the source probe in both modes.
+
+## Step 7. Move the rounding refusal to the fusion plan
+
+The mixed-reduction test exposed the original plan/emitter disagreement. The plan now records the scalar fused sum’s arithmetic reason and stages the neighboring max.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Added the regression before editing, placed the guard after row occupancy classification, then removed only the fused predicate in emitGroup.
+
+**Why.** Storing the exact product in a binary32 term buffer would round it before accumulation.
+
+**What worked.** After rebuilding, all 15 fusion tests passed. Item 1’s baseline printed `no differences` (exit 0). Committed the lowering as f946ad3 and launched the second baseline.
+
+**What didn't work.** `node --test --test-isolation=none --test-name-pattern='a fused product' tests/tensor/fusion.test.mjs` failed on the original with `AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal`, actual `[]`. An overly broad edit then made `node_modules/.bin/prettier --write src/tensor/{cuda-source,fusion}.ts tests/tensor/fusion.test.mjs` report `SyntaxError: Statement expected. (365:4)`. Reapplied only the intended hunk from the current commit, formatted and rebuilt. The first git add and commit also hit the same read-only index.lock diagnostic as step 4 and succeeded with escalation.
+
+**What I learned.** The scalar accumulation and neighboring max staging can be exercised by one group and observed directly in the plan.
+
+**What was tricky.** A row member may count as heavy regardless of staging eligibility. The row-work check stays ahead of the new guard.
+
+**What warrants a second pair of eyes.** Review the reason, reduction ordinal, and neighboring max in the test.
+
+**Code review instructions.** Inspect git diff for cuda-source.ts, then run fusion.test.mjs.

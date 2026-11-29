@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AnalysisManager } from '../../dist/framework/contracts/index.js';
+import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { contractPass } from '../../dist/tensor/passes.js';
 import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
 import { emitCuda, emittedKernels } from '../../dist/tensor/cuda-source.js';
 import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
@@ -243,6 +245,27 @@ test('terms are staged for reductions of one-element members, unless the terms a
     ),
   );
   assert.deepEqual(nested.groups[0].terms, [{ statement: 's', reduction: 0 }]);
+});
+
+test('a fused product sum keeps its exact terms while a neighboring reduction stages its terms', () => {
+  const program = compileTix(`fn f(x:f32[N,C]):f32[N,C] {
+    s[i] = (sum(j) sqrt(x[i,j]) * x[i,j]) + max(j) sqrt(x[i,j]);
+    y[i,j] = x[i,j] - s[i];
+    return y;
+  }`);
+  const { artifact } = applyTransformationSync(contractPass, program.current, {
+    inputs: { origin: program.origin, toleranceRule: 'running' },
+  });
+  const p = planFusion(artifact.value.functions[0]);
+  assert.deepEqual(p.termRefusals, [
+    {
+      statement: 's',
+      kernel: 'k0',
+      reason: "sum 0: a fused sum's terms are exact products, not binary32 values",
+    },
+  ]);
+  assert.deepEqual(p.groups[0].terms, [{ statement: 's', reduction: 1 }]);
+  assert.match(cudaSource({ ...program, current: artifact }, 'f'), /__fmaf_rn/);
 });
 
 test('terms are refused for members whose row occupies the block, and thread-mode kernels have none', () => {

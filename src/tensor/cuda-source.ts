@@ -530,10 +530,8 @@ function emitGroup(
   const termIds = new Map<Reduce, string>();
   const memberTerms = members.map(m => {
     const outer = outerReductions(m.expr);
-    // IRWB-078-A: a fused sum's terms are exact products, not binary32 values, so they are not staged: thread 0
-    // folds it with the scalar code (the refusal belongs in fusion.ts's term staging, outside this lane)
     return group.terms
-      .filter(t => t.statement === m.name && !outer[t.reduction].fused)
+      .filter(t => t.statement === m.name)
       .map(t => {
         termIds.set(outer[t.reduction], `${suffix(m.name)}_${t.reduction}`);
         return outer[t.reduction];
