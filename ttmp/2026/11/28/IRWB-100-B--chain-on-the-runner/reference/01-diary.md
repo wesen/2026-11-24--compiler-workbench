@@ -339,3 +339,127 @@ Check that the planted coalescing fixture asserts it actually strikes and that t
 
 ### Code review instructions
 Run `node --test --test-isolation=none tests/framework/c2-chain.test.mjs` at this checkpoint. Read the profile summary with `node $ticket/scripts/02-profile-check.mjs /tmp/irwb100b-before.cpuprofile`.
+
+## Step 8 — Split the application lifecycle and run the oracle
+
+The single-application runner now delegates preparation, discharge, publication and cleanup to one prepared application. The existing chain was still in place when the split was built for the required intermediate baseline check.
+
+### Prompt Context
+See Step 1. The brief requires a baseline after splitting and another after making stages lazy.
+
+### What I did
+Kept the obligations loops and original result construction in the prepared phase and made `runApplication` compose the phases inside its existing cleanup boundary. Ran `npm run build` and `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check`.
+
+### Why
+An intermediate oracle run isolates changes to the established single-application entry point.
+
+### What worked
+The split build succeeded. The oracle printed `no differences from …/various/baselines/main.json`.
+
+### What didn't work
+There was no oracle mismatch. During the next edit, `npm run check` caught the old chain's deleted `fromEnsures` import (TS2305) and its old binder context missing `origin, facts, correspondence, claimed` (TS2345). Putting the chain on the phases removed both calls.
+
+### What I learned
+Returning app-owned operations keeps the lifetime of its deferred records explicit without exporting separate mutable state.
+
+### What was tricky
+Abandoning a generator at a promise runs its finally block. It bypasses the catch that labels an ordinary error.
+
+### What warrants a second pair of eyes
+Check the lifetime of rolled-back records when an application is abandoned by a synchronous driver.
+
+### Code review instructions
+Read `runApplication` followed by the prepared application's discharge and close operations. The oracle command above checks the single-runner entry points.
+
+## Step 9 — Put the chain on the phases and defer fused stage representation
+
+The eager integration passed eight of the new assertions and the existing chain pins. Fused stages now defer projections, hashes and completed correspondence where the check only needs the value.
+
+### Prompt Context
+See Step 1 and guide 4.2(b–h).
+
+### What I did
+Removed the chain's second lifecycle and check constructors. Added runner outcomes to step reports, aggregate pending and certificate composition. Used the existing artifact and correspondence constructors behind lazy reads. Probed Node's Proxy own-property and JSON reflection before using it. The probe returned the stage value, a normal JSON object, and the expected enumerable keys.
+
+### Why
+Reader-driven materialization lets value-only checks and cross-IR preparations avoid fully representing the intermediate stage. The existing validators retain their inputs and correspondence semantics.
+
+### What worked
+The eager integration ran the existing Typed/Tix pins, including field-by-field manager records. The test with the failing Tix step still exercises the same mode boundary and now explicitly requests the old tolerance.
+
+### What didn't work
+The eager run of `node --test --test-isolation=none tests/framework/c2-chain.test.mjs tests/framework/c0-laws.test.mjs tests/tensor/chain.test.mjs tests/typed/backend-chain.test.mjs` still reported `actual: 'rejected', expected: 'accepted'` on the explicit-origin fixture. The manager's port validator checks exact names. The fixture now declares both default input ports, and the implicit origin is supplied to typed contract binding only when declared, so input-only contracts keep their valid bindings.
+
+### What I learned
+The spanning check only reads the first and last correspondence entries in the list. Making the array indices lazy avoids completing every intermediate when it asks for those two.
+
+### What was tricky
+Some Typed and Tix functions still consume `inputs.origin`. The shared runner binds the new explicit origin without making that existing chain bag visible as an extra contract port.
+
+### What warrants a second pair of eyes
+Review lazy materialization on reflection, the preservation cleanup for every deferred step, and the original exception on store refusal.
+
+### Code review instructions
+Run `node --test tests/framework/c2-chain.test.mjs` and the framework lifecycle pins. Inspect the benchmark rows and second oracle run in the report.
+
+## Step 10 — Measure the first lazy implementation and separate endpoint reads
+
+The first five-round run measured 1.034× stepwise and 1.227× fused by geometric mean. Fused still paid for the first and last mappings when its spanning check only needed their endpoint entity lists.
+
+### Prompt Context
+See Step 1. The acceptance pairing requires both modes at or below 1.05×.
+
+### What I did
+Ran the targeted lifecycle tests and interleaved the four configurations on all 50 projects. Reused the lazy record mechanism for cross-IR correspondence endpoints. The endpoint getters use the existing graph projection and the complete mapping still uses the framework constructor. For ineligible storeless chain steps, opening the input view is now deferred until a consumer needs it.
+
+### Why
+A spanning validator using its own equivalent mapping already has enough information with the two endpoint projections. Forcing stage correspondences on those reads duplicates work. The first trial measures that incomplete optimization independently of the revision.
+
+### What worked
+The targeted run reported 59 passes, zero failures and the existing phase-5 TODO. After the endpoint change, the narrower run reported 23 passes and zero failures. The cost-table parser produced 50 rows and highlighted ratios above 1.5×.
+
+### What didn't work
+`npm run check` reported `TS2304: Cannot find name 'artifact'` during the lazy publication edit. The publication method now materializes and saves that artifact before publishing. The first full cost experiment missed the fused gate, with 45 of 50 projects above 1.05×. Its raw result is in `scripts/01-mode-cost-first.out.txt`.
+
+### What I learned
+Deferring the whole correspondence until the array index was read was insufficient. The check reads only the outer entity lists once it has the first or last index.
+
+### What was tricky
+The compiler must still validate the final artifact even when there is no store or check that reads its metadata. The publication phase forces it before committing held records.
+
+### What warrants a second pair of eyes
+Inspect the lazy record's descriptors and normal access, and compare the full correspondence pairs against the stepped path.
+
+### Code review instructions
+Run the pinned backend-chain tests and compare the two five-round experiments. The first result documents the failed performance approach.
+
+## Step 11 — Verify the effect of deferring the endpoint mappings
+
+The second five-round run passed both cost limits, at 0.990× stepwise and 1.016× fused. Chess-search moved from 1.413× fused in the first trial to 1.103×.
+
+### Prompt Context
+See Step 1. Final validation must describe the commit the coordinator receives.
+
+### What I did
+Captured the endpoint trial. Made the aggregate result carry single-transformation fields only when one step contributed. A refused step's report can read its own prepared correspondence. Started a fresh build and repeated the cost pairing before the oracle and CPU suites.
+
+### Why
+The measured endpoint change addresses the profile without changing a domain check. A final rerun covers the result assembly change and gives the report timings for the exact source.
+
+### What worked
+The endpoint run completed all 50 projects and all five interleaved rounds. Its result is in `scripts/01-mode-cost-endpoints.out.txt`.
+
+### What didn't work
+No new correctness failure was observed. The first trial's 1.227× fused result remains in the report as the negative comparison.
+
+### What I learned
+The endpoint reads were a material part of the observed fused overhead. The chess-search ratio improved independently of the corpus geometric mean.
+
+### What was tricky
+The per-project CPU medians move under interleaving and machine load. The coordinator's gate is a geometric mean, with the individual outliers still visible.
+
+### What warrants a second pair of eyes
+Check the final source's exact benchmark, especially sample variation and any project above 1.5×.
+
+### Code review instructions
+Open the three timing outputs and read the report's final 50-project table; the first trial is evidence of the unsuccessful strategy.

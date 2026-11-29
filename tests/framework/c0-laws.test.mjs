@@ -186,11 +186,11 @@ test(
       const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
       const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager() });
       assert.equal(
-        stepwise.artifact.revision,
+        stepwise.result.artifact.revision,
         today.image.revision,
         `${id}: the image of today's stepped lowering`,
       );
-      assert.equal(fused.artifact.revision, stepwise.artifact.revision, `${id}: same artifact`);
+      assert.equal(fused.result.artifact.revision, stepwise.result.artifact.revision, `${id}: same artifact`);
       assert.deepEqual(
         B.correspondencePairs(fused.certificate.correspondence),
         B.correspondencePairs(stepwise.certificate.correspondence),

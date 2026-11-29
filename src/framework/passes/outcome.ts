@@ -14,11 +14,7 @@
  *
  * `orThrow` is today's behaviour: the result, or the very `PassError` today's runner throws (its code, message,
  * evidence and cause), which each non-accepted outcome carries. `runTransformation` is `orThrow` over the runner, so
- * every existing caller behaves as before; `strategy/chain.ts` relies on its `PassError('illegal')`.
- *
- * Two exported `Outcome` types exist for one phase: this one, of a single application, and the chain's
- * (strategy/chain.ts), which adds a certificate. Lane 2A makes the chain's this one plus its certificate; no barrel
- * exports both.
+ * callers can choose the throwing form. The chain carries this outcome together with a certificate.
  */
 import type { Artifact } from '../core/types.js';
 import type { Evidence } from '../check/evidence.js';
@@ -30,6 +26,7 @@ interface Recorded {
   readonly evidence: Evidence;
   /** Every obligation that ran, in order, the one that refused included. */
   readonly obligations: readonly ObligationEvidence[];
+  readonly refused?: { readonly phase: 'requires' | 'ensures' | 'preserves'; readonly id: string };
 }
 export type Outcome<S, Out = S> =
   | (Recorded & { readonly status: 'accepted' | 'unchanged'; readonly result: TransformationResult<S, Out> })

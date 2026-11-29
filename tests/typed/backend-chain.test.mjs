@@ -51,8 +51,8 @@ test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pai
     const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
     assert.equal(stepwise.status, 'accepted', id);
     assert.equal(fused.status, 'accepted', id);
-    assert.equal(stepwise.artifact.revision, stepped.image.revision, `${id}: stepwise image`);
-    assert.equal(fused.artifact.revision, validated.image.revision, `${id}: fused image`);
+    assert.equal(stepwise.result.artifact.revision, stepped.image.revision, `${id}: stepwise image`);
+    assert.equal(fused.result.artifact.revision, validated.image.revision, `${id}: fused image`);
     assert.deepEqual(
       sorted(stepwise.certificate.correspondence),
       sorted(stepped.correspondence),
@@ -64,7 +64,7 @@ test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pai
       assert.deepEqual(core(c.evidence), { verdict: 'holds', strength: 'sampled' }, `${id}: evidence`);
       assert.deepEqual(c.relation, { kind: 'exact', observe: 'typed.run', anchor: 'input' });
       assert.equal(c.origin.revision, blocks.revision);
-      assert.equal(c.result.revision, o.artifact.revision);
+      assert.equal(c.result.revision, o.result.artifact.revision);
       assert.deepEqual(
         c.steps.map(s => [s.id, s.status]),
         [
@@ -137,8 +137,8 @@ test("J1's check as byParts over blocks with firstDecided(symbolic, sampled)", a
     const chain = B.backendChain({ selection: 'symbolic' });
     const stepwise = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'stepwise' });
     const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
-    assert.equal(stepwise.artifact.revision, today.image.revision, id);
-    assert.equal(fused.artifact.revision, today.image.revision, id);
+    assert.equal(stepwise.result.artifact.revision, today.image.revision, id);
+    assert.equal(fused.result.artifact.revision, today.image.revision, id);
     for (const o of [stepwise, fused]) {
       const select = o.certificate.evidence.parts[0].parts[0];
       assert.equal(select.claim, 'rv32.select');
@@ -201,8 +201,8 @@ test('with a store, stepwise publishes every stage and fused only the image', as
     store: b,
     mode: 'fused',
   });
-  assert.equal(a.head(`img:${program}`).revision, stepwise.artifact.revision);
-  assert.equal(b.head(`img:${program}`).revision, fused.artifact.revision);
+  assert.equal(a.head(`img:${program}`).revision, stepwise.result.artifact.revision);
+  assert.equal(b.head(`img:${program}`).revision, fused.result.artifact.revision);
   assert.equal(a.revisions(`mach:${program}:selected`).length, 1);
   assert.equal(a.revisions(`mach:${program}:physical`).length, 1);
   assert.equal(b.revisions(`mach:${program}:selected`).length, 0);

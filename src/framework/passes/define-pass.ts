@@ -14,7 +14,8 @@
  * nothing and rolls the deferred evidence back.
  */
 import type { Artifact } from '../core/types.js';
-import { createIRArtifact, openIR } from '../ir/index.js';
+import { immutable } from '../core/data.js';
+import { createIRArtifact, defineAdapter, openIR, project } from '../ir/index.js';
 import { diff } from '../ir/diff.js';
 import { makeCorrespondence } from '../ir/correspondence.js';
 import {
@@ -181,37 +182,24 @@ export function prepareNative<S>(
   view: IRView<S>,
   produced: NativeResult<S>,
   id: string,
+  lazy = false,
 ) {
-  const before = view.artifact;
   const after = createIRArtifact(pass.adapter, id, produced.native);
   // F33: the candidate is opened on a private store, so preparing it publishes nothing the caller can observe;
   // the runner publishes it, and the evidence about it, once every check has accepted it.
   const afterView = openIR(after, pass.adapter);
   const changes = diff(view, afterView);
-  const from = { artifact: before.id, revision: before.revision },
-    to = { artifact: after.id, revision: after.revision };
-  // the projections' entity ids, in order (what `view.entities()` names, without a reference per entity)
-  const source = view.graph().entities.map(e => e.id),
-    target = afterView.graph().entities.map(e => e.id);
-  // IRWB-056-B: one source for the correspondence. A derivation is checked for its sites and mapped under its
-  // declared coverage; without one, the entries the pass supplies are completed as before.
   if (produced.derivation && produced.correspondence)
     throw new PassError('badResult', 'A result gives a derivation or correspondence entries, not both');
-  const correspondence = produced.derivation
-    ? correspondenceFromDerivation(
-        validateDerivation(produced.derivation, source, target),
-        from,
-        to,
-        source,
-        target,
-        { coverage: produced.coverage },
-      )
-    : makeCorrespondence(from, to, source, target, produced.correspondence ?? []);
+  const complete = () => completeCorrespondence(view, afterView, produced);
+  let correspondence = lazy ? undefined : complete();
   const edits = produced.edits ?? changes.entities.length;
   return {
     after,
     changes,
-    correspondence,
+    get correspondence() {
+      return (correspondence ??= complete());
+    },
     edits,
     ...(produced.derivation ? { derivation: produced.derivation } : {}),
   };
@@ -237,9 +225,10 @@ export interface CrossResult<Out> {
  */
 export function prepareCross<In, Out>(
   pass: { readonly id: string; readonly to: { readonly adapter: IRAdapter<Out> } },
-  view: IRView<In>,
+  view: () => IRView<In>,
   produced: CrossResult<Out>,
   id: string,
+  lazy: boolean,
 ) {
   if (!produced || typeof produced !== 'object' || !('output' in produced))
     throw new PassError('badResult', `Pass ${pass.id}: a cross-IR prepare returns { output, outputId }`);
@@ -250,15 +239,70 @@ export function prepareCross<In, Out>(
       'badResult',
       `Pass ${pass.id}: a cross-IR result needs correspondence entries or a derivation`,
     );
-  const before = view.artifact;
-  const after = createIRArtifact(pass.to.adapter, id, produced.output);
-  const from = { artifact: before.id, revision: before.revision },
-    to = { artifact: after.id, revision: after.revision };
-  const source = view.graph().entities.map(e => e.id),
-    target = openIR(after, pass.to.adapter)
-      .graph()
-      .entities.map(e => e.id);
-  const correspondence = produced.derivation
+  const adapter = defineAdapter(pass.to.adapter);
+  const value = lazy ? immutable(produced.output) : produced.output;
+  let artifact: Artifact<Out> | undefined;
+  const materialize = () => (artifact ??= createIRArtifact(adapter, id, value));
+  const after = lazy
+    ? deferredRecord<Artifact<Out>>(
+        { id, kind: adapter.kind, schemaVersion: adapter.schemaVersion, value },
+        materialize,
+      )
+    : materialize();
+  let sourceEntities: readonly string[] | undefined;
+  let targetEntities: readonly string[] | undefined;
+  const source = () =>
+    (sourceEntities ??= Object.freeze(
+      view()
+        .graph()
+        .entities.map(e => e.id),
+    ));
+  const target = () =>
+    (targetEntities ??= Object.freeze(
+      project(adapter, lazy ? value : materialize().value).entities.map(e => e.id),
+    ));
+  const complete = () => buildCorrespondence(view().artifact, materialize(), source(), target(), produced);
+  const correspondence = lazy
+    ? deferredRecord<EntityCorrespondence>(
+        {
+          // A spanning check can name the endpoints without completing the internal correspondence.
+          get sourceEntities() {
+            return source();
+          },
+          get targetEntities() {
+            return target();
+          },
+        },
+        complete,
+      )
+    : complete();
+  return { after, materialize, correspondence, edits: produced.edits ?? 0, derivation: produced.derivation };
+}
+
+function completeCorrespondence(
+  sourceView: IRView<unknown>,
+  targetView: IRView<unknown>,
+  produced: Pick<CrossResult<unknown>, 'derivation' | 'coverage' | 'correspondence'>,
+): EntityCorrespondence {
+  return buildCorrespondence(
+    sourceView.artifact,
+    targetView.artifact,
+    sourceView.graph().entities.map(e => e.id),
+    targetView.graph().entities.map(e => e.id),
+    produced,
+  );
+}
+
+function buildCorrespondence(
+  before: Artifact,
+  after: Artifact,
+  source: readonly string[],
+  target: readonly string[],
+  produced: Pick<CrossResult<unknown>, 'derivation' | 'coverage' | 'correspondence'>,
+): EntityCorrespondence {
+  const from = { artifact: before.id, revision: before.revision };
+  const to = { artifact: after.id, revision: after.revision };
+  return produced.derivation
     ? correspondenceFromDerivation(
         validateDerivation(produced.derivation, source, target),
         from,
@@ -267,13 +311,32 @@ export function prepareCross<In, Out>(
         target,
         { coverage: produced.coverage },
       )
-    : makeCorrespondence(from, to, source, target, produced.correspondence!);
-  return {
-    after,
-    correspondence,
-    edits: produced.edits ?? 0,
-    ...(produced.derivation ? { derivation: produced.derivation } : {}),
+    : makeCorrespondence(from, to, source, target, produced.correspondence ?? []);
+}
+
+/** Cheap field reads use the stage. The full record is frozen when its other fields or descriptors are read. */
+function deferredRecord<T extends object>(stage: Partial<T>, materialize: () => T): T {
+  const target = {} as T;
+  let ready = false;
+  const finish = () => {
+    if (!ready) {
+      Object.freeze(Object.assign(target, materialize()));
+      ready = true;
+    }
+    return target;
   };
+  return new Proxy(target, {
+    get: (target, key) => Reflect.get(ready || !Object.hasOwn(stage, key) ? finish() : stage, key),
+    has: (_target, key) => Reflect.has(finish(), key),
+    ownKeys: () => Reflect.ownKeys(finish()),
+    getOwnPropertyDescriptor: (_target, key) => Reflect.getOwnPropertyDescriptor(finish(), key),
+    isExtensible: () => Reflect.isExtensible(finish()),
+    preventExtensions: () => Reflect.preventExtensions(finish()),
+    set: () => false,
+    deleteProperty: () => false,
+    setPrototypeOf: () => false,
+    defineProperty: (_target, key, desc) => Reflect.defineProperty(finish(), key, desc),
+  });
 }
 
 export function enforceWrites(
