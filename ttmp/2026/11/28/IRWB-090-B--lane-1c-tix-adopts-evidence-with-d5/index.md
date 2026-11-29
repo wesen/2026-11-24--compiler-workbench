@@ -68,6 +68,7 @@ differential's own `inconclusive` hook; a program with no conclusive case under 
 (`src/tensor/cuda-contract.ts`) is `undecided`, not a rejection; and `optimizeTix` (`src/tensor/index.ts`) returns
 each step's evidence beside `pass`/`accepted`/`changed`.
 
-**Status: see `reference/02-report.md` for the outcome.** Documents: `design-doc/01-design-note-tix-adopts-evidence-with-d5.md`
+**Status: complete** on `c1w2-1c-ds-x/irwb-090-b`: 713 tests pass across the five suites (3 skipped), the baselines
+print `no differences`, `npm run check` is clean, `dist/site` builds and Prettier is clean on the changed files. Documents: `design-doc/01-design-note-tix-adopts-evidence-with-d5.md`
 (written and committed first), `reference/01-diary.md` (one step per action), `reference/02-report.md` (what changed,
 the measurements, what is left for later), `scripts/01-02` (the probes and their before/after output).
