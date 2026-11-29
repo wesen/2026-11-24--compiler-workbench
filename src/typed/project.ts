@@ -5,7 +5,7 @@
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
 import type { PassResult } from '../framework/passes/define-pass.js';
-import { applyTransformation } from '../framework/passes/transformation.js';
+import { applyOutcome } from '../framework/passes/transformation.js';
 import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
@@ -133,31 +133,35 @@ export async function runPipeline(
   for (const name of names) {
     const pass = PASSES[name];
     if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
-    try {
-      const r = await applyTransformation(pass, cur, {
-        manager: options.manager,
-        ensures: [contract],
-        inputs: { origin },
-      });
-      steps.push({
-        pass: name,
-        changed: r.changed,
-        rev: r.artifact.value.rev,
-        edits: r.edits,
-        report: r.report as RevisionReport,
-        result: r,
-      });
-      cur = r.artifact;
-    } catch (e) {
-      if ((e as { code?: string }).code !== 'contractRejected') throw e;
+    const outcome = await applyOutcome(pass, cur, {
+      manager: options.manager,
+      ensures: [contract],
+      inputs: { origin },
+    });
+    if (outcome.status === 'rejected' || outcome.status === 'undecided') {
+      if (!('error' in outcome)) throw new Error('unexpected pending pipeline outcome');
+      if (!outcome.obligations.some(o => o.phase === 'ensures' && o.check.verdict !== 'holds'))
+        throw outcome.error;
       steps.push({
         pass: name,
         changed: false,
         rev: cur.value.rev,
         edits: 0,
-        rejected: (e as Error).message,
+        rejected: outcome.error.message,
       });
+      continue;
     }
+    if (!('result' in outcome)) throw outcome.error;
+    const r = outcome.result;
+    steps.push({
+      pass: name,
+      changed: r.changed,
+      rev: r.artifact.value.rev,
+      edits: r.edits,
+      report: r.report as RevisionReport,
+      result: r,
+    });
+    cur = r.artifact;
   }
   return { artifact: cur, steps };
 }
