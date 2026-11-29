@@ -190,3 +190,47 @@ The mixed-reduction test exposed the original plan/emitter disagreement. The pla
 **What warrants a second pair of eyes.** Review the reason, reduction ordinal, and neighboring max in the test.
 
 **Code review instructions.** Inspect git diff for cuda-source.ts, then run fusion.test.mjs.
+
+## Step 8. Pin the expression that split-k must preserve
+
+The new expectation fails on the previous matcher for matmul. It compares fused expression trees and checks the only surviving ordinary sum in attention.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Replaced the phase 1 expectation on its original three programs. Deleted splitSig and matched with exprSig. Advanced only the split-k transformation version to 2 because the same input can now yield a different artifact.
+
+**Why.** Removing the fused mark introduced an extra binary32 rounding. Preserving the whole fused node retains the original in-order multiply-add fold.
+
+**What worked.** The shared signature already has a distinct operator for a fused reduction. `npm run check` and formatting of all six TypeScript files passed. The staging commit is 446ca0d.
+
+**What didn't work.** `node --test --test-isolation=none --test-name-pattern='split-k after contract' tests/tensor/split-k.test.mjs` failed against the previous matcher with `AssertionError [ERR_ASSERTION]: matmul`, actual `[]` for the fused nodes.
+
+**What I learned.** matmul and mlp have only fused sums after contract. attention also has the normalization sum z.
+
+**What was tricky.** A whole-program unchanged assertion for attention would hide the intended split of z.
+
+**What warrants a second pair of eyes.** The final checks should exercise both blocks and tail for z and preserve both score and out.
+
+**Code review instructions.** Compare the pinned test on 3879b3f with the new one. Inspect exprSig.op and splitRule’s left-hand side.
+
+## Step 9. Validate the three changes together
+
+The second baseline matched the oracle, and the four requested targeted test files passed on the rebuilt third item. The third baseline and full CPU run are in private, self-terminating tmux sessions.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Ran the C0 measurement, source line count, both formatting and type checks, the build and the four targeted files. Started the suite driver with one Node process per file to keep test counts and file isolation.
+
+**Why.** The three requested semantic properties need direct coverage in addition to an unchanged default-mode corpus.
+
+**What worked.** Targeted tests: 33 passed, 0 failed. C0: 384 exports, 10 passed plus one existing TODO. Source: 42,205 lines versus 42,220. Item 2 baseline: no differences, exit 0.
+
+**What didn't work.** No additional diagnostic.
+
+**What I learned.** The two source-size measures can be reported independently: only tensor source changed.
+
+**What was tricky.** The plain C0 command in the first session summarized the file. The per-file in-process TAP reporter exposes pass and TODO counts.
+
+**What warrants a second pair of eyes.** Review archive receipts by file, including the C0 TODO, and check that no GPU test is present.
+
+**Code review instructions.** Run scripts/02-cpu-suite.sh with bash and one suite name. The wrapper records summaries and preserves the diagnostic on failure.

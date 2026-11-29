@@ -13,7 +13,7 @@
 // not an affine form over the shape symbols that an extent's `dim` must be (ir.ts). A statement named for a split
 // whose reduction is already split is rejected with an error (design note, section 7: the extent it would need).
 import { transformation, type Transformation } from '../framework/passes/index.js';
-import { indexRules, type Bindings, type Signature } from '../stdlib/term/terms.js';
+import { indexRules, type Bindings } from '../stdlib/term/terms.js';
 import { rewriteBottomUp } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';
 import { adapter, TixIR } from './ir.js';
@@ -35,18 +35,6 @@ export interface SplitParams {
   readonly width: number;
   readonly statements?: readonly string[];
 }
-
-// Tix expressions for matching in the split passes: the shared `exprSig` (exported from passes.ts since
-// IRWB-085-A) with one read overridden. Decision 4A-1 (IRWB-083 guide finding 7): a fused sum is matched as
-// `reduce:sum`, as before the `:fused` mark existed (IRWB-078-A), so a split still applies to a fused sum and
-// its right-hand side still drops the mark — today's behaviour, which no baseline covered, kept exactly and
-// pinned by a test. The shared signature would leave fused sums alone; whether a fused sum should be split
-// (and its mark kept) or left alone is a semantic choice that belongs to lane 2C, not to a refactor.
-// `args`, `constant` and `attr` are the shared signature's, so the two cannot drift apart but here.
-const splitSig: Signature<Expr> = {
-  ...exprSig,
-  op: e => (e.kind === 'reduce' ? `reduce:${e.op}` : exprSig.op(e)),
-};
 
 type Guard = { readonly oneDimAxis: true };
 const holds = (_g: Guard, _b: Bindings<Expr>, t: Expr) =>
@@ -99,7 +87,7 @@ function split(fn: Fn, op: 'sum' | 'max', { width, statements }: SplitParams): F
     statements: fn.statements.map(s => {
       if (statements && !statements.includes(s.name)) return s;
       let sites = 0;
-      const expr = rewriteBottomUp(splitSig, exprRebuild, index, s.expr, {
+      const expr = rewriteBottomUp(exprSig, exprRebuild, index, s.expr, {
         holds,
         onRewrite: () => sites++,
       });
@@ -131,7 +119,7 @@ function splitPassOf(op: 'sum' | 'max'): Transformation<Module, {}, SplitParams>
   const name = op === 'sum' ? 'split-k' : 'split-max';
   return transformation<Module, {}, SplitParams>({
     id: 'tensor.' + name,
-    version: '1',
+    version: op === 'sum' ? '2' : '1',
     description: `${name}: split each ${op} over one dimension into chunks of the given width`,
     ir: TixIR,
     adapter,
@@ -145,7 +133,7 @@ function splitPassOf(op: 'sum' | 'max'): Transformation<Module, {}, SplitParams>
   });
 }
 
-/** `tensor.split-k`: sums split by `params.width`, checked against the origin under tolerance. */
+/** `tensor.split-k`: unfused sums split by `params.width`, checked against the origin under tolerance. */
 export const splitKPass = splitPassOf('sum');
 /** `tensor.split-max`: maxes split by `params.width`, checked exactly (a max reassociates exactly). */
 export const splitMaxPass = splitPassOf('max');
