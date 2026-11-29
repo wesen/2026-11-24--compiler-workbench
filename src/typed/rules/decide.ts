@@ -14,8 +14,9 @@
  *                            multiple of 32, then `A ≡ B (mod 32)` for all inputs (32 divides 2^32, so the
  *                            congruence survives wrapping), and the two shifts are the same function.
  *
- * `verifyAlgebraRule` runs `verifyRule` (the structural check, every method that applies, the 32-bit sample), then
- * these two; a rule that only they prove has strength `proof`.
+ * `verifyAlgebraRule` is `firstDecided` over the verifier and these two (IRWB-089-A): the verifier's decision when it
+ * is proved (a proof, or a counterexample), else these two in order, else the verifier's 32-bit sample. A rule that
+ * only they prove is proved by them; they do not run when the verifier proved the rule.
  */
 import {
   polyModulo,
@@ -25,6 +26,7 @@ import {
   polyText as polyTextOf,
   type Poly,
 } from '../../stdlib/term/poly.js';
+import { firstDecided, type Check, type Evidence } from '../../framework/check/evidence.js';
 import type { Signature } from '../../stdlib/term/terms.js';
 import type { Pat, Rule, Tpl } from './form.js';
 import { verifyRule, type MethodResult, type RuleEvidence, type VerifyOptions } from './verify.js';
@@ -85,18 +87,18 @@ function constVarsOf(r: Rule): Set<string> {
   return out;
 }
 
-/** symbolic-polynomial: pass when the two sides have one normal form; n/a when a side is not a polynomial. */
+/** symbolic-polynomial: holds when the two sides have one normal form; else unknown (the procedure is incomplete). */
 export function polynomialMethod(r: Rule): MethodResult {
   const ks = constVarsOf(r);
   // a guard other than `pure` restricts the inputs; the normal forms are compared for all of them, which is
   // stronger, so guards need no reading here. A log2 template is not a polynomial (n/a above).
   const L = polynomial(r.lhs, ks),
     R = polynomial(r.rhs, ks);
-  if (!L || !R) return { method: 'symbolic-polynomial', verdict: 'n/a', detail: 'not a polynomial' };
+  if (!L || !R) return { method: 'symbolic-polynomial', verdict: 'unknown', detail: 'not a polynomial' };
   const same = polyText(plus(L, R, -1)) === '0';
   return {
     method: 'symbolic-polynomial',
-    verdict: same ? 'pass' : 'n/a',
+    verdict: same ? 'holds' : 'unknown',
     detail: same
       ? `one normal form over Z/2^32: ${polyText(L)}`
       : `normal forms differ: ${polyText(L)} and ${polyText(R)}`,
@@ -104,9 +106,9 @@ export function polynomialMethod(r: Rule): MethodResult {
 }
 
 const SHIFTS = new Set(['shl', 'shr', 'shru']);
-/** shift-amount-congruence: pass when the rule is `sh(x, A) → sh(x, B)` and `A − B` is 0 modulo 32. */
+/** shift-amount-congruence: holds when the rule is `sh(x, A) → sh(x, B)` and `A − B` is 0 modulo 32; else unknown. */
 export function shiftAmountMethod(r: Rule): MethodResult {
-  const na: MethodResult = { method: 'shift-amount-congruence', verdict: 'n/a' };
+  const na: MethodResult = { method: 'shift-amount-congruence', verdict: 'unknown' };
   const rhs = r.rhs;
   if (!('op' in rhs) || rhs.op !== r.lhs.op || !SHIFTS.has(rhs.op)) return na;
   const [lx, la] = r.lhs.args,
@@ -120,26 +122,76 @@ export function shiftAmountMethod(r: Rule): MethodResult {
   if (polyModulo(diff, 32).size) return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
   return {
     method: 'shift-amount-congruence',
-    verdict: 'pass',
+    verdict: 'holds',
     detail: `the amounts differ by ${polyText(diff)}, a multiple of 32 for every input; ${rhs.op} reads its amount modulo 32`,
   };
 }
 
+/** A decision procedure's result as evidence for the rule's claim: a pass is a proof for all 32-bit inputs. */
+const procedure = (claim: string, m: MethodResult): Evidence => ({
+  claim,
+  verdict: m.verdict === 'holds' ? 'holds' : 'unknown',
+  strength: 'proved',
+  method: m.method,
+  premises: [],
+  ...(m.verdict !== 'holds' ? { reason: m.detail ?? 'does not apply' } : {}),
+  detail: m,
+});
+
 /**
- * `verifyRule`, then the two decision procedures. A counterexample from any of the verifier's methods rejects the
- * rule as before; a rule the verifier could only sample and one of the procedures proves has strength `proof`.
+ * The rule verified as `firstDecided` over four checks of its claim, strongest first: the verifier when its decision
+ * is proved (a proof or a counterexample), `symbolic-polynomial`, `shift-amount-congruence`, then the verifier's own
+ * answer (its 32-bit sample). The verifier runs once. The evidence is the deciding check's; its `methods` are the
+ * verifier's followed by the procedures that ran. The verifier's width argument is worded for negated comparisons,
+ * so a rule it proves at 8 bits rests on this table's (`COMPARISON_ARGUMENT`).
  */
 export function verifyAlgebraRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
-  const e = verifyRule(r, opts);
-  if (e.verdict !== 'sound') return e;
-  const extra = [polynomialMethod(r), shiftAmountMethod(r)];
-  const proved = extra.some(m => m.verdict === 'pass');
+  let verified: RuleEvidence | undefined;
+  const verifier = (): RuleEvidence => {
+    if (!verified) {
+      const e = verifyRule(r, opts);
+      verified = e.method === 'exhaustive-w8' ? { ...e, premises: [COMPARISON_ARGUMENT] } : e;
+    }
+    return verified;
+  };
+  const claim = verifier().claim;
+  const ran: MethodResult[] = [];
+  const run = (method: (r: Rule) => MethodResult): Check<Rule> => ({
+    id: method === polynomialMethod ? 'symbolic-polynomial' : 'shift-amount-congruence',
+    version: '1',
+    run: rule => {
+      const m = method(rule);
+      ran.push(m);
+      return procedure(claim, m);
+    },
+  });
+  // every check answers a value, so the combinator does
+  const decided = firstDecided<Rule>(
+    claim,
+    {
+      id: 'verifier:proved',
+      version: '1',
+      run: () => {
+        const e = verifier();
+        return e.strength === 'proved'
+          ? e
+          : { ...e, verdict: 'unknown', reason: 'the verifier only sampled this rule' };
+      },
+    },
+    run(polynomialMethod),
+    run(shiftAmountMethod),
+    { id: 'verifier', version: '1', run: verifier },
+  ).run(r) as Evidence;
+  const v = verifier();
   return {
-    ...e,
-    methods: [...e.methods, ...extra],
-    ...(proved && e.strength === 'sampled' ? { strength: 'proof' as const } : {}),
-    // the verifier's width argument is worded for negated comparisons; this table's comparison laws are others
-    ...(e.strength === 'reduced-width+argument' ? { argument: COMPARISON_ARGUMENT } : {}),
+    ...v,
+    verdict: decided.verdict,
+    strength: decided.strength,
+    method: decided.method,
+    premises: decided.premises,
+    ...(decided.reason !== undefined && decided.verdict !== 'holds' ? { reason: decided.reason } : {}),
+    parts: decided.parts,
+    methods: [...v.methods, ...ran],
   };
 }
 
