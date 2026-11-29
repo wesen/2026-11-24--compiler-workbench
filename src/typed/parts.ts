@@ -130,6 +130,48 @@ export function calleesOf(p: FunctionPart): readonly string[] {
   return c;
 }
 
+const CALL_GRAPH = new WeakMap<object, ReadonlyMap<string, readonly string[]>>();
+/**
+ * The functions each function calls directly, from `calleesOf`, in `fnOrder`; cached per frozen value.
+ *
+ * The one call graph (IRWB-086-A, lane 4B): the callees of `f` are the names in `f`'s `call` value records —
+ * `calleesOf` — which the four statement walks this replaces (inline's `cyclic` and its call-site counter,
+ * `dfe`'s `callees`, `mutate.ts`'s `callGraph`) were found equal to on every corpus project, at r0 and after
+ * every pass of O2 and `speed`, in sets and multiplicities (this ticket's probe 01). A callee name the
+ * program does not define can appear (see `closureOf`); a caller that walks the graph must decide what to
+ * do with one. `mutate.ts` has the store variant (`callGraph(st)`), which reads the same records from a
+ * working store through the function-id-to-name map.
+ */
+export function callGraph(v: TypedBlocks): ReadonlyMap<string, readonly string[]> {
+  let g = CALL_GRAPH.get(v);
+  if (!g) {
+    const parts = partsOf(v);
+    g = new Map(v.fnOrder.map(name => [name, calleesOf(parts.get(name)!)]));
+    if (isCanonical(v)) CALL_GRAPH.set(v, g);
+  }
+  return g;
+}
+
+const SITES = new WeakMap<object, ReadonlyMap<string, number>>();
+/**
+ * The number of `call` values that name each function, over the whole program; cached per frozen value.
+ *
+ * Inline's call-site counter (the fifth walk of lane 4B): a callee with one call site in the program is
+ * inlinable under `maxSingle`, so the counts are program-wide, not per caller. The same definition as the
+ * call graph — the `call` value records — so the counts agree with the callee sets by construction.
+ */
+export function callSites(v: TypedBlocks): ReadonlyMap<string, number> {
+  let s = SITES.get(v);
+  if (!s) {
+    const counts = new Map<string, number>();
+    for (const x of Object.values(v.values))
+      if (x.op === 'call') counts.set(x.imm as string, (counts.get(x.imm as string) ?? 0) + 1);
+    s = counts;
+    if (isCanonical(v)) SITES.set(v, s);
+  }
+  return s;
+}
+
 /** Whether any function of the program has frame arrays (the evaluator then adds a stack area to guest memory). */
 export function hasFrameArrays(v: TypedBlocks): boolean {
   return Object.values(v.fns).some(f => !!f.arrayBytes);

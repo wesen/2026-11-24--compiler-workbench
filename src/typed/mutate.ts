@@ -412,26 +412,18 @@ export const mutantPass: TypedPass = typedPass({
 
 // ---------- what classifying a mutant needs ----------
 
-/** The functions each function calls directly. */
+/**
+ * The functions each function calls directly — the store variant of the one call graph (`parts.callGraph`):
+ * the same definition (a function's callees are the names in its `call` value records), read from the
+ * working store's records instead of a frozen value, because `affected` and `closure` take a `Store` and two
+ * tools call them (mutation-classify, mutation-score-candela). `ValueRec.fn` holds the function's *record
+ * id*, not its name, so the scan goes through the id-to-name map of `st.fns`.
+ */
 export function callGraph(st: Store): Map<string, Set<string>> {
-  const out = new Map<string, Set<string>>();
-  for (const f of st.fns.values()) {
-    const callees = new Set<string>();
-    const walk = (id: string | undefined) => {
-      if (!id) return;
-      const v = st.get(id) as ValueRec;
-      if (v.op === 'call') callees.add(v.imm as string);
-      v.args.forEach(walk);
-    };
-    for (const b of f.blocks)
-      for (const sid of b.stmts) {
-        const s = st.get(sid) as StmtRec;
-        walk(s.value);
-        walk(s.cond);
-        walk(s.addr);
-      }
-    out.set(f.name, callees);
-  }
+  const nameOf = new Map([...st.fns.values()].map(f => [f.id, f.name]));
+  const out = new Map<string, Set<string>>([...st.fns.keys()].map(n => [n, new Set<string>()]));
+  for (const e of st.ents.values())
+    if (e.kind === 'value' && e.op === 'call') out.get(nameOf.get(e.fn)!)?.add(e.imm as string);
   return out;
 }
 

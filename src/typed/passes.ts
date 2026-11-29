@@ -52,6 +52,7 @@ import { rotateSpec } from './rotate.js';
 import { promoteSpec } from './promote.js';
 import { websSpec } from './webs.js';
 import { makeInline } from './inline.js';
+import { callGraph } from './parts.js';
 import { eqsatSpec } from './eqsat.js';
 import { copyReads, guardPlan, threadTests } from './guards.js';
 import { ssaAnalysis, type SsaFn } from './ssa.js';
@@ -975,27 +976,13 @@ const dfeDefinition = transformation<TypedBlocks, Record<string, any>, Record<st
       throw new TxError('unsupported', 'dfe needs params.roots: the functions the host calls');
     const st = Store.from(before.value);
     for (const r of roots) st.fn(r);
-    const callees = (f: WorkFn): string[] => {
-      const out = new Set<string>();
-      const walk = (id: string | undefined) => {
-        if (!id) return;
-        const v = st.get(id) as ValueRec;
-        if (v.op === 'call') out.add(v.imm as string);
-        v.args.forEach(walk);
-      };
-      for (const b of f.blocks)
-        for (const sid of b.stmts) {
-          const s = st.get(sid) as StmtRec;
-          walk(s.value);
-          walk(s.cond);
-          walk(s.addr);
-        }
-      return [...out];
-    };
+    // the one call graph (parts.ts): a function's callees are the names in its `call` value records, which
+    // the statement walk this replaced was found equal to on the whole corpus (this ticket's probe 01)
+    const graph = callGraph(before.value);
     const reached = new Set<string>(roots),
       todo = [...roots];
     while (todo.length)
-      for (const c of callees(st.fn(todo.pop()!))) if (!reached.has(c)) (reached.add(c), todo.push(c));
+      for (const c of graph.get(todo.pop()!) ?? []) if (!reached.has(c)) (reached.add(c), todo.push(c));
     const dead = [...st.fns.keys()].filter(n => !reached.has(n));
     if (!dead.length) return;
     const rev = before.value.rev + 1;

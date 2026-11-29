@@ -1,0 +1,7 @@
+records: 2678 functions: 5
+partsOf(v0), first call: 1.570 ms
+partsOf(v0), cached: 0.000 ms
+callSites(v0), first call: 0.539 ms
+callGraph(v0), first call (partsOf cached): 0.233 ms
+speed-ish chain (dce,inline,inline,dfe), check=true: 146.60 68.19 110.40 ms per application (4 passes)
+speed-ish chain (dce,inline,inline,dfe), check=false: 65.52 50.06 56.92 ms per application (4 passes)

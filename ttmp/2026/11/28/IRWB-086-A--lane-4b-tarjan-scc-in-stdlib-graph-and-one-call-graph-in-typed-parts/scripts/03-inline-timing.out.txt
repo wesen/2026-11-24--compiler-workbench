@@ -1,0 +1,8 @@
+old cyclic (statement walk, no cache): 0.442 ms
+old sites counter (statement walk, no cache): 0.327 ms
+new cyclic, first call (builds partsOf): 18.354 ms
+new cyclic, cached callGraph: 0.025 ms
+partsOf build (fresh, uncached): 20.358 ms
+callSites, first call (uncached value): 14.579 ms
+cycles equal: true (0 cyclic fns)
+sites equal: true

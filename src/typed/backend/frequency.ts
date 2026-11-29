@@ -12,6 +12,8 @@
  * Cycles are strongly connected components, not natural loops, because a rotated loop can be irreducible.
  */
 import type { BlockRec, StmtRec, Store, WorkFn } from '../model.js';
+import { depthFirst } from '../../stdlib/graph/orders.js';
+import { stronglyConnected } from '../../stdlib/graph/scc.js';
 import type { MInsn } from './encode.js';
 
 export interface Edge {
@@ -50,64 +52,18 @@ export function targetsOf(st: Store, b: BlockRec): string[] {
   }
 }
 
-/** Strongly connected components (Tarjan, iterative); returns each block's component and which ones are cycles. */
-function components(blocks: readonly string[], succ: (b: string) => readonly string[]) {
-  const index = new Map<string, number>(),
-    low = new Map<string, number>(),
-    comp = new Map<string, number>(),
-    onStack = new Set<string>(),
-    stack: string[] = [];
-  const cyclic: boolean[] = [];
-  let n = 0;
-  for (const root of blocks) {
-    if (index.has(root)) continue;
-    const work: { b: string; i: number }[] = [{ b: root, i: 0 }];
-    index.set(root, n);
-    low.set(root, n++);
-    stack.push(root);
-    onStack.add(root);
-    while (work.length) {
-      const top = work[work.length - 1];
-      const ss = succ(top.b);
-      if (top.i < ss.length) {
-        const s = ss[top.i++];
-        if (!index.has(s)) {
-          index.set(s, n);
-          low.set(s, n++);
-          stack.push(s);
-          onStack.add(s);
-          work.push({ b: s, i: 0 });
-        } else if (onStack.has(s)) low.set(top.b, Math.min(low.get(top.b)!, index.get(s)!));
-        continue;
-      }
-      work.pop();
-      if (work.length) {
-        const parent = work[work.length - 1].b;
-        low.set(parent, Math.min(low.get(parent)!, low.get(top.b)!));
-      }
-      if (low.get(top.b) === index.get(top.b)) {
-        const id = cyclic.length,
-          members: string[] = [];
-        for (;;) {
-          const x = stack.pop()!;
-          onStack.delete(x);
-          comp.set(x, id);
-          members.push(x);
-          if (x === top.b) break;
-        }
-        cyclic.push(members.length > 1 || succ(top.b).includes(top.b));
-      }
-    }
-  }
-  return { comp, cyclic };
-}
+/** Strongly connected components of the function's blocks, in Tarjan's completion order, with cycle flags
+ * (the library's Tarjan; before IRWB-086-A this was a private copy, and the reverse postorder below a
+ * second one). */
+const componentsOf = (ids: readonly string[], succ: (b: string) => readonly string[]) =>
+  stronglyConnected({ nodes: ids, succ });
 
 export function blockFrequencies(st: Store, f: WorkFn): Frequencies {
   const ids = f.blocks.map(b => b.id);
   const known = new Set(ids);
   const succ = new Map(f.blocks.map(b => [b.id, targetsOf(st, b).filter(s => known.has(s))]));
   const trapping = new Set(f.blocks.filter(b => lastOf(st, b)?.op === 'trap').map(b => b.id));
-  const { comp, cyclic } = components(ids, b => succ.get(b) ?? []);
+  const { component: comp, cyclic } = componentsOf(ids, b => succ.get(b) ?? []);
   const inCycle = (b: string) => cyclic[comp.get(b)!];
   const edges: Edge[] = [];
   for (const b of ids) {
@@ -127,29 +83,9 @@ export function blockFrequencies(st: Store, f: WorkFn): Frequencies {
     }
     edges.push({ from: b, to: T, prob: pT }, { from: b, to: E, prob: 1 - pT });
   }
-  // reverse postorder from the entry, then the unreachable blocks (which keep 0)
-  const seen = new Set<string>(),
-    post: string[] = [];
-  const dfs = (root: string) => {
-    const work: { b: string; i: number }[] = [{ b: root, i: 0 }];
-    seen.add(root);
-    while (work.length) {
-      const top = work[work.length - 1],
-        ss = succ.get(top.b)!;
-      if (top.i < ss.length) {
-        const s = ss[top.i++];
-        if (!seen.has(s)) {
-          seen.add(s);
-          work.push({ b: s, i: 0 });
-        }
-      } else {
-        post.push(top.b);
-        work.pop();
-      }
-    }
-  };
-  if (ids.length) dfs(ids[0]);
-  const rpo = post.reverse();
+  // reverse postorder from the entry (the library's depthFirst, the same explicit-stack walk in the same
+  // successor order), then the unreachable blocks (which keep 0)
+  const rpo = ids.length ? depthFirst({ nodes: ids, entry: ids[0], succ: b => succ.get(b) ?? [] }).rpo : [];
   const into = new Map<string, Edge[]>(ids.map(b => [b, []]));
   for (const e of edges) into.get(e.to)!.push(e);
   const freq = new Map<string, number>(ids.map(b => [b, 0]));

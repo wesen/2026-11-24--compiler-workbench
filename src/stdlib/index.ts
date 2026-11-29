@@ -14,7 +14,8 @@
  *             direction, widening at loop heads, over the caller's lattice (generalises liveness)
  *             solveFor — demand-driven equation solving (local fixpoints, Fecht–Seidl): unknowns created
  *             on demand, with widening and a budget (SCCP)
- *   graph/    orders, dominators, natural loops — over one digraph: nodes, an entry, successors
+ *   graph/    orders, dominators, natural loops — over one digraph: nodes, an entry, successors;
+ *             scc — strongly connected components (Tarjan), with cycle flags, over a graph without an entry
  *   lattice/  lattices — join, order and widening: the set, flat, interval and map lattices
  *             (dataflow's ranges analysis, and SCCP's flat lattice of SSA names)
  *   affine/   forms — linear expressions over index variables, computed exactly; distances — dependence
@@ -49,6 +50,8 @@ export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liven
 
 export { predecessors } from './graph/digraph.js';
 export type { Digraph, Edge } from './graph/digraph.js';
+export { stronglyConnected } from './graph/scc.js';
+export type { Components } from './graph/scc.js';
 export { depthFirst } from './graph/orders.js';
 export type { DfsOrder } from './graph/orders.js';
 export { dominates, dominators, dominatorTree } from './graph/dominators.js';

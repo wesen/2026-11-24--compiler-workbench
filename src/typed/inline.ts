@@ -27,6 +27,8 @@ import type { CorrespondenceEntry } from '../framework/ir/types.js';
 import type { DataflowResult } from '../framework/dataflow/analysis.js';
 import { ANALYSES, hasEffect, liveView, stmtValues } from './analyses.js';
 import { BlocksIR, blocksAdapter } from './ir.js';
+import { callGraph, callSites } from './parts.js';
+import { stronglyConnected } from '../stdlib/graph/scc.js';
 import {
   Store,
   type BlockRec,
@@ -87,38 +89,21 @@ function leavesStayPut(st: Store, f: WorkFn): boolean {
   return true;
 }
 
-/** Functions in a cycle of the call graph (including direct recursion). */
-function cyclic(st: Store): Set<string> {
-  const edges = new Map<string, Set<string>>();
-  for (const f of st.fns.values()) {
-    const out = new Set<string>();
-    for (const b of f.blocks)
-      for (const sid of b.stmts)
-        for (const v of stmtValues(st.get(sid) as StmtRec)) {
-          const walk = (id: string) => {
-            const x = st.get(id) as ValueRec;
-            if (x.op === 'call') out.add(x.imm as string);
-            x.args.forEach(walk);
-          };
-          walk(v);
-        }
-    edges.set(f.name, out);
-  }
+/**
+ * Functions in a cycle of the call graph (including direct recursion): the cycle flags of the strongly
+ * connected components of the one call graph (`parts.callGraph`), whose callees outside the program have no
+ * outgoing edges and so can lie on no cycle. Before IRWB-086-A this was a per-function reachability search
+ * (quadratic) over a private copy of the walk.
+ */
+function cyclic(v: TypedBlocks): Set<string> {
+  const graph = callGraph(v),
+    defined = new Set(graph.keys());
+  const scc = stronglyConnected({
+    nodes: [...defined],
+    succ: f => (graph.get(f) ?? []).filter(c => defined.has(c)),
+  });
   const out = new Set<string>();
-  for (const start of edges.keys()) {
-    const seen = new Set<string>(),
-      todo = [...(edges.get(start) ?? [])];
-    while (todo.length) {
-      const n = todo.pop()!;
-      if (n === start) {
-        out.add(start);
-        break;
-      }
-      if (seen.has(n)) continue;
-      seen.add(n);
-      todo.push(...(edges.get(n) ?? []));
-    }
-  }
+  for (const [f, id] of scc.component) if (scc.cyclic[id]) out.add(f);
   return out;
 }
 
@@ -429,25 +414,14 @@ export function makeInline(
       const src = Store.from(before.value),
         st = Store.from(before.value);
       const live = facts.live as DataflowResult;
-      const cycles = cyclic(src);
+      const cycles = cyclic(before.value);
       const refused = new Map<string, string | null>();
       const ok = (name: string) => {
         if (!src.fns.has(name)) return false;
         if (!refused.has(name)) refused.set(name, refuseCallee(src, src.fn(name), cycles));
         return refused.get(name) === null;
       };
-      const sites = new Map<string, number>();
-      for (const f of src.fns.values())
-        for (const b of f.blocks)
-          for (const sid of b.stmts)
-            for (const v of stmtValues(src.get(sid) as StmtRec)) {
-              const walk = (id: string) => {
-                const x = src.get(id) as ValueRec;
-                if (x.op === 'call') sites.set(x.imm as string, (sites.get(x.imm as string) ?? 0) + 1);
-                x.args.forEach(walk);
-              };
-              walk(v);
-            }
+      const sites = callSites(before.value);
       const rev = before.value.rev + 1;
       const edits: Edit[] = [],
         touched: string[] = [];
