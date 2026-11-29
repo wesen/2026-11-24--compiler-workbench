@@ -5,7 +5,7 @@
 //   - check:    dist/framework/check/index.js exports all, firstDecided, byParts (Evidence values as plain objects)
 //   - relation: dist/framework/relation.js exports composeRelation
 //   - strategy: dist/framework/strategy/index.js exports run, seq, attempt (the certificate, the two modes)
-//   - Typed:    dist/typed/backend/index.js exports backendChain(options) (select ; attempt(coalesce) ; allocate ; encode)
+//   - Typed:    dist/typed/backend/index.js exports backendTerm(options) (select ; attempt(coalesce) ; allocate ; encode)
 // The surface test reports the framework's exported names now (a number for each phase's report), and holds the
 // round's target, a third fewer than 404, as todo.
 import test from 'node:test';
@@ -181,14 +181,14 @@ test(
     const B = await import('../../dist/typed/backend/index.js');
     for (const id of projectIds().slice(0, 3)) {
       const blocks = Program.fromProject(projectSource(id, projectFiles(id))).artifact();
-      const chain = B.backendChain({});
+      const chain = B.backendTerm({});
       const stepwise = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'stepwise' });
       const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
-      const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager() });
+      const today = B.lowerToImage(blocks);
       assert.equal(
         stepwise.result.artifact.revision,
         today.image.revision,
-        `${id}: the image of today's stepped lowering`,
+        `${id}: the image of the direct lowering`,
       );
       assert.equal(fused.result.artifact.revision, stepwise.result.artifact.revision, `${id}: same artifact`);
       assert.deepEqual(

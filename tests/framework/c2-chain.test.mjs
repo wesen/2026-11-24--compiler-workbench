@@ -161,7 +161,7 @@ test('3. attemptStep(coalesce) with the default tolerance rejects the planted co
     const outcomes = [];
     for (const mode of MODES) {
       const { fns } = plant.fns();
-      const o = await run(B.backendChain({ options: plant.options, fns, check }), blocks, {
+      const o = await run(B.backendTerm({ options: plant.options, fns, check }), blocks, {
         manager: new AnalysisManager(),
         mode,
       });
@@ -190,7 +190,7 @@ test('4. RunContext.pending owes every step and publishes nothing', async () => 
   const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), validate: false });
   for (const mode of MODES) {
     const manager = new AnalysisManager();
-    const o = await run(B.backendChain({ endToEnd: true }), blocks, {
+    const o = await run(B.backendTerm({ endToEnd: true }), blocks, {
       manager,
       mode,
       pending: { reason: 'validate is off' },
@@ -214,7 +214,7 @@ test('4. RunContext.pending owes every step and publishes nothing', async () => 
   }
   assert.throws(
     () =>
-      runSync(B.backendChain({}), blocks, {
+      runSync(B.backendTerm({}), blocks, {
         manager: new AnalysisManager(),
         pending: { reason: 'r' },
         store: {},
