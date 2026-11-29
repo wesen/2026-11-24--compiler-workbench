@@ -51,7 +51,9 @@ export interface Decision {
   evidence?: unknown;
   alternatives?: Array<{ name: string; accepted: boolean; reason: string; metrics?: Record<string, number> }>;
 }
-export interface Derivation {
+/** One source-to-target entity relation as the compilation database persists it (`DerivationRecord` adds who made it).
+ * Named apart from `ir/derivation.ts`'s `Derivation`, a producer's step record for one revision change. */
+export interface DerivationEdge {
   source: EntityRef;
   target: EntityRef;
   relation: string;
@@ -111,14 +113,14 @@ export interface PassInvocationIdentity {
  * A policy always runs again, so cached algorithm output cannot bypass a current check.
  */
 export interface PassPolicyContext extends PassContext, PassInvocationIdentity {}
-export interface PassPolicyResult {
+interface PassPolicyResult {
   readonly cached: boolean;
 }
-export interface PassPolicyCacheCandidate {
+interface PassPolicyCacheCandidate {
   readonly originInvocation: string;
   readonly key: string;
 }
-export interface PassPolicyReuse {
+interface PassPolicyReuse {
   readonly allow: boolean;
   readonly reason: string;
 }
@@ -179,13 +181,4 @@ export function task<P>(id: string, pass: string, params: P): Task<P> {
 
 export function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
-}
-
-export function finite(value: unknown, name: string): asserts value is number {
-  assert(typeof value === 'number' && Number.isFinite(value), `${name} must be finite`);
-}
-
-export function positive(value: unknown, name: string): asserts value is number {
-  finite(value, name);
-  assert(value > 0, `${name} must be positive`);
 }

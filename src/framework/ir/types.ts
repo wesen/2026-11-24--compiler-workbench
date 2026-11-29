@@ -1,5 +1,7 @@
 import type { Artifact, Diagnostic, EntityRef } from '../core/types.js';
-export interface VersionRef {
+/** An id and a version: the identity of an IR adapter, of its descriptor, and of an IR-side predicate.
+ * Named apart from `contracts/types.ts`'s `VersionRef`, a reference to a registered contract definition. */
+export interface NamedVersion {
   readonly id: string;
   readonly version: string;
 }
@@ -61,7 +63,7 @@ export interface IRVisualization {
   readonly kind: string;
   readonly data: unknown;
 }
-export interface IRAdapter<T = unknown> extends VersionRef {
+export interface IRAdapter<T = unknown> extends NamedVersion {
   readonly kind: string;
   readonly schemaVersion: string;
   readonly description: string;
@@ -79,7 +81,7 @@ export interface IRAdapter<T = unknown> extends VersionRef {
   deserialize?(text: string): T;
   visualize?(value: T, selection: readonly string[]): IRVisualization;
 }
-export interface AdapterDescriptor extends VersionRef {
+export interface AdapterDescriptor extends NamedVersion {
   readonly kind: string;
   readonly schemaVersion: string;
   readonly description: string;
@@ -174,7 +176,9 @@ export interface EntityTrace {
   readonly steps: readonly TraceStep[];
   readonly current: readonly IRRef[];
 }
-export interface TransformationResult<T = unknown> {
+/** What an `IREdit` produces when prepared, committed, or handed to `EditOptions.verify`.
+ * Named apart from `passes/transformation.ts`'s TransformationResult, a pass's result with its evidence. */
+export interface EditResult<T = unknown> {
   readonly artifact: Artifact<T>;
   readonly changes: ChangeSet;
   readonly correspondence: EntityCorrespondence;
@@ -187,10 +191,7 @@ export interface EditAcceptance {
 }
 export interface EditOptions<T = unknown> {
   readonly label?: string;
-  readonly verify?: (
-    result: TransformationResult<T>,
-    before: Artifact<T>,
-  ) => EditAcceptance | Promise<EditAcceptance>;
+  readonly verify?: (result: EditResult<T>, before: Artifact<T>) => EditAcceptance | Promise<EditAcceptance>;
 }
 export interface RelationSpec {
   readonly id?: string;
@@ -223,8 +224,8 @@ export interface IREdit<T = unknown> {
     reason?: Reason,
   ): void;
   preview(): IRGraph;
-  prepare(): TransformationResult<T>;
-  commit(): Promise<TransformationResult<T>>;
+  prepare(): EditResult<T>;
+  commit(): Promise<EditResult<T>>;
   rollback(reason?: string): void;
 }
 export interface IRView<T = unknown> {

@@ -17,8 +17,8 @@ import type { AnalysisDefinition, CheckResult, IRType } from '../contracts/types
 import { openIR } from '../ir/view.js';
 import { diff } from '../ir/diff.js';
 import type { ChangeSet, IRAdapter, IRView } from '../ir/types.js';
-import type { Lattice } from './lattices.js';
-import { solve, type FlowGraph, type Solution } from './solver.js';
+import type { Lattice } from '../../stdlib/lattice/lattices.js';
+import { solve, type FlowGraph, type Solution } from '../../stdlib/flow/solve.js';
 
 /** One independently solved region of an IR, usually a function. */
 export interface FlowRegion {
@@ -27,12 +27,12 @@ export interface FlowRegion {
 }
 
 /** Kinds the analysis reads. A trailing `*` matches a prefix (`stmt.*`). */
-export interface ReadSet {
+interface ReadSet {
   readonly entities: readonly string[];
   readonly relations: readonly string[];
 }
 
-export interface DataflowSpec<S, V, C = unknown> {
+interface DataflowSpec<S, V, C = unknown> {
   readonly id: string;
   readonly version: string;
   readonly description: string;
@@ -53,7 +53,7 @@ export interface DataflowSpec<S, V, C = unknown> {
 }
 
 /** One region's encoded in/out facts of every block. */
-export interface RegionFacts {
+interface RegionFacts {
   readonly in: Readonly<Record<string, Json>>;
   readonly out: Readonly<Record<string, Json>>;
   readonly iterations: number;
@@ -83,7 +83,7 @@ const matches = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 
 /** The changes in `changes` that touch what an analysis reads. */
-export function readsTouched(reads: ReadSet, changes: ChangeSet): readonly string[] {
+function readsTouched(reads: ReadSet, changes: ChangeSet): readonly string[] {
   const touched = new Set<string>();
   for (const c of changes.entities) {
     for (const e of [c.before, c.after])

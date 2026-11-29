@@ -20,7 +20,7 @@ import {
   type EntityCorrespondence,
   type IRAdapter,
   type IRView,
-  type TransformationResult,
+  type EditResult as TransformationResult,
   type EditOptions,
 } from '../framework/ir/index.js';
 import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';

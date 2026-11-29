@@ -1,5 +1,11 @@
 import { canonical, fingerprint, immutable } from '../framework/core/data.js';
-import type { EntityTarget, IREntity, IRRef, RevisionRef, VersionRef } from '../framework/ir/types.js';
+import type {
+  EntityTarget,
+  IREntity,
+  IRRef,
+  NamedVersion as VersionRef,
+  RevisionRef,
+} from '../framework/ir/types.js';
 import { compareText, syncFunction, synchronous } from '../framework/ir/common.js';
 import { readIR } from '../framework/ir/readers.js';
 import type { IRReader } from '../framework/ir/readers.js';

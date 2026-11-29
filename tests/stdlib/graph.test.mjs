@@ -18,7 +18,7 @@ import {
   naturalLoops,
   predecessors,
 } from '../../dist/stdlib/index.js';
-import { depthFirst as solverDepthFirst } from '../../dist/framework/dataflow/solver.js';
+import { depthFirst as solverDepthFirst } from '../../dist/stdlib/flow/solve.js';
 import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor();

@@ -46,7 +46,7 @@ export class ScopedMap<K, V> {
   }
 }
 
-export interface Scope {
+interface Scope {
   open(): void;
   close(): void;
 }

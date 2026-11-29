@@ -126,3 +126,188 @@ unchanged.
   changed, a deletion, or an aliased import line.
 - Re-run the evidence: `node scripts/01-census.mjs after && node scripts/02-surface.mjs after && node scripts/03-census-summary.mjs after`.
 - Re-run the oracle: `npm run build && node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check`.
+
+## Step 2: the dead-export pass and the four renames
+
+**Summary.** The 26 "nobody" names of the lane's files lose their `export` (24) or are deleted (2), and the four
+duplicate names are renamed in this lane's declarations; `tsc` is clean after each group.
+
+### What I did
+
+- **De-exported 24 names**, one line each, keeping the code and its doc comment: `core/types.ts`
+  `PassPolicyCacheCandidate`, `PassPolicyResult`, `PassPolicyReuse`; `core/records.ts` `InputDependency`,
+  `TaskDependency`, `KindDescriptor`; `core/runtime.ts` `artifactKey`, `CompilerOptions`, `RunOptions`;
+  `core/sha256.ts` `Sha256`; `dataflow/analysis.ts` `DataflowSpec`, `ReadSet`, `RegionFacts`, `readsTouched`;
+  `dataflow/scoped.ts` `Scope`; `ir/adapters.ts` `compareRelations`; `ir/attribution.ts` `CreditGroup`,
+  `CreditLink`, `CreditSide`; `ir/common.ts` `nonempty`; `ir/derivation.ts` `DerivationRelation`,
+  `LocalityPolicy`; `ir/traversal.ts` `relationFilter`; `contracts/differential.ts` `CaseComparison`.
+- **Deleted the two names nothing uses at all**: `core/types.ts`'s `finite` and `positive` (the second calls the
+  first and nothing calls either).
+- **Removed a dead import** in `core/runtime.ts`: `CacheExplanation` was imported there and never used.
+- **Renamed** `core/types.ts` `Derivation` → `DerivationEdge`, `core/records.ts` `Dependency` →
+  `InvocationDependency`, `ir/types.ts` `VersionRef` → `NamedVersion` and `ir/types.ts` `TransformationResult` →
+  `EditResult`, each with a doc comment naming the other copy it is now distinguishable from; `core/records.ts`,
+  `core/runtime.ts` and `ir/transactions.ts` follow the new names.
+- **Aliased the import lines** of the six labs files that imported the two renamed `ir/types.ts` names
+  (`src/labs/{lab,patterns,rewrites,types}.ts`, `src/labs/conformance/{02-ir-manipulation,03-strategy-contracts}.ts`):
+  `EditResult as TransformationResult`, `NamedVersion as VersionRef`.
+
+### Why
+
+- The brief's rule is the census's "nobody" row: a name no file outside its defining file imports. Most of the 24
+  are shape types of an exported signature, which stay and only lose their name; `finite`/`positive` are the only
+  ones with no use at all.
+- The labs' bodies use the old spelling in many places and this lane may change import lines only, so an aliased
+  import line keeps the labs compiling and their wording unchanged.
+
+### What worked
+
+- `npm run check` was clean after the renames and the aliases, in one pass, with no test changes: no test imports any
+  of the four names.
+- De-exporting a type an exported declaration mentions (for example `RegionFacts` in `DataflowResult.regions`) is
+  fine with `declaration: true`: TypeScript emits it as a local declaration in the `.d.ts`.
+
+### What didn't work
+
+- **De-exporting `CacheExplanation`** (`core/records.ts`), the one row that *became* nobody when I removed its unused
+  import from `core/runtime.ts`, fails the build:
+  ```
+  src/framework/core/query.ts(129,3): error TS4053: Return type of public method from exported class has or is using name 'CacheExplanation' from external module ".../src/framework/core/records" but cannot be named.
+  src/framework/core/runtime.ts(604,3): error TS4053: Return type of public method from exported class has or is using name 'CacheExplanation' from external module ".../src/framework/core/records" but cannot be named.
+  ```
+  `Queries.compare` (`query.ts:129`) and `CompilationRun.explainCache` (`runtime.ts:598`) have no written return
+  type, so their inferred type mentions the interface and the declaration emit has to name it. Fixed by keeping the
+  `export` and writing the reason above the interface. The other two ways out — annotating both methods (which means
+  writing `CacheExplanation` in their signatures, so they import it, so it must stay exported anyway; and `compare`
+  returns it nested inside a `tasks` array) and inlining the shape into both methods — buy nothing.
+- `assert s.count('VersionRef')==2` in my rewrite script failed with `AssertionError: 3`: the replacement text itself
+  mentions `VersionRef` in the comment that says what the new name is not. The script's assertion was wrong, not the
+  file; fixed by counting `extends VersionRef` instead. The same script then renamed the mention inside its own new
+  comment (`'s EditResult`) and had to have it put back to `TransformationResult`.
+
+### What I learned
+
+- The census's "nobody" list is not stable under your own edits: removing a dead *import* turns the imported name
+  into a nobody row, and the compiler then explains why the export must stay. That is the brief's "confirm each with
+  `tsc`" step doing real work: 25 of 26 removals are dead, one is only apparently dead.
+- An aliased import line is the cheapest way to rename a framework type that a non-lane file uses in its own public
+  API without editing that file's body.
+
+### What was tricky
+
+- `EditResult` is only shorter than `TransformationResult`, so Prettier reflowed `EditOptions.verify` from three lines
+  to one. That is the only formatting change inside the renames.
+
+### What warrants a second pair of eyes
+
+- The claim that `CacheExplanation` must stay exported: a reviewer who prefers explicit return types on
+  `Queries.compare` and `CompilationRun.explainCache` over one exported name should say so, but it moves work into a
+  later phase rather than into a cleanup lane.
+- The six aliased import lines in `src/labs/` (K2's files).
+
+### Code review instructions
+
+- `git diff src/framework/core src/framework/ir src/framework/contracts/differential.ts src/framework/dataflow/scoped.ts`:
+  every hunk should be an `export` removed, a deletion, or a rename — no logic.
+- `git diff src/labs`: six import lines and nothing else.
+
+## Step 3: delete the two dataflow shims and port their importers
+
+**Summary.** `src/framework/dataflow/lattices.ts` and `solver.ts` are deleted; their two framework importers and two
+domain importers name `src/stdlib` directly, and the four test files that imported through the shims follow.
+
+### What I did
+
+- `git rm src/framework/dataflow/lattices.ts src/framework/dataflow/solver.ts` (10 lines each).
+- `src/framework/dataflow/index.ts` loses its two `export *` lines and keeps `analysis.js` and `scoped.js`.
+- `src/framework/dataflow/analysis.ts` imports `Lattice` from `../../stdlib/lattice/lattices.js` and
+  `solve`/`FlowGraph`/`Solution` from `../../stdlib/flow/solve.js`.
+- `src/typed/analyses.ts` and `src/workbench/workbench.ts`: the same two imports, and its one import, now from `../stdlib/`.
+- Tests: `tests/stdlib/graph.test.mjs` (`depthFirst as solverDepthFirst` from `dist/stdlib/flow/solve.js`);
+  `tests/framework/ext-e4.test.mjs` (one import line becomes two: `dataflow`, `flowGraphOf` from the framework layer,
+  `lattice`, `solve`, `DataflowError`, `I32_MAX` from `dist/stdlib/index.js`).
+- The two tests that asserted the shims exist are turned around (see the report for the exact before/after):
+  `tests/stdlib/solve.test.mjs` "solve: the framework dataflow layer re-exports the library solver, one copy not two"
+  and `tests/stdlib/lattice.test.mjs` "the framework re-exports these lattices, so there is one copy".
+
+### Why
+
+- The two files are `export *` lines from the library with a paragraph of comment: the only indirection left from a
+  move that finished in IRWB-048-B / IRWB-053-A. Their importers are four source files and four tests.
+
+### What worked
+
+- `npm run build` after the port was clean; the suites that touch dataflow (`tests/framework`, `tests/stdlib`) pass.
+
+### What didn't work
+
+- Prettier on the four test files reformatted them wholesale (the repository's `.prettierrc.json` is 110 columns and
+  the test files were written at ~100, and `format:check` only covers `src/**/*.ts`). `tests/framework/ext-e4.test.mjs`
+  showed a 140-line diff for a one-line change. Fixed by `git checkout HEAD --` on the four test files and re-applying
+  only the intended lines, then leaving them unformatted, as they were.
+
+### What I learned
+
+- `tests/stdlib/graph.test.mjs` imported the solver's `depthFirst` through the shim because `src/stdlib/index.ts`
+  does not re-export it (the graph module's `depthFirst` owns that name there). The import now names
+  `dist/stdlib/flow/solve.js` directly, which is what that comment in `src/stdlib/index.ts` says the shim existed for;
+  the comment is now stale and is reported, not edited (that file is outside the lane).
+
+### What was tricky
+
+- The two "one copy, not two" tests had to keep their claim while the object they compared disappeared. Both now
+  assert that the framework dataflow layer exports none of the names and that the library exports them, which is the
+  same claim with the second path gone.
+
+### What warrants a second pair of eyes
+
+- That the two turned-around tests are an update and not a weakening (see the report).
+
+### Code review instructions
+
+- `git diff --stat` should show the two deletions; check that nothing outside `src/framework/dataflow`,
+  `src/typed/analyses.ts`, `src/workbench/workbench.ts` and the four test files mentions `lattices.js` or `solver.js`
+  under `framework/dataflow`: `grep -rn "framework/dataflow/\(lattices\|solver\)" src tests tools`.
+
+## Step 4: the after numbers, the oracle, formatting, the site build
+
+### What I did
+
+- `node scripts/01-census.mjs after && node scripts/02-surface.mjs after && node scripts/03-census-summary.mjs after`.
+- `npm run build && node ttmp/2026/11/27/IRWB-039--…/scripts/02-baselines.mjs check`.
+- `npm run format:check` (six warnings, all files already unformatted at the branch head and none touched here).
+- `node tools/build-site.mjs`.
+- The suites: `tests/framework` + `tests/stdlib` 340 tests / 339 pass / 0 fail / 1 todo; `tests/typed` 265 / 263 pass /
+  0 fail / 2 skipped; `tests/workbench` 35 / 34 / 0 / 1 skipped; `tests/tensor` minus `*-gpu.test.mjs` 101 / 101 / 0.
+
+### Why
+
+- These are the brief's acceptance checks; each is run on the code that is committed last.
+
+### What worked
+
+- After: exported names **433** (from 459), lines **13158** (from 13181), the census's "nobody" rows in the lane's
+  files **1** (from 26) — the one left is `CacheExplanation`, which step 2 explains. Baselines: `no differences`.
+  Site: `dist/site built in 602 ms: app.js 3586 KiB, app.css 80 KiB, 50 projects, 17 chapters, 150 source files`.
+
+### What didn't work
+
+- `npm run format:check` still warns about `src/framework/core/data.ts`, `src/framework/ir/store.ts`,
+  `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, `src/typed/model.ts`. Each is
+  unformatted at the branch head as well (`git show HEAD:<file> | npx prettier --check --config .prettierrc.json`
+  is dirty for all six) and none is touched by this lane, so they are left alone rather than mixed into the diff.
+
+### What I learned
+
+- `npm run format:check` covers `src/**/*.ts` only; the test files are hand-formatted nearer 100 columns, and running
+  Prettier on them creates a diff that hides the change. Format only the files that were formatted before, and only
+  in `src/`.
+
+### What warrants a second pair of eyes
+
+- Nothing new in this step beyond steps 2 and 3.
+
+### Code review instructions
+
+- Re-run the three scripts and the oracle command above; compare the printed numbers with this step and with
+  `reference/02-report.md`.

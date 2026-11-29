@@ -18,11 +18,10 @@ import { canonical, fingerprint, immutable, revisionOf } from './data.js';
 import { driveAsync, driveSync, wait, type Steps } from './steps.js';
 import type {
   CacheChange,
-  CacheExplanation,
   DatabaseSnapshot,
-  Dependency,
   DerivationRecord,
   InvocationRecord,
+  InvocationDependency,
   PassDescriptor,
   RunRecord,
 } from './records.js';
@@ -47,7 +46,7 @@ interface CacheEntry {
   schemaVersion: string;
   kind: string;
   artifact: Artifact;
-  dependencies: Dependency[];
+  dependencies: InvocationDependency[];
   decisions: Decision[];
   diagnostics: Diagnostic[];
   metrics: Metric[];
@@ -64,7 +63,7 @@ const listOf = <T>(items: T[]): T[] => (items.length ? immutable(items) : (NONE 
 /** IRWB-069: the identity text of a canonical task, made once per task object. */
 const SIGNATURES = new WeakMap<Task, string>();
 
-export interface CompilerOptions {
+interface CompilerOptions {
   maxCacheEntries?: number;
   /**
    * IRWB-069: how many finished runs the database keeps (default: all). Past it, the oldest runs' records, their
@@ -73,7 +72,7 @@ export interface CompilerOptions {
    */
   maxRuns?: number;
 }
-export interface RunOptions {
+interface RunOptions {
   trace?: 'summary' | 'full';
   cache?: boolean;
 }
@@ -93,7 +92,7 @@ export class CompileError extends Error {
 export function ref(artifact: Artifact): EntityRef {
   return { artifact: artifact.id, revision: artifact.revision };
 }
-export function artifactKey(artifact: Artifact | EntityRef): string {
+function artifactKey(artifact: Artifact | EntityRef): string {
   return ('id' in artifact ? artifact.id : artifact.artifact) + '@' + artifact.revision;
 }
 
@@ -490,12 +489,12 @@ function beginInvocation(
   const recordRequest = (child: Task) => {
     if (!record.requests.includes(child.id)) record.requests.push(child.id);
   };
-  const dependencyKey = (d: Dependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
+  const dependencyKey = (d: InvocationDependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
   // the keys of `record.dependencies` and of `observations.dependencies` (IRWB-069: a task with n dependencies scanned
   // both lists per dependency)
   const recorded = new Set<string>(),
     recordedByPass = new Set<string>();
-  const addDependency = (dependency: Dependency, isPolicy = true) => {
+  const addDependency = (dependency: InvocationDependency, isPolicy = true) => {
     const key = dependencyKey(dependency);
     if (!recorded.has(key)) {
       recorded.add(key);

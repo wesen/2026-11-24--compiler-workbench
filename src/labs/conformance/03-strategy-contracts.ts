@@ -35,7 +35,7 @@ import {
 } from '../../framework/strategy/index.js';
 import { openIR } from '../../framework/ir/index.js';
 import { saturate } from '../rewrites.js';
-import type { EditAcceptance, TransformationResult } from '../../framework/ir/types.js';
+import type { EditAcceptance, EditResult as TransformationResult } from '../../framework/ir/types.js';
 import {
   ExpressionIR,
   expressionAdapter,

@@ -12,7 +12,11 @@ import {
 } from '../../framework/ir/index.js';
 import { capture, entity, op, pattern, matchAll, explainMatch } from '../patterns.js';
 import { rewrite, innermost } from '../rewrites.js';
-import type { EditOptions, RevisionRef, TransformationResult } from '../../framework/ir/index.js';
+import type {
+  EditOptions,
+  RevisionRef,
+  EditResult as TransformationResult,
+} from '../../framework/ir/index.js';
 import { expressionAdapter, expressionPolynomial, evaluateExpression } from '../expressions.js';
 import type { ExpressionProgram } from '../expressions.js';
 

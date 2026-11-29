@@ -4,9 +4,9 @@ import type { ContractSnapshot } from '../framework/contracts/index.js';
 import type {
   AdapterDescriptor,
   ChangeSet,
+  EditResult as TransformationResult,
   EntityCorrespondence,
   IRGraph,
-  TransformationResult,
 } from '../framework/ir/types.js';
 import type { MatchExplanation, PatternDescriptor, PatternMatch } from './patterns.js';
 import type { RewriteStep } from './rewrites.js';

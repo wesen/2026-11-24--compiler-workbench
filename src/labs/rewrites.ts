@@ -2,11 +2,11 @@ import { canonical, immutable } from '../framework/core/data.js';
 import type { Artifact } from '../framework/core/types.js';
 import type {
   EditOptions,
+  EditResult as TransformationResult,
   IREdit,
   IRView,
+  NamedVersion as VersionRef,
   RevisionRef,
-  TransformationResult,
-  VersionRef,
 } from '../framework/ir/types.js';
 import { describePattern, orderedCandidates, PatternBudgetError, searchPattern } from './patterns.js';
 import type { PatternDescriptor, PatternInput, PatternMatch, PatternPredicateRegistry } from './patterns.js';

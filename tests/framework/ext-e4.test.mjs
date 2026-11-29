@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineAdapter, createIRArtifact, openIR, IRStore } from '../../dist/framework/ir/index.js';
 import { AnalysisManager, defineIR } from '../../dist/framework/contracts/index.js';
-import { lattice, solve, dataflow, flowGraphOf, DataflowError, I32_MAX } from '../../dist/framework/dataflow/index.js';
+import { dataflow, flowGraphOf } from '../../dist/framework/dataflow/index.js';
+import { lattice, solve, DataflowError, I32_MAX } from '../../dist/stdlib/index.js';
 
 // A tiny CFG language: statements `set x c` (x = constant), `inc x` (x = x + 1), `use x`.
 const entity = (id, kind, attributes = {}) => ({ id, kind, attributes });

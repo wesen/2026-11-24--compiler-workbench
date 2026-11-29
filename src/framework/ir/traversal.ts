@@ -11,7 +11,7 @@ import type {
   WalkVisit,
 } from './types.js';
 import { compareText, IRError, IRBudgetError, limit, revisionRef } from './common.js';
-export function relationFilter(view: IRView<any>, kinds?: readonly string[]): Set<string> | undefined {
+function relationFilter(view: IRView<any>, kinds?: readonly string[]): Set<string> | undefined {
   if (kinds === undefined) return undefined;
   if (
     !Array.isArray(kinds) ||

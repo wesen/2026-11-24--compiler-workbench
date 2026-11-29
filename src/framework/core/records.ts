@@ -2,7 +2,7 @@ import type {
   Artifact,
   Checkpoint,
   Decision,
-  Derivation,
+  DerivationEdge,
   Diagnostic,
   EntityRef,
   IREdge,
@@ -10,25 +10,28 @@ import type {
   Task,
 } from './types.js';
 
-export interface InputDependency {
+interface InputDependency {
   type: 'input';
   key: string;
   fingerprint: string;
   value: unknown;
 }
-export interface TaskDependency {
+interface TaskDependency {
   type: 'task';
   task: Task;
   artifact: EntityRef;
   fingerprint: string;
 }
-export type Dependency = InputDependency | TaskDependency;
+/** One dependency recorded on an invocation: an input key, or the exact revision of a task it required. */
+export type InvocationDependency = InputDependency | TaskDependency;
 export interface CacheChange {
   dependency: string;
   reason: string;
   before?: unknown;
   after?: unknown;
 }
+/** Exported, though no file imports it: `Queries.compare` and `CompilationRun.explainCache` return it with an
+ * inferred return type, and a declaration-emitted .d.ts must name it (tsc TS4053 if it is not exported). */
 export interface CacheExplanation {
   status: 'hit' | 'miss' | 'disabled';
   reason: string;
@@ -51,7 +54,7 @@ export interface InvocationRecord {
   startedAt: number;
   durationMs: number;
   output?: EntityRef;
-  dependencies: Dependency[];
+  dependencies: InvocationDependency[];
   /** Requests include failed child calls; distinct from successful value dependencies. */
   requests: string[];
   cache: CacheExplanation;
@@ -82,12 +85,12 @@ export interface PassDescriptor {
   role: string;
   cache: boolean;
 }
-export interface KindDescriptor {
+interface KindDescriptor {
   id: string;
   version: string;
   description: string;
 }
-export interface DerivationRecord extends Derivation {
+export interface DerivationRecord extends DerivationEdge {
   invocationId: string;
   runId: string;
 }
