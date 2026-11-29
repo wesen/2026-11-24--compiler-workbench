@@ -1,0 +1,1 @@
+dist/site built in 489 ms: app.js 3523 KiB, app.css 80 KiB, 50 projects, 17 chapters, 150 source files, Candela on demand 1637 KiB

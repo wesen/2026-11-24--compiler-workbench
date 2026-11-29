@@ -141,3 +141,167 @@ Whether comparing `entities` as well as `statements` is stronger than the brief 
 
 ### Code review instructions
 `node --test tests/typed/backend-chain.test.mjs` on the base build: three todos fail.
+
+## Step 4: the implementation
+
+### What I did
+- `src/framework/ir/correspondence.ts`: added `traceBack` and `correspondencePairs` (moved verbatim from
+  `steps.ts`, docs reworded).
+- `src/typed/backend/steps.ts`: cut everything from "the pipeline" to the end (the two hand compositions, `rejected`,
+  `Refused`, `endToEnd`/`endToEnds`, `locateRejectedSelection`, the moved functions); deleted `selectedWith` and
+  `factsFor`; `rv32.select-symbolic` now reads `ctx.facts`; the three validator obligations return
+  `equationsEvidence`, `encodingEvidence` and `symbolicSelection(check).run(ctx)`; `firstDisagreement` exported
+  (the location of a refused selection); imports pruned; header updated. 1,414 -> 1,022 lines; `chain.ts` 105 -> 287.
+- `src/typed/backend/chain.ts`: rewritten as the term's module: `backendTerm(options)` with `selection: 'sampled' |
+  'symbolic' | 'elimination'` and `id`; `StepTrace`, `StepRejected`, `SteppedLowering` (now with `certificate`);
+  `rejection(outcome, blocks, check, spanned)`; `lowerImageStepped` (stepwise; `validate: false` as `pending`, no
+  store) and `lowerImageValidated` (fused; elimination unless symbolic; returns `certificate`). The prototype's
+  `onApplication` and `covered` are gone (the covers construction is inline in the spanning check).
+- `src/typed/backend/index.ts`: the lowerings, `StepRejected` and the types now from `chain.js`; `backendTerm`
+  replaces `backendChain`, `BackendTermOptions` replaces `BackendChainOptions`; `symbolicSelection` from
+  `steps.js`; `traceBack` and `correspondencePairs` re-exported from the framework.
+
+### Why
+The design note, decisions 1-5.
+
+### What worked
+`npm run check` clean on the first try; after the test call shapes (step 5), all six files pass: backend-chain 8/8
+(the three former todos included), backend-steps 11/11, select-symbolic 8/8, c1-typed-evidence 10/10, c0-laws 10
+pass + 1 todo (the round's surface target), c2-chain 11/11.
+
+### What didn't work
+`npx prettier --write` on `tests/framework/c0-laws.test.mjs` reformatted 250 lines: that file was not
+Prettier-formatted at the base. Restored it from `p2w2-base` and re-applied the three edits by hand.
+
+### What I learned
+`rejection`'s three rules (refused step or the wrapper's blame; `refused.id` or a contract's failing check; the
+obligation's problems or the located case) give exactly today's step and check names on every plant the tests
+pin, in both modes.
+
+### What was tricky
+- In fused mode the refused outcome's certificate chain holds exactly the steps discharged before the refusal, so
+  "trace through the steps before the refused one" is `certificate.chain` in both modes; a spanning refusal blamed
+  on selection traces through nothing (selection is first).
+- The located selection uses the stage the outcome holds: the refused report's `candidate` (stepwise, sampled) or
+  the accepted select report's `result.artifact` (fused, elimination).
+
+### What warrants a second pair of eyes
+- `lowerImageValidated`'s certificate under elimination has strength `declared` (selection's step has no
+  obligation), although the spanning check established the end-to-end claim (design note, Later).
+- The brief asked that a sampled selection rejection "still re-runs `locateRejectedSelection`"; it is located on the
+  outcome's candidate instead (design note, decision 3).
+
+### Code review instructions
+Start with `src/typed/backend/chain.ts` (`backendTerm`, `rejection`, the two wrappers), then the `ensures` of
+`backendSteps` in `steps.ts`. `npm run build && node --test tests/typed/backend-chain.test.mjs`.
+
+## Step 5: the test call shapes
+
+### What I did
+- `tests/typed/backend-chain.test.mjs`: the three IRWB-105 tests lose `todo`; `B.backendChain` -> `B.backendTerm`;
+  the first test compares stepwise and fused with `lowerToImage`'s image and pairs (it compared them with the two
+  lowerings, which are now the term itself); question 3 compares the two modes' records with each other as before
+  and now also pins the contracts recorded (`rv32.select`, plus `typed.lower-rv32` with `endToEnd`), since
+  `lowerImageStepped` is no longer an independent implementation; the coalescing skip's comment points at the new
+  test.
+- `tests/typed/backend-steps.test.mjs`: the `endToEnd` test pinned "a fifth application" (`rv32.end-to-end` in
+  `steps`); the end-to-end check is now the chain's spanning check, so the test pins three steps and reads the
+  spanning evidence (`typed.lower-rv32` holds) and the result revision from the certificate.
+- `tests/framework/c0-laws.test.mjs` (Typed law): `backendChain` -> `backendTerm`, and the image compared with
+  `lowerToImage` instead of `lowerImageStepped` (the same self-comparison).
+- `tests/framework/c2-chain.test.mjs`: `B.backendChain` -> `B.backendTerm` (three calls). Not in the brief's list;
+  the rename needs it.
+
+### Why
+The brief: compare against `lowerToImage` where a comparison became one of a thing with itself, and update a test
+that asserts behaviour the step changes.
+
+### What worked
+All pass (step 4).
+
+### What didn't work
+Nothing.
+
+### What I learned
+`lowerToImage`'s pairs equal the chain's composed pairs on the sample, as `backend-steps` already showed for the
+stepped lowering.
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+The `backend-steps` end-to-end test is the one test whose assertions changed in substance (a fifth application no
+longer exists).
+
+### Code review instructions
+`git diff p2w2-base -- tests/`.
+
+## Step 6: the cost against the base build
+
+### What I did
+Copied probe 01 into `scripts/03-mode-cost.mjs`, changed it to load two trees in one process: the base build
+(`BASE`, my fresh `git archive p2w2-base` build in the scratchpad) and this tree. Today's `lowerImageStepped` against
+this tree's (the term stepwise), today's `lowerImageValidated(..., { selection: 'symbolic' })` against this tree's
+(the term fused), each side lowering blocks its own tree built (the revisions are checked equal, and the four
+images too). One warm-up, 5 interleaved rounds rotated per round, a fresh manager per run, CPU user + system.
+`node --expose-gc`, whole corpus (50 projects).
+
+### Why
+The brief's gate: each at or under 1.05x by geometric mean over at least 5 interleaved rounds.
+
+### What worked
+Before relying on it, a minimal probe: loading both trees' vendor scripts into one realm (`installVendor` twice,
+`vm.runInThisContext` of the same classic scripts) works; a 1-round run on first-steps and regalloc-lab completed
+with equal images. The full run (`scripts/03-mode-cost.out.txt`):
+
+| Pair | Sum of medians | Geometric mean | Projects over 1.05x |
+|---|---:|---:|---:|
+| stepwise / stepped | 0.996 | **1.007** | 15 |
+| fused / validated | 0.984 | **1.021** | 21 |
+
+Both under the gate.
+
+### What didn't work
+Nothing.
+
+### What I learned
+The wrappers cost what the chain costs: 2A measured the chain itself at 1.029 / 0.996 against the same lowerings.
+
+### What was tricky
+The machine was shared: load average 8.2 at the start and 5.1 at the end (`uptime` in the task output). Per
+project ratios over 1.05 are mostly small projects (under 100 ms), where five rounds are noise; the aggregate is the
+gate.
+
+### What warrants a second pair of eyes
+The run under load. A rerun on a quiet machine would tighten the per-project numbers.
+
+### Code review instructions
+`BASE=<a build of p2w2-base> node --expose-gc ttmp/2026/11/28/IRWB-105-*/scripts/03-mode-cost.mjs 5`.
+
+## Step 7: the gates and the report
+
+### What I did
+Ran the baselines check, the five CPU suites, `node tools/build-site.mjs` (outputs in `scripts/04-*` to `06-*`),
+checked the validated certificate's strength under both selections, and wrote `reference/02-report.md`.
+
+### Why
+The brief's acceptance, on the last commit.
+
+### What worked
+`no differences`; typed 266 pass / 2 skipped, framework 246 pass / 1 todo, workbench 34 / 1 skipped, stdlib 93,
+tensor 103; site built. Names 386, lines 42,181.
+
+### What didn't work
+Nothing.
+
+### What I learned
+Under elimination the certificate is `holds/declared` (report, finding 1).
+
+### What was tricky
+Nothing.
+
+### What warrants a second pair of eyes
+Findings 1 and 2 of the report.
+
+### Code review instructions
+Read the report; rerun the gates from its table.
