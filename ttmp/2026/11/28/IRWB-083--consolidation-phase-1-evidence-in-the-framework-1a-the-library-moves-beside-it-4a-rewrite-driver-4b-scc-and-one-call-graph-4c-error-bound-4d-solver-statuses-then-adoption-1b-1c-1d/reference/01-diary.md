@@ -211,3 +211,19 @@ No process was left running.
 - 12 string matches of error codes in 9 files, two of them tools;
 - 2 places that dig verdicts out of records;
 - `strategy/chain.ts:203` is out of scope (lane 2A's).
+
+## Step 5: wave 3 (1D) merged; phase 1 complete; a missed notification
+
+Both 1D cells finished about 12 hours before I looked. I had started wave 3's launcher with a shell `&` inside a command instead of as a tracked background task, so no notification came when it ended. The user's question "how far are we?" made me look. Lesson: launchers always go through the tool's background mode, never `&`.
+
+### Results
+| Cell | Score | Work done |
+|---|---|---|
+| Terra low (IRWB-092-A) | clean | 1 of the 9 files (+23/−19); it stopped after two commits |
+| GLM high (IRWB-092-B) | clean | all 9 files (+298/−192 in `src/` and `tools/`): consumer tests for every non-accepted outcome, and identical tool output; typed 263, workbench 34, tensor 101 |
+
+- **Merged:** GLM. After it, a `grep` finds no `'contractRejected'` or `'preserveViolated'` string match outside `src/framework/`; the one hit left is a doc comment in `typed/backend/compile.ts:607`. No verdict is dug out of records any more.
+- **Phase 1 is complete:** 1A, 1B, 1C, 1D, 3A, 4A′, 4B and 4C are merged, and 4D is deferred. The surface is 459 exported names.
+
+### What came next
+The user asked whether the framework can be shrunk before phases 2–4. I re-ran the census on the merged branch (IRWB-093's `scripts/01-census.mjs`): of 457 framework symbols, 91 have no user at all, 151 are used inside the framework only, 65 by labs or tests only, 28 by tests only, and 122 by a domain. The user then said "ok, then cleanup now". That cleanup is ticket IRWB-093.

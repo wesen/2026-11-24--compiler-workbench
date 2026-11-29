@@ -1,0 +1,19 @@
+{
+ "IRWB-094-A": {
+  "task": "k-k1",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "k-k1-sm",
+  "harness": "codex"
+ },
+ "IRWB-094-B": {
+  "task": "k-k1",
+  "config": "g-h",
+  "model": "lunaroute/glm-5.3",
+  "effort": "high",
+  "round": "k-k1-g-h",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

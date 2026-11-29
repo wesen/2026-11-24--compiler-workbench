@@ -1,0 +1,12 @@
+{
+ "IRWB-095": {
+  "task": "k-k2",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "k-k2-op",
+  "harness": "claude-code-subagent",
+  "branch": "k-k2-op/irwb-095",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/k-k2-op-irwb-095"
+ }
+}
