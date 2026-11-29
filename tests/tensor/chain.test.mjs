@@ -13,7 +13,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 const { compileTix, optimizeTix, lowerTixCuda } = await import('../../dist/tensor/index.js');
 const { run, runSync, seq, step, attemptStep } = await import('../../dist/framework/strategy/index.js');
 const { inlineStep, splitStep, lowerStep, TIX_OBSERVATION } = await import('../../dist/tensor/chain.js');
-const { splitPass } = await import('../../dist/tensor/passes.js');
+const { contractPass, inlinePass, splitPass, tixStep } = await import('../../dist/tensor/passes.js');
+const { splitKPass, splitMaxPass } = await import('../../dist/tensor/split-k.js');
 const { createCudaLowering } = await import('../../dist/tensor/cuda-contract.js');
 const { evaluate } = await import('../../dist/tensor/evaluate.js');
 
@@ -26,7 +27,7 @@ const core = e => ({ verdict: e.verdict, strength: e.strength });
 const mlp = programs.find(p => p.name === 'mlp').program;
 const pairs = c => c.entries.flatMap(e => e.from.flatMap(f => e.to.map(t => JSON.stringify([f, t])))).sort();
 
-test('optimizeTix certifies split-sum at the origin with the selected bound', { todo: 'IRWB-106' }, () => {
+test('optimizeTix certifies split-sum at the origin with the selected bound', () => {
   for (const rule of ['fixed', 'running']) {
     const result = optimizeTix(mlp, ['split-sum'], { rule });
     const { certificate, program } = result;
@@ -40,10 +41,27 @@ test('optimizeTix certifies split-sum at the origin with the selected bound', { 
       bound: `tix.${rule}/binary32`,
     });
     assert.deepEqual(core(certificate.evidence), { verdict: 'holds', strength: 'sampled' });
+    for (const pass of [splitPass, splitKPass, contractPass]) {
+      assert.equal(pass.relation, 'tolerance');
+      assert.deepEqual(tixStep(pass, rule).relation, certificate.relation);
+    }
+    for (const pass of [inlinePass, splitMaxPass]) {
+      assert.equal(pass.relation, 'exact');
+      assert.deepEqual(tixStep(pass, rule).relation, {
+        kind: 'exact',
+        observe: 'tix.f32-words',
+        anchor: 'input',
+      });
+    }
   }
+  const noFiniteCase = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=(sum(k)x[i,k])/(x[i,0]-x[i,0]);return y;}');
+  const undecided = optimizeTix(noFiniteCase, ['split-sum'], { rule: 'running' });
+  assert.equal(undecided.program.current, noFiniteCase.current);
+  assert.equal(undecided.certificate.steps[0].status, 'undecided');
+  assert.equal(undecided.steps[0].reason, '[contractRejected] No conclusive case for f');
 });
 
-test('optimizing twice composes the same certificate as optimizing once', { todo: 'IRWB-106' }, () => {
+test('optimizing twice composes the same certificate as optimizing once', () => {
   const first = optimizeTix(mlp, ['inline']);
   const second = optimizeTix(first.program, ['split-sum']);
   const once = optimizeTix(mlp, ['inline', 'split-sum']);
@@ -57,14 +75,19 @@ test('optimizing twice composes the same certificate as optimizing once', { todo
   assert.deepEqual(pairs(actual.correspondence), pairs(expected.correspondence));
 });
 
-test('the CUDA run receipt composes optimization and supplied-unit lowering on CPU', { todo: 'IRWB-106' }, async () => {
+test('the CUDA run receipt composes optimization and supplied-unit lowering on CPU', async () => {
   const { program } = optimizeTix(mlp, ['inline', 'split-sum']);
   const unit = lowerTixCuda(program, 'mlp').artifact;
   const checker = createCudaLowering('irwb-106-cpu', async (source, fn, cases) => {
     assert.equal(source, unit.value.source);
     return cases.map(inputs => ({ ...evaluate(fn, inputs, 'f32'), gpuMs: 0 }));
   });
-  const checked = await checker.certify(program, 'mlp', unit);
+  const checked = {
+    shape: [1],
+    data: new Float32Array([0]),
+    gpuMs: 0,
+    ...(await checker.certify(program, 'mlp', unit)),
+  };
   assert.deepEqual(checked.lowering, { status: 'accepted', check: 'tensor.cuda-meaning', relation: 'exact' });
   const c = checked.certificate;
   assert.deepEqual(c.origin, program.certificate.origin);
@@ -72,7 +95,10 @@ test('the CUDA run receipt composes optimization and supplied-unit lowering on C
   assert.deepEqual(c.result, { artifact: unit.id, revision: unit.revision });
   assert.deepEqual(c.relation, program.certificate.relation);
   assert.deepEqual(core(c.evidence), { verdict: 'holds', strength: 'sampled' });
-  assert.deepEqual(c.steps.map(s => s.id), ['tensor.inline', 'tensor.split-sum', 'tensor.lower-cuda']);
+  assert.deepEqual(
+    c.steps.map(s => s.id),
+    ['tensor.inline', 'tensor.split-sum', 'tensor.lower-cuda'],
+  );
   assert.ok(pairs(c.correspondence).length);
   const owed = await checker.certify(program, 'mlp', unit, { pending: { reason: 'CPU only' } });
   assert.deepEqual(owed.lowering, { status: 'pending', check: 'tensor.cuda-meaning', reason: 'CPU only' });
