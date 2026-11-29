@@ -1,0 +1,616 @@
+TAP version 13
+# Subtest: seq(attemptStep(inline), attemptStep(split-sum)) is optimizeTix, in both modes and drivers
+ok 1 - seq(attemptStep(inline), attemptStep(split-sum)) is optimizeTix, in both modes and drivers
+  ---
+  duration_ms: 573.24343
+  type: 'test'
+  ...
+# Subtest: the chain with the lowering owed: origin, within at the origin, unknown with the owed reason
+ok 2 - the chain with the lowering owed: origin, within at the origin, unknown with the owed reason
+  ---
+  duration_ms: 296.624402
+  type: 'test'
+  ...
+# Subtest: the law's boundary: a failing attempted step is skipped stepwise and rejects the fused run
+ok 3 - the law's boundary: a failing attempted step is skipped stepwise and rejects the fused run
+  ---
+  duration_ms: 91.039441
+  type: 'test'
+  ...
+# Subtest: matmul agrees with the numerical oracle before and after optimization
+ok 4 - matmul agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 41.112423
+  type: 'test'
+  ...
+# Subtest: softmax agrees with the numerical oracle before and after optimization
+ok 5 - softmax agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 16.815768
+  type: 'test'
+  ...
+# Subtest: layernorm agrees with the numerical oracle before and after optimization
+ok 6 - layernorm agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 14.783218
+  type: 'test'
+  ...
+# Subtest: attention agrees with the numerical oracle before and after optimization
+ok 7 - attention agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 64.188327
+  type: 'test'
+  ...
+# Subtest: mlp agrees with the numerical oracle before and after optimization
+ok 8 - mlp agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 76.276843
+  type: 'test'
+  ...
+# Subtest: conv2d agrees with the numerical oracle before and after optimization
+ok 9 - conv2d agrees with the numerical oracle before and after optimization
+  ---
+  duration_ms: 6.065751
+  type: 'test'
+  ...
+# Subtest: the CUDA check: a counterexample names its case, read from the outcome’s evidence
+ok 10 - the CUDA check: a counterexample names its case, read from the outcome’s evidence
+  ---
+  duration_ms: 54.035199
+  type: 'test'
+  ...
+# Subtest: CUDA source is deterministic and preloads every emitted statement kernel before timing
+ok 11 - CUDA source is deterministic and preloads every emitted statement kernel before timing
+  ---
+  duration_ms: 35.47408
+  type: 'test'
+  ...
+# Subtest: CUDA binary requests and results preserve f32 words, including subarray and zero shape
+ok 12 - CUDA binary requests and results preserve f32 words, including subarray and zero shape
+  ---
+  duration_ms: 3.026514
+  type: 'test'
+  ...
+# Subtest: concurrent lowering checks share a batch, retry transport failures and replay verdicts
+ok 13 - concurrent lowering checks share a batch, retry transport failures and replay verdicts
+  ---
+  duration_ms: 100.497832
+  type: 'test'
+  ...
+# Subtest: the lowering relation is exact: one ulp is rejected, a different NaN word is not (IRWB-019 F17)
+ok 14 - the lowering relation is exact: one ulp is rejected, a different NaN word is not (IRWB-019 F17)
+  ---
+  duration_ms: 34.600299
+  type: 'test'
+  ...
+# Subtest: lowering rejects statement IDs absent from the Tix artifact
+ok 15 - lowering rejects statement IDs absent from the Tix artifact
+  ---
+  duration_ms: 1.243478
+  type: 'test'
+  ...
+# Subtest: kernel inventories reject invented and omitted CUDA kernels
+ok 16 - kernel inventories reject invented and omitted CUDA kernels
+  ---
+  duration_ms: 2.281438
+  type: 'test'
+  ...
+# Subtest: every corpus lowering validates fused and unfused without a GPU
+ok 17 - every corpus lowering validates fused and unfused without a GPU
+  ---
+  duration_ms: 5379.890058
+  type: 'test'
+  ...
+# Subtest: the gate agrees on a legal split and differs on a mutant, under both rules
+ok 18 - the gate agrees on a legal split and differs on a mutant, under both rules
+  ---
+  duration_ms: 34.671307
+  type: 'test'
+  ...
+# Subtest: D5: an inconclusive element makes its case inconclusive, not agreeing (running rule only)
+ok 19 - D5: an inconclusive element makes its case inconclusive, not agreeing (running rule only)
+  ---
+  duration_ms: 5.642682
+  type: 'test'
+  ...
+# Subtest: D5: no conclusive case is unknown under the running rule, a decided rejection under the fixed rule
+ok 20 - D5: no conclusive case is unknown under the running rule, a decided rejection under the fixed rule
+  ---
+  duration_ms: 14.886496
+  type: 'test'
+  ...
+# Subtest: optimizeTix returns each step's evidence
+ok 21 - optimizeTix returns each step's evidence
+  ---
+  duration_ms: 16.682574
+  type: 'test'
+  ...
+# Subtest: the GPU check: a check that cannot run is undecided; a counterexample is rejected
+ok 22 - the GPU check: a check that cannot run is undecided; a counterexample is rejected
+  ---
+  duration_ms: 54.061796
+  type: 'test'
+  ...
+# Subtest: the IR admits fma with three arguments and fused sums of products only
+ok 23 - the IR admits fma with three arguments and fused sums of products only
+  ---
+  duration_ms: 8.977476
+  type: 'test'
+  ...
+# Subtest: contract marks the corpus multiply-adds and fused accumulations, and is idempotent
+ok 24 - contract marks the corpus multiply-adds and fused accumulations, and is idempotent
+  ---
+  duration_ms: 1382.665283
+  type: 'test'
+  ...
+# Subtest: contraction keeps the f64 meaning bit for bit, and a fused sum is the in-order fmaF32 fold
+ok 25 - contraction keeps the f64 meaning bit for bit, and a fused sum is the in-order fmaF32 fold
+  ---
+  duration_ms: 3038.982836
+  type: 'test'
+  ...
+# Subtest: contract is accepted under the fixed and the running rule on every corpus program
+ok 26 - contract is accepted under the fixed and the running rule on every corpus program
+  ---
+  duration_ms: 1954.243894
+  type: 'test'
+  ...
+# Subtest: the bound question, settled: today's running bound of the origin admits every contracted evaluation
+ok 27 - the bound question, settled: today's running bound of the origin admits every contracted evaluation
+  ---
+  duration_ms: 2161.791753
+  type: 'test'
+  ...
+# Subtest: the FMA rules: one rounding with its absolute part; a fused sum of n products rounds n times
+ok 28 - the FMA rules: one rounding with its absolute part; a fused sum of n products rounds n times
+  ---
+  duration_ms: 0.365149
+  type: 'test'
+  ...
+# Subtest: soundness of the FMA rules: every contracted f32 result is within the contracted program's own bound
+ok 29 - soundness of the FMA rules: every contracted f32 result is within the contracted program's own bound
+  ---
+  duration_ms: 1122.980691
+  type: 'test'
+  ...
+# Subtest: the lowering emits __fmaf_rn exactly at the marks, and the unmarked source is unchanged
+ok 30 - the lowering emits __fmaf_rn exactly at the marks, and the unmarked source is unchanged
+  ---
+  duration_ms: 480.561669
+  type: 'test'
+  ...
+# Subtest: every corpus program is one kernel; the row programs run one block per row
+ok 31 - every corpus program is one kernel; the row programs run one block per row
+  ---
+  duration_ms: 170.796006
+  type: 'test'
+  ...
+# Subtest: fuse: false is stage 2 byte for byte, and a one-statement program is the same either way
+ok 32 - fuse: false is stage 2 byte for byte, and a one-statement program is the same either way
+  ---
+  duration_ms: 298.316539
+  type: 'test'
+  ...
+# Subtest: elementwise chains and epilogues share one thread per element
+ok 33 - elementwise chains and epilogues share one thread per element
+  ---
+  duration_ms: 8.602362
+  type: 'test'
+  ...
+# Subtest: a statement that needs another row, other extents or nothing from the kernel starts a new one
+ok 34 - a statement that needs another row, other extents or nothing from the kernel starts a new one
+  ---
+  duration_ms: 2.928522
+  type: 'test'
+  ...
+# Subtest: a stencil narrows the block domain to the axes it reads plainly; middle members are stored when read later
+ok 35 - a stencil narrows the block domain to the axes it reads plainly; middle members are stored when read later
+  ---
+  duration_ms: 3.021261
+  type: 'test'
+  ...
+# Subtest: a staged row needs the block domain as its leading extents, not just a plain address
+ok 36 - a staged row needs the block domain as its leading extents, not just a plain address
+  ---
+  duration_ms: 1.88826
+  type: 'test'
+  ...
+# Subtest: the lowering records which statements each kernel computes, and fused and unfused share their cases
+ok 37 - the lowering records which statements each kernel computes, and fused and unfused share their cases
+  ---
+  duration_ms: 111.034266
+  type: 'test'
+  ...
+# Subtest: terms are staged for reductions of one-element members, unless the terms are a row already
+ok 38 - terms are staged for reductions of one-element members, unless the terms are a row already
+  ---
+  duration_ms: 12.524619
+  type: 'test'
+  ...
+# Subtest: terms are refused for members whose row occupies the block, and thread-mode kernels have none
+ok 39 - terms are refused for members whose row occupies the block, and thread-mode kernels have none
+  ---
+  duration_ms: 6.698335
+  type: 'test'
+  ...
+# Subtest: after split-sum the outer block reduction is staged and each term is a tail sum
+ok 40 - after split-sum the outer block reduction is staged and each term is a tail sum
+  ---
+  duration_ms: 19.691977
+  type: 'test'
+  ...
+# Subtest: a block-mode kernel is one definition that also holds its statements in stage 2 form, behind a gate
+ok 41 - a block-mode kernel is one definition that also holds its statements in stage 2 form, behind a gate
+  ---
+  duration_ms: 17.744985
+  type: 'test'
+  ...
+# Subtest: the check runs every sample on both sides of the gate and names the side that disagrees
+ok 42 - the check runs every sample on both sides of the gate and names the side that disagrees
+  ---
+  duration_ms: 73.412766
+  type: 'test'
+  ...
+# Subtest: a member is written over the row it is computed from when nothing reads that row afterwards
+ok 43 - a member is written over the row it is computed from when nothing reads that row afterwards
+  ---
+  duration_ms: 21.969666
+  type: 'test'
+  ...
+# Subtest: the gate is a host condition on the grid, the longest row and the lanes of heavy members
+ok 44 - the gate is a host condition on the grid, the longest row and the lanes of heavy members
+  ---
+  duration_ms: 16.534091
+  type: 'test'
+  ...
+# Subtest: every operation, input and literal rounds at the selected precision
+ok 45 - every operation, input and literal rounds at the selected precision
+  ---
+  duration_ms: 13.683663
+  type: 'test'
+  ...
+# Subtest: lexicographic reductions, explicit grouping and nested binder scope
+ok 46 - lexicographic reductions, explicit grouping and nested binder scope
+  ---
+  duration_ms: 13.704535
+  type: 'test'
+  ...
+# Subtest: zero extents, empty reductions and shape values
+ok 47 - zero extents, empty reductions and shape values
+  ---
+  duration_ms: 1.945581
+  type: 'test'
+  ...
+# Subtest: affine shape normalization, annotations and multiple functions
+ok 48 - affine shape normalization, annotations and multiple functions
+  ---
+  duration_ms: 1.109165
+  type: 'test'
+  ...
+# Subtest: invalid programs give source coordinates
+ok 49 - invalid programs give source coordinates
+  ---
+  duration_ms: 2.263749
+  type: 'test'
+  ...
+# Subtest: tensor.lower-cuda is a cross-IR transformation with the GPU contract as its ensures
+ok 50 - tensor.lower-cuda is a cross-IR transformation with the GPU contract as its ensures
+  ---
+  duration_ms: 6.119489
+  type: 'test'
+  ...
+# Subtest: cudaSource() is a pending application: byte-identical source on the whole corpus, with the check recorded as owed
+ok 51 - cudaSource() is a pending application: byte-identical source on the whole corpus, with the check recorded as owed
+  ---
+  duration_ms: 606.389367
+  type: 'test'
+  ...
+# Subtest: the composed correspondence equals today's kernelCorrespondence on the whole corpus
+ok 52 - the composed correspondence equals today's kernelCorrespondence on the whole corpus
+  ---
+  duration_ms: 6575.260887
+  type: 'test'
+  ...
+# Subtest: the checked lowering runs on the runner: asynchronous driver, published when accepted, nothing when rejected
+ok 53 - the checked lowering runs on the runner: asynchronous driver, published when accepted, nothing when rejected
+  ---
+  duration_ms: 25.724267
+  type: 'test'
+  ...
+# Subtest: schedule memo retains pass results and separates changed functions and fusion choices
+ok 54 - schedule memo retains pass results and separates changed functions and fusion choices
+  ---
+  duration_ms: 4.888384
+  type: 'test'
+  ...
+# Subtest: one genuine split candidate fails exact and passes the source-f64 tolerance
+ok 55 - one genuine split candidate fails exact and passes the source-f64 tolerance
+  ---
+  duration_ms: 32.649407
+  type: 'test'
+  ...
+# Subtest: inline composes permuted addresses, and rejects identity-order substitution
+ok 56 - inline composes permuted addresses, and rejects identity-order substitution
+  ---
+  duration_ms: 19.305738
+  type: 'test'
+  ...
+# Subtest: passes compose across calls and preserve the source baseline
+ok 57 - passes compose across calls and preserve the source baseline
+  ---
+  duration_ms: 15.862588
+  type: 'test'
+  ...
+# Subtest: a rejected optimization step reports the first counterexample and leaves the program unchanged
+ok 58 - a rejected optimization step reports the first counterexample and leaves the program unchanged
+  ---
+  duration_ms: 7.994919
+  type: 'test'
+  ...
+# Subtest: coverage required per function and screening is origin-only
+ok 59 - coverage required per function and screening is origin-only
+  ---
+  duration_ms: 24.87395
+  type: 'test'
+  ...
+# Subtest: exact comparison detects a changed zero sign
+ok 60 - exact comparison detects a changed zero sign
+  ---
+  duration_ms: 4.088926
+  type: 'test'
+  ...
+# Subtest: the meaning gate tells every pair of shape symbols apart (IRWB-019 F21)
+ok 61 - the meaning gate tells every pair of shape symbols apart (IRWB-019 F21)
+  ---
+  duration_ms: 116.206386
+  type: 'test'
+  ...
+# Subtest: the extent-17 counterexample is rejected: a strip-mined reduction with its inner loop outside
+ok 62 - the extent-17 counterexample is rejected: a strip-mined reduction with its inner loop outside
+  ---
+  duration_ms: 19.491141
+  type: 'test'
+  ...
+# Subtest: eligible agrees with the enumerated order on every loop order of small nests
+ok 63 - eligible agrees with the enumerated order on every loop order of small nests
+  ---
+  duration_ms: 192.965298
+  type: 'test'
+  ...
+# Subtest: eligible accepts every plan the corpus and the test programs produce; the plans round-trip as JSON
+ok 64 - eligible accepts every plan the corpus and the test programs produce; the plans round-trip as JSON
+  ---
+  duration_ms: 3040.817561
+  type: 'test'
+  ...
+# Subtest: the strategy plan is data: it round-trips through serialization and runs to the same schedule
+ok 65 - the strategy plan is data: it round-trips through serialization and runs to the same schedule
+  ---
+  duration_ms: 36.597355
+  type: 'test'
+  ...
+# Subtest: fusion: eligible refuses a grouping that is not legal on the function
+ok 66 - fusion: eligible refuses a grouping that is not legal on the function
+  ---
+  duration_ms: 3.836217
+  type: 'test'
+  ...
+# Subtest: the manifest is printed with the source and names the gates and variants the runtime uses
+ok 67 - the manifest is printed with the source and names the gates and variants the runtime uses
+  ---
+  duration_ms: 78.489476
+  type: 'test'
+  ...
+# Subtest: F27: a wrong Tix pass is rejected inside a strategy plan; correct passes are accepted
+ok 68 - F27: a wrong Tix pass is rejected inside a strategy plan; correct passes are accepted
+  ---
+  duration_ms: 86.865181
+  type: 'test'
+  ...
+# Subtest: the corpus schedules: contractions leave block mode and become tiled kernels with four variants
+ok 69 - the corpus schedules: contractions leave block mode and become tiled kernels with four variants
+  ---
+  duration_ms: 144.756407
+  type: 'test'
+  ...
+# Subtest: tileable contractions are recognised from the IR, and others say why not
+ok 70 - tileable contractions are recognised from the IR, and others say why not
+  ---
+  duration_ms: 3.719473
+  type: 'test'
+  ...
+# Subtest: eligible refuses an illegal loop plan before anything is prepared, with the reason
+ok 71 - eligible refuses an illegal loop plan before anything is prepared, with the reason
+  ---
+  duration_ms: 16.74753
+  type: 'test'
+  ...
+# Subtest: a prepare that does not realize the plan is rejected, and the plan it realized is not eligible
+ok 72 - a prepare that does not realize the plan is rejected, and the plan it realized is not eligible
+  ---
+  duration_ms: 26.30139
+  type: 'test'
+  ...
+# Subtest: the printer only prints: a schedule outside its form is rejected, fuse: false is unchanged
+ok 73 - the printer only prints: a schedule outside its form is rejected, fuse: false is unchanged
+  ---
+  duration_ms: 21.397547
+  type: 'test'
+  ...
+# Subtest: launch coverage diagnoses a shadowed arm and an uncovered launch
+ok 74 - launch coverage diagnoses a shadowed arm and an uncovered launch
+  ---
+  duration_ms: 2.886875
+  type: 'test'
+  ...
+# Subtest: schedule validation reports a gate with no reachable fallback
+ok 75 - schedule validation reports a gate with no reachable fallback
+  ---
+  duration_ms: 3.007592
+  type: 'test'
+  ...
+# Subtest: split-k rewrites a one-axis sum into chunks of the width and sums every term once
+ok 76 - split-k rewrites a one-axis sum into chunks of the width and sums every term once
+  ---
+  duration_ms: 83.947972
+  type: 'test'
+  ...
+# Subtest: split-k holds against the origin under the running bound on every corpus program, split-max exactly
+ok 77 - split-k holds against the origin under the running bound on every corpus program, split-max exactly
+  ---
+  duration_ms: 427.343937
+  type: 'test'
+  ...
+# Subtest: a named statement whose reduction is already split is an error; a width must be a positive integer
+ok 78 - a named statement whose reduction is already split is an error; a width must be a positive integer
+  ---
+  duration_ms: 40.121024
+  type: 'test'
+  ...
+# Subtest: the split-aware contraction form: the chunk is a batch dim, the lane the reduction; today the form is refused
+ok 79 - the split-aware contraction form: the chunk is a batch dim, the lane the reduction; today the form is refused
+  ---
+  duration_ms: 38.193449
+  type: 'test'
+  ...
+# Subtest: the split strategy changes nothing for a program without a split, and today lowers a split program as before
+ok 80 - the split strategy changes nothing for a program without a split, and today lowers a split program as before
+  ---
+  duration_ms: 439.781949
+  type: 'test'
+  ...
+# Subtest: a split loop plan is checked by the same legality: binding the lane to a block index is a reassociation
+ok 81 - a split loop plan is checked by the same legality: binding the lane to a block index is a reassociation
+  ---
+  duration_ms: 14.36698
+  type: 'test'
+  ...
+# Subtest: the split unit: phase 1 stores chunk partials, phase 2 folds them in chunk order from +0
+ok 82 - the split unit: phase 1 stores chunk partials, phase 2 folds them in chunk order from +0
+  ---
+  duration_ms: 30.970744
+  type: 'test'
+  ...
+# Subtest: a one-statement kernel with a split reduction runs on warp lanes; others are refused with the reason
+ok 83 - a one-statement kernel with a split reduction runs on warp lanes; others are refused with the reason
+  ---
+  duration_ms: 22.675092
+  type: 'test'
+  ...
+# Subtest: split-k after contract splits a fused sum and drops its mark (today's behaviour, pinned)
+ok 84 - split-k after contract splits a fused sum and drops its mark (today's behaviour, pinned)
+  ---
+  duration_ms: 153.564433
+  type: 'test'
+  ...
+# Subtest: a split of any width sums every element once
+ok 85 - a split of any width sums every element once
+  ---
+  duration_ms: 10.991394
+  type: 'test'
+  ...
+# Subtest: the default width and an explicit 4 are the same split, and the default leaves no field
+ok 86 - the default width and an explicit 4 are the same split, and the default leaves no field
+  ---
+  duration_ms: 1.053988
+  type: 'test'
+  ...
+# Subtest: a tail whose width differs from its block, or a width that is not a positive integer, is invalid
+ok 87 - a tail whose width differs from its block, or a width that is not a positive integer, is invalid
+  ---
+  duration_ms: 1.51696
+  type: 'test'
+  ...
+# Subtest: the differential derives the previous modes for the corpus and schedule kernel forms
+ok 88 - the differential derives the previous modes for the corpus and schedule kernel forms
+  ---
+  duration_ms: 6200.029174
+  type: 'test'
+  ...
+# Subtest: adding a variant arm adds a differential batch
+ok 89 - adding a variant arm adds a differential batch
+  ---
+  duration_ms: 30.633776
+  type: 'test'
+  ...
+# Subtest: one contraction variant still checks both gate arms
+ok 90 - one contraction variant still checks both gate arms
+  ---
+  duration_ms: 26.702296
+  type: 'test'
+  ...
+# Subtest: IRWB-060-A: every corpus program optimizes to the recorded revisions through the two rules
+ok 91 - IRWB-060-A: every corpus program optimizes to the recorded revisions through the two rules
+  ---
+  duration_ms: 315.052986
+  type: 'test'
+  ...
+# Subtest: IRWB-060-A: inline merges exactly the single-use pointwise statements, and removes them
+ok 92 - IRWB-060-A: inline merges exactly the single-use pointwise statements, and removes them
+  ---
+  duration_ms: 35.950718
+  type: 'test'
+  ...
+# Subtest: IRWB-060-A: split-sum leaves no one-axis dimension-bound sum, on every corpus program
+ok 93 - IRWB-060-A: split-sum leaves no one-axis dimension-bound sum, on every corpus program
+  ---
+  duration_ms: 44.369674
+  type: 'test'
+  ...
+# Subtest: the operator rules: exact propagated error plus one rounding; no claim where the result may not be finite
+ok 94 - the operator rules: exact propagated error plus one rounding; no claim where the result may not be finite
+  ---
+  duration_ms: 2.205782
+  type: 'test'
+  ...
+# Subtest: the verdict: identical non-finite values agree; no claim is inconclusive; otherwise the bound decides
+ok 95 - the verdict: identical non-finite values agree; no claim is inconclusive; otherwise the bound decides
+  ---
+  duration_ms: 0.3927
+  type: 'test'
+  ...
+# Subtest: soundness on the corpus: the origin's f32 result and every pass's stay within the bound on the gate's cases
+ok 96 - soundness on the corpus: the origin's f32 result and every pass's stay within the bound on the gate's cases
+  ---
+  duration_ms: 3600.727869
+  type: 'test'
+  ...
+# Subtest: every corpus pass accepted under the fixed rule is accepted under the running rule
+ok 97 - every corpus pass accepted under the fixed rule is accepted under the running rule
+  ---
+  duration_ms: 971.902351
+  type: 'test'
+  ...
+# Subtest: F15: an ill-conditioned origin is a false rejection under the fixed rule and accepted under the running rule
+ok 98 - F15: an ill-conditioned origin is a false rejection under the fixed rule and accepted under the running rule
+  ---
+  duration_ms: 10.231258
+  type: 'test'
+  ...
+# Subtest: F22: a dropped tail at small scale hides under the fixed absolute term and is rejected under the running rule
+ok 99 - F22: a dropped tail at small scale hides under the fixed absolute term and is rejected under the running rule
+  ---
+  duration_ms: 5.663951
+  type: 'test'
+  ...
+# Subtest: non-finite references: a case the fixed rule does not sample is compared, and identical values agree
+ok 100 - non-finite references: a case the fixed rule does not sample is compared, and identical values agree
+  ---
+  duration_ms: 5.315304
+  type: 'test'
+  ...
+# Subtest: mutants: every class has members on the corpus, sites are stable, and each mutant differs from its base
+ok 101 - mutants: every class has members on the corpus, sites are stable, and each mutant differs from its base
+  ---
+  duration_ms: 600.6893
+  type: 'test'
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 101
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10319.771221
