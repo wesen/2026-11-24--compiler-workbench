@@ -22,7 +22,14 @@ import { solveFor } from '../stdlib/flow/solve-for.js';
 import { BOT, TOP, flatLattice, type Flat } from '../stdlib/lattice/lattices.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import { F32_FOLDABLE, F32_RESULT } from './f32.js';
-import { typeClass, type StmtRec, type Store, type TypedBlocks, type ValueRec, type WorkFn } from './model.js';
+import {
+  typeClass,
+  type StmtRec,
+  type Store,
+  type TypedBlocks,
+  type ValueRec,
+  type WorkFn,
+} from './model.js';
 import { PASSES, PIPELINES, typedPass, type TypedPass } from './passes.js';
 import { evalOp } from './rules/compile.js';
 import { FOLD_I32 } from './rules/fold.js';

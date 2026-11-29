@@ -291,7 +291,8 @@ export class Program {
     x: string | TypedPass,
     opts: { params?: Record<string, unknown>; check?: boolean; count?: number; seed?: number } = {},
   ): Promise<
-    { readonly step: ApplyResult; readonly outcome: Outcome<TypedBlocks> } | { readonly outcome: RefusedOutcome<TypedBlocks> }
+    | { readonly step: ApplyResult; readonly outcome: Outcome<TypedBlocks> }
+    | { readonly outcome: RefusedOutcome<TypedBlocks> }
   > {
     this.requireOk();
     const pass = this.resolvePass(x),
@@ -314,7 +315,11 @@ export class Program {
     if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
     const r = o.result;
     const ms = +(now() - t0).toFixed(2);
-    if (!r.changed) return { step: { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms }, outcome: o };
+    if (!r.changed)
+      return {
+        step: { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms },
+        outcome: o,
+      };
     const report = r.report as RevisionReport;
     this.revisions.push({
       rev: this.rev + 1,

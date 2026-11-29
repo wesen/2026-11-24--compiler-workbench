@@ -10,7 +10,13 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/tensor/cuda-contract.ts
+      Note: The CUDA check switches on the outcome and reads the counterexample from its evidence
+    - Path: repo://src/typed/program.ts
+      Note: applyWithOutcome, the outcome-beside-step form of apply; pipeline records refusals from it
+    - Path: repo://src/workbench/checked.ts
+      Note: 'The inverted CheckedLowering seam: the checked lowering answers the application''s Outcome'
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-28T21:38:09.319574802-05:00
