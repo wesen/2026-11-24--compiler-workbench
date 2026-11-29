@@ -116,3 +116,37 @@ All six cells delivered within the three-hour limit. I scored each against `k-ba
 ### What should be done next
 - Merge IRWB-098 when it returns; validate again.
 - Correction for the phase 1 record (from the report 18 writer): the IRWB-083 guide has 20 findings, not 17 as IRWB-083 diary step 2 and commit `8bf72fc` say; 4C's probe has five mutants, not four.
+
+## Step 3: K3's follow-up merged (IRWB-098), 388 → 384; the cleanup is done
+
+The follow-up cell moved `verify` and `checkpoint` into `src/labs/strategy-leaves.ts` as leaves registered through `registerStrategyLeaf`, deleted `parallel` with its renderer case, and rewrote the strategy README. I cherry-picked its three commits and validated the branch again: everything passes, the GPU suites included, the baselines show no differences, and the framework exports 384 names.
+
+### What I did
+- Launched one Opus agent with `isolation: worktree` and a brief naming `k-merged` as its base.
+- Checked its branch descends from `k-merged`, read its report and test list, cherry-picked `k-merged..worktree-agent-…` (3 commits).
+- Ran `scripts/02-validate-merged.sh --gpu`; output in `various/05-validate-after-098.txt`.
+
+| Check | Result |
+|---|---|
+| build, tsc, site | ok |
+| typed / framework / workbench | 263 / 234 (1 todo) / 34, 0 failures |
+| tensor CPU / stdlib / labs | 101 / 93 / 73, 0 failures |
+| GPU suites | 30 pass, 0 fail |
+| baselines | no differences |
+| exported names | **384** |
+
+### What went wrong
+- **The worktree started on `main` (15b327f, the README commit), not on the current branch.** `isolation: worktree` branches from the default branch, not from the coordinator's HEAD. The agent saw that 15b327f was not an ancestor of `k-merged` and ran `git reset --hard k-merged` on its own fresh branch before any work. Future briefs for isolated agents must give the base tag and ask the agent to check it first.
+
+### What I learned
+- Framework tests went 237 → 234 and labs 70 → 73: the three tests of `verify` and `checkpoint` moved with the kinds. The cell kept every assertion; the one literal that changed is the kind count in the "all node kinds" test (10 → 9 with `parallel` gone).
+- `fork` followed by a `values` transform reproduces `parallel`'s ordered result, so `parallel` was a special case of `fork`.
+
+### The cleanup in numbers (k-base → now)
+- Exported names in `src/framework`: 459 → 384 (−75). The round's target is 269.
+- TypeScript lines in `src/framework`: 13181 → 12199.
+- The lanes: K1 −8, K2 −21, K3 −16 and the follow-up −4, K4 −26 (each measured alone against `k-base`; the merge's total is not their sum because some names were counted by two lanes).
+
+### What should be done next
+- The vault report on the cleanup (report 19).
+- Phase 2 (IRWB-079 §7), with D1–D9 as working defaults.
