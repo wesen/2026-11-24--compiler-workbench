@@ -244,6 +244,19 @@ function modesOf(kernels: readonly CudaKernel[]): Mode[] {
 }
 type CudaSample = ReturnType<typeof cudaCases>[number] & Mode;
 
+/** What `createCudaLowering`'s check answers: the relation is always `exact` (IRWB-019 F17). */
+export interface CudaCheckResult {
+  readonly accepted: boolean;
+  readonly relation: 'exact' | 'tolerance';
+  readonly reason?: string;
+  /**
+   * IRWB-090-A (D5): `rejected` the checks decided against the unit (a GPU counterexample, a correspondence its
+   * manifest does not satisfy); `undecided` they could not run — no GPU, a transport failure, a fault — and
+   * decided nothing. Absent on the accepted answer, whose shape is pinned by tests.
+   */
+  readonly status?: 'rejected' | 'undecided';
+}
+
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
   const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse };
   const outputs = { subject: CudaIR };
@@ -376,7 +389,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     fn: string,
     candidate?: Artifact<CudaUnit>,
     options?: { fuse?: boolean; manager?: AnalysisManager },
-  ) => {
+  ): Promise<CudaCheckResult> => {
     const relation = 'exact' as const;
     const manager = options?.manager ?? new AnalysisManager();
     const fuse = options?.fuse !== false;
@@ -390,16 +403,28 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
       // the runner wraps the manager's rejection; its own error says whether the check answered or was unavailable
       const error = thrown instanceof PassError && thrown.code === 'contractRejected' ? thrown.cause : thrown;
       const message = error instanceof Error ? error.message : String(error);
-      if (error instanceof ContractError && error.code === 'postcondition') {
-        const checks = manager.snapshot().executions.at(-1)?.checks;
-        const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
-          | DifferentialEvidence
-          | undefined;
-        const first = evidence?.counterexamples[0];
-        const reason = first ? `${JSON.stringify(first.case)}: ${first.reason}` : message;
-        return { accepted: false, relation, reason };
+      if (error instanceof ContractError) {
+        // the manager decided against the unit: a GPU counterexample, or a correspondence its manifest does not
+        // satisfy. A counterexample is the reason; the manager's own message otherwise.
+        let reason = message;
+        if (error.code === 'postcondition') {
+          const checks = manager.snapshot().executions.at(-1)?.checks;
+          const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
+            | DifferentialEvidence
+            | undefined;
+          const first = evidence?.counterexamples[0];
+          if (first) reason = `${JSON.stringify(first.case)}: ${first.reason}`;
+        }
+        return { accepted: false, relation, status: 'rejected', reason };
       }
-      return { accepted: false, relation, reason: 'CUDA evidence unavailable: ' + message };
+      // IRWB-090-A (D5): a check that cannot run is undecided, not a rejection: the unit was refused nothing that
+      // was decided against it
+      return {
+        accepted: false,
+        relation,
+        status: 'undecided',
+        reason: 'CUDA evidence unavailable: ' + message,
+      };
     }
   };
   return Object.assign(check, { lowering });
