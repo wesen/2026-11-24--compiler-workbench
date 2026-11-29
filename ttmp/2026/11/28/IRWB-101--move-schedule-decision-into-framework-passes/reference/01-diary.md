@@ -157,3 +157,83 @@ Review the generic argument order and preservation of the tensor obligation ID.
 ### Code review instructions
 
 Compare the old wrapper against `decision.ts` and the three call sites, then run the focused test files.
+
+## Step 4: Measure and run acceptance checks
+
+The moved constructor adds one exported name and 23 TypeScript source lines. The required build, type check, site build, and focused tests pass; the full suite and baseline oracle are running.
+
+### Prompt Context
+
+The acceptance measurements and checks are specified in the original request, summarized in step 1.
+
+### What I did
+
+Measured the same source trees before and after with `find ... | xargs -0 wc -l`; ran the census directly to show its diagnostic, `npm run check`, `node tools/build-site.mjs`, and the focused tests. Started the non-GPU suite and baseline oracle after building.
+
+### Why
+
+The move must preserve corpus outputs and existing pass behavior, not merely compile.
+
+### What worked
+
+Exports: 384 to 385; source lines: 42,220 to 42,243. Type check, site build, and all five focused files passed. No existing test was modified.
+
+### What didn't work
+
+The repository-wide format check identifies the six pre-existing files listed in step 3. No changed source file required formatting. The long-running suite and baseline were started in command sessions rather than tmux, contrary to the requested process convention; they are being awaited to completion.
+
+### What I learned
+
+The census test diagnostic is visible when executed directly even though this runner's file-level reporter suppresses it under `node --test`.
+
+### What was tricky
+
+Full acceptance includes every non-GPU test, and the concurrent corpus checks take substantially longer than the targeted checks.
+
+### What warrants a second pair of eyes
+
+The increase in source lines is expected for a generic exported signature and three explicit parameter sets, despite removing the domain wrapper.
+
+### Code review instructions
+
+Check the report for final baseline and suite results, then inspect the one added test and unmodified tensor tests.
+
+## Step 5: Complete the oracle and diagnose sandbox failures
+
+The baseline oracle reports no differences. The complete non-GPU run's four failing files passed when rerun with the sandbox restriction lifted.
+
+### Prompt Context
+
+The acceptance request requires the baseline and all listed non-GPU suites, with escalation for subprocess EPERM.
+
+### What I did
+
+Ran `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` after build. Ran all 117 requested files; inspected the four failures individually, then reran those files with escalated `node --test`.
+
+### Why
+
+The file-level test reporter suppressed diagnostics, so direct runs were necessary to identify the sandbox cause and verify the failures.
+
+### What worked
+
+The oracle printed `no differences`. Initial suite: 113 files passed, 4 failed. Escalated rerun: 15 tests passed, 0 failed, 1 existing optional test skipped; all four files passed. All 117 files therefore passed across the two runs. The code commit is `030ae0c`.
+
+### What didn't work
+
+`node tests/typed/format.test.mjs`, `node tests/workbench/candela.test.mjs`, and `node tests/workbench/site.test.mjs` failed with `Error: spawnSync /home/manuel/.nvm/versions/node/v24.18.0/bin/node EPERM`. `node tests/typed/reference-check.test.mjs` failed with `SyntaxError: Unexpected end of JSON input` after its subprocess produced no output. The escalated four-file rerun passed.
+
+### What I learned
+
+The sandbox prevents these tests' child Node processes, even though their parent tests run; escalation removes the restriction.
+
+### What was tricky
+
+The initial suite counts are file-level; the rerun provides individual test counts and includes one pre-existing optional skip.
+
+### What warrants a second pair of eyes
+
+The complete pass result combines the initial run and the targeted escalated rerun, rather than a second full suite run.
+
+### Code review instructions
+
+Read the report for commands, measurements, and test scope; inspect the constructor and compare the three callers to their original wrapper.
