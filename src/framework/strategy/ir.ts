@@ -98,7 +98,13 @@ interface AttemptNode extends NodeBase {
   readonly fallback: StrategyNode;
   readonly codes?: readonly string[];
 }
+/** Leaf extensions add their discriminated node type here by module augmentation. */
+export interface StrategyLeafNodes {
+  verify: VerifyNode;
+  checkpoint: CheckpointNode;
+}
 export type StrategyNode =
+  | StrategyLeafNodes[keyof StrategyLeafNodes]
   | ApplyNode
   | SequenceNode
   | ParallelNode
@@ -106,8 +112,6 @@ export type StrategyNode =
   | ChooseNode
   | RepeatNode
   | RequireNode
-  | VerifyNode
-  | CheckpointNode
   | AttemptNode;
 export interface StrategyPlan {
   readonly formatVersion: 1;
