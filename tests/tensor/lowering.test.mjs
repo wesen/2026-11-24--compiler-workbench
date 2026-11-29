@@ -26,7 +26,8 @@ import {
 } from '../../dist/tensor/cuda-contract.js';
 import { emitSchedule } from '../../dist/tensor/cuda-source.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
-import { lowerSchedule } from '../../dist/tensor/strategy.js';
+import { lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
+import { lowerSchedule, scheduleSplitFunction } from '../../dist/tensor/strategy.js';
 
 const dir = new URL('../../corpus/tensor/', import.meta.url);
 /** Every corpus program, as written and after `inline` + `split-sum`, with every function, fused and unfused. */
@@ -59,6 +60,9 @@ test('tensor.lower-cuda is a cross-IR transformation with the GPU contract as it
     contract.ensures.map(c => c.invariant.id),
     ['tensor.cuda-meaning'],
   );
+  assert.equal(contract.version, '4');
+  assert.equal(cudaLowering.version, contract.version);
+  assert.equal(contract.inputs.split.id, 'tensor.split');
   assert.equal(contract.run, undefined); // the runner prepares the unit; the contract only states the check
 });
 
@@ -78,6 +82,22 @@ test('cudaSource() is a pending application: byte-identical source on the whole 
     n++;
   }
   assert.equal(n, 24);
+});
+
+test('split lowering preserves the earlier split CUDA source and traces kernels through the schedule', () => {
+  for (const { program, f, fuse, what } of lowerings()) {
+    const earlier = emitSchedule(scheduleSplitFunction(f, fuse).schedule.value);
+    const result = lowerTixCuda(program, f.name, { fuse, split: true });
+    assert.equal(result.artifact.value.source, earlier, what);
+    assert.equal(lowerSplitCuda(program, f.name, { fuse }).value.source, earlier, what);
+    const mapped = result.correspondence.entries.filter(e => e.from.length && e.to.length);
+    assert.deepEqual(
+      pairs(mapped),
+      pairs(kernelCorrespondence(program.current, result.artifact).entities),
+      what,
+    );
+    for (const entry of mapped) assert.match(entry.relation, /^scheduled > .*emitted$/, what);
+  }
 });
 
 test("the composed correspondence equals today's kernelCorrespondence on the whole corpus", async () => {

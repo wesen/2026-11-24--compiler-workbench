@@ -123,6 +123,8 @@ export function tixAlgorithm(
 export interface LoweringOptions {
   /** Fuse statements into fewer kernels (stage 3, the default); `false` is stage 2's one kernel per statement. */
   fuse?: boolean;
+  /** Use the split-aware schedule for chunked reductions. */
+  split?: boolean;
 }
 /**
  * IRWB-061: the CUDA unit of a function, as a pending application of `tensor.lower-cuda` (cuda-contract.ts): the
@@ -131,7 +133,7 @@ export interface LoweringOptions {
  */
 export function lowerTixCuda(program: TixProgram, fn: string, options?: LoweringOptions) {
   return applyTransformationSync(cudaLowering, program.current, {
-    params: { fn, fuse: options?.fuse !== false },
+    params: { fn, fuse: options?.fuse !== false, split: options?.split },
     pending: { reason: 'the unit only; tensor.cuda-meaning runs on the GPU in checkLowering' },
   });
 }
