@@ -55,8 +55,8 @@ brief's order.
   from `p.revisions` after `Program.pipeline`), the image hashes, byte sizes and instruction counts are
   unchanged: the chain calls the analysis manager exactly as the loops did, through the runner's own
   `prepareApplication`/`discharge` with the same options.
-- **The suites** (every file, run one by one, none skipped for time): `tests/typed/*.test.mjs` 271 tests:
-  269 pass, 0 fail, 2 skipped (pre-existing candela/f32-backend skips; no `*-gpu` file exists there);
+- **The suites** (every file, run one by one, none skipped for time): `tests/typed/*.test.mjs` 268 tests:
+  266 pass, 0 fail, 2 skipped (pre-existing candela/f32-backend skips; no `*-gpu` file exists there);
   `tests/framework/*.test.mjs` 248 tests: 247 pass, 0 fail, 1 todo (the round's surface target, `c0-laws`);
   `tests/stdlib/*.test.mjs` 93 tests: 93 pass, 0 fail; `tests/tensor/*.test.mjs` except the 8 `*-gpu` files:
   103 tests, 103 pass, 0 fail; `tests/workbench/*.test.mjs` 35 tests: 34 pass, 0 fail, 1 skipped
