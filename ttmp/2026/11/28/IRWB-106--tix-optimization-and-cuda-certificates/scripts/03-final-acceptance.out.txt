@@ -1,0 +1,90 @@
+
+> compiler-workbench@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> compiler-workbench@0.1.0 check
+> tsc -p tsconfig.json --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+
+## Source lines
+framework 12368
+typed 24666
+tensor 5321
+
+## Baselines
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-c2-sm-irwb-106/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+timing: inline on attention 0.562 -> 1.41 ms per application
+
+## Typed
+ℹ entry 0, 184 guest instructions. RV32 r0/speed/specialized: 7678 / 6301 / 75 instructions, 41.73 / 34.24 / 0.41 per guest instruction
+ℹ entry 34, 160 guest instructions. RV32 r0/speed/specialized: 6874 / 5605 / 74 instructions, 42.96 / 35.03 / 0.46 per guest instruction
+ℹ maximum evaluator statements by entry: {"0":{"r0":4131,"speed":2384},"34":{"r0":3699,"speed":2108}}
+ℹ {"fft(8)":{"errorDb":-143.1191794631096,"r0Statements":913,"r0Instructions":1591,"speedInstructions":1536,"checkedStatements":913},"fft(16)":{"errorDb":-141.60053532496528,"r0Statements":2337,"r0Instructions":4154,"speedInstructions":4041,"checkedStatements":2337},"biquadBank":{"errorDb":-138.91748039422097,"r0Statements":674,"r0Instructions":1464,"speedInstructions":1096,"checkedStatements":898}}
+ℹ {"generalInstructions":4041,"specializedInstructions":4028}
+ℹ [{"fn":"fft","r0Instructions":4154,"speedInstructions":4041},{"fn":"biquadBank","r0Instructions":1464,"speedInstructions":1096}]
+ℹ general speed pass verdicts: r1 inline 400/400, r2 cfg 400/400, r3 thread 400/400, r4 simplify 400/400, r5 copies 400/400, r6 dce 400/400, r7 cfg 400/400, r8 licm 400/400, r9 guards 400/400, r10 subst-mem 400/400, r11 subst-mem 400/400, r12 cfg 400/400, r13 subst-mem 400/400, r14 rotate 400/400
+ℹ Maximum generated evaluator steps: r0 1703, speed 995
+ℹ Evaluator steps for 24 A cells: r0 1745, speed 971
+ℹ Evaluator steps for 24 collision-heavy cells: r0 1767, speed 1032
+ℹ Scalar binding verdict: 160/160
+ℹ specialized speed pass verdicts: r2 inline 400/400, r3 cfg 400/400, r4 thread 400/400, r5 simplify 400/400, r6 copies 400/400, r7 dce 400/400, r8 cfg 400/400, r9 licm 400/400, r10 guards 400/400, r11 subst-mem 400/400, r12 subst-mem 400/400, r13 cfg 400/400, r14 subst-mem 400/400, r15 rotate 400/400
+ℹ RV32 instructions over 100 seed-7 cases: {"r0":185876,"speed":140194,"reference":156405}
+ℹ RV32 instructions over the same 34 cases at limit 3: general 48782, specialized 48748
+ℹ Maximal active-set IR statements: r0 5290, speed 2962
+ℹ Benchmark r0: 8183 RV32 instructions
+ℹ Benchmark speed: 6052 RV32 instructions
+ℹ Benchmark reference: 6628 RV32 instructions
+ℹ sha256Block statements: r0 4737, speed r17 2467, peak 6465
+ℹ chacha20Block statements: r0 2568, speed r17 1618, peak 3528
+ℹ tests 265
+ℹ suites 0
+ℹ pass 263
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 214356.181393
+
+## Framework
+ℹ exported names in src/framework: 384
+ℹ tests 247
+ℹ suites 0
+ℹ pass 246
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 13932.993445
+
+## Workbench
+ℹ tests 35
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 5971.114383
+
+## Stdlib
+ℹ tests 93
+ℹ suites 0
+ℹ pass 93
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1887.946367
+
+## Tix
+ℹ tests 106
+ℹ suites 0
+ℹ pass 106
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14264.023394

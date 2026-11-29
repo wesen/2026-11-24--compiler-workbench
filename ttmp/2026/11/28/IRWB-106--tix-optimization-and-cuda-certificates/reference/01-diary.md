@@ -116,3 +116,25 @@ The CUDA checker now uses a one-step chain. Its existing check-only view and the
 **What warrants a second pair of eyes** — Review the compatibility of the legacy check result and the refusal reason when the executor fails or reports a counterexample.
 
 **Code review instructions** — Follow `runCudaUnit` through the factory's supplied-unit prepare function and compare the CPU test and GPU field assertions with the projected result.
+
+## 5. Run acceptance and report the phase gate
+
+The implementation was committed in `db2121b`. Both corpus comparisons reported `no differences`. The acceptance suites returned 742 passes and zero failures.
+
+**Prompt Context** — See step 1 and the lane's acceptance requirements.
+
+**What I did** — Ran the eight named regression files directly, then ran the build, type check, formatting, oracle and five scoped CPU suites with the ticket's acceptance script in a dedicated tmux session. Counted source lines and framework exports. Published the report and linked it to the main implementation files.
+
+**Why** — The corpus oracle checks the old revisions and output data independently of the new certificate assertions, and the phase gate needs comparable totals.
+
+**What worked** — The eight named files passed 40 tests. The five suites passed 742 tests with three pre-existing skips and one pre-existing TODO. The final oracle exited 0. `docmgr doctor --ticket IRWB-106 --stale-after 30` passed.
+
+**What didn't work** — The phase-wide size gate is still open. The worktree has 384 framework exports and 42,355 combined lines against the phase baseline of 384 and 42,220. No acceptance command failed.
+
+**What I learned** — The lane shrank Tix by three net lines and was deliberately scoped away from the framework surface.
+
+**What was tricky** — The oracle prints a timing sample as well as the structural comparison. Timing drift does not affect its comparison.
+
+**What warrants a second pair of eyes** — Confirm the integrated phase totals after the other lanes and run the GPU-only field assertion.
+
+**Code review instructions** — Check the per-file breakdown and test inventory in `report/01-implementation-and-acceptance.md` and use the recorded outputs under `scripts/` to verify the counts.

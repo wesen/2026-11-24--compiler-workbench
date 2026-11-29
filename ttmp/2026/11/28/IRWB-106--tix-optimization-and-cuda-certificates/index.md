@@ -21,7 +21,7 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Tix optimization and the supplied CUDA unit now use framework chains. See the [implementation and acceptance report](report/01-implementation-and-acceptance.md), the [design note](design-doc/01-adopting-the-tix-chain.md), and the [diary](reference/01-diary.md).
 
 ## Key Links
 
