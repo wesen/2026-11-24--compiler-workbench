@@ -421,21 +421,13 @@ function* runChain(
     if (owedStep) {
       const cert = certificate(realize(current));
       const evidence = cert.evidence;
-      if (ctx.pending)
-        return {
-          status: 'undecided',
-          candidate: realize(current),
-          result: resultOf(realize(current), cert, ctx.pending.reason),
-          evidence,
-          obligations: obligationsOf(),
-          certificate: cert,
-        };
+      // owed (every step, or an external one): the candidate as the pending result, as the runner's owed outcome
       return {
         status: 'undecided',
         candidate: realize(current),
+        result: resultOf(realize(current), cert, ctx.pending?.reason ?? ctx.owed),
         evidence,
         obligations: obligationsOf(),
-        error: new PassError('contractRejected', evidence.reason ?? 'owed'),
         certificate: cert,
       };
     }

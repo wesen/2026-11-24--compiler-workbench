@@ -135,3 +135,114 @@ number invocations alike, so the records should be equal.
 
 ### Code review instructions
 `node --test tests/framework/c2-chain.test.mjs` (9 todo at this commit).
+
+## Step 3: the runner in phases, the chain on them, the deletions (commit 00a311f)
+
+`runApplication` is now `prepareSteps` → `dischargeSteps` → `Prepared.publish`, with `Prepared.release` in its
+`finally`; `strategy/chain.ts` is a loop over the same phases in both modes. The nine c2 tests pass, and every
+pinned test passes with only call shapes changed. Baselines after this commit: `no differences`.
+
+### What I did
+- `passes/transformation.ts`: `Prepared` (interface; the class `PreparedApplication` is private and holds the
+  head, the generation, the resolved obligations and the "claims checked" flag), `prepareSteps`,
+  `dischargeSteps(p, { owed })`, `runApplication` as their composition. Relation objects accepted in
+  `transformation()`, `claimed` on the frozen transformation, `TransformationOptions.origin`, the four new
+  `EnsuresContext` fields, `refused` on every refusal.
+- `passes/define-pass.ts`: `prepareCross(..., lazy)`; `onDemand` (a transparent stand-in, see below), the lazy
+  correspondence and the stage; `realize`.
+- `check/application.ts`: `functionSteps(e, ctx)` takes the runner's context and accepts `Evidence` answers;
+  `functionCheck`, `differentialCheck`, `fromEnsures` deleted (and their imports).
+- `passes/outcome.ts`: `refused` on `Outcome`; the "two Outcome types" note replaced.
+- `strategy/chain.ts`: rewritten on the phases; `make`, `checkAll`, `publish`, the cast record, `Outcome`,
+  `Status`, `RevisionRef` deleted; `attemptStep(s, { tolerate })`, `step(t, { also })`, `RunContext.pending`,
+  `StepReport.outcome`/`.correspondence`, `Certificate.chain`/`.input`, `composeCertificate`.
+- Tests: `o.artifact` → `o.result.artifact` in `c0-laws`, `backend-chain`, `tensor/chain`; the tensor boundary test
+  asks for `tolerate: ['ineligible', 'rejected']` (2A-3). The c2 todo marks removed.
+
+### Why
+Guide 4.2 (a)-(h) and the coordinator's 2A-1..2A-4.
+
+### What worked
+`node --test` on c1-evidence 7/7, one-runner 7/7, cross-transformation 6/6, transformation-drivers 9/9,
+native-pass-sync 3/3, c0-laws 10 pass + 1 todo, c2-chain 9/9, backend-chain 5/5, tensor/chain 3/3.
+`02-baselines.mjs check`: `no differences` (87 s). Names: 383 (`scripts/05-names-diff.mjs`: −6 as finding 23
+lists, +5: `Prepared`, `prepareSteps`, `dischargeSteps`, `realize`, `composeCertificate`).
+
+### What didn't work
+1. `cross-transformation.test.mjs:148` (the exact result shape): `- 'report'` missing. Today's result always has
+   the key `report`, even undefined; my `made` spread it only when defined. Fixed: `report` always.
+2. `c0-laws` (Tix chain with the lowering owed): `[badResult] Pass tensor.lower-cuda needs an analysis manager`.
+   The runner asks for a manager when a contract will run; an owed step must be prepared as `pending`, which the
+   chain knows before preparing. Fixed: the chain passes `pending: { reason: owed }` to `prepareSteps` for an owed
+   step.
+3. `Error: IR data cannot contain accessors` from `validateCorrespondence` → `immutable`, in `composeCorrespondence`
+   on my first lazy correspondence (an object with `get` accessors). `immutable` reads own data descriptors only.
+   Fixed with `onDemand`: a `Proxy` whose `ownKeys`/`getOwnPropertyDescriptor` report data properties computed on
+   first read, so `immutable`, `canonical` and any reader see a plain record; the stage artifact is the same kind
+   of stand-in. The chain realizes each correspondence before composing (so no copy is made of a canonical one).
+4. c2 item 8: `composeCertificate` returned `undefined`. `Certificate.origin` is the anchor (`RunContext.origin`),
+   not where the chain started, so "b.origin must be a.result" (guide 4.2 (g)) is false for every `within` chain
+   run with its origin. Added `Certificate.input`; the rule is `b.input = a.result ?? a.input`, and a `within` of
+   `b` must be anchored at `a.origin`. A test covers both refusals.
+5. c2 item 1: my fixture expected the step id `irwb-100-lvn-lies`; `typedPass` prefixes `typed.`. Test fixed.
+
+### What I learned
+The guide's "b.origin must be a.result" conflates the anchor with the input; the certificate needs both.
+
+### What was tricky
+Keeping the rollback reasons byte for byte (`Pass X rejected: <message>`, `... was abandoned at an asynchronous
+step`) while the cleanup moved into `Prepared.release`; and the fused publication on the chain's input lineage
+(`publish(held, { store, from: input })`), because the intermediate steps are prepared without a store (a view
+opened on a store retains its artifact, which would open the stages' lineages).
+
+### What warrants a second pair of eyes
+- `onDemand`'s proxy (`define-pass.ts`): set/define/delete refuse; `get` falls back to the empty target's
+  prototype. A reader that tests identity (`VERIFIED`, `CANONICAL`) treats it as a new value and validates it again,
+  correctly but at today's cost; the runner `realize`s first wherever it needs the artifact.
+- Under `ctx.owed` an external step still ends the chain (as before); its outcome is now the pending result
+  (`result.pending`), as the runner's owed outcome, not an error.
+
+### Code review instructions
+Start at `prepareSteps` and `dischargeSteps` (transformation.ts), then `runChain` (chain.ts). Run
+`node --test tests/framework/c2-chain.test.mjs tests/typed/backend-chain.test.mjs tests/tensor/chain.test.mjs`.
+
+## Step 4: the cost gate (2A-5)
+
+Probe 01 (copied unchanged to `scripts/01-mode-cost.mjs`), 50 projects, 7 rounds, the four configurations
+interleaved by a rotation per round, built from commit 00a311f. Output in `scripts/01-mode-cost.out.txt`.
+
+### What I did
+`node --expose-gc scripts/01-mode-cost.mjs 7` (load average 2.6 at the start, 4.6 at the end). A 3-round
+check on five projects first: chess-search fused/validated 0.994 (1.22 at p2-base in the guide's run).
+
+### Why
+2A-5: fused against `lowerImageValidated` and stepwise against `lowerImageStepped`, each at or under 1.05 by
+geometric mean; every project reported; any over 1.5 flagged.
+
+### What worked
+- fused / validated: sum 0.976, **geomean 0.984**, 13 projects over 1.05, none over 1.5 (highest my-first-pass
+  1.258, orders 1.252, match-enum 1.201: all under 100 ms).
+- stepwise / stepped: sum 1.033, **geomean 1.015**, 17 over 1.05, none over 1.5 (highest licm-nested 1.272,
+  histogram 1.208, algebra 1.194, bounds-offset 1.189).
+Both pairings pass. The guide's p2-base numbers were fused 1.201 and stepwise 0.994 (3 rounds).
+
+### What didn't work
+Nothing failed. Per-project ratios under ~100 ms still swing by ±25% between neighbouring projects of equal shape
+(e.g. bounds-two 0.80, branches 1.19), so I report the per-project rows but read only the aggregate.
+
+### What I learned
+The lazy stages and the lazy correspondence remove the whole representation excess: on chess-search fused is now
+within noise of `lowerImageValidated` (1.073 in this run, 0.994 in the 3-round check). Phase 0's unattributed
+3.75 s for chess-search's end-to-end check was mostly `covered`, the cover correspondence, which the chain computes
+inside the check (as its `correspondence` option) and `lowerImageValidated` computes in its `prepare`: the same
+work booked to different frames, not an excess.
+
+### What was tricky
+Stepwise moved from 0.994 to 1.015: stepwise is eager by design (2A-4 asks for laziness in fused mode), and now
+discharges through the runner's loop. Within the gate; not attributed further.
+
+### What warrants a second pair of eyes
+One run at one load level; the projects over 1.05 are not the same set as in the guide's run.
+
+### Code review instructions
+`npm run build && node --expose-gc ttmp/2026/11/28/IRWB-100-A--*/scripts/01-mode-cost.mjs 5`.

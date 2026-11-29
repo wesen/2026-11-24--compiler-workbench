@@ -1,0 +1,5 @@
+p2-base: 384 names; HEAD: 383 names
+src/framework/check/application.ts: +[] -[functionCheck, differentialCheck, fromEnsures]
+src/framework/passes/define-pass.ts: +[realize] -[]
+src/framework/passes/transformation.ts: +[Prepared, prepareSteps, dischargeSteps] -[]
+src/framework/strategy/chain.ts: +[composeCertificate] -[Status, RevisionRef, Outcome]

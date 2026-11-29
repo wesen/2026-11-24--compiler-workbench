@@ -39,6 +39,15 @@
  * application's `Publication`, committed at the one publication point, rolled back on any other exit), a function
  * through `functionSteps`. Every obligation's evidence is recorded (`ObligationEvidence.check`), and the result
  * carries `evidence`, the `all` over the ensures and the preservation claims.
+ *
+ * IRWB-100-A (IRWB-099 lane 2A): the runner in phases, so that a chain (strategy/chain.ts) is a loop over them and
+ * not a second runner. `prepareSteps` is needs, requires, eligible, prepare, unchanged? and writes, and gives a
+ * `Prepared` (the candidate and its `Application`); `dischargeSteps` is the ensures and the preservation claims (or,
+ * owed, their record as owed); `Prepared.publish` is the one publication point and `Prepared.release` the cleanup
+ * of an application that is not published. `runApplication` is the three in order, with the release in `finally`.
+ * A relation may be given as an object (relation.ts); the frozen transformation keeps the spelling in `relation`
+ * and the object in `claimed`. `TransformationOptions.origin` names the anchor; an `ensures` function sees it, the
+ * needs facts, the correspondence and the claimed relation, and may answer `Evidence`.
  */
 import type { Artifact } from '../core/types.js';
 import { canonical } from '../core/data.js';
