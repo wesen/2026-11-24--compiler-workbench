@@ -208,3 +208,101 @@ test('with a store, stepwise publishes every stage and fused only the image', as
   assert.equal(b.revisions(`mach:${program}:selected`).length, 0);
   assert.equal(b.revisions(`mach:${program}:physical`).length, 0);
 });
+
+// ------------------------------------------------------------------- IRWB-105 (lane 2B): the lowerings are the term
+/** A project the plant strikes on: regalloc-lab does not coalesce, bytecode-vm does. */
+const strikes = plant => (plant.step === 'rv32.coalesce' ? 'bytecode-vm' : 'regalloc-lab');
+const refusal = (lower, blocks, options, opts) =>
+  lower(blocks, options, { manager: new AnalysisManager(), ...opts }).then(
+    () => null,
+    e => e,
+  );
+
+test('IRWB-105: the coalescing plant is rejected in both modes', { todo: 'IRWB-105' }, async () => {
+  const plant = plants(B).find(p => p.step === 'rv32.coalesce');
+  const src = source(strikes(plant)),
+    blocks = Program.fromProject(src).artifact(),
+    check = { inputs: src.meta?.inputs };
+  for (const mode of ['stepwise', 'fused']) {
+    const { hit, fns } = plant.fns();
+    const o = await run(B.backendTerm({ options: plant.options, fns, check }), blocks, {
+      manager: new AnalysisManager(),
+      mode,
+    });
+    assert.ok(hit.at, 'the plant struck');
+    assert.equal(o.status, 'rejected', mode);
+    assert.deepEqual(
+      o.certificate.steps.filter(s => s.status === 'rejected').map(s => s.id),
+      ['rv32.coalesce'],
+      mode,
+    );
+    assert.deepEqual(o.refused, { phase: 'ensures', id: 'rv32.equations' }, mode);
+  }
+  for (const lower of [B.lowerImageStepped, B.lowerImageValidated]) {
+    const e = await refusal(lower, blocks, plant.options, { check, fns: plant.fns().fns });
+    assert.ok(e instanceof B.StepRejected, `${lower.name}: ${e ? e.message : 'accepted'}`);
+    assert.deepEqual([e.step, e.check], ['rv32.coalesce', 'rv32.equations'], lower.name);
+  }
+});
+
+test(
+  'IRWB-105: StepRejected from both lowerings names the same step and traces to the same statements',
+  { todo: 'IRWB-105' },
+  async () => {
+    for (const plant of plants(B)) {
+      const src = source(strikes(plant)),
+        blocks = Program.fromProject(src).artifact(),
+        check = { inputs: src.meta?.inputs };
+      const got = [];
+      for (const lower of [B.lowerImageStepped, B.lowerImageValidated]) {
+        const { hit, fns } = plant.fns();
+        const e = await refusal(lower, blocks, plant.options, { check, fns });
+        assert.ok(hit.at, `${plant.id}: the plant struck`);
+        assert.ok(e instanceof B.StepRejected, `${plant.id} ${lower.name}: ${e ? e.message : 'accepted'}`);
+        got.push(e);
+      }
+      const [a, b] = got;
+      assert.deepEqual([a.step, b.step], [plant.step, plant.step], plant.id);
+      assert.ok(a.traces.length > 0 && a.traces[0].entities.length > 0, `${plant.id}: traces to nothing`);
+      assert.deepEqual(
+        b.traces.map(t => t.statements),
+        a.traces.map(t => t.statements),
+        `${plant.id}: the same statements`,
+      );
+      assert.deepEqual(
+        b.traces.map(t => t.entities),
+        a.traces.map(t => t.entities),
+        `${plant.id}: the same entities`,
+      );
+    }
+  },
+);
+
+test(
+  "IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises and the validators'",
+  { todo: 'IRWB-105' },
+  async () => {
+    const S = await import('../../dist/typed/backend/steps.js');
+    const src = source('div-checks'),
+      blocks = Program.fromProject(src).artifact(),
+      check = { inputs: src.meta?.inputs };
+    const validated = await B.lowerImageValidated(
+      blocks,
+      {},
+      { manager: new AnalysisManager(), check, selection: 'symbolic' },
+    );
+    const premises = validated.certificate.evidence.premises;
+    assert.ok(
+      premises.some(p => p.startsWith('fact:ranges(')),
+      'a range fact selection used',
+    );
+    for (const p of [...S.EQUATIONS_PREMISES, ...S.DECODES_PREMISES]) assert.ok(premises.includes(p), p);
+    // the stepped lowering, with the same checks, certifies the same premises
+    const stepped = await B.lowerImageStepped(
+      blocks,
+      {},
+      { manager: new AnalysisManager(), check, selection: 'symbolic', endToEnd: true },
+    );
+    assert.deepEqual([...stepped.certificate.evidence.premises].sort(), [...premises].sort());
+  },
+);
