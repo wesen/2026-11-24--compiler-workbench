@@ -683,7 +683,8 @@ export class CompilationRun {
       throw error;
     } finally {
       if (!finished) run.failed = true;
-      run.finish();
+      if (run.pending.size) yield* wait(run.finishAsync());
+      else run.finish();
     }
   }
 

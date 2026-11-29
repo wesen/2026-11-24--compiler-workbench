@@ -281,11 +281,25 @@ export class AnalysisManager {
         const definition = manager.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
         ctx.read<string>(q.input);
         const now = manager.partsByRun.get(ctx.runId)!;
-        const value = yield* wait(
-          separationOf(definition)!.part(now.byInput.get(q.input)!.content, q.params),
-        );
-        now.computed.push(q.part);
-        return value;
+        const result = separationOf(definition)!.part(now.byInput.get(q.input)!.content, q.params);
+        // A synchronous driver closes the generator at a promise. Fail inside the part invocation
+        // so both it and its dependent record the same diagnostic as an ordinary part failure.
+        let settled = false;
+        try {
+          const value = yield* wait(result);
+          settled = true;
+          now.computed.push(q.part);
+          return value;
+        } catch (error) {
+          settled = true;
+          throw error;
+        } finally {
+          if (!settled)
+            throw new ContractError(
+              'separable-async',
+              `Analysis ${definition.id} is separable: its part analysis must answer synchronously`,
+            );
+        }
       },
     });
     queries.register<WholeQuery, unknown>({
@@ -358,7 +372,6 @@ export class AnalysisManager {
       known.whole = whole = immutable(task(wholeId, WHOLE_QUERY, { analysis, parts: tasks }));
     this.queries.setInputs(inputs);
     let runId: string | undefined;
-    let settled = false;
     try {
       const { value, run } = yield* CompilationRun.querySteps<R>(
         this.queries,
@@ -370,7 +383,6 @@ export class AnalysisManager {
         },
         { trace: 'summary' },
       );
-      settled = true;
       return {
         value,
         report: {
@@ -383,18 +395,11 @@ export class AnalysisManager {
       };
     } catch (error) {
       // the analysis's own error, as a caller of a whole-subject `run` would see it, not the runtime's wrapper
-      settled = true;
       let cause = error;
       while (cause instanceof CompileError && cause.cause !== undefined) cause = cause.cause;
       throw cause;
     } finally {
       if (runId !== undefined) this.partsByRun.delete(runId);
-      // driveSync closes the traversal at a yielded promise. Preserve the separable caller's diagnostic.
-      if (!settled)
-        throw new ContractError(
-          'separable-async',
-          `Analysis ${definition.id} is separable: its part analysis must answer synchronously`,
-        );
     }
   }
   private snapshotArtifact<S>(subject: Artifact<S>, type?: IRType<S>): Artifact<S> {
