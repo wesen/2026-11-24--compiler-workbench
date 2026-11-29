@@ -115,6 +115,12 @@ test('the closed forms hold under both formats, and Infinity still means no clai
   // an overflow is the format's own largest finite value: 8e4 is fine in binary32 and over it in binary16
   assert.equal(opBound(BINARY16, '+', 4e4, 0, 4e4, 0, 8e4), Infinity);
   assert.equal(opBound(BINARY32, '+', 4e4, 0, 4e4, 0, 8e4), BINARY32.u * 8e4);
+  assert.equal(opBound(BINARY16, '*', 300, 0, 300, 0, 9e4), Infinity);
+  assert.equal(opBound(BINARY16, '/', 1e5, 0, 1e-5, 0, 1e10), Infinity);
+  assert.equal(opBound(BINARY16, 'exp', 12, 0, 0, 0, Math.exp(12)), Infinity);
+  assert.equal(opBound(BINARY16, 'tanh', 1, 0, 0, 0, Math.tanh(1)), BINARY16.u * Math.tanh(1) + BINARY16.eta);
+  assert.equal(constantBound(BINARY16, 1e9), Infinity);
+  assert.equal(constantBound(BINARY32, 1e9), Math.abs(Math.fround(1e9) - 1e9));
   // sums in any order: gamma(n - 1) of the magnitudes, every partial sum checked against the format's range
   assert.equal(sumBound(BINARY16, 0, 0, 0), 0);
   assert.equal(sumBound(BINARY16, 1, 5, 0.25), 0.25);
