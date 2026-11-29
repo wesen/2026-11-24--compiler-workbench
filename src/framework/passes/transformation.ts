@@ -317,17 +317,17 @@ const isContract = (e: ApplicationCheck): e is TransformationDefinition<any, any
   (e as { category?: string }).category === 'transformation';
 
 /** The runner, as values (outcome.ts). Drive it with `applyOutcome` or `applyOutcomeSync`. */
-export function runApplication<S, N extends Needs, P>(
+function runApplication<S, N extends Needs, P>(
   t: Transformation<S, N, P>,
   before: Artifact<S>,
   options?: TransformationOptions<S, P>,
 ): Steps<Outcome<S>>;
-export function runApplication<In, Out, N extends Needs, P>(
+function runApplication<In, Out, N extends Needs, P>(
   t: CrossTransformation<In, Out, N, P>,
   before: Artifact<In>,
   options?: TransformationOptions<In, P, Out>,
 ): Steps<Outcome<In, Out>>;
-export function* runApplication<S, N extends Needs, P>(
+function* runApplication<S, N extends Needs, P>(
   t: Transformation<S, N, P> | CrossTransformation<S, any, N, P>,
   before: Artifact<S>,
   options: TransformationOptions<S, P, any> = {},

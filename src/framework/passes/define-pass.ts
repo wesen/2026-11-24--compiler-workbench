@@ -116,7 +116,7 @@ const glob = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 
 /** The changes a pass made outside what it declared it writes. */
-export function undeclaredWrites(
+function undeclaredWrites(
   writes: TransformationSpec<unknown, Needs>['writes'],
   changes: ChangeSet,
 ): readonly string[] {

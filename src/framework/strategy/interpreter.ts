@@ -37,7 +37,7 @@ export class StrategyRejected extends Error {
     if (evidence !== undefined) this.evidence = immutable(evidence);
   }
 }
-export class StrategyCancelled extends Error {
+class StrategyCancelled extends Error {
   readonly code = 'cancelled';
   constructor(message = 'Strategy execution was cancelled') {
     super(message);
@@ -418,7 +418,7 @@ export function executeSync(
   );
 }
 /** The interpreter as steps (core/steps.ts): it yields what it would `await`. */
-export function* executeSteps(
+function* executeSteps(
   plan: StrategyPlan,
   registry: AlgorithmRegistry,
   input: unknown,

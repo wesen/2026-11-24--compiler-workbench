@@ -83,21 +83,3 @@ export const attempt = (
   fallback: StrategyNode,
   options: Common & { codes?: readonly string[] } = {},
 ) => immutable({ id, kind: 'attempt' as const, body, fallback, ...options });
-
-/** Build a sequence of passes, optionally tolerating contract rejection for each one. */
-export function passSequence(
-  id: string,
-  passes: readonly { id: string; algorithm: AlgorithmRef; tolerate: boolean }[],
-): StrategyNode {
-  return sequence(
-    id,
-    ...passes.map(p => {
-      const node = apply(p.id, p.algorithm);
-      return p.tolerate
-        ? attempt(`${p.id}?`, node, apply(`${p.id}/keep`, algorithm(identityAlgorithm.id)), {
-            codes: ['contract-rejected'],
-          })
-        : node;
-    }),
-  );
-}

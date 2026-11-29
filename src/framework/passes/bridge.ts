@@ -92,7 +92,7 @@ export function analysisAlgorithm<S, R>(
   };
 }
 
-export function metricsAlgorithm(
+function metricsAlgorithm(
   id: string,
   version: string,
   description: string,

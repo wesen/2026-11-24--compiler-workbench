@@ -56,9 +56,8 @@ export interface Check<Ctx> {
 }
 
 const RANK: Record<Strength, number> = { declared: 0, sampled: 1, proved: 2 };
-export const strongest = (a: Strength, b: Strength): Strength => (RANK[a] >= RANK[b] ? a : b);
-export const weakest = (a: Strength, b: Strength): Strength => (RANK[a] <= RANK[b] ? a : b);
-export const atLeast = (s: Strength, min: Strength): boolean => RANK[s] >= RANK[min];
+const strongest = (a: Strength, b: Strength): Strength => (RANK[a] >= RANK[b] ? a : b);
+const weakest = (a: Strength, b: Strength): Strength => (RANK[a] <= RANK[b] ? a : b);
 
 /**
  * The strength a method name supports, for evidence that records a method but no strength (today's `CheckResult`
