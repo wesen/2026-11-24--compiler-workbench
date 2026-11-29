@@ -23,7 +23,7 @@
     103 chain contract leaf / placeCall
     101 chain contract leaf / Trap
      95 chain contract leaf / runMach
-     79 chain contract leaf / 
+     79 chain contract leaf / <anonymous>
      78 single contract leaf / evaluate
      76 chain contract leaf / validateCorrespondence
      66 single contract leaf / encodeCanonical
