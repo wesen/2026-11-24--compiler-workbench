@@ -308,3 +308,34 @@ Review the attempt boundary and publication ownership for abandoned generators.
 
 ### Code review instructions
 Read the design note before reviewing the red tests and implementation commits.
+
+## Step 7 — Profile chess-search and establish the nine failing tests
+
+The CPU profile attributes the chain's overhead to correspondence construction and intermediate preparation. The nine guide statements now have executable witnesses.
+
+### Prompt Context
+See Step 1, guide 4.2(f), guide 4.5 and the continuation.
+
+### What I did
+Profiled the original implementation with the copied pairing on chess-search. Added the nine TODO tests, including the bytecode-vm instance of probe 05.
+
+### Why
+This establishes a performance diagnosis and verifies the fixtures fail before implementation.
+
+### What worked
+The profiled pair was 3,570 ms fused and 2,594 ms validated, or 1.376×. Across the profiled warmup and measured invocations, the chain spent 627 sampled ms inside the spanning contract's covered correspondence function. The chain's manager verification subtree had 1,929 sampled ms, versus 2,229 in the single-application configurations. This four-configuration capture cannot isolate the two image checks, but identifies real wrapper work rather than an emulator regression. Node 24's `--test-isolation=none` ran all nine tests and reported nine TODO failures.
+
+### What didn't work
+`git add` repeated Step 5's read-only index.lock error until escalated. `tmux -S /tmp/irwb100b.tmux new-session …` failed with `Operation not permitted` under the sandbox and ran with escalation. The default isolated test reporter only printed the file-level result for a file of all TODOs. In process the visible failures include accepted instead of rejected, declared instead of sampled, an owed check running, the unsupported object relation, the missing origin, missing evidence handling, missing certificate composition, and a missing runner result.
+
+### What I learned
+The Tix test explicitly pins the mode boundary for a tolerated check failure. It will specify its old tolerance when the chain's default changes.
+
+### What was tricky
+The profile compares four configurations. Its manager subtotal includes selection's sampled check and its spanning subtotal includes building coverage, which the earlier headline did not isolate.
+
+### What warrants a second pair of eyes
+Check that the planted coalescing fixture asserts it actually strikes and that the pending fixture changes twice.
+
+### Code review instructions
+Run `node --test --test-isolation=none tests/framework/c2-chain.test.mjs` at this checkpoint. Read the profile summary with `node $ticket/scripts/02-profile-check.mjs /tmp/irwb100b-before.cpuprofile`.
