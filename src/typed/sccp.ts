@@ -20,16 +20,9 @@
  */
 import { solveFor } from '../stdlib/flow/solve-for.js';
 import { BOT, TOP, flatLattice, type Flat } from '../stdlib/lattice/lattices.js';
-import type { Outcome } from '../framework/passes/outcome.js';
 import { F32_FOLDABLE, F32_RESULT } from './f32.js';
-import {
-  typeClass,
-  type StmtRec,
-  type Store,
-  type TypedBlocks,
-  type ValueRec,
-  type WorkFn,
-} from './model.js';
+import type { Program } from './program.js';
+import { typeClass, type StmtRec, type Store, type ValueRec, type WorkFn } from './model.js';
 import { PASSES, PIPELINES, typedPass, type TypedPass } from './passes.js';
 import { evalOp } from './rules/compile.js';
 import { FOLD_I32 } from './rules/fold.js';
@@ -237,26 +230,17 @@ export const passNamed = (name: string): TypedPass => {
 /**
  * Run a list of pass names (or a pipeline of SSA_PIPELINES or PIPELINES) on a program host, one revision per pass
  * that changes it, each under the host's meaning contract; a rejected pass is recorded and skipped, as
- * `Program.pipeline` does. IRWB-092-B (1D): the host's application is read as an `Outcome` (`applyWithOutcome`).
+ * `Program.pipeline` does. IRWB-107-B (guide 2D): the host's own pipeline run with the SSA passes resolvable;
+ * its per-pass loop is gone.
  */
 export async function runPasses(
-  program: { applyWithOutcome(pass: TypedPass): Promise<{ step?: unknown; outcome: Outcome<TypedBlocks> }> },
+  program: Program,
   names: string | readonly string[],
 ): Promise<{ pass: string; rejected?: string }[]> {
   const list = typeof names === 'string' ? (SSA_PIPELINES[names] ?? PIPELINES[names]) : names;
   if (!list) throw new Error(`unknownPipeline: no pipeline "${names}"`);
-  // a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false preservation claim —
-  // today's preservation error, thrown, not recorded as a gate rejection
-  const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
-    (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-  const steps: { pass: string; rejected?: string }[] = [];
-  for (const n of list) {
-    const { outcome } = await program.applyWithOutcome(passNamed(n));
-    if ('result' in outcome) steps.push({ pass: n });
-    else {
-      if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
-      steps.push({ pass: n, rejected: outcome.error.message.slice(0, 300) });
-    }
-  }
-  return steps;
+  const run = await program.pipeline(list, { resolve: passNamed });
+  return run.steps.map((s: Record<string, unknown>) =>
+    'rejected' in s ? { pass: s.pass as string, rejected: s.rejected as string } : { pass: s.pass as string },
+  );
 }
