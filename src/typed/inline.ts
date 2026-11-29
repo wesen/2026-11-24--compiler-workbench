@@ -26,6 +26,8 @@ import { transformation } from '../framework/passes/transformation.js';
 import type { CorrespondenceEntry } from '../framework/ir/types.js';
 import type { DataflowResult } from '../framework/dataflow/analysis.js';
 import { ANALYSES, hasEffect, liveView, stmtValues } from './analyses.js';
+import { stronglyConnected } from '../stdlib/graph/scc.js';
+import { callGraph, type CallGraph } from './parts.js';
 import { BlocksIR, blocksAdapter } from './ir.js';
 import {
   Store,
@@ -87,38 +89,12 @@ function leavesStayPut(st: Store, f: WorkFn): boolean {
   return true;
 }
 
-/** Functions in a cycle of the call graph (including direct recursion). */
-function cyclic(st: Store): Set<string> {
-  const edges = new Map<string, Set<string>>();
-  for (const f of st.fns.values()) {
-    const out = new Set<string>();
-    for (const b of f.blocks)
-      for (const sid of b.stmts)
-        for (const v of stmtValues(st.get(sid) as StmtRec)) {
-          const walk = (id: string) => {
-            const x = st.get(id) as ValueRec;
-            if (x.op === 'call') out.add(x.imm as string);
-            x.args.forEach(walk);
-          };
-          walk(v);
-        }
-    edges.set(f.name, out);
-  }
+/** The functions in a cycle of the call graph (including direct recursion): the cyclic components' nodes. */
+function cyclic(graph: CallGraph): Set<string> {
+  const nodes = [...graph.callees.keys()];
+  const { component, cyclic: flags } = stronglyConnected({ nodes, succ: n => graph.callees.get(n) ?? [] });
   const out = new Set<string>();
-  for (const start of edges.keys()) {
-    const seen = new Set<string>(),
-      todo = [...(edges.get(start) ?? [])];
-    while (todo.length) {
-      const n = todo.pop()!;
-      if (n === start) {
-        out.add(start);
-        break;
-      }
-      if (seen.has(n)) continue;
-      seen.add(n);
-      todo.push(...(edges.get(n) ?? []));
-    }
-  }
+  for (const n of nodes) if (flags[component.get(n)!]) out.add(n);
   return out;
 }
 
@@ -429,25 +405,15 @@ export function makeInline(
       const src = Store.from(before.value),
         st = Store.from(before.value);
       const live = facts.live as DataflowResult;
-      const cycles = cyclic(src);
+      const calls = callGraph(before.value);
+      const cycles = cyclic(calls);
       const refused = new Map<string, string | null>();
       const ok = (name: string) => {
         if (!src.fns.has(name)) return false;
         if (!refused.has(name)) refused.set(name, refuseCallee(src, src.fn(name), cycles));
         return refused.get(name) === null;
       };
-      const sites = new Map<string, number>();
-      for (const f of src.fns.values())
-        for (const b of f.blocks)
-          for (const sid of b.stmts)
-            for (const v of stmtValues(src.get(sid) as StmtRec)) {
-              const walk = (id: string) => {
-                const x = src.get(id) as ValueRec;
-                if (x.op === 'call') sites.set(x.imm as string, (sites.get(x.imm as string) ?? 0) + 1);
-                x.args.forEach(walk);
-              };
-              walk(v);
-            }
+      const sites = calls.sites;
       const rev = before.value.rev + 1;
       const edits: Edit[] = [],
         touched: string[] = [];

@@ -24,6 +24,7 @@ import { show, showStmt } from './listing.js';
 import type { BlockRec, StmtRec, Store, TypedBlocks, ValueOp, ValueRec, WorkFn } from './model.js';
 import { typedPass, type TypedPass } from './passes.js';
 import { TxError, type Tx } from './tx.js';
+import { callGraphOf } from './parts.js';
 
 export type MutationOperator =
   | 'const'
@@ -412,26 +413,13 @@ export const mutantPass: TypedPass = typedPass({
 
 // ---------- what classifying a mutant needs ----------
 
-/** The functions each function calls directly. */
+/**
+ * The functions each function calls directly, as a store's call graph (see `parts.ts`, which defines it once): a
+ * `Map` of name to `Set` of names, which the mutation tools and older callers read.
+ */
 export function callGraph(st: Store): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
-  for (const f of st.fns.values()) {
-    const callees = new Set<string>();
-    const walk = (id: string | undefined) => {
-      if (!id) return;
-      const v = st.get(id) as ValueRec;
-      if (v.op === 'call') callees.add(v.imm as string);
-      v.args.forEach(walk);
-    };
-    for (const b of f.blocks)
-      for (const sid of b.stmts) {
-        const s = st.get(sid) as StmtRec;
-        walk(s.value);
-        walk(s.cond);
-        walk(s.addr);
-      }
-    out.set(f.name, callees);
-  }
+  for (const [name, callees] of callGraphOf(st).callees) out.set(name, new Set(callees));
   return out;
 }
 
