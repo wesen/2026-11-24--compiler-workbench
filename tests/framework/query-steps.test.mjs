@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QueryRuntime } from '../../dist/framework/core/runtime.js';
-import { wait } from '../../dist/framework/core/steps.js';
+import { CompilationRun, QueryRuntime } from '../../dist/framework/core/runtime.js';
+import { driveAsync, wait } from '../../dist/framework/core/steps.js';
 import { task } from '../../dist/framework/core/types.js';
 import {
   AnalysisManager,
@@ -240,4 +240,41 @@ test('a refused or rejected part leaves failure evidence and the next request ca
   assert.equal(manager.queries.snapshot().artifacts.length, 0);
   assert.equal((await manager.analyse(analysis, subject)).value, 17);
   assert.equal(attempt, 3);
+});
+
+test('an enclosing steps traversal shares a dependency with a concurrent sibling', async () => {
+  const runtime = numbers();
+  let evaluations = 0;
+  const leaf = task('leaf', 'leaf', null),
+    root = task('root', 'root', null);
+  runtime.register({
+    ...query,
+    id: 'leaf',
+    async run() {
+      evaluations++;
+      return 2;
+    },
+  });
+  const peer = task('peer', 'peer', null);
+  runtime.register({
+    ...query,
+    id: 'peer',
+    async run(ctx) {
+      return (await ctx.require(leaf)).value;
+    },
+  });
+  runtime.register({
+    ...query,
+    id: 'root',
+    *steps(ctx) {
+      const first = ctx.require(peer);
+      const second = yield* ctx.requireSteps(leaf);
+      assert.equal(second.value, (yield* wait(first)).value);
+      return second.value;
+    },
+  });
+  const { value, run } = await driveAsync(CompilationRun.querySteps(runtime, 'join', () => root));
+  assert.equal(value, 2);
+  assert.equal(evaluations, 1);
+  assert.equal(run.invocation('root').dependencies.length, 2);
 });
