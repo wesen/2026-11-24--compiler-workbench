@@ -77,3 +77,43 @@ Confirm that the coordinator's guide is copied into this worktree, including the
 ### Code review instructions
 
 Review this ticket's blocker report. No source or tests were changed.
+
+## Step 2: Resume on the guide and write the design
+
+The coordinator supplied the guide in the rebased worktree. Its lane specifies a generic wrapper around the existing transformation, with three tensor clients and no Typed adoption.
+
+### Prompt Context
+
+Continuation of step 1; the coordinator identifies `3879b3f` as the base and asks for the whole lane.
+
+### What I did
+
+Read the requested guide sections, ownership and findings, the round design, and the existing ticket. Inspected the wrapper and callers. Created the design note with docmgr and measured 42,220 TypeScript lines in the three requested source trees.
+
+### Why
+
+The guide supplies the required API and clarifies that warp is the third client; the design must be committed before source changes.
+
+### What worked
+
+The guide is present and the source matches it. `find src/framework src/typed src/tensor -type f -name '*.ts' -print0 | xargs -0 wc -l | tail -1` returned `42220 total`. A build and export census were started.
+
+### What didn't work
+
+The earlier missing-guide blocker is resolved; no new failure.
+
+### What I learned
+
+The generic wrapper can use the existing transformation's candidate and conformance checking without changing the runner.
+
+### What was tricky
+
+The guide's broad introduction mentions Typed variants, but finding 20 and the explicit brief exclude them.
+
+### What warrants a second pair of eyes
+
+Check that the generic signature preserves callback shapes and the explicit tensor check ID.
+
+### Code review instructions
+
+Read the design note and compare guide section 8.1 with the current `planPass` before reviewing the implementation.
