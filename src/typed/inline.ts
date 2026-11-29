@@ -27,7 +27,7 @@ import type { CorrespondenceEntry } from '../framework/ir/types.js';
 import type { DataflowResult } from '../framework/dataflow/analysis.js';
 import { ANALYSES, hasEffect, liveView, stmtValues } from './analyses.js';
 import { stronglyConnected } from '../stdlib/graph/scc.js';
-import { callGraph, type CallGraph } from './parts.js';
+import { callGraphOf, type CallGraph } from './parts.js';
 import { BlocksIR, blocksAdapter } from './ir.js';
 import {
   Store,
@@ -405,7 +405,8 @@ export function makeInline(
       const src = Store.from(before.value),
         st = Store.from(before.value);
       const live = facts.live as DataflowResult;
-      const calls = callGraph(before.value);
+      // src is a read-only store of the input revision, so the store form of the one call graph is the cheap one
+      const calls = callGraphOf(src);
       const cycles = cyclic(calls);
       const refused = new Map<string, string | null>();
       const ok = (name: string) => {
