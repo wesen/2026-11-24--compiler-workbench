@@ -8,7 +8,6 @@ import {
   type IRKind,
   type Metric,
   type QueryDefinition,
-  type PassContext,
   type PassPolicy,
   type PassPolicyContext,
   type PassInvocationIdentity,
@@ -16,7 +15,7 @@ import {
   type Task,
 } from './types.js';
 import { canonical, fingerprint, immutable, revisionOf } from './data.js';
-import { driveAsync, driveSync, type Steps } from './steps.js';
+import { driveAsync, driveSync, wait, type Steps } from './steps.js';
 import type {
   CacheChange,
   CacheExplanation,
@@ -28,6 +27,9 @@ import type {
   RunRecord,
 } from './records.js';
 import { Queries } from './query.js';
+
+// An enclosing generator drives a serial traversal directly. Explicit runtime requests use their own driver.
+type QueryDriver = 'sync' | 'async' | 'enclosing';
 
 type AnyQuery = QueryDefinition<any, any>;
 type AnyKind = IRKind<any>;
@@ -444,6 +446,7 @@ function beginInvocation(
   task: Task,
   pass: AnyQuery | undefined,
   policy: AnyPolicy | undefined,
+  driver: QueryDriver,
 ) {
   const record: InvocationRecord = {
     id: runtime._newInvocation(),
@@ -472,18 +475,23 @@ function beginInvocation(
     passVersion: record.passVersion,
   });
   // Only algorithm observations are replayable. Policy observations describe this invocation.
-  const passDependencies: Dependency[] = [];
-  const passDecisions: Decision[] = [];
-  const passDiagnostics: Diagnostic[] = [];
-  const passMetrics: Metric[] = [];
-  const passCheckpoints: Checkpoint[] = [];
-  const passDerivations: PendingDerivation[] = [];
+  const observations: Pick<
+    CacheEntry,
+    'dependencies' | 'decisions' | 'diagnostics' | 'metrics' | 'checkpoints' | 'derivations'
+  > = {
+    dependencies: [],
+    decisions: [],
+    diagnostics: [],
+    metrics: [],
+    checkpoints: [],
+    derivations: [],
+  };
   const policyDerivations: PendingDerivation[] = [];
   const recordRequest = (child: Task) => {
     if (!record.requests.includes(child.id)) record.requests.push(child.id);
   };
   const dependencyKey = (d: Dependency) => (d.type === 'input' ? `i:${d.key}` : `t:${d.task.id}`);
-  // the keys of `record.dependencies` and of `passDependencies` (IRWB-069: a task with n dependencies scanned
+  // the keys of `record.dependencies` and of `observations.dependencies` (IRWB-069: a task with n dependencies scanned
   // both lists per dependency)
   const recorded = new Set<string>(),
     recordedByPass = new Set<string>();
@@ -495,7 +503,7 @@ function beginInvocation(
     }
     if (!isPolicy && !recordedByPass.has(key)) {
       recordedByPass.add(key);
-      passDependencies.push(dependency);
+      observations.dependencies.push(dependency);
     }
   };
   return {
@@ -503,14 +511,10 @@ function beginInvocation(
     identity,
     policy,
     policyState: undefined as unknown,
+    driver,
     cacheEligible: true,
-    passDependencies,
-    passDecisions,
-    passDiagnostics,
-    passMetrics,
-    passCheckpoints,
-    passDerivations,
     policyDerivations,
+    observations,
     addDependency,
     recordRequest,
   };
@@ -657,6 +661,32 @@ export class CompilationRun {
     }
   }
 
+  /**
+   * Run a single root as part of an enclosing Steps computation. The traversal belongs to its caller's
+   * generator, including cancellation. Concurrent roots use require() on a shared run.
+   */
+  static *querySteps<T>(
+    runtime: QueryRuntime,
+    label: string,
+    root: (runId: string) => Task,
+    options: RunOptions = {},
+  ): Steps<{ value: T; run: CompilationRun }> {
+    const run = runtime.beginRun(label, options);
+    let finished = false;
+    try {
+      const artifact = yield* run.resolveSerialSteps(root(run.id));
+      run.state.roots.push(ref(artifact));
+      finished = true;
+      return { value: artifact.value as T, run };
+    } catch (error) {
+      run.markFailed(error);
+      throw error;
+    } finally {
+      if (!finished) run.failed = true;
+      run.finish();
+    }
+  }
+
   finish(): void {
     if (this.closed) return;
     assert(this.pending.size === 0, 'Await all task requests before finishing the run');
@@ -739,6 +769,11 @@ export class CompilationRun {
    * requires must answer with values; the first promise is refused by `driveSync` and the task fails.
    */
   private resolveSync(request: Task, parent?: string): Artifact {
+    return driveSync(this.resolveSerialSteps(request, parent, true), `Task ${request.id}`);
+  }
+
+  /** Sequential traversal. Delegation lets the owner close every active query at its first asynchronous step. */
+  private *resolveSerialSteps(request: Task, parent?: string, synchronous = false): Steps<Artifact> {
     const task = this.admit(request, parent);
     try {
       const completed = this.completed.get(task.id);
@@ -746,7 +781,11 @@ export class CompilationRun {
       if (this.failures.has(task.id)) throw this.failures.get(task.id);
       assert(!this.pending.has(task.id), `Task ${task.id} is being computed asynchronously; await it`);
       try {
-        const result = driveSync(this.executeSteps(task, true), `Task ${task.id}`);
+        // A synchronous refusal is a failure of this child, which replay or its parent may catch.
+        // A traversal embedded in another generator delegates suspension and cancellation to its caller.
+        const result = synchronous
+          ? driveSync(this.executeSteps(task, 'sync'), `Task ${task.id}`)
+          : yield* this.executeSteps(task, 'enclosing');
         this.completed.set(task.id, result);
         return result;
       } catch (error) {
@@ -759,18 +798,17 @@ export class CompilationRun {
   }
 
   private execute(task: Task): Promise<Artifact> {
-    return driveAsync(this.executeSteps(task, false));
+    return driveAsync(this.executeSteps(task, 'async'));
   }
 
   /**
-   * One invocation, written once for both drivers: each `yield` is where the asynchronous driver awaits. With
-   * `sync`, a recorded task dependency is revalidated through `resolveSync`.
+   * A query evaluation shared by both drivers. resolveChild supplies the caller's dependency traversal.
    */
-  private *executeSteps(task: Task, sync: boolean): Steps<Artifact> {
+  private *executeSteps(task: Task, driver: QueryDriver): Steps<Artifact> {
     const start = performance.now();
     const pass = this.passes.get(task.pass);
     const policy = this.policies.get(task.pass);
-    const frame = beginInvocation(this.compiler, this.id, task, pass, policy);
+    const frame = beginInvocation(this.compiler, this.id, task, pass, policy, driver);
     const { record, identity } = frame;
     this.allInvocations.push(record);
     this.compiler._record(record);
@@ -778,11 +816,15 @@ export class CompilationRun {
       assert(pass, `Pass ${task.pass} is not registered`);
       const kind: AnyKind = this.kinds.get(pass.kind)!;
       if (policy?.before)
-        frame.policyState = yield* this.withContext(frame, true, ctx => policy.before!(ctx, task.params));
+        frame.policyState = yield* this.withContext(frame, true, ctx =>
+          wait(policy.before!(ctx, task.params)),
+        );
       assertNoError(record);
-      const replay = yield* this.checkReplay(frame, pass, kind, sync);
+      const replay = yield* this.checkReplay(frame, pass, kind);
       if (replay) return replay;
-      const result = yield* this.withContext(frame, false, ctx => pass.run(ctx, task.params));
+      const result = yield* this.withContext(frame, false, ctx =>
+        pass.steps ? pass.steps(ctx, task.params) : wait(pass.run(ctx, task.params)),
+      );
       const artifact = canonicalize(task, pass, kind, result, record);
       yield* this.accept(frame, artifact, false);
       this.storeResult(frame, pass, kind, artifact);
@@ -808,34 +850,43 @@ export class CompilationRun {
     }
   }
 
-  // Each hook gets a separate lifetime. A retained context cannot mutate a later hook.
-  private *withContext<T>(
+  private *resolveChild(task: Task, parent: string, driver: QueryDriver): Steps<Artifact> {
+    if (driver === 'sync') return this.resolveSync(task, parent);
+    if (driver === 'async') return yield* wait(this.resolve(task, parent));
+    return yield* this.resolveSerialSteps(task, parent);
+  }
+
+  private dependencyContext(
     frame: Invocation,
     isPolicy: boolean,
-    action: (ctx: PassPolicyContext) => T | Promise<T>,
-  ): Steps<T> {
+    checkContext: () => void,
+    outstanding: Set<Promise<Artifact>>,
+  ): Pick<PassPolicyContext, 'read' | 'require' | 'requireNow' | 'requireSteps'> {
     const {
-      identity,
-      record,
-      addDependency,
+      identity: { task },
       recordRequest,
-      passDecisions,
-      passDiagnostics,
-      passMetrics,
-      passCheckpoints,
-      policyDerivations,
-      passDerivations,
+      addDependency,
     } = frame;
-    const { task } = identity;
-    let open = true;
-    const outstanding = new Set<Promise<Artifact>>();
-    const checkContext = () =>
-      assert(
-        open,
-        `${isPolicy ? 'Policy' : 'Pass'} context cannot be used after the ${isPolicy ? 'hook' : 'pass'} returns`,
+    const capture = (child: Task) => {
+      checkContext();
+      const captured = immutable(child);
+      recordRequest(captured);
+      return captured;
+    };
+    const observe = (child: Task, artifact: Artifact) => {
+      checkContext();
+      addDependency(
+        { type: 'task', task: child, artifact: ref(artifact), fingerprint: artifact.revision },
+        isPolicy,
       );
-    const ctx: PassPolicyContext = {
-      ...identity,
+      return artifact;
+    };
+    const failed = (error: unknown): never => {
+      frame.cacheEligible = false;
+      throw error;
+    };
+    const run = this;
+    const dependencies: Pick<PassPolicyContext, 'read' | 'require' | 'requireNow' | 'requireSteps'> = {
       read: <V>(key: string): V => {
         checkContext();
         if (!Object.hasOwn(this.state.inputs, key)) {
@@ -847,23 +898,8 @@ export class CompilationRun {
         return value as V;
       },
       require: <V>(child: Task): Promise<Artifact<V>> => {
-        checkContext();
-        const captured = immutable(child);
-        recordRequest(captured);
-        const request = this.resolve(captured, task.id).then(
-          artifact => {
-            checkContext();
-            addDependency(
-              { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
-              isPolicy,
-            );
-            return artifact;
-          },
-          error => {
-            frame.cacheEligible = false;
-            throw error;
-          },
-        );
+        const captured = capture(child);
+        const request = this.resolve(captured, task.id).then(artifact => observe(captured, artifact), failed);
         outstanding.add(request);
         void request.then(
           () => outstanding.delete(request),
@@ -872,47 +908,69 @@ export class CompilationRun {
         return request as Promise<Artifact<V>>;
       },
       requireNow: <V>(child: Task): Artifact<V> => {
-        checkContext();
-        const captured = immutable(child);
-        recordRequest(captured);
-        let artifact: Artifact;
+        const captured = capture(child);
         try {
-          artifact = this.resolveSync(captured, task.id);
+          return observe(captured, this.resolveSync(captured, task.id)) as Artifact<V>;
         } catch (error) {
-          frame.cacheEligible = false;
-          throw error;
+          return failed(error);
         }
-        addDependency(
-          { type: 'task', task: captured, artifact: ref(artifact), fingerprint: artifact.revision },
-          isPolicy,
-        );
-        return artifact as Artifact<V>;
       },
+      *requireSteps<V>(child: Task): Steps<Artifact<V>> {
+        if (frame.driver === 'async') return yield* wait(dependencies.require<V>(child));
+        if (frame.driver === 'sync') return dependencies.requireNow<V>(child);
+        const captured = capture(child);
+        try {
+          return observe(captured, yield* run.resolveSerialSteps(captured, task.id)) as Artifact<V>;
+        } catch (error) {
+          return failed(error);
+        }
+      },
+    };
+    return dependencies;
+  }
+
+  // Each hook gets a separate lifetime. A retained context cannot mutate a later hook.
+  private *withContext<T>(
+    frame: Invocation,
+    isPolicy: boolean,
+    action: (ctx: PassPolicyContext) => Steps<T>,
+  ): Steps<T> {
+    const { identity, record, observations, policyDerivations } = frame;
+    let open = true;
+    const outstanding = new Set<Promise<Artifact>>();
+    const checkContext = () =>
+      assert(
+        open,
+        `${isPolicy ? 'Policy' : 'Pass'} context cannot be used after the ${isPolicy ? 'hook' : 'pass'} returns`,
+      );
+    const ctx: PassPolicyContext = {
+      ...identity,
+      ...this.dependencyContext(frame, isPolicy, checkContext, outstanding),
       decision: d => {
         checkContext();
         const value = immutable(d);
         record.decisions.push(value);
-        if (!isPolicy) passDecisions.push(value);
+        if (!isPolicy) observations.decisions.push(value);
       },
       diagnostic: d => {
         checkContext();
         const value = immutable(d);
         record.diagnostics.push(value);
-        if (!isPolicy) passDiagnostics.push(value);
+        if (!isPolicy) observations.diagnostics.push(value);
       },
       metric: (name, value, unit) => {
         checkContext();
         assert(Number.isFinite(value), `Metric ${name} is nonfinite`);
         const item = unit ? { name, value, unit } : { name, value };
         record.metrics.push(item);
-        if (!isPolicy) passMetrics.push(item);
+        if (!isPolicy) observations.metrics.push(item);
       },
       checkpoint: (label, data) => {
         checkContext();
         if (this.state.trace === 'full') {
           const value = immutable({ label, data });
           record.checkpoints.push(value);
-          if (!isPolicy) passCheckpoints.push(value);
+          if (!isPolicy) observations.checkpoints.push(value);
         }
       },
       derive: (source, mapping = {}) => {
@@ -921,7 +979,7 @@ export class CompilationRun {
           record.dependencies.some(d => d.type === 'task' && artifactKey(d.artifact) === artifactKey(source)),
           'Provenance must refer to an artifact required by this pass',
         );
-        (isPolicy ? policyDerivations : passDerivations).push(
+        (isPolicy ? policyDerivations : observations.derivations).push(
           immutable({
             source: ref(source),
             from: mapping.from ?? [],
@@ -932,7 +990,7 @@ export class CompilationRun {
       },
     };
     try {
-      const value = (yield action(ctx)) as T;
+      const value = yield* action(ctx);
       if (outstanding.size) {
         yield Promise.allSettled([...outstanding]);
         throw new Error(
@@ -954,7 +1012,7 @@ export class CompilationRun {
     const { task } = identity;
     if (policy?.after)
       yield* this.withContext(frame, true, ctx =>
-        policy.after!(ctx, task.params, artifact, policyState, { cached }),
+        wait(policy.after!(ctx, task.params, artifact, policyState, { cached })),
       );
     assertNoError(record);
     if (policy?.committed)
@@ -964,12 +1022,7 @@ export class CompilationRun {
       );
   }
 
-  private *checkReplay(
-    frame: Invocation,
-    pass: AnyQuery,
-    kind: AnyKind,
-    sync: boolean,
-  ): Steps<Artifact | undefined> {
+  private *checkReplay(frame: Invocation, pass: AnyQuery, kind: AnyKind): Steps<Artifact | undefined> {
     const {
       policy,
       record,
@@ -981,13 +1034,15 @@ export class CompilationRun {
       let firstChanges: CacheChange[] = [];
       for (const candidate of candidates) {
         record.cache.checkedEntries++;
-        const changes = yield* this.replayChanges(frame, pass, kind, candidate, sync);
+        const changes = yield* this.replayChanges(frame, pass, kind, candidate);
         if (changes.length === 0 && policy?.reuse) {
           const reuse = yield* this.withContext(frame, true, ctx =>
-            policy.reuse!(ctx, task.params, candidate.artifact, policyState, {
-              originInvocation: candidate.originInvocation,
-              key: candidate.key,
-            }),
+            wait(
+              policy.reuse!(ctx, task.params, candidate.artifact, policyState, {
+                originInvocation: candidate.originInvocation,
+                key: candidate.key,
+              }),
+            ),
           );
           assert(
             reuse && typeof reuse.allow === 'boolean' && typeof reuse.reason === 'string',
@@ -1026,7 +1081,6 @@ export class CompilationRun {
     pass: AnyQuery,
     kind: AnyKind,
     candidate: CacheEntry,
-    sync: boolean,
   ): Steps<CacheChange[]> {
     const {
       identity: { task },
@@ -1089,9 +1143,7 @@ export class CompilationRun {
           recordRequest(dependency.task);
           let current: Artifact;
           try {
-            current = sync
-              ? this.resolveSync(dependency.task, task.id)
-              : ((yield this.resolve(dependency.task, task.id)) as Artifact);
+            current = yield* this.resolveChild(dependency.task, task.id, frame.driver);
           } catch (error) {
             changes.push({
               dependency: dependency.task.id,
@@ -1147,18 +1199,13 @@ export class CompilationRun {
       identity: { task },
       policy,
       cacheEligible,
-      passDependencies,
-      passDecisions,
-      passDiagnostics,
-      passMetrics,
-      passCheckpoints,
-      passDerivations,
+      observations,
       policyDerivations,
     } = frame;
     record.status = 'executed';
     record.output = ref(artifact);
     this.compiler._artifact(artifact);
-    this.recordDerivations([...passDerivations, ...policyDerivations], artifact, record);
+    this.recordDerivations([...observations.derivations, ...policyDerivations], artifact, record);
     if (!cacheEligible)
       record.cache = {
         status: 'disabled',
@@ -1172,7 +1219,7 @@ export class CompilationRun {
         task,
         passVersion: pass.version,
         schemaVersion: kind.version,
-        dependencies: passDependencies,
+        dependencies: observations.dependencies,
       });
       record.cache.key = key;
       this.compiler._store({
@@ -1182,12 +1229,12 @@ export class CompilationRun {
         schemaVersion: kind.version,
         kind: pass.kind,
         artifact,
-        dependencies: immutable(passDependencies),
-        decisions: listOf(passDecisions),
-        diagnostics: listOf(passDiagnostics),
-        metrics: listOf(passMetrics),
-        checkpoints: listOf(passCheckpoints),
-        derivations: listOf(passDerivations),
+        dependencies: immutable(observations.dependencies),
+        decisions: listOf(observations.decisions),
+        diagnostics: listOf(observations.diagnostics),
+        metrics: listOf(observations.metrics),
+        checkpoints: listOf(observations.checkpoints),
+        derivations: listOf(observations.derivations),
         originInvocation: record.id,
         trace: this.state.trace,
         used: 0,
