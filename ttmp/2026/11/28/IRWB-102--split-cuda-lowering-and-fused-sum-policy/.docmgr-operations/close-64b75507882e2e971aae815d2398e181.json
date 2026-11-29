@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "d2dd06dad153e57980acdfdbcee95691713ff2ba0f4ff19488c3067fe053567c",
+  "request": {
+    "ticket": "IRWB-102",
+    "status": "complete",
+    "intent": "",
+    "entry": "Completed lane 2C-1. All three baseline checks matched, 28 historical source digests matched and the five CPU suites reported 727 passes and zero failures."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-64b75507882e2e971aae815d2398e181",
+    "state": "committed",
+    "created_at": "2026-11-29T20:42:26.114024158Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "8fc9b45842ea712e9f216e3acd45fa6190e80b7664b6c5597c65c880afe048b8",
+      "index.md": "8baca5dde8526c81f0566b0366a457588eb8d524b0f7aa10201cf11647104f66"
+    },
+    "after": {
+      "changelog.md": "d0238b8078b3155f61f4adee3c151cd1e762aec99e5f286ff818fbef67450106",
+      "index.md": "c082db20115455192dd5adbd95fb75093024a1e074d8f94bb033bff66aa8b697"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "8fc9b45842ea712e9f216e3acd45fa6190e80b7664b6c5597c65c880afe048b8",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTEtMjkKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMS0yOQoKQ29tcGxldGVkIGxhbmUgMkMtMS4gQWxsIHRocmVlIGJhc2VsaW5lIGNoZWNrcyBtYXRjaGVkLCAyOCBoaXN0b3JpY2FsIHNvdXJjZSBkaWdlc3RzIG1hdGNoZWQgYW5kIHRoZSBmaXZlIENQVSBzdWl0ZXMgcmVwb3J0ZWQgNzI3IHBhc3NlcyBhbmQgemVybyBmYWlsdXJlcy4K"
+    },
+    {
+      "path": "index.md",
+      "before": "8baca5dde8526c81f0566b0366a457588eb8d524b0f7aa10201cf11647104f66",
+      "after": "LS0tClRpdGxlOiBTcGxpdCBDVURBIGxvd2VyaW5nIGFuZCBmdXNlZCBzdW0gcG9saWN5ClRpY2tldDogSVJXQi0xMDIKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHRlbnNvcgpEb2NUeXBlOiBpbmRleApJbnRlbnQ6IGxvbmctdGVybQpPd25lcnM6IFtdClJlbGF0ZWRGaWxlczogW10KRXh0ZXJuYWxTb3VyY2VzOiBbXQpTdW1tYXJ5OiAiIgpMYXN0VXBkYXRlZDogMjAyNi0xMS0yOVQxNTo0MjoyNi4xMTM5NTkwMzEtMDU6MDAKV2hhdEZvcjogIiIKV2hlblRvVXNlOiAiIgotLS0KCiMgU3BsaXQgQ1VEQSBsb3dlcmluZyBhbmQgZnVzZWQgc3VtIHBvbGljeQoKIyMgT3ZlcnZpZXcKClNwbGl0IHNjaGVkdWxpbmcsIHRoZSBmdXNpb24gc3RhZ2luZyByZWZ1c2FsLCBhbmQgdGhlIHNwbGl0LWsgcm91bmRpbmcgZGVjaXNpb24gZm9yIHBoYXNlIDIgbGFuZSAyQy0xLgoKLSBbRGVzaWduIGFuZCBzdXBwb3J0ZWQgaW5wdXRzXShkZXNpZ24tZG9jLzAxLXNwbGl0LWxvd2VyaW5nLWFuZC10aGUtcm91bmRpbmctb2YtZnVzZWQtdGVybXMubWQpCi0gW0ltcGxlbWVudGF0aW9uIGRpYXJ5XShyZWZlcmVuY2UvMDEtZGlhcnkubWQpCi0gW0xhbmUgcmVwb3J0IGFuZCBhY2NlcHRhbmNlIHJlc3VsdHNdKHJlZmVyZW5jZS8wMi1sYW5lLXJlcG9ydC5tZCkKCiMjIFN0YXR1cwoKQ3VycmVudCBzdGF0dXM6ICoqYWN0aXZlKioKCiMjIFRvcGljcwoKLSB0ZW5zb3IKCiMjIFRhc2tzCgpTZWUgW3Rhc2tzLm1kXSguL3Rhc2tzLm1kKSBmb3IgdGhlIGN1cnJlbnQgdGFzayBsaXN0LgoKIyMgQ2hhbmdlbG9nCgpTZWUgW2NoYW5nZWxvZy5tZF0oLi9jaGFuZ2Vsb2cubWQpIGZvciByZWNlbnQgY2hhbmdlcyBhbmQgZGVjaXNpb25zLgoKIyMgU3RydWN0dXJlCgotIGRlc2lnbi8gLSBBcmNoaXRlY3R1cmUgYW5kIGRlc2lnbiBkb2N1bWVudHMKLSByZWZlcmVuY2UvIC0gUHJvbXB0IHBhY2tzLCBBUEkgY29udHJhY3RzLCBjb250ZXh0IHN1bW1hcmllcwotIHBsYXlib29rcy8gLSBDb21tYW5kIHNlcXVlbmNlcyBhbmQgdGVzdCBwcm9jZWR1cmVzCi0gc2NyaXB0cy8gLSBUZW1wb3JhcnkgY29kZSBhbmQgdG9vbGluZwotIHZhcmlvdXMvIC0gV29ya2luZyBub3RlcyBhbmQgcmVzZWFyY2gKLSBhcmNoaXZlLyAtIERlcHJlY2F0ZWQgb3IgcmVmZXJlbmNlLW9ubHkgYXJ0aWZhY3RzCg=="
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+tests/typed/analyses-by-part.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/attribute.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/audit.test.mjs
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/backend-chain.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/backend-steps.test.mjs
+# tests 11
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/backend.test.mjs
+# tests 14
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/bcm.test.mjs
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/bytecode-vm.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/c1-typed-evidence.test.mjs
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/call-graph.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/candela.test.mjs
+# tests 3
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+tests/typed/chess-search.test.mjs
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/d2-defects.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/derivations.test.mjs
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/dfe.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/edit-classes.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/egraph.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/eqsat.test.mjs
+# tests 12
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/evaluate-analyses.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/f32-backend.test.mjs
+# tests 8
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+tests/typed/f32-dsp.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/f32.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/facts-check.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/format.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/guards.test.mjs
+# tests 14
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/ingest.test.mjs
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/inline.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/lowering.test.mjs
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/lz-roundtrip.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/meaning-memo.test.mjs
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/missed.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/mutate.test.mjs
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/outcome-consumers.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/parallel.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/passes.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/pe.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/program.test.mjs
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/project-meta.test.mjs
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/reference-check.test.mjs
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/regex-nfa.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/rules.test.mjs
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/select-symbolic.test.mjs
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/sha-chacha.test.mjs
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/specialize.test.mjs
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/speed.test.mjs
+# tests 9
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/ssa.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/strategies.test.mjs
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+tests/typed/tape.test.mjs
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+0

@@ -234,3 +234,47 @@ The second baseline matched the oracle, and the four requested targeted test fil
 **What warrants a second pair of eyes.** Review archive receipts by file, including the C0 TODO, and check that no GPU test is present.
 
 **Code review instructions.** Run scripts/02-cpu-suite.sh with bash and one suite name. The wrapper records summaries and preserves the diagnostic on failure.
+
+## Step 10. Check the oracle and the first four suites
+
+The final implementation commit dc84f2b matched the third baseline. Tensor, framework, workbench and standard-library CPU suites completed. Typed continues in its own session.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Inspected the exit markers and counts in archive/, repeated the historical digest comparison on the final build, and audited the six changed production paths against ownership.
+
+**Why.** An unchanged oracle says nothing about the new split cases, while source equality alone does not establish that the earlier default-mode coverage survived.
+
+**What worked.** All three baseline receipts say no differences and exit 0. Both digest comparisons were empty. Tensor 103 passed, framework 234 passed plus one TODO, workbench 34 passed and stdlib 93 passed. All four reported zero failures.
+
+**What didn't work.** An intermediate log-tail command `tail -10` across multiple files reported `tail: option used in invalid context -- 1`; `tail -n 10` worked.
+
+**What I learned.** The workbench suite also built the standalone site through its usual test entry point.
+
+**What was tricky.** Device execution is reserved for merge. The ordinary checkLowering helper still drops split at the explicit ownership boundary.
+
+**What warrants a second pair of eyes.** Verify the documented distinction between the generated split checker and the supplied-unit checker.
+
+**Code review instructions.** Inspect archive/baseline1.log through baseline3.log and compare the tested file names in the receipts against the requested CPU globs.
+
+## Step 11. Close the ticket with the final CPU counts
+
+All 116 requested files completed. Their test summaries total 727 passes, zero failures, three existing opt-in Candela skips and one existing C0 TODO.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Compared the sorted test filenames in the logs against the requested non-GPU globs, wrote the report, completed the docmgr tasks and closed the ticket.
+
+**Why.** An exit code alone would miss an accidentally omitted file, a skip or a TODO.
+
+**What worked.** The filename diff was empty. Both suite sessions exited 0. `tmux -L irwb102-c1 list-sessions` reported `no server running on /tmp/tmux-1000/irwb102-c1`. No background process remains.
+
+**What didn't work.** No acceptance failure. GPU checks were deliberately reserved for the coordinator.
+
+**What I learned.** All three skips cover Candela, including the image agreement case in the Typed f32 backend file.
+
+**What was tricky.** Compile-time acceptance of a split option on generic checked paths is broader than the permitted edits to index.ts. The report identifies the two affected sites.
+
+**What warrants a second pair of eyes.** Review the outstanding forwarding limitation before exposing split uniformly through the generic checker.
+
+**Code review instructions.** Read the lane report, inspect the three implementation commits in order and compare archive receipts with the requested CPU file list.
