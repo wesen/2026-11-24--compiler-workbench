@@ -239,3 +239,84 @@ Three framework tests whose subject is a moved kind moved to `tests/labs/strateg
 
 ### Technical details
 - `values`: `(_c, set) => set.candidates.map(c => c.value)`.
+
+## Step 6: Full acceptance on the code commit
+
+I ran `bash <ticket>/scripts/01-acceptance.sh` on 58e8326 in the background and left the tree alone until it finished. Every gate exited 0, the oracle printed `no differences`, and c0-laws printed 384.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** The acceptance list in the brief.
+**Inferred user intent:** Evidence that the change keeps every behaviour the oracle and suites check.
+**Commit (code):** 58e8326. The receipts are in 02ca080.
+
+### What I did
+- `bash ttmp/2026/11/29/IRWB-098--*/scripts/01-acceptance.sh` with receipts in `various/acceptance/`.
+
+### Why
+- The brief's acceptance list.
+
+### What worked
+- `summary.txt`: check, build, site and baselines all exit 0. typed 263/265 (2 skip), framework 234/235 (1 todo), workbench 34/35 (1 skip), tensor 101/101, stdlib 93/93, labs 73/73. `exported names in src/framework: 384`. `baselines.log` line 1: `no differences from …/various/baselines/main.json`.
+
+### What didn't work
+- No failures. The only `not ok` is the existing TODO: `not ok 14 - the framework surface is a third smaller than at the round start (404 names by probe 01) # TODO IRWB-079 target, checked at the end of phase 5`.
+
+### What I learned
+- N/A.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- N/A.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `cat ttmp/2026/11/29/IRWB-098--*/various/acceptance/summary.txt`.
+
+### Technical details
+- Site: `dist/site built in 312 ms: … 50 projects, 17 chapters`.
+
+## Step 7: A clean before receipt from a detached k-merged checkout
+
+To replace the contaminated receipt from Step 3, I committed everything, copied the acceptance script to the scratchpad and ran `git checkout --detach k-merged`. I ran the script there with its receipts in the scratchpad, then checked out the worktree branch again, rebuilt and copied the receipts into `various/before/`. k-merged gives 388 names, 238 framework tests and 70 labs tests. After the change it is 384, 235 and 73. The total stays 802 tests, with 798 passing in both receipts.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** The name count before and after, and a fair suite comparison.
+**Inferred user intent:** see Step 3.
+**Commit (code):** none; the receipts are committed with this diary step.
+
+### What I did
+- `git checkout -q --detach k-merged`, then `bash <scratchpad>/01-acceptance.sh <scratchpad>/before` in the background. I waited for it with a monitor on `summary.txt`.
+- `git checkout -q worktree-agent-a190fe1c8a97fca50`, then `npm run build` (exit 0) and the targeted strategy, one-runner and strategy-leaves files again: 42 of 42.
+
+### Why
+- c0-laws and the suites read the working tree, so a before number needs the before tree.
+
+### What worked
+- Before: check, build, site and baselines exit 0 (`no differences`). typed 263/265, framework 237/238, workbench 34/35, tensor 101/101, stdlib 93/93, labs 70/70. `exported names in src/framework: 388`.
+
+### What didn't work
+- My first foreground wait loop (`for … read -t 2 < /dev/zero …`) was moved to the background by the harness and later reported `failed with exit code 1`. It was only a wait. The receipt itself completed with exit 0. A `timeout 170 bash -c "until grep …"` wait worked.
+
+### What I learned
+- Checking out a tag in the worktree removes the ticket's tracked files until the branch is checked out again, so the script has to run from a copy.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- N/A.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `diff ttmp/2026/11/29/IRWB-098--*/various/before/summary.txt ttmp/2026/11/29/IRWB-098--*/various/acceptance/summary.txt`.
+
+### Technical details
+- Before and after differ only in the framework and labs test counts, by the three moved tests, plus the name count and the informational timing line.
