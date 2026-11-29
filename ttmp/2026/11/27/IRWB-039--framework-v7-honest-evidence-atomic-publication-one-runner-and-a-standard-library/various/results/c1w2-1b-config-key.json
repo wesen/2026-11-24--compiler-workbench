@@ -1,0 +1,20 @@
+{
+ "IRWB-089-A": {
+  "task": "c1w2-1b",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "c1w2-1b-op",
+  "harness": "claude-code-subagent",
+  "branch": "c1w2-1b-op/irwb-089-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1w2-1b-op-irwb-089-a"
+ },
+ "IRWB-089-B": {
+  "task": "c1w2-1b",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "c1w2-1b-sm",
+  "harness": "codex"
+ }
+}

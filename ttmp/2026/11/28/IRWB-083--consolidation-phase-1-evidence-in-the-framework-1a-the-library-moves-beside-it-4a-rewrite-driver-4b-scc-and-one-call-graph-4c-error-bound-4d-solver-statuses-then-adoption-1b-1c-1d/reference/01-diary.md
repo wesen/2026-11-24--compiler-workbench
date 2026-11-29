@@ -99,3 +99,59 @@ The Opus guide agent wrote the intern guide: 9,057 words with code, tables and m
   | 4C | IRWB-087-A/B | GLM 5.3 high, DeepSeek Flash xhigh |
 
 - **Launcher:** `22-launch-c1.sh`, `BASE=c1-base`, Pi and Codex.
+
+## Step 3: wave 1 scored, compared and merged (1A Opus, 4A′ GLM, 4B DeepSeek, 4C DeepSeek)
+
+All seven wave 1 cells finished and scored clean on their last commits against `c1-base`:
+
+| Check | Result for every cell |
+|---|---|
+| Build, `tsc` | clean |
+| New format issues | none |
+| Baselines | 0 differences |
+| Suites | all passing |
+| Oracle files touched | none |
+| Uncommitted files | none |
+
+The 1A Opus cell paused several times on its own background suite runs and reported after 45 minutes. It left nothing running.
+
+### Choices
+| Lane | Merged | Why |
+|---|---|---|
+| 1A | Opus (one cell) | Every part built. `runTransformation` is now a one-line wrapper (`orThrow(yield* runApplication(...))`), so nothing is duplicated. Thrown errors are identical to the base on 16 cases; fact ids are unchanged; cost is inside noise (1.949 against 1.956 ms per application). It changed three shape assertions in `cross-transformation.test.mjs` by **adding** the new fields. Every old field is still asserted, so this is an extension, not a weakening. |
+| 4A′ | GLM | The same design as DeepSeek's (`rewriteBottomUp` = Stratego's `bottomup(try(s))`, four loops ported, `split-k` after `contract` pinned, `splitSig` with a comment naming 2C). Smaller: +132/−59 in `src/` against +149/−60. |
+| 4B | DeepSeek | Both proved the same graphs with 0 differences in sets and multiplicities on every corpus project at r0, O2 and `speed`. DeepSeek **measured** the cost: the value form of the call graph is slower on a cold frozen value (0.84 ms on chess-search just for `Object.values`). So its passes read the store form, which is never slower than the old walk, while GLM's `dfe` uses the value form. It also moved `frequency.ts`'s postorder onto the library's `depthFirst`. It is larger: +204/−159 against +172/−157. |
+| 4C | DeepSeek | Both built the same `FloatFormat` module, with binary16 as the second format. DeepSeek has more tests (8 against 5) and probes the validity check against four mutant formats. Its net change is smaller: +83 against +99. |
+
+### Merge and validation
+- **Merge:** cherry-picked in the order 1A (6 commits), 4A′ GLM, 4C DeepSeek, 4B DeepSeek. No conflicts: the shared barrel `src/stdlib/index.ts` took each lane's lines in its own block, as the merge rule intended.
+- **Validation on the merged branch:**
+
+  | Check | Result |
+  |---|---|
+  | Build, `tsc` | clean |
+  | typed | 250 |
+  | framework | 239, plus 1 todo |
+  | workbench | 31 |
+  | tensor | 95 |
+  | stdlib | 93 |
+  | labs | 67 |
+  | Baselines | `no differences` |
+  | Site | builds |
+  | Surface | **459** exported names in `src/framework` (448 → 459, all from 1A; the library lanes add to `src/stdlib`, which this count excludes) |
+
+### What warrants a second pair of eyes
+- **1A's scratchpad overwrite:** its first base build went into an existing scratchpad directory, `base/`, which held another agent's files from 2026-11-27, and overwrote that directory's `src/`. The directory is scratch space, and nothing depends on it.
+- **1A's new record fields:** contract executions now carry an `invocationId`, numbered per manager, so the runner can tell `rejected` from `undecided`. 1A suggests that `verifyTransformationSteps` return the rejected execution instead, which is 3B's change.
+- **The surface number** still moves the wrong way (+11). Phase 1 is "add, then adopt"; the deletions come in phase 5.
+
+### Wave 2
+Briefs from `IRWB-039/scripts/23-write-briefs-c1w2.py`, launcher `24-launch-c1w2.sh`, base `c1w2-base`:
+
+| Lane | Ticket | Cells |
+|---|---|---|
+| 1B, Typed adopts | IRWB-089 | Opus; Sol medium |
+| 1C, Tix adopts, with D5 | IRWB-090 | GLM high; DeepSeek xhigh |
+| 3A, runtime additions and renames, with S4's phase split | IRWB-091 | Astra medium |
+
+The briefs carry the guide's wave 2 findings: 1C's pinned test is `tolerance.test.mjs:132-142`; 3A's one-evaluation-in-flight already exists; renaming `Compiler` touches `analysis-manager.ts:3`; the merged `Application` carries `facts`, so 1B can drop the `selectedWith` `WeakMap`.
