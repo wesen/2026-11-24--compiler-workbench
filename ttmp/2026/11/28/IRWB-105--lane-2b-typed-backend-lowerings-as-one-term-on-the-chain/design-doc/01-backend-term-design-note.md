@@ -124,3 +124,11 @@ and the equation and decoding premises.
 
 - A spanning check that discharges a step's claim (selection by elimination) so the certificate's strength is the
   spanning check's, not `declared`: a framework concept the chain lacks.
+
+## As built (amendment after the code change)
+
+One departure from decision 5: the validated lowering returns `imageCorrespondence(blocks, image)`, computed when
+first read, instead of sharing the spanning check's covers construction. It is the correspondence the pinned test
+compares with, it needs no helper shared between the term and the wrapper, and it costs nothing unless read. The
+spanning check keeps its own construction over the chain's endpoint entity lists (no projection recomputed), which
+is on the measured path.
