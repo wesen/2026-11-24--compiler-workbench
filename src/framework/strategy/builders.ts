@@ -54,11 +54,6 @@ export const apply = (id: string, algorithm: AlgorithmRef, options: CallOptions 
   immutable({ id, kind: 'apply' as const, algorithm, ...options });
 export const sequence = (id: string, ...steps: StrategyNode[]) =>
   immutable({ id, kind: 'sequence' as const, steps });
-export const parallel = (
-  id: string,
-  steps: readonly StrategyNode[],
-  options: Common & { concurrency?: number } = {},
-) => immutable({ id, kind: 'parallel' as const, steps, ...options });
 export const fork = (
   id: string,
   branches: readonly Branch[],
@@ -82,13 +77,6 @@ export const repeatUntilStable = (
 ) => immutable({ id, kind: 'repeatUntilStable' as const, body, ...options });
 export const require = (id: string, analysis: AlgorithmRef, as: string, options: CallOptions & Common = {}) =>
   immutable({ id, kind: 'require' as const, analysis, as, ...options });
-export const verify = (
-  id: string,
-  invariant: AlgorithmRef,
-  options: CallOptions & Common & { code?: string } = {},
-) => immutable({ id, kind: 'verify' as const, invariant, ...options });
-export const checkpoint = (id: string, name: string, data?: Template, options: Common = {}) =>
-  immutable({ id, kind: 'checkpoint' as const, name, ...(data === undefined ? {} : { data }), ...options });
 export const attempt = (
   id: string,
   body: StrategyNode,

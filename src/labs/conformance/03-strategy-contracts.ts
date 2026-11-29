@@ -16,7 +16,6 @@ import {
   algorithm,
   apply,
   binding,
-  checkpoint,
   deserialize,
   diff,
   executeOrThrow,
@@ -27,9 +26,9 @@ import {
   require as requireAnalysis,
   sequence,
   serialize,
-  verify,
   walk,
 } from '../../framework/strategy/index.js';
+import { checkpoint, verify } from '../strategy-leaves.js';
 import { openIR } from '../../framework/ir/index.js';
 import { saturate } from '../rewrites.js';
 import { EffectRunner, MemoryResources, defineEffect, defineEffectfulTransformation } from '../effects.js';

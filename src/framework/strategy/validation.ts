@@ -9,7 +9,6 @@ const positiveInteger = (v: unknown) => Number.isSafeInteger(v) && (v as number)
 const fields: Record<string, string[]> = {
   apply: ['algorithm', 'args', 'input'],
   sequence: ['steps'],
-  parallel: ['steps', 'concurrency'],
   fork: ['branches', 'concurrency'],
   chooseBest: ['candidates', 'objective', 'constraints', 'metrics', 'args', 'decisionAs'],
   repeatUntilStable: ['body', 'maxIterations', 'identity'],
@@ -35,23 +34,6 @@ export function registerLeafSchema(kind: string, schema: LeafSchema): void {
     throw new Error(`Strategy kind ${kind} already registered`);
   leafSchemas.set(kind, { fields: [...schema.fields], validate: schema.validate });
 }
-registerLeafSchema('verify', {
-  fields: ['invariant', 'code', 'args', 'input'],
-  validate(v, path, { algorithm, issue, template }) {
-    if (v.args !== undefined) template(v.args, `${path}.args`);
-    if (v.input !== undefined) template(v.input, `${path}.input`);
-    algorithm(v.invariant, 'invariant', `${path}.invariant`);
-    if (v.code !== undefined && !names(v.code))
-      issue(`${path}.code`, 'rejection-code', 'Verification rejection code must be nonempty');
-  },
-});
-registerLeafSchema('checkpoint', {
-  fields: ['name', 'data'],
-  validate(v, path, { template, issue }) {
-    if (v.data !== undefined) template(v.data, `${path}.data`);
-    if (!names(v.name)) issue(`${path}.name`, 'checkpoint-name', 'Checkpoint needs a nonempty name');
-  },
-});
 export function validate(value: unknown, registry?: AlgorithmRegistry): ValidationResult {
   const issues: ValidationIssue[] = [];
   const issue = (path: string, code: string, message: string, nodeId?: string) =>
@@ -200,10 +182,6 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
           const local = new Set(bindings);
           v.steps.forEach((x, i) => node(x, `${path}.steps[${i}]`, local, inIteration, depth + 1));
         }
-        break;
-      case 'parallel':
-        if (!Array.isArray(v.steps)) issue(`${path}.steps`, 'steps', 'Parallel steps must be an array');
-        else v.steps.forEach((x, i) => child(x, `steps[${i}]`));
         break;
       case 'fork':
         if (!Array.isArray(v.branches) || !v.branches.length)

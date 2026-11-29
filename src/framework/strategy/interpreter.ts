@@ -18,7 +18,6 @@ import type {
   StrategyPlan,
   Template,
   TraceEvent,
-  Verification,
 } from './ir.js';
 import { AlgorithmRegistry } from './registry.js';
 import { assertValid, registerLeafSchema } from './validation.js';
@@ -167,15 +166,6 @@ const handlers: Omit<Handlers, LeafKind> & Partial<Pick<Handlers, LeafKind>> = {
       }
     }
     return value;
-  },
-  *parallel(node, { frame, maxConcurrency, sub, skip, group }) {
-    return yield* group(
-      node.steps,
-      node.concurrency ?? maxConcurrency,
-      (child, i) => sub(child, `steps[${i}]`),
-      (child, i) =>
-        skip(child, `steps[${i}]`, frame, 'Parallel execution stopped before scheduling this step'),
-    );
   },
   *fork(node, { current, frame, maxConcurrency, evidence, sub, skip, group }) {
     const candidates = yield* group(
@@ -369,33 +359,6 @@ const handlers: Omit<Handlers, LeafKind> & Partial<Pick<Handlers, LeafKind>> = {
     evidence('analysis', { binding: node.as, value: result });
     return current;
   },
-  *verify(node, { current, evaluate, call, evidence }) {
-    const raw = yield* call(
-      node.invariant,
-      'invariant',
-      evaluate(node.input, current),
-      evaluate(node.args, {}),
-    );
-    const verification: Verification = typeof raw === 'boolean' ? { ok: raw } : (raw as Verification);
-    if (
-      !isRecord(verification) ||
-      typeof verification.ok !== 'boolean' ||
-      (verification.reason !== undefined && typeof verification.reason !== 'string')
-    )
-      throw new StrategyFault('invariant-result', 'Invariant must return boolean or {ok,reason?,evidence?}');
-    evidence('verification', verification);
-    if (!verification.ok)
-      throw new StrategyRejected(
-        node.code ?? 'invariant-failed',
-        verification.reason ?? `Invariant ${node.invariant.id} rejected the value`,
-        verification.evidence,
-      );
-    return current;
-  },
-  *checkpoint(node, { current, evaluate, evidence }) {
-    evidence(node.name, evaluate(node.data, current));
-    return current;
-  },
   *attempt(node, { frame, evidence, sub, skip }) {
     try {
       const value = yield* sub(node.body, 'body');
@@ -426,7 +389,7 @@ export function registerStrategyLeaf<K extends LeafKind>(
 }
 
 /** Execute an immutable plan against a snapshot of registered algorithm versions.
- * Parallelism is bounded async scheduling. Already-started algorithms are awaited on failure.
+ * A fork's branches use bounded async scheduling. Already-started algorithms are awaited on failure.
  * Cancellation is cooperative: an algorithm doing long asynchronous work must honor ctx.signal.
  */
 export function execute(
