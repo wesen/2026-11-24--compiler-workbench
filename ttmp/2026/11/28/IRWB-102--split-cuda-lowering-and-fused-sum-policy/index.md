@@ -1,7 +1,7 @@
 ---
 Title: Split CUDA lowering and fused sum policy
 Ticket: IRWB-102
-Status: active
+Status: complete
 Topics:
     - tensor
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-11-29T15:17:13.488073683-05:00
+LastUpdated: 2026-11-29T15:42:26.113959031-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -19,16 +19,15 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Split scheduling, the fusion staging refusal, and the split-k rounding decision for phase 2 lane 2C-1.
 
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Design and supported inputs](design-doc/01-split-lowering-and-the-rounding-of-fused-terms.md)
+- [Implementation diary](reference/01-diary.md)
+- [Lane report and acceptance results](reference/02-lane-report.md)
 
 ## Status
 
-Current status: **active**
+All lane acceptance checks are complete.
 
 ## Topics
 
