@@ -133,6 +133,11 @@ export interface RunContext {
   readonly params?: unknown;
   /** Values today's checks read beside `origin` (e.g. Tix's `toleranceRule`). */
   readonly inputs?: ApplicationInputs;
+  /**
+   * Called once per step, in term order, in either mode, with the step's report and its time in milliseconds
+   * (its prepare and discharge phases). IRWB-107-B (guide 2D-2): a host records its timeline as the run goes.
+   */
+  readonly onStep?: (report: StepReport, ms: number) => void;
 }
 
 export interface StepReport {
@@ -239,16 +244,20 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
     readonly step: StepTerm;
     readonly position: number;
     readonly phase: Prepared | Outcome<any, any>;
+    prepareMs: number;
   }[] = [];
   let relation: Relation | undefined;
   let current = input;
   let owes: string | undefined;
   let lastPrepared: Prepared | undefined;
   let published = false;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   const check = function* (item: (typeof deferred)[number]): Steps<Outcome<any, any> | undefined> {
     const { term, step, phase, position } = item;
+    const t0 = now();
     const outcome = 'status' in phase ? phase : yield* phase.discharge();
+    const ms = item.prepareMs + (now() - t0);
     reports[position] = {
       id: step.id,
       status: outcome.status,
@@ -259,6 +268,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
         return 'result' in phase ? phase.result.correspondence : undefined;
       },
     };
+    ctx.onStep?.(reports[position], ms);
     if ('result' in outcome) {
       if (outcome.result.changed) {
         relation = kept.length ? relation && composeRelation(relation, step.relation) : step.relation;
@@ -327,6 +337,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       const step = term.kind === 'attempt' ? term.term : term;
       const pending =
         ctx.pending ?? (step.external && ctx.owed !== undefined ? { reason: ctx.owed } : undefined);
+      const t0 = now();
       const phase = yield* prepareApplication(
         step.transformation,
         current,
@@ -351,7 +362,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
           originInInputs: true,
         },
       );
-      const item = { term, step, phase, position: reports.length };
+      const item = { term, step, phase, position: reports.length, prepareMs: now() - t0 };
       reports.push(undefined);
       if (fused && (!('status' in phase) || ('result' in phase && phase.result.changed))) {
         deferred.push(item);

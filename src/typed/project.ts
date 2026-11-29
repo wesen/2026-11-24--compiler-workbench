@@ -5,17 +5,17 @@
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
 import type { PassResult } from '../framework/passes/define-pass.js';
-import { applyOutcome } from '../framework/passes/transformation.js';
-import type { Outcome } from '../framework/passes/outcome.js';
 import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
+import type { TransformationDefinition } from '../framework/contracts/types.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
+import { attemptStep, run, seq, step, type SeqTerm, type StepReport } from '../framework/strategy/chain.js';
 import type { ProgramInputs } from './evaluate.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 import type { TypedBlocks } from './model.js';
 import { joinText } from './format.js';
-import { optimizationContract, PASSES, PIPELINES, type RevisionReport } from './passes.js';
+import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
 
 export interface ProjectMeta {
   readonly title: string;
@@ -97,10 +97,39 @@ export interface PipelineStep {
   readonly rejected?: string;
 }
 
+/** A Typed pass by name, with today's error for an unknown one. */
+const passNamed = (name: string): TypedPass => {
+  const pass = PASSES[name];
+  if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
+  return pass;
+};
+
+/**
+ * A pipeline as one chain term (IRWB-107-B, guide 2D): each pass one attempted step under the meaning contract
+ * (`also`). A rejected or undecided gate is tolerated — recorded and skipped, as the pipeline loops always did —
+ * while `ineligible` and a false preservation claim (a refusal whose phase is not `ensures`) end the run, and the
+ * caller throws the outcome's error: today's `illegal` and preservation errors.
+ */
+export function pipelineTerm(
+  names: readonly string[],
+  o: { contract?: TransformationDefinition<any, any>; resolve: (name: string) => TypedPass },
+): SeqTerm {
+  return seq(
+    ...names.map(n =>
+      attemptStep(step(o.resolve(n), o.contract ? { also: [o.contract] } : {}), {
+        tolerate: ['rejected', 'undecided'],
+        refusedBy: ['ensures'],
+      }),
+    ),
+  );
+}
+
 /**
  * Run a named pipeline (or a list of pass names), checking each changed revision against `origin` with the
  * optimization contract, as Compiler Workbench's `p.pipeline(x)` does with checkEach. A rejected pass leaves the
- * program as it was and is reported; the pipeline continues.
+ * program as it was and is reported; the pipeline continues. IRWB-107-B: one chain run (the term above) over the
+ * whole list, each pass's step record read from `onStep` in order; an `ineligible` pass or a false preservation
+ * claim ends the run with today's error, thrown.
  */
 export async function runPipeline(
   origin: Artifact<TypedBlocks>,
@@ -131,20 +160,11 @@ export async function runPipeline(
   });
   let cur = options.start ?? origin;
   const steps: PipelineStep[] = [];
-  // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
-  // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
-  const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
-    (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-  for (const name of names) {
-    const pass = PASSES[name];
-    if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
-    const o = await applyOutcome(pass, cur, {
-      manager: options.manager,
-      ensures: [contract],
-      inputs: { origin },
-    });
-    if ('result' in o) {
-      const r = o.result;
+  // one report per pass, in order: the term has one step per name, so the next report is the next name
+  const onStep = (report: StepReport): void => {
+    const name = names[steps.length];
+    if ('result' in report.outcome) {
+      const r = report.outcome.result;
       steps.push({
         pass: name,
         changed: r.changed,
@@ -155,15 +175,20 @@ export async function runPipeline(
       });
       cur = r.artifact;
     } else {
-      if (o.status === 'ineligible' || lyingAboutPreservation(o)) throw o.error;
       steps.push({
         pass: name,
         changed: false,
         rev: cur.value.rev,
         edits: 0,
-        rejected: o.error.message,
+        rejected: report.outcome.error.message,
       });
     }
-  }
-  return { artifact: cur, steps };
+  };
+  const o = await run(pipelineTerm(names, { contract, resolve: passNamed }), cur, {
+    manager: options.manager,
+    origin,
+    onStep,
+  });
+  if (!('result' in o)) throw o.error; // ineligible, or a false preservation claim: today's error
+  return { artifact: o.result.artifact, steps };
 }
