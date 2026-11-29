@@ -209,3 +209,17 @@ The baselines script's informational timing (inline on `attention`) read 0.59 ms
 ### What should be done next
 - The vault report on phase 2 (report 20).
 - Phase 3 (design §7.2: 3B the differential's cases as queries, 3C definitions by content and the memo maps, 3D Tix memos; S2, `analysis-manager.ts` split), with a guide first.
+
+## Step 7: vault report 20; corrections to step 6
+
+An Opus agent wrote the phase 2 vault report (report 20, 19,646 words) from the cells' reports, the probes and the git history; I checked two of its corrections, scanned it, and committed and pushed it to the go-go-parc vault. Its two read-only probes are now `scripts/08-after-probe.mjs` (probes 02 and 05 and the elimination certificate at `p2-done`) and `scripts/09-names-in-trees.mjs` (exported names in the git trees: 384 / 385 / 384 / 384 / 386 / 377).
+
+### Corrections (earlier steps left as written)
+- **The final line count is 42,106, not 42,107** (step 6, commit `85b4c35`). I counted before Prettier removed the blank line my deletion left in `builders.ts`; the tree at `p2-done` counts 42,106 (framework 12,389, Typed 24,396, Tix 5,321). Checked with `git show` over the tree.
+- **2D's behaviour changes:** only one is shared by both cells (an unknown pass name fails before any pass runs). The merged Astra cell keeps `runPasses`'s 300-character slice (`sccp.ts:243`, checked) and times stepwise steps through publication; the first-line text and prepare-plus-discharge timing are the GLM cell's.
+- **Astra's tests:** the four refusals are tested once per entry point; the test in both modes under both drivers is the `onStep` ordering test.
+
+### Still open at `p2-done` (from the report writer)
+- `structuredClone` of a fused cross-IR candidate throws `DOMException` (the reviewer's probe P7); no cell reported it.
+- `checkLowering` forwards only `fuse`, so the split-forwarding gap IRWB-102 reported remains.
+- The stop rule passed only because of the wave 3 cleanup: after wave 2 the names stood at 386.
