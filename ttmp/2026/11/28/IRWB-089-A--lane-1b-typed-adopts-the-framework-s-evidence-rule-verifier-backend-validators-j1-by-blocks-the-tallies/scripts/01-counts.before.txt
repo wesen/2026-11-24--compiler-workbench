@@ -1,0 +1,12 @@
+lines src/framework + src/typed + src/tensor: 42506
+exported names in src/framework: 459
+src/typed/rules/verify.ts: 594 lines, 9 exports: MethodName MethodResult Counterexample Strength RuleEvidence VerifyOptions ruleFingerprint argumentFor verifyRule
+src/typed/rules/decide.ts: 152 lines, 6 exports: polynomial polynomialMethod shiftAmountMethod verifyAlgebraRule COMPARISON_ARGUMENT Poly
+src/typed/program.ts: 741 lines, 7 exports: WorkbenchError Revision Assumed ApplyResult Program createWorkbench ingestProject
+src/typed/mutate.ts: 682 lines, 16 exports: MutationOperator MUTATION_OPERATORS OPERATOR_MODELS MutationSite SiteOptions mutationSites applyMutation mutantPass callGraph affected finiteDomain Comparison compareOn closure subProgram overlay
+src/typed/backend/steps.ts: 1266 lines, 26 exports: StepFunctions stepFunctions StepOutput selectMach wantsCoalescing coalesceMach allocateMach encodeMach StepProblem checkEquations assembly checkEncoding selectionContract locateSelection SelectionCheck checkSelectionSymbolic StepParams BackendSteps backendSteps StepTrace StepRejected SteppedLowering traceBack lowerImageStepped lowerImageValidated correspondencePairs
+src/typed/backend/chain.ts: 200 lines, 4 exports: TYPED_RUN BackendChainOptions symbolicSelection backendChain
+src/typed/rules/listing.ts: 83 lines, 4 exports: RULE_SETS ALL_EVIDENCE evidenceLabel rulesListing
+src/typed/rules/evidence.ts: 10 lines, 2 exports: EVIDENCE_OPTIONS RULE_EVIDENCE
+src/typed/rules/evidence-algebra.ts: 10 lines, 2 exports: ALGEBRA_EVIDENCE_OPTIONS ALGEBRA_EVIDENCE
+src/typed/rules/evidence-identities.ts: 92 lines, 2 exports: IDENTITY_EVIDENCE_OPTIONS IDENTITY_EVIDENCE
