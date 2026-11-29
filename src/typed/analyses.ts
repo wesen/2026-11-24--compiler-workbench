@@ -31,8 +31,8 @@ import {
   type DataflowResult,
   type FlowRegion,
 } from '../framework/dataflow/analysis.js';
-import { intervalLattice, mapLattice, setLattice, type Interval } from '../framework/dataflow/lattices.js';
-import type { FlowGraph } from '../framework/dataflow/solver.js';
+import { intervalLattice, mapLattice, setLattice, type Interval } from '../stdlib/lattice/lattices.js';
+import type { FlowGraph } from '../stdlib/flow/solve.js';
 import {
   depthFirst,
   dominates,

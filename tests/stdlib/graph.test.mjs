@@ -18,7 +18,7 @@ import {
   naturalLoops,
   predecessors,
 } from '../../dist/stdlib/index.js';
-import { depthFirst as solverDepthFirst } from '../../dist/framework/dataflow/solver.js';
+import { depthFirst as solverDepthFirst } from '../../dist/stdlib/flow/solve.js';
 import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor();
@@ -205,7 +205,7 @@ test('graph: an irreducible two-entry cycle has a retreating edge and no natural
   assert.deepEqual(naturalLoops(g), []);
 });
 
-test('graph: the framework solver walks the library order and widens at the retreating targets', () => {
+test('graph: the solver walks the library order and widens at the retreating targets', () => {
   const g = graph('e', [
     pair('e', 'h'),
     pair('h', 'a'),

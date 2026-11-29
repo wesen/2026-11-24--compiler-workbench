@@ -33,7 +33,7 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-export interface CaseComparison {
+interface CaseComparison {
   readonly ok: boolean;
   readonly reason?: string;
 }

@@ -1,5 +1,5 @@
 import { canonical, fingerprint, immutable } from '../framework/core/data.js';
-import type { EntityTarget, IREntity, IRRef, RevisionRef, VersionRef } from '../framework/ir/types.js';
+import type { EntityTarget, IREntity, IRRef, RevisionRef, IRVersionRef } from '../framework/ir/types.js';
 import { compareText, syncFunction, synchronous } from '../framework/ir/common.js';
 import { readIR } from '../framework/ir/readers.js';
 import type { IRReader } from '../framework/ir/readers.js';
@@ -41,7 +41,7 @@ export type PatternCondition =
     }
   | {
       readonly type: 'predicate';
-      readonly predicate: VersionRef;
+      readonly predicate: IRVersionRef;
       readonly params: unknown;
     };
 export type PatternDescriptor =
@@ -74,7 +74,7 @@ function keys(value: Record<string, unknown>, allowed: readonly string[], label:
   for (const key of Object.keys(value))
     if (!allowed.includes(key)) throw new Error(label + ' contains unsupported field ' + key);
 }
-function checkedRef(ref: VersionRef): VersionRef {
+function checkedRef(ref: IRVersionRef): IRVersionRef {
   record(ref, 'Predicate reference');
   keys(ref as unknown as Record<string, unknown>, ['id', 'version'], 'Predicate reference');
   name(ref.id, 'Predicate ID');
@@ -139,7 +139,7 @@ export function relation(kind: string, from: string, to: string): PatternConditi
     to,
   });
 }
-export function where(predicate: VersionRef, params: unknown = {}): PatternCondition {
+export function where(predicate: IRVersionRef, params: unknown = {}): PatternCondition {
   return immutable({
     type: 'predicate',
     predicate: checkedRef(predicate),
@@ -278,7 +278,7 @@ function validateDescriptor(input: PatternDescriptor): PatternDescriptor {
         break;
       case 'predicate':
         keys(condition, ['type', 'predicate', 'params'], 'Predicate condition');
-        checkedRef(condition.predicate as VersionRef);
+        checkedRef(condition.predicate as IRVersionRef);
         canonical(condition.params);
         break;
       default:
@@ -293,7 +293,7 @@ export interface PatternPredicateContext<T = unknown> {
   readonly view: IRReader<T>;
   readonly bindings: Readonly<Record<string, IRRef>>;
 }
-export interface PatternPredicateDefinition<T = unknown, P = unknown> extends VersionRef {
+export interface PatternPredicateDefinition<T = unknown, P = unknown> extends IRVersionRef {
   readonly description: string;
   test(
     context: PatternPredicateContext<T>,
@@ -305,7 +305,7 @@ export interface PatternPredicateDefinition<T = unknown, P = unknown> extends Ve
         readonly reason: string;
       };
 }
-export interface PatternPredicateDescriptor extends VersionRef {
+export interface PatternPredicateDescriptor extends IRVersionRef {
   readonly description: string;
 }
 /** A query snapshots these callbacks before evaluating any candidate. */
@@ -330,7 +330,7 @@ export class PatternPredicateRegistry {
     );
     return this;
   }
-  get(reference: VersionRef): PatternPredicateDefinition<any, any> {
+  get(reference: IRVersionRef): PatternPredicateDefinition<any, any> {
     const found = this.definitions.get(canonical([reference.id, reference.version]));
     if (!found) throw new Error('Unregistered pattern predicate ' + reference.id + '@' + reference.version);
     return found;

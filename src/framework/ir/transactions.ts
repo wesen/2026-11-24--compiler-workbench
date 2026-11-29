@@ -15,7 +15,7 @@ import type {
   RedirectOptions,
   RelationSpec,
   Reason,
-  TransformationResult,
+  EditResult,
 } from './types.js';
 import { createIRArtifact, project, validateEntity, validateGraph } from './adapters.js';
 import { IRError, requireRecord, requireText, revisionRef, syncFunction, synchronous } from './common.js';
@@ -34,7 +34,7 @@ export class Edit<T> implements IREdit<T> {
   #relations: Map<string, IRRelation>;
   #operations: EditOperation[] = [];
   #correspondence: CorrespondenceEntry[] = [];
-  #prepared?: TransformationResult<T>;
+  #prepared?: EditResult<T>;
   #committing = false;
   #publishing = false;
   #rollbackReason?: string;
@@ -296,7 +296,7 @@ export class Edit<T> implements IREdit<T> {
       roots: this.#view.graph().roots.filter(r => this.#entities.has(r)),
     });
   }
-  prepare(): TransformationResult<T> {
+  prepare(): EditResult<T> {
     if (this.#state === 'prepared') return this.#prepared!;
     this.#open();
     this.#state = 'preparing';
@@ -352,7 +352,7 @@ export class Edit<T> implements IREdit<T> {
       throw error;
     }
   }
-  async commit(): Promise<TransformationResult<T>> {
+  async commit(): Promise<EditResult<T>> {
     if (this.#committing) throw new IRError('ir.edit-state', 'A commit is already in progress');
     if (!['open', 'prepared'].includes(this.#state))
       throw new IRError('ir.edit-state', `Cannot commit a ${this.#state} edit`);
