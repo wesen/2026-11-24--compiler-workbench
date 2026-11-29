@@ -1,0 +1,104 @@
+---
+Title: Diary
+Ticket: IRWB-102
+Status: active
+Topics:
+    - tensor
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-11-29T15:17:21.101218214-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1. Locate the lane guide
+
+The worktree is clean at 2b32508 on p2-c1-am/irwb-102. The named phase 2 guide and probes are absent. I asked for the guide or authorization to use the lane instructions supplied directly.
+
+### Prompt Context
+
+> 1. **The split lowering as a parameter:** `CudaLoweringParams` gains `split?: boolean` (`cuda-contract.ts:109-112`); `lowerTix` calls `scheduleSplitFunction` when it is set; `lowerSplitCuda` (`split-lowering.ts`) becomes a call of the lowering with `split: true`, and the unit's correspondence comes from the composed schedule chain, not the manifest. `LoweringOptions` in `tensor/index.ts` gains the field. **Decision 2C-1a (the coordinator's):** add a `split` port to the lowering contract and change its version, since its inputs change.
+> 2. **The fused-sum staging refusal into `fusion.ts`:** one more `refuse(...)` in `fusionPlan`'s term staging for `r.fused`, with the reason the comment in `cuda-source.ts:533-536` states; delete the filter in `emitGroup`.
+> 3. **`split-k` on a fused sum. Decision 2C-1b (the coordinator's):** `split-k` leaves fused sums alone (use the shared `exprSig`, delete `splitSig` in `split-k.ts:39-50`), keeping `contract`'s one-rounding-per-term claim. This **changes the pinned test** `tests/tensor/split-k.test.mjs:200-226` ("today's behaviour", decision 4A-1 of phase 1): update its expectations and say in your report exactly what changed and why.
+
+### What I did
+
+Checked the requested path, tracked files and the local ticket directory. Read the coordinator's available round design and created this ticket with docmgr and the explicit November 28 path template.
+
+### Why
+
+The guide sets ownership and required evidence. The worktree is the only authorized source.
+
+### What worked
+
+The docmgr CLI created the ticket and diary. The starting TypeScript line count across framework, Typed and Tix is 42,220.
+
+### What didn't work
+
+`cat ttmp/2026/11/29/IRWB-099*/design-doc/01-*.md` returned `zsh:1: no matches found: ttmp/2026/11/29/IRWB-099*/design-doc/01-*.md`. Searching ignored files and tracked paths found no copy.
+
+### What I learned
+
+The supplied checkout includes the round design and baseline oracle. The installed Node version is v24.18.0.
+
+### What was tricky
+
+The missing documentation has to come from the coordinator within the worktree restriction.
+
+### What warrants a second pair of eyes
+
+Verify the intended guide is supplied for this checkout.
+
+### Code review instructions
+
+Inspect the starting revision and the ticket directory for November 29. No source edits in this step.
+
+## Step 2. Prepare the baseline measurement
+
+Installed the locked dependencies locally to compile and count exports before the lane changes.
+
+**Prompt Context.** See step 1.
+
+**What I did.** Ran `npm ci --offline --no-audit --no-fund` on the original source.
+
+**Why.** Tests import the compiled tree, and neither dist nor node_modules was present.
+
+**What worked.** The approved retry installed six packages from cache.
+
+**What didn't work.** The initial install reported `spawnSync /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-c1-am-irwb-102/node_modules/esbuild/bin/esbuild EPERM` during the esbuild version check. Retried the same offline command with escalation.
+
+**What I learned.** The locked toolchain is available offline.
+
+**What was tricky.** npm executed the binary and still reported a sandbox process error.
+
+**What warrants a second pair of eyes.** Count exports on the original sources.
+
+**Code review instructions.** Use the C0 laws test on the compiled checkout.
+
+## Step 3. Record the design and starting measurements
+
+The two scheduling functions return the same Scheduled structure, so the split decision can reuse the lowering's existing composition. Attention contains both product reductions and a plain normalization sum. Its regression should distinguish the two.
+
+**Prompt Context.** See step 1.
+
+**What I did.** Inspected scheduleWith, lowerTix, the staging plan, the split signature, corpus attention and the pinned test. Wrote the design note before editing production or test files.
+
+**Why.** Compare the old and new entry points on identical inputs and preserve the arithmetic contract for each fused reduction.
+
+**What worked.** `npm run build` passed. `node --test --test-isolation=none tests/framework/c0-laws.test.mjs` printed 384 exports, 10 passed, zero failed and one existing TODO.
+
+**What didn't work.** Plain `node --test tests/framework/c0-laws.test.mjs` printed a single passing file without the export diagnostic. The in-process reporter exposed the test cases and measurement.
+
+**What I learned.** Both schedule choices expose each changed pass's correspondence. The default and split schedules have distinct memo keys.
+
+**What was tricky.** A split transformation on a whole program can legitimately change the revision while preserving its fused reductions.
+
+**What warrants a second pair of eyes.** The shared LoweringOptions type also appears on checkLowering, outside the explicit index.ts ownership list. Confirm intended API coverage against the missing guide.
+
+**Code review instructions.** Start with the design note, then read scheduleWith and the attention corpus before reviewing the pinned test.
