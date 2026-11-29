@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { W, makeWb } from './helpers.mjs';
 import { projectFiles } from '../../tools/corpus.mjs';
 
-const { applyTransformation } = await import('../../dist/framework/passes/index.js');
+const { applyOutcome } = await import('../../dist/framework/passes/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const B = await import('../../dist/typed/backend/index.js');
@@ -35,8 +35,8 @@ const nopAt = (image, index) => {
 };
 /**
  * `lowerImageChecked` with a backend bug planted: the first instruction `pick` chooses (by default the first
- * spill reload) becomes a nop. Same signature, same transformation and check (`imageLowering(check, 'needs')`),
- * only `prepare`'s output changed.
+ * spill reload) becomes a nop. Same signature (IRWB-092-B: the checked lowering answers the application's
+ * `Outcome`), same transformation and check (`imageLowering(check, 'needs')`), only `prepare`'s output changed.
  */
 let plantedFn = null; // the function whose instruction was dropped last
 const plantedAt =
@@ -53,8 +53,7 @@ const plantedAt =
         return { ...r, output: nopAt(r.output, index) };
       },
     };
-    const result = await applyTransformation(bad, blocks, { manager, params: { options }, outputId: id });
-    return { image: result.artifact, correspondence: result.correspondence, result };
+    return applyOutcome(bad, blocks, { manager, params: { options }, outputId: id });
   };
 const planted = plantedAt();
 const SPILLS = { registers: 1 }; // pressure spills with one register (lowering.test.mjs)

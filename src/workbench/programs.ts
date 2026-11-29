@@ -48,6 +48,7 @@ import { didYouMean, fail, guard, now } from './base.js';
 import { verdictFor, type CheckedLowering, type ImageCheck } from './checked.js';
 import { handle, selection } from './entities.js';
 import { keyOf, settle, unwrap, yieldToHost, type Outcome, type SyncContext } from './sync.js';
+import type { Outcome as ApplicationOutcome } from '../framework/passes/outcome.js';
 
 // ---------- facts, computed synchronously with the kernel's own solvers ----------
 export interface FactRecord {
@@ -199,7 +200,7 @@ export class WbProgram {
       project?: string | null;
       scratch?: boolean;
       fileMap?: readonly { file: string; start: number; lines: number }[];
-      /** The checked lowering every image's check runs (default `lowerImageChecked`; a test plants one). */
+      /** The checked lowering every image's check runs (the `typed.lower-rv32` application; a test plants one). */
       lower?: CheckedLowering;
       /** Leave every image's check pending, for this reason (a project's `"imageCheck": { "pending" }`). */
       imageCheck?: { readonly pending: string };
@@ -718,23 +719,29 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
         }
         // without the gate after each pass (Compiler Workbench's checkEach: false), or with steps switched off
         const steps: unknown[] = [];
+        // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
+        // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection
+        const lyingAboutPreservation = (o: ApplicationOutcome<TypedBlocks>): boolean =>
+          (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
         for (const name of names) {
           if (opts.enabled && opts.enabled[name] === false) {
             steps.push({ pass: name, skipped: true });
             continue;
           }
-          try {
-            steps.push(await s.apply(env.resolvePass(name), { check: checkEach, count: opts.count }));
-          } catch (e) {
-            if ((e as { code?: string }).code !== 'contractRejected') throw e;
-            steps.push({
-              pass: name,
-              rev: `r${s.rev}`,
-              edits: 0,
-              changed: false,
-              rejected: (e as Error).message.split('\n')[0],
-            });
+          const applied = await s.applyWithOutcome(env.resolvePass(name), { check: checkEach, count: opts.count });
+          if ('step' in applied) {
+            steps.push(applied.step);
+            continue;
           }
+          const outcome = applied.outcome;
+          if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
+          steps.push({
+            pass: name,
+            rev: `r${s.rev}`,
+            edits: 0,
+            changed: false,
+            rejected: outcome.error.message.split('\n')[0],
+          });
         }
         return { kind: 'pipelineRun', pipeline: label, program: p.id, rev: `r${s.rev}`, steps };
       });

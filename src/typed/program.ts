@@ -14,7 +14,8 @@ import { runDifferential, type DifferentialEvidence } from '../framework/contrac
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import { applyTransformation } from '../framework/passes/transformation.js';
+import { applyOutcome, applyTransformation } from '../framework/passes/transformation.js';
+import type { Outcome } from '../framework/passes/outcome.js';
 import { ANALYSES } from './analyses.js';
 import {
   agrees,
@@ -84,6 +85,9 @@ export interface ApplyResult {
 
 const revNumber = (r: number | string) => (typeof r === 'string' ? +r.replace(/^r/, '') : r);
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** A refused application's outcome: `ineligible`, or a gate refusal (`rejected`, `undecided`) with no result. */
+type RefusedOutcome<S> = Exclude<Outcome<S>, { readonly result: unknown }>;
 
 export class Program {
   readonly manager = new AnalysisManager();
@@ -269,11 +273,26 @@ export class Program {
       )
     );
   }
+
   /** Apply one pass as one revision; checked against r0 unless `check: false`. Nothing changes on rejection. */
   async apply(
     x: string | TypedPass,
     opts: { params?: Record<string, unknown>; check?: boolean; count?: number; seed?: number } = {},
   ): Promise<ApplyResult> {
+    const r = await this.applyWithOutcome(x, opts);
+    if ('step' in r) return r.step;
+    throw r.outcome.error; // today's error, byte for byte
+  }
+  /**
+   * IRWB-092-B (1D): `apply` as a value. The step record is present exactly when today's `apply` returns it; a
+   * refused application carries its `Outcome` instead, and `outcome.error` is the error today's `apply` throws.
+   */
+  async applyWithOutcome(
+    x: string | TypedPass,
+    opts: { params?: Record<string, unknown>; check?: boolean; count?: number; seed?: number } = {},
+  ): Promise<
+    { readonly step: ApplyResult; readonly outcome: Outcome<TypedBlocks> } | { readonly outcome: RefusedOutcome<TypedBlocks> }
+  > {
     this.requireOk();
     const pass = this.resolvePass(x),
       t0 = now();
@@ -286,14 +305,16 @@ export class Program {
             seed: opts.seed ?? 7,
             ...(this.options.entries ? { roots: this.options.entries } : {}),
           });
-    const r = await applyTransformation(pass, this.head, {
+    const o = await applyOutcome(pass, this.head, {
       manager: this.manager,
       params: opts.params,
       ensures: contract ? [contract] : [],
       inputs: { origin: this.origin },
     });
+    if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
+    const r = o.result;
     const ms = +(now() - t0).toFixed(2);
-    if (!r.changed) return { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms };
+    if (!r.changed) return { step: { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms }, outcome: o };
     const report = r.report as RevisionReport;
     this.revisions.push({
       rev: this.rev + 1,
@@ -313,16 +334,19 @@ export class Program {
       | DifferentialEvidence
       | undefined;
     return {
-      pass: pass.typed.name,
-      rev: `r${this.rev}`,
-      edits: report.edits.length,
-      changed: true,
-      kinds: report.kinds,
-      ms,
-      // the gate's decided share: holds of holds + fails
-      ...(evidence
-        ? { check: `${evidence.counts!.holds}/${evidence.counts!.holds + evidence.counts!.fails}` }
-        : {}),
+      step: {
+        pass: pass.typed.name,
+        rev: `r${this.rev}`,
+        edits: report.edits.length,
+        changed: true,
+        kinds: report.kinds,
+        ms,
+        // the gate's decided share: holds of holds + fails
+        ...(evidence
+          ? { check: `${evidence.counts!.holds}/${evidence.counts!.holds + evidence.counts!.fails}` }
+          : {}),
+      },
+      outcome: o,
     };
   }
   /** What would a pass change now? Runs it without the gate and publishes nothing. */
@@ -375,23 +399,29 @@ export class Program {
           fail('unknownPipeline', `no pipeline "${x}"`, `pipelines: ${Object.keys(PIPELINES).join(', ')}`))
         : x;
     const steps = [];
+    // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
+    // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
+    const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
+      (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
     for (const name of names) {
       if (opts.enabled && opts.enabled[name] === false) {
         steps.push({ pass: name, skipped: true });
         continue;
       }
-      try {
-        steps.push(await this.apply(name, { count: opts.count }));
-      } catch (e) {
-        if ((e as { code?: string }).code !== 'contractRejected') throw e;
-        steps.push({
-          pass: name,
-          rev: `r${this.rev}`,
-          edits: 0,
-          changed: false,
-          rejected: (e as Error).message.split('\n')[0],
-        });
+      const applied = await this.applyWithOutcome(name, { count: opts.count });
+      if ('step' in applied) {
+        steps.push(applied.step);
+        continue;
       }
+      const outcome = applied.outcome;
+      if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
+      steps.push({
+        pass: name,
+        rev: `r${this.rev}`,
+        edits: 0,
+        changed: false,
+        rejected: outcome.error.message.split('\n')[0],
+      });
     }
     return {
       kind: 'pipelineRun',
