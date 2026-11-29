@@ -311,6 +311,34 @@ export function traceEntity(
   });
 }
 
+/** The entities of the revision `chain` starts from that an entity of the revision it ends at traces back to. */
+export function traceBack(chain: readonly EntityCorrespondence[], entity: string): string[] {
+  if (!chain.length) return [entity];
+  const last = chain[chain.length - 1];
+  const trace = traceEntity({ ...last.to, entity }, [...chain].reverse().map(invertCorrespondence));
+  return trace.current.map(r => r.entity);
+}
+
+/**
+ * The pairs of a correspondence as `from -> to` lines, with `from ->` for a removed entity and `-> to` for an
+ * inserted one: what two correspondences share when they relate the same entities, whatever their relation names.
+ */
+export function correspondencePairs(c: EntityCorrespondence): Set<string> {
+  const out = new Set<string>(),
+    mappedFrom = new Set<string>(),
+    mappedTo = new Set<string>();
+  for (const e of c.entries)
+    for (const from of e.from)
+      for (const to of e.to) {
+        out.add(`${from} -> ${to}`);
+        mappedFrom.add(from);
+        mappedTo.add(to);
+      }
+  for (const id of c.sourceEntities) if (!mappedFrom.has(id)) out.add(`${id} ->`);
+  for (const id of c.targetEntities) if (!mappedTo.has(id)) out.add(`-> ${id}`);
+  return out;
+}
+
 /** IRWB-001 E2: one step of an explanation: the entry that produced `entity` in revision `at`. */
 export interface WhyNode {
   readonly entity: string;

@@ -1,9 +1,10 @@
 // IRWB-081-A (IRWB-079 lane 0C): Typed's four backend steps as one term (src/typed/backend/chain.ts), run by the
-// prototype core's `run` in both modes (src/framework/strategy/chain.ts):
-//   - stepwise gives the image of `lowerImageStepped` and fused that of `lowerImageValidated`; both the same
-//     composed pairs (also today's stepped ones), the same evidence (holds, sampled), relation exact on typed.run;
-//   - question 3: the manager records the same executions, checks and correspondence requirements as today's
-//     stepped lowering, in both modes; a rejected chain leaves no execution prepared or accepted that it should not;
+// core's `run` in both modes (src/framework/strategy/chain.ts); since IRWB-105 the two lowerings are its two modes:
+//   - stepwise and fused give the image and pairs of `lowerToImage`, the same evidence (holds, sampled), relation
+//     exact on typed.run;
+//   - question 3: the manager records the same executions, checks and correspondence requirements in both modes
+//     (selection's contract, and the end-to-end one); a rejected chain leaves no execution prepared or accepted that
+//     it should not;
 //   - J1's check as byParts(firstDecided(symbolic, sampled)): the block counts and strength agree with
 //     `checkSelectionSymbolic`, and the image with today's symbolic stepped lowering;
 //   - every planted bug is rejected by the step that made it, in both modes (fused names selection by its own
@@ -41,21 +42,20 @@ const records = manager =>
     correspondence: x.correspondence.map(c => [c.id, c.relation, c.entities.length]),
   }));
 
-test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pairs, evidence', async () => {
+test("stepwise and fused give lowerToImage's image and pairs, and the same evidence", async () => {
   for (const id of SAMPLE) {
     const blocks = blocksOf(id);
-    const chain = B.backendChain({});
-    const stepped = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager() });
-    const validated = await B.lowerImageValidated(blocks, {}, { manager: new AnalysisManager() });
+    const chain = B.backendTerm({});
+    const direct = B.lowerToImage(blocks);
     const stepwise = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'stepwise' });
     const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
     assert.equal(stepwise.status, 'accepted', id);
     assert.equal(fused.status, 'accepted', id);
-    assert.equal(stepwise.result.artifact.revision, stepped.image.revision, `${id}: stepwise image`);
-    assert.equal(fused.result.artifact.revision, validated.image.revision, `${id}: fused image`);
+    assert.equal(stepwise.result.artifact.revision, direct.image.revision, `${id}: stepwise image`);
+    assert.equal(fused.result.artifact.revision, direct.image.revision, `${id}: fused image`);
     assert.deepEqual(
       sorted(stepwise.certificate.correspondence),
-      sorted(stepped.correspondence),
+      sorted(direct.correspondence),
       `${id}: pairs`,
     );
     assert.deepEqual(sorted(fused.certificate.correspondence), sorted(stepwise.certificate.correspondence));
@@ -92,7 +92,7 @@ test('stepwise is lowerImageStepped and fused is lowerImageValidated: image, pai
   }
 });
 
-test('question 3: the manager records what it records for lowerImageStepped, in both modes', async () => {
+test('question 3: the manager records the same contracts in both modes', async () => {
   for (const id of ['first-steps', 'regalloc-lab']) {
     const blocks = blocksOf(id);
     for (const endToEnd of [false, true]) {
@@ -104,9 +104,14 @@ test('question 3: the manager records what it records for lowerImageStepped, in 
         want.every(r => r.checks.some(c => c[0] === 'correspondence')),
         'the correspondence requirement is checked',
       );
+      // lowerImageStepped is the term stepwise: selection's contract, then the end-to-end one
+      assert.deepEqual(
+        want.map(r => r.contract.split('@')[0]),
+        ['rv32.select', ...(endToEnd ? ['typed.lower-rv32'] : [])],
+      );
       for (const mode of ['stepwise', 'fused']) {
         const manager = new AnalysisManager();
-        await run(B.backendChain({ endToEnd }), blocks, { manager, mode });
+        await run(B.backendTerm({ endToEnd }), blocks, { manager, mode });
         assert.deepEqual(records(manager), want, `${id} ${mode} endToEnd=${endToEnd}`);
       }
     }
@@ -114,7 +119,7 @@ test('question 3: the manager records what it records for lowerImageStepped, in 
     const validated = new AnalysisManager();
     await B.lowerImageValidated(blocks, {}, { manager: validated });
     const fused = new AnalysisManager();
-    await run(B.backendChain({ endToEnd: true }), blocks, { manager: fused, mode: 'fused' });
+    await run(B.backendTerm({ endToEnd: true }), blocks, { manager: fused, mode: 'fused' });
     assert.deepEqual(records(fused).at(-1), records(validated).at(-1));
   }
 });
@@ -134,7 +139,7 @@ test("J1's check as byParts over blocks with firstDecided(symbolic, sampled)", a
     };
     const mach = today.steps[0].result.artifact.value;
     const v = B.checkSelectionSymbolic(blocks, mach, facts).evidence;
-    const chain = B.backendChain({ selection: 'symbolic' });
+    const chain = B.backendTerm({ selection: 'symbolic' });
     const stepwise = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'stepwise' });
     const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });
     assert.equal(stepwise.result.artifact.revision, today.image.revision, id);
@@ -159,12 +164,12 @@ test('each planted bug is rejected by the step that made it, in both modes', asy
   const src = source('regalloc-lab'),
     blocks = Program.fromProject(src).artifact();
   for (const plant of plants(B)) {
-    if (plant.step === 'rv32.coalesce') continue; // regalloc-lab does not coalesce
+    if (plant.step === 'rv32.coalesce') continue; // regalloc-lab does not coalesce: the IRWB-105 test below
     for (const mode of ['stepwise', 'fused']) {
       const { hit, fns } = plant.fns();
       const manager = new AnalysisManager();
       const o = await run(
-        B.backendChain({ options: plant.options, fns, check: { inputs: src.meta?.inputs } }),
+        B.backendTerm({ options: plant.options, fns, check: { inputs: src.meta?.inputs } }),
         blocks,
         {
           manager,
@@ -195,8 +200,8 @@ test('with a store, stepwise publishes every stage and fused only the image', as
   const program = blocks.value.program;
   const a = new IRStore(),
     b = new IRStore();
-  const stepwise = await run(B.backendChain({}), blocks, { manager: new AnalysisManager(), store: a });
-  const fused = await run(B.backendChain({}), blocks, {
+  const stepwise = await run(B.backendTerm({}), blocks, { manager: new AnalysisManager(), store: a });
+  const fused = await run(B.backendTerm({}), blocks, {
     manager: new AnalysisManager(),
     store: b,
     mode: 'fused',
@@ -218,7 +223,7 @@ const refusal = (lower, blocks, options, opts) =>
     e => e,
   );
 
-test('IRWB-105: the coalescing plant is rejected in both modes', { todo: 'IRWB-105' }, async () => {
+test('IRWB-105: the coalescing plant is rejected in both modes', async () => {
   const plant = plants(B).find(p => p.step === 'rv32.coalesce');
   const src = source(strikes(plant)),
     blocks = Program.fromProject(src).artifact(),
@@ -245,64 +250,56 @@ test('IRWB-105: the coalescing plant is rejected in both modes', { todo: 'IRWB-1
   }
 });
 
-test(
-  'IRWB-105: StepRejected from both lowerings names the same step and traces to the same statements',
-  { todo: 'IRWB-105' },
-  async () => {
-    for (const plant of plants(B)) {
-      const src = source(strikes(plant)),
-        blocks = Program.fromProject(src).artifact(),
-        check = { inputs: src.meta?.inputs };
-      const got = [];
-      for (const lower of [B.lowerImageStepped, B.lowerImageValidated]) {
-        const { hit, fns } = plant.fns();
-        const e = await refusal(lower, blocks, plant.options, { check, fns });
-        assert.ok(hit.at, `${plant.id}: the plant struck`);
-        assert.ok(e instanceof B.StepRejected, `${plant.id} ${lower.name}: ${e ? e.message : 'accepted'}`);
-        got.push(e);
-      }
-      const [a, b] = got;
-      assert.deepEqual([a.step, b.step], [plant.step, plant.step], plant.id);
-      assert.ok(a.traces.length > 0 && a.traces[0].entities.length > 0, `${plant.id}: traces to nothing`);
-      assert.deepEqual(
-        b.traces.map(t => t.statements),
-        a.traces.map(t => t.statements),
-        `${plant.id}: the same statements`,
-      );
-      assert.deepEqual(
-        b.traces.map(t => t.entities),
-        a.traces.map(t => t.entities),
-        `${plant.id}: the same entities`,
-      );
-    }
-  },
-);
-
-test(
-  "IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises and the validators'",
-  { todo: 'IRWB-105' },
-  async () => {
-    const S = await import('../../dist/typed/backend/steps.js');
-    const src = source('div-checks'),
+test('IRWB-105: StepRejected from both lowerings names the same step and traces to the same statements', async () => {
+  for (const plant of plants(B)) {
+    const src = source(strikes(plant)),
       blocks = Program.fromProject(src).artifact(),
       check = { inputs: src.meta?.inputs };
-    const validated = await B.lowerImageValidated(
-      blocks,
-      {},
-      { manager: new AnalysisManager(), check, selection: 'symbolic' },
+    const got = [];
+    for (const lower of [B.lowerImageStepped, B.lowerImageValidated]) {
+      const { hit, fns } = plant.fns();
+      const e = await refusal(lower, blocks, plant.options, { check, fns });
+      assert.ok(hit.at, `${plant.id}: the plant struck`);
+      assert.ok(e instanceof B.StepRejected, `${plant.id} ${lower.name}: ${e ? e.message : 'accepted'}`);
+      got.push(e);
+    }
+    const [a, b] = got;
+    assert.deepEqual([a.step, b.step], [plant.step, plant.step], plant.id);
+    assert.ok(a.traces.length > 0 && a.traces[0].entities.length > 0, `${plant.id}: traces to nothing`);
+    assert.deepEqual(
+      b.traces.map(t => t.statements),
+      a.traces.map(t => t.statements),
+      `${plant.id}: the same statements`,
     );
-    const premises = validated.certificate.evidence.premises;
-    assert.ok(
-      premises.some(p => p.startsWith('fact:ranges(')),
-      'a range fact selection used',
+    assert.deepEqual(
+      b.traces.map(t => t.entities),
+      a.traces.map(t => t.entities),
+      `${plant.id}: the same entities`,
     );
-    for (const p of [...S.EQUATIONS_PREMISES, ...S.DECODES_PREMISES]) assert.ok(premises.includes(p), p);
-    // the stepped lowering, with the same checks, certifies the same premises
-    const stepped = await B.lowerImageStepped(
-      blocks,
-      {},
-      { manager: new AnalysisManager(), check, selection: 'symbolic', endToEnd: true },
-    );
-    assert.deepEqual([...stepped.certificate.evidence.premises].sort(), [...premises].sort());
-  },
-);
+  }
+});
+
+test("IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises and the validators'", async () => {
+  const S = await import('../../dist/typed/backend/steps.js');
+  const src = source('div-checks'),
+    blocks = Program.fromProject(src).artifact(),
+    check = { inputs: src.meta?.inputs };
+  const validated = await B.lowerImageValidated(
+    blocks,
+    {},
+    { manager: new AnalysisManager(), check, selection: 'symbolic' },
+  );
+  const premises = validated.certificate.evidence.premises;
+  assert.ok(
+    premises.some(p => p.startsWith('fact:ranges(')),
+    'a range fact selection used',
+  );
+  for (const p of [...S.EQUATIONS_PREMISES, ...S.DECODES_PREMISES]) assert.ok(premises.includes(p), p);
+  // the stepped lowering, with the same checks, certifies the same premises
+  const stepped = await B.lowerImageStepped(
+    blocks,
+    {},
+    { manager: new AnalysisManager(), check, selection: 'symbolic', endToEnd: true },
+  );
+  assert.deepEqual([...stepped.certificate.evidence.premises].sort(), [...premises].sort());
+});

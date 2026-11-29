@@ -86,22 +86,16 @@ export {
   checkSelectionSymbolic,
   checkEquations,
   coalesceMach,
-  correspondencePairs,
   encodeMach,
-  lowerImageStepped,
-  lowerImageValidated,
   selectMach,
   selectionContract,
   stepFunctions,
-  StepRejected,
-  traceBack,
+  symbolicSelection,
   wantsCoalescing,
   type BackendSteps,
   type SelectionCheck,
   type StepFunctions,
   type StepProblem,
-  type StepTrace,
-  type SteppedLowering,
 } from './steps.js';
 export {
   validateSelection,
@@ -110,5 +104,16 @@ export {
   type SelectionValidation,
 } from './select-check.js';
 export { Normalizer, Terms, magicDivisor, evaluateRaw, valuation, type Sym } from './symbolic.js';
-// IRWB-081-A: the four steps as one term (a prototype of the core's seq)
-export { backendChain, symbolicSelection, TYPED_RUN, type BackendChainOptions } from './chain.js';
+// IRWB-105: the four steps as one term on the chain, and the two lowerings as its two modes
+export {
+  backendTerm,
+  lowerImageStepped,
+  lowerImageValidated,
+  StepRejected,
+  TYPED_RUN,
+  type BackendTermOptions,
+  type StepTrace,
+  type SteppedLowering,
+} from './chain.js';
+// moved to the framework (IRWB-105), re-exported for the backend's callers
+export { correspondencePairs, traceBack } from '../../framework/ir/index.js';

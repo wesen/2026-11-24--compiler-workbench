@@ -208,18 +208,24 @@ test('each planted bug is rejected by the check of the step that made it, and tr
   }
 });
 
-test('with endToEnd the finished image also passes rv32.image-agrees, recorded as a fifth application', async () => {
+test('with endToEnd the finished image also passes rv32.image-agrees, recorded as a check spanning the chain', async () => {
   const src = source('regalloc-lab'),
     art = Program.fromProject(src).artifact(),
     check = { inputs: src.meta?.inputs };
   const got = await B.lowerImageStepped(art, {}, { manager: new AnalysisManager(), check, endToEnd: true });
   assert.deepEqual(
     got.steps.map(s => s.id),
-    ['rv32.select', 'rv32.allocate', 'rv32.encode', 'rv32.end-to-end'],
+    ['rv32.select', 'rv32.allocate', 'rv32.encode'],
   );
-  const last = got.steps.at(-1).result;
-  assert.equal(last.artifact.revision, got.image.revision);
-  assert.equal(last.obligations[0].id, 'typed.lower-rv32'); // the lowering's own contract: rv32.image-agrees
+  // IRWB-105: the end-to-end check spans the chain (blocks to image), after the steps' own evidence
+  const cert = got.certificate;
+  assert.equal(cert.result.revision, got.image.revision);
+  const spanned = cert.evidence.parts.at(-1);
+  assert.equal(spanned.claim, 'spanning');
+  assert.deepEqual(
+    spanned.parts.map(p => [p.claim, p.verdict]),
+    [['typed.lower-rv32', 'holds']], // the lowering's own contract: rv32.image-agrees
+  );
 });
 
 test('lowerImageValidated: the same image and checks in one transformation; plants named by step', async () => {
