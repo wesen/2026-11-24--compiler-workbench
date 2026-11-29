@@ -102,3 +102,60 @@ test('a false preservation claim is a refused outcome whose failing part claims 
   USER_PASSES.set('irwb-092-lvn-lies', lying);
   await assert.rejects(p.pipeline(['irwb-092-lvn-lies']), e => e.code === 'preserveViolated');
 });
+
+// The built-in registries are closed. Plant obligations on their existing passes for the duration
+// of each test so all four public callers use their real name resolution and manager.
+const callers = {
+  runPipeline: id => {
+    const p = program(id);
+    return async names => (await runPipeline(p.origin, names, { manager: p.manager, inputs: p.inputs })).steps;
+  },
+  'Program.pipeline': id => {
+    const p = program(id);
+    return async names => (await p.pipeline(names)).steps;
+  },
+  runPasses: id => {
+    const p = program(id);
+    return names => runPasses(p, names);
+  },
+  'workbench pipeline': async id => {
+    const { makeWb } = await import('../workbench/helpers.mjs');
+    const { wb } = makeWb();
+    wb.projects.open(id);
+    return async names => (await wb.current.pipeline(names, { enabled: {} })).steps;
+  },
+};
+for (const [name, open] of Object.entries(callers)) {
+  test(`${name} skips rejected and undecided ensures, throws ineligible and preservation refusals`, async () => {
+    const run = await open('wrong-shift');
+    const refused = await run(['div-to-shift', 'cfg']);
+    assert.match(refused[0].rejected, /disagree/);
+    assert.equal(refused[1].rejected, undefined);
+
+    const fresh = await open('wrong-shift');
+    const { ensures, requires } = P.cfg.obligations;
+    ensures.push({ id: 'meaning', check: () => ({ ok: false, verdict: 'unknown', reason: 'no decided case' }) });
+    try {
+      const steps = await fresh(['cfg', 'div-to-shift']);
+      assert.match(steps[0].rejected, /no decided case/);
+      assert.match(steps[1].rejected, /disagree/);
+    } finally {
+      ensures.pop();
+    }
+    requires.push({ id: 'unavailable', check: () => ({ ok: false, reason: 'unavailable' }) });
+    try {
+      await assert.rejects(fresh(['cfg']), e => e.code === 'illegal' && /unavailable/.test(e.message));
+    } finally {
+      requires.pop();
+    }
+    const optimize = await open('value-numbering');
+    P.lvn.needs.loops = loopsAnalysis;
+    P.lvn.obligations.preserves.push(loopsAnalysis);
+    try {
+      await assert.rejects(optimize(['cfg', 'simplify', 'licm', 'lvn']), e => e.code === 'preserveViolated');
+    } finally {
+      delete P.lvn.needs.loops;
+      P.lvn.obligations.preserves.pop();
+    }
+  });
+}
