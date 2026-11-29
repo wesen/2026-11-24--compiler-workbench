@@ -1,0 +1,8 @@
+file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/k-k1-sm-irwb-094-a/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs:71
+  for (let i = 0; i < 50; i++) applyNativePassSync(inlinePass, p.current, () => ({ ok: true }));
+                               ^
+
+TypeError: applyNativePassSync is not a function
+    at file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/k-k1-sm-irwb-094-a/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs:71:32
+
+Node.js v24.18.0

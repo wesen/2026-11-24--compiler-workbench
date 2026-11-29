@@ -1,0 +1,11 @@
+
+gate default: mutants, killed, survived-wrong, equivalent, kill rate lower..upper
+const                  3     3    0    0 100.0% 100.0%
+TOTAL                  3     3    0    0 100.0% 100.0%
+
+gate default80: mutants, killed, survived-wrong, equivalent, kill rate lower..upper
+const                  3     3    0    0 100.0% 100.0%
+TOTAL                  3     3    0    0 100.0% 100.0%
+
+gate time (ms): {"default":218.4,"default80":46.4}
+total 631 ms

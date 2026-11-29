@@ -68,7 +68,7 @@ export interface PassRunContext<S, N extends Needs, P> {
   readonly facts: FactValues<N>;
   readonly records: { readonly [K in keyof N]: AnalysisRecord<unknown> };
   readonly params: P;
-  /** A v6 edit on the logical projection; used when `run` returns nothing. */
+  /** A v6 edit on the logical projection, used when `prepare` returns nothing. */
   readonly edit: IREdit<S>;
 }
 

@@ -21,9 +21,13 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+K1 deletes the old pass API and ports its remaining callers to the existing checked transformation runner.
 
 ## Key Links
+
+- [Design note](./design-doc/01-delete-the-old-pass-spelling.md)
+- [Implementation diary](./reference/01-diary.md)
+- [Acceptance report](./reference/02-report.md)
 
 - **Related Files**: See frontmatter RelatedFiles field
 - **External Sources**: See frontmatter ExternalSources field

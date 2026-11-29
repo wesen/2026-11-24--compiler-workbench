@@ -1,0 +1,12 @@
+
+> compiler-workbench@0.1.0 format:check
+> prettier --check "src/**/*.ts"
+
+Checking formatting...
+[warn] src/framework/core/data.ts
+[warn] src/framework/ir/store.ts
+[warn] src/typed/candela-render.ts
+[warn] src/typed/evaluate.ts
+[warn] src/typed/ir.ts
+[warn] src/typed/model.ts
+[warn] Code style issues found in 6 files. Run Prettier with --write to fix.
