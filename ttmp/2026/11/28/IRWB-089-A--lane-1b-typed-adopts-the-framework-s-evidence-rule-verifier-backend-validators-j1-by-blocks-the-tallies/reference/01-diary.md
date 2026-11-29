@@ -317,3 +317,19 @@ Counts (probe 01): lines 42,506 → 42,798; exported names of `src/framework` 45
 ### Code review instructions
 
 Run `node --test tests/typed/c1-typed-evidence.test.mjs` after `npm run build`; read the report.
+
+## Step 6: the suites, and the report
+
+### What I did
+
+Ran every suite one file at a time under bash (`scripts/05-suites.out.txt`, about 25 minutes on a machine shared
+with other agents' runs): typed 260 pass, framework 239, workbench 31, stdlib 93, tensor (no GPU files) 95, labs 67;
+0 fail anywhere. Filled in the report (`reference/02-report.md`).
+
+### What warrants a second pair of eyes
+
+The report's section 5 (three framework gaps) and section 7 (where the brief cannot hold literally).
+
+### Code review instructions
+
+Read `reference/02-report.md`; the probes' `.out.txt` files hold every number it quotes.

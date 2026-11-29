@@ -107,12 +107,12 @@ On the last code commit (`82144a6`); `src/` is unchanged after it.
 |---|---|
 | `tests/typed/c1-typed-evidence.test.mjs` (new) | 10 pass, 0 fail |
 | `02-baselines.mjs check` | `no differences` (`scripts/00-baselines-final.txt`) |
-| `tests/typed/*.test.mjs` | SUITE_TYPED |
-| `tests/framework/*.test.mjs` | SUITE_FRAMEWORK |
-| `tests/workbench/*.test.mjs` | SUITE_WORKBENCH |
-| `tests/stdlib/*.test.mjs` | SUITE_STDLIB |
-| `tests/tensor/*.test.mjs` without `*-gpu` | SUITE_TENSOR |
-| `tests/labs/*.test.mjs` (guide 3.2) | SUITE_LABS |
+| `tests/typed/*.test.mjs` | 260 pass, 0 fail (`scripts/05-suites.out.txt`) |
+| `tests/framework/*.test.mjs` | 239 pass, 0 fail |
+| `tests/workbench/*.test.mjs` | 31 pass, 0 fail |
+| `tests/stdlib/*.test.mjs` | 93 pass, 0 fail |
+| `tests/tensor/*.test.mjs` without `*-gpu` | 95 pass, 0 fail |
+| `tests/labs/*.test.mjs` (guide 3.2) | 67 pass, 0 fail |
 | `npm run check` | clean |
 | Prettier | every changed `src` file clean; `format:check` warns on six files this lane did not touch |
 | `node tools/build-site.mjs` | not run: no file under `src/framework`, `src/stdlib` or `src/workbench` changed |
