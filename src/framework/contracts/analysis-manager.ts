@@ -1,6 +1,6 @@
 import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js';
 import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
-import { CompileError, QueryRuntime } from '../core/runtime.js';
+import { CompilationRun, CompileError, QueryRuntime } from '../core/runtime.js';
 import { diffGraphs } from '../ir/diff.js';
 import { checkCoverage } from '../ir/correspondence.js';
 import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
@@ -108,8 +108,8 @@ type MutableExecution = {
  * query is a hit as well (early cutoff: its recorded dependencies are the part results' revisions, which are
  * content hashes). `run` stays the definition of the analysis: the law is what a test checks.
  *
- * Supported: analyses that declare no effects, with a synchronous `part`. `separable` refuses declared effects; a
- * `part` that returns a promise fails where it does so.
+ * An effect-free part can answer with a value or a promise. A caller using the synchronous driver needs
+ * each part to answer synchronously.
  */
 export interface SubjectPart<P> {
   readonly name: string;
@@ -125,7 +125,7 @@ export interface Partition<S, P> {
 export interface Separation<S, R, P = unknown, Q = unknown> {
   readonly partition: Partition<S, P>;
   /** The analysis of one part. */
-  part(content: P, params: unknown): Q;
+  part(content: P, params: unknown): Q | Promise<Q>;
   /** The result on the whole subject from the results on its parts, in the partition's order. */
   combine(results: readonly (readonly [name: string, result: Q])[]): R;
 }
@@ -232,9 +232,10 @@ export class AnalysisManager {
   private readonly transformCache = new Map<string, CacheEntry>();
   private runtime: QueryRuntime | undefined;
   /** The parts of the request being answered, by input key, and what its queries ran. */
-  private partsNow:
-    | { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
-    | undefined;
+  private readonly partsByRun = new Map<
+    string,
+    { byInput: Map<string, SubjectPart<unknown>>; computed: string[]; combined: boolean }
+  >();
   private readonly partQueries = new Map<
     string,
     { parts: Map<string, Task<PartQuery>>; whole?: Task<WholeQuery> }
@@ -269,24 +270,20 @@ export class AnalysisManager {
       description: 'The value of an analysis on a part, or combined over the parts',
       validate: () => {},
     });
+    const manager = this;
     queries.register<PartQuery, unknown>({
       id: PART_QUERY,
       version: '1',
       kind: QUERY_VALUE,
       role: 'analysis',
       description: "A separable analysis on one part of its subject, keyed by the part's fingerprint",
-      run: (ctx, q) => {
-        const definition = this.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
+      steps: function* (ctx, q) {
+        const definition = manager.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
         ctx.read<string>(q.input);
-        const now = this.partsNow!;
-        const value = separationOf(definition)!.part(now.byInput.get(q.input)!.content, q.params);
-        if (value && typeof (value as PromiseLike<unknown>).then === 'function') {
-          void Promise.resolve(value).catch(() => {});
-          throw new ContractError(
-            'separable-async',
-            `Analysis ${definition.id} is separable: its part analysis must answer synchronously`,
-          );
-        }
+        const now = manager.partsByRun.get(ctx.runId)!;
+        const value = yield* wait(
+          separationOf(definition)!.part(now.byInput.get(q.input)!.content, q.params),
+        );
         now.computed.push(q.part);
         return value;
       },
@@ -297,10 +294,12 @@ export class AnalysisManager {
       kind: QUERY_VALUE,
       role: 'analysis',
       description: 'A separable analysis combined over the parts of its subject',
-      run: (ctx, q) => {
-        const definition = this.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
-        const results = q.parts.map(t => [t.params.part, ctx.requireNow(t).value] as const);
-        this.partsNow!.combined = true;
+      steps: function* (ctx, q) {
+        const definition = manager.registry.get<AnalysisDefinition<any, any>>(q.analysis, 'analysis');
+        const results: [string, unknown][] = [];
+        for (const child of q.parts)
+          results.push([child.params.part, (yield* ctx.requireSteps(child)).value]);
+        manager.partsByRun.get(ctx.runId)!.combined = true;
         return separationOf(definition)!.combine(results);
       },
     });
@@ -310,17 +309,12 @@ export class AnalysisManager {
    * IRWB-069: a separable analysis of `subject`, through the runtime's queries. The inputs are the parts'
    * fingerprints, named by partition, artifact and part, so the same queries serve every revision of an artifact.
    */
-  private answerByParts<S, R>(
+  private *answerByParts<S, R>(
     definition: AnalysisDefinition<S, R>,
     separation: Separation<S, R>,
     subject: Artifact<S>,
     params: unknown,
-  ): { value: R; report: PartsReport } {
-    if (this.partsNow)
-      throw new ContractError(
-        'separable-context',
-        `Analysis ${definition.id} was requested inside a part query`,
-      );
+  ): Steps<{ value: R; report: PartsReport }> {
     const analysis = definitionRef(definition),
       partition = partitionRef(separation.partition),
       scope = `${partition.id}@${partition.version}/${subject.kind}@${subject.schemaVersion}/${subject.id}`,
@@ -363,13 +357,20 @@ export class AnalysisManager {
     )
       known.whole = whole = immutable(task(wholeId, WHOLE_QUERY, { analysis, parts: tasks }));
     this.queries.setInputs(inputs);
-    this.partsNow = now;
+    let runId: string | undefined;
+    let settled = false;
     try {
-      const { value, run } = this.queries.runSync(
+      const { value, run } = yield* CompilationRun.querySteps<R>(
+        this.queries,
         `${name} of ${subject.id}@${subject.revision}`,
-        run => run.requireSync<R>(whole).value,
+        id => {
+          runId = id;
+          this.partsByRun.set(id, now);
+          return whole;
+        },
         { trace: 'summary' },
       );
+      settled = true;
       return {
         value,
         report: {
@@ -382,11 +383,18 @@ export class AnalysisManager {
       };
     } catch (error) {
       // the analysis's own error, as a caller of a whole-subject `run` would see it, not the runtime's wrapper
+      settled = true;
       let cause = error;
       while (cause instanceof CompileError && cause.cause !== undefined) cause = cause.cause;
       throw cause;
     } finally {
-      this.partsNow = undefined;
+      if (runId !== undefined) this.partsByRun.delete(runId);
+      // driveSync closes the traversal at a yielded promise. Preserve the separable caller's diagnostic.
+      if (!settled)
+        throw new ContractError(
+          'separable-async',
+          `Analysis ${definition.id} is separable: its part analysis must answer synchronously`,
+        );
     }
   }
   private snapshotArtifact<S>(subject: Artifact<S>, type?: IRType<S>): Artifact<S> {
@@ -865,7 +873,7 @@ export class AnalysisManager {
     frame.stack = [...(parent?.stack ?? []), `a:${key}`];
     try {
       const separation = separationOf(definition),
-        byParts = separation && this.answerByParts(definition, separation, subject, captured);
+        byParts = separation && (yield* this.answerByParts(definition, separation, subject, captured));
       const value = immutable(
         byParts
           ? byParts.value

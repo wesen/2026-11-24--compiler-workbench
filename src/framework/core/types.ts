@@ -1,3 +1,5 @@
+import type { Steps } from './steps.js';
+
 /** The shared protocol. All persisted values must be finite, acyclic JSON data. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -74,6 +76,8 @@ export interface PassContext extends PassInvocationIdentity {
    * request and dependency records. It fails if the task, or anything it requires, answers asynchronously.
    */
   requireNow<T>(task: Task): Artifact<T>;
+  /** Resolve a dependency with the driver of the enclosing query body. */
+  requireSteps<T>(task: Task): Steps<Artifact<T>>;
   decision(decision: Decision): void;
   diagnostic(diagnostic: Diagnostic): void;
   metric(name: string, value: number, unit?: string): void;
@@ -82,15 +86,17 @@ export interface PassContext extends PassInvocationIdentity {
   derive(source: Artifact, mapping?: { from?: string[]; to?: string[]; relation?: string }): void;
 }
 
-export interface QueryDefinition<P = unknown, T = unknown> {
+export type QueryDefinition<P = unknown, T = unknown> = {
   readonly id: string;
   readonly version: string;
   readonly kind: string;
   readonly description: string;
   readonly role?: 'transform' | 'analysis' | 'strategy';
   readonly cache?: boolean;
-  run(context: PassContext, params: P): T | Promise<T>;
-}
+} & (
+  | { run(context: PassContext, params: P): T | Promise<T>; steps?: never }
+  | { steps(context: PassContext, params: P): Steps<T>; run?: never }
+);
 
 /** Identity of one invocation, including an invocation that reuses an algorithm result. */
 export interface PassInvocationIdentity {

@@ -100,3 +100,83 @@ Check that replayed and newly computed derivations are recorded only after polic
 ### Code review instructions
 
 Review git diff -w 755bb35 in runtime.ts. Compile and run the six existing test files without process isolation.
+
+## Step 3 — Compose suspended parts under the caller’s driver
+
+Introduced the steps body and tracked requireSteps dependency. A separable analysis delegates to a single-root traversal, with part state keyed by its run ID. Added gated regression tests covering cold execution, overlap, closure and early cutoff.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Introduced the steps body and tracked requireSteps dependency. A separable analysis delegates to a single-root traversal, with part state keyed by its run ID. Added gated regression tests covering cold execution, overlap, closure and early cutoff.
+
+### Why
+
+Choosing the async runtime entry point unconditionally would cause synchronous transformations to refuse even pure analyses. Composing generators also lets cancellation unwind hook lifetimes.
+
+### What worked
+
+The Promise.withResolvers probe resumed with 17 on Node 24.18.0. All four new tests and the 14 existing runtime-sync, separable and conformance tests passed with --test-isolation=none.
+
+### What didn't work
+
+No command failed in this step. Source review found that moving driveSync outside the request's failure recorder can lose a synchronous refusal. Checking that edge before qualifying the code.
+
+### What I learned
+
+The per-run part map is request state. The runtime still owns every result cache, fingerprint check and early cutoff decision.
+
+### What was tricky
+
+The first revision can resume after the second has finished. Its input snapshot, second part content and report must all refer to its own run.
+
+### What warrants a second pair of eyes
+
+Review how the synchronous driver closes nested generators and how two requests share the same logical identity.
+
+### Code review instructions
+
+Start with tests/framework/query-steps.test.mjs. Compare resolveSync and replayChanges against commit 8b7dd23.
+
+## Step 4 — Restore the child failure boundary and measure the split
+
+Added a regression that warms a parent, changes its child to answer asynchronously, and asks the synchronous parent to use its fallback. Moved dependency context operations out of scoped hook execution and preserved failure memoization at the child boundary.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Added a regression that warms a parent, changes its child to answer asynchronously, and asks the synchronous parent to use its fallback. Moved dependency context operations out of scoped hook execution and preserved failure memoization at the child boundary.
+
+### Why
+
+Replay must treat a refused old child as a miss, allowing the parent to execute and catch the same child failure. Closing the parent at the child’s promise would lose that behavior.
+
+### What worked
+
+The regression failed before the fix and passed afterward. The focused set now passes all 59 cases. executeSteps measures 45 lines after the split. The async resolve method still installs the same pending promise before scheduling work.
+
+### What didn't work
+
+`node --test --test-isolation=none --test-name-pattern='synchronous replay' tests/framework/query-steps.test.mjs` failed with `Error: Task fallback: a step answered asynchronously; use the asynchronous driver`. `node …/scripts/01-phase-sizes.mjs 88c1a88` hit `Error: spawnSync git EPERM`, and `tmux -L irwb091 -f /dev/null new-session -d -s probe 'true'` hit `error connecting to /tmp/tmux-1000/irwb091 (Operation not permitted)`. Both probes succeeded with escalation.
+
+### What I learned
+
+An independently driven synchronous child has its own refusal boundary. A sequential traversal owned by an enclosing generator must be closed with that generator instead.
+
+### What was tricky
+
+The enclosing, asynchronous and synchronous calls share one executeSteps. Only scheduling, child refusal boundaries and delegation differ.
+
+### What warrants a second pair of eyes
+
+Verify the child is called once in the second run, including both replay and the parent’s fallback attempt.
+
+### Code review instructions
+
+Run the five tests in query-steps.test.mjs and inspect dependencyContext, resolveSerialSteps and replayChanges.
