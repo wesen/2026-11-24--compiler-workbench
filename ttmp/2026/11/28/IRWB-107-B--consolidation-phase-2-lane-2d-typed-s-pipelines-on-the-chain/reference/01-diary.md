@@ -65,3 +65,38 @@ place to change.
 
 **Code review instructions.** Read the design note, then the four diffs in commit order; for each, the
 only behavioural surface is the loop's step records and throws, which the outcome-consumers tests pin.
+
+## Step 2 — `RunContext.onStep` in the chain, and `runPipeline` on the chain
+
+**What I did.** Added `onStep?: (report: StepReport, ms: number) => void` to `RunContext`
+(`src/framework/strategy/chain.ts`): called in `check()`, where the one `StepReport` per step is already
+built, in term order in both modes; `ms` is the step's prepare plus discharge time (`prepareMs` recorded
+around `prepareApplication`, the rest around `discharge`), publication excluded. Then rewrote
+`runPipeline` (`src/typed/project.ts`) as one `run(pipelineTerm(...), start ?? origin, { manager, origin,
+onStep })`: `pipelineTerm(names, { contract, resolve })` is `seq` of
+`attemptStep(step(pass, { also: [contract] }), { tolerate: ['rejected', 'undecided'], refusedBy: ['ensures'] })`;
+`onStep` builds each `PipelineStep` from the step's outcome (result or error message), tracking the current
+artifact for a rejected step's `rev`; an outcome with no result throws `o.error`.
+
+**Why.** The chain already had every refusal behaviour the loop encoded by hand; the callback is the one
+addition `Program.pipeline` needs to record its revisions in order.
+
+**What worked.** All ten test files that call `runPipeline` passed on the first build:
+passes 7/7, regex-nfa 2/2, candela 3/3, f32 5/5, project-meta 4/4, meaning-memo 6/6, analyses-by-part 3/3,
+parallel 2/2, audit 1/1, outcome-consumers 3/3 — with no test edits at all. The baselines check printed
+`no differences`.
+
+**What didn't work.** Prettier flagged the new `runPipeline` (import grouping); `prettier --write` fixed it.
+
+**What I learned.** `StepReport`'s `outcome` narrows with `'result' in report.outcome`, so the callback needs
+no casting; and since the term has exactly one step per name, the next report's pass name is
+`names[steps.length]` — no bookkeeping beyond the step array itself.
+
+**What was tricky.** The rejected step's `rev` is the *current* artifact's rev (the last accepted one), not
+the refused candidate's; the closure tracks `cur` exactly as the loop did.
+
+**What warrants a second pair of eyes.** Nothing in this move beyond the `onStep` timing boundary already
+noted in step 1.
+
+**Code review instructions.** `git show 1876619` — `chain.ts` is the callback and two clock reads;
+`project.ts` is the term, the callback, and the throw. Commit `f957d60` is the design note.

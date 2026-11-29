@@ -8,7 +8,7 @@
  *
  * Methods that run passes, analyses or checks are async (the framework's analyses and contracts are).
  */
-import { all, type Evidence } from '../framework/check/evidence.js';
+import { all, type Counts, type Evidence } from '../framework/check/evidence.js';
 import { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import { runDifferential, type DifferentialEvidence } from '../framework/contracts/differential.js';
 import type { Artifact } from '../framework/core/types.js';
@@ -33,11 +33,12 @@ import { LiftError } from './lift.js';
 import { describeText, lineage, linesOf, listing } from './listing.js';
 import type { TypedBlocks } from './model.js';
 import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
-import { ingestProject, projectSource, type ProjectSource } from './project.js';
+import { ingestProject, pipelineTerm, projectSource, type ProjectSource } from './project.js';
 import { USER_PASSES } from './builder.js';
 import type { Edit } from './tx.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
 import type { Derivation } from '../framework/ir/derivation.js';
+import { run } from '../framework/strategy/chain.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 
@@ -88,6 +89,20 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 /** A refused application's outcome: `ineligible`, or a gate refusal (`rejected`, `undecided`) with no result. */
 type RefusedOutcome<S> = Exclude<Outcome<S>, { readonly result: unknown }>;
+
+/**
+ * The meaning gate's decided share (IRWB-107-B, guide finding 24): the sampled `ensures` obligation's own
+ * evidence — the contract's per-ensures part carrying the differential's `counts` — not the contract's execution
+ * record. The numbers are today's: the gate is the application's one sampled ensures.
+ */
+const gateTally = (o: Outcome<TypedBlocks>): Counts | undefined => {
+  for (const c of o.obligations) {
+    if (c.phase !== 'ensures') continue;
+    const t = c.check.counts ?? c.check.parts?.find(p => p.counts)?.counts;
+    if (t) return t;
+  }
+  return undefined;
+};
 
 export class Program {
   readonly manager = new AnalysisManager();
@@ -332,12 +347,7 @@ export class Program {
       fns: report.fns,
       assumptions: JSON.parse(JSON.stringify(this.assumptions)),
     });
-    const checks =
-      (r.contract as { execution?: { checks?: { phase: string; evidence?: any }[] } } | undefined)?.execution
-        ?.checks ?? [];
-    const evidence = checks.find(c => c.phase === 'ensures' && c.evidence?.method === 'sampled')?.evidence as
-      | DifferentialEvidence
-      | undefined;
+    const counts = gateTally(o);
     return {
       step: {
         pass: pass.typed.name,
@@ -347,9 +357,7 @@ export class Program {
         kinds: report.kinds,
         ms,
         // the gate's decided share: holds of holds + fails
-        ...(evidence
-          ? { check: `${evidence.counts!.holds}/${evidence.counts!.holds + evidence.counts!.fails}` }
-          : {}),
+        ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
       },
       outcome: o,
     };
@@ -395,7 +403,14 @@ export class Program {
   }
   async pipeline(
     x: string | readonly string[] = 'O2',
-    opts: { count?: number; enabled?: Record<string, boolean> } = {},
+    opts: {
+      count?: number;
+      enabled?: Record<string, boolean>;
+      /** Check each pass against r0 (default); `false` is Compiler Workbench's `checkEach: false`. */
+      check?: boolean;
+      /** How pass names resolve (default `resolvePass`: `PASSES`, then `USER_PASSES`). */
+      resolve?: (name: string) => TypedPass;
+    } = {},
   ) {
     this.requireOk();
     const names =
@@ -403,31 +418,73 @@ export class Program {
         ? (PIPELINES[x] ??
           fail('unknownPipeline', `no pipeline "${x}"`, `pipelines: ${Object.keys(PIPELINES).join(', ')}`))
         : x;
+    const enabled = names.filter(n => !(opts.enabled && opts.enabled[n] === false));
+    const resolve = opts.resolve ?? ((n: string) => this.resolvePass(n));
+    const passes = enabled.map(resolve);
+    const contract =
+      opts.check === false
+        ? undefined
+        : optimizationContract({
+            inputs: this.inputs,
+            count: opts.count ?? 40,
+            ...(this.options.entries ? { roots: this.options.entries } : {}),
+          });
+    // IRWB-107-B (guide 2D): one chain run over the pipeline, each step recorded from `onStep` in order exactly
+    // as `applyWithOutcome` records it. A rejected or undecided gate is recorded and skipped; `ineligible` and a
+    // false preservation claim (a refusal whose phase is not `ensures`) end the run and throw today's errors.
+    const built: Record<string, unknown>[] = [];
+    let i = 0;
+    const o = await run(pipelineTerm(enabled, { contract, resolve }), this.head, {
+      manager: this.manager,
+      origin: this.origin,
+      onStep: (report, ms) => {
+        const pass = passes[i++];
+        if (!('result' in report.outcome)) {
+          built.push({
+            pass: pass.typed.name,
+            rev: `r${this.rev}`,
+            edits: 0,
+            changed: false,
+            rejected: report.outcome.error.message.split('\n')[0],
+          });
+          return;
+        }
+        const r = report.outcome.result;
+        const t = +ms.toFixed(2);
+        if (!r.changed) {
+          built.push({ pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms: t });
+          return;
+        }
+        const report2 = r.report as RevisionReport;
+        this.revisions.push({
+          rev: this.rev + 1,
+          pass: pass.typed.name,
+          artifact: r.artifact,
+          edits: report2.edits,
+          correspondence: r.correspondence,
+          ...(r.derivation ? { derivation: r.derivation } : {}),
+          ms: t,
+          fns: report2.fns,
+          assumptions: JSON.parse(JSON.stringify(this.assumptions)),
+        });
+        const counts = gateTally(report.outcome);
+        built.push({
+          pass: pass.typed.name,
+          rev: `r${this.rev}`,
+          edits: report2.edits.length,
+          changed: true,
+          kinds: report2.kinds,
+          ms: t,
+          // the gate's decided share: holds of holds + fails
+          ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
+        });
+      },
+    });
+    if (!('result' in o)) throw o.error; // ineligible, or a false preservation claim: today's error
     const steps = [];
-    // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
-    // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
-    const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
-      (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-    for (const name of names) {
-      if (opts.enabled && opts.enabled[name] === false) {
-        steps.push({ pass: name, skipped: true });
-        continue;
-      }
-      const applied = await this.applyWithOutcome(name, { count: opts.count });
-      if ('step' in applied) {
-        steps.push(applied.step);
-        continue;
-      }
-      const outcome = applied.outcome;
-      if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
-      steps.push({
-        pass: name,
-        rev: `r${this.rev}`,
-        edits: 0,
-        changed: false,
-        rejected: outcome.error.message.split('\n')[0],
-      });
-    }
+    let j = 0;
+    for (const name of names)
+      steps.push(opts.enabled && opts.enabled[name] === false ? { pass: name, skipped: true } : built[j++]);
     return {
       kind: 'pipelineRun',
       pipeline: typeof x === 'string' ? x : 'adhoc',
