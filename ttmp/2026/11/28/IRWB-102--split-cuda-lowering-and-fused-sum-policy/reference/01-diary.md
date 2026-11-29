@@ -102,3 +102,25 @@ The two scheduling functions return the same Scheduled structure, so the split d
 **What warrants a second pair of eyes.** The shared LoweringOptions type also appears on checkLowering, outside the explicit index.ts ownership list. Confirm intended API coverage against the missing guide.
 
 **Code review instructions.** Start with the design note, then read scheduleWith and the attention corpus before reviewing the pinned test.
+
+## Step 4. Preserve a source oracle before changing the producer
+
+Committed the design as efab7eb, then captured the old split API's source digest for each corpus function and a warp row sum. The report records the blocked checkpoint.
+
+**Prompt Context.** See step 1.
+
+**What I did.** Ran the numbered source probe on plain and split-k revisions with both settings of fuse. It prints the SHA-256 of the complete source. Its parameter mode will make the same measurement via lowerTixCuda.
+
+**Why.** Comparing two API calls that later share an implementation could allow the same regression on both sides.
+
+**What worked.** The probe produced 28 rows. The four rows per function cover the two boolean choices independently.
+
+**What didn't work.** Staging the design with `git add -- "$d"` and committing with `git commit -m 'IRWB-102: record split lowering design and starting measurements'` initially reported `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/p2-c1-am-irwb-102/index.lock': Read-only file system`. The scoped escalated retry succeeded.
+
+**What I learned.** Pre-change source evidence is available for split and unsplit input independently of the coordinator's default-mode baseline.
+
+**What was tricky.** Unsplit inputs alone cannot distinguish the two scheduling choices. The split-k matmul and row sum exercise the contraction and warp paths.
+
+**What warrants a second pair of eyes.** Confirm the guide or its approved replacement before editing.
+
+**Code review instructions.** Run scripts/01-split-source.mjs from the repository root and compare stdout against scripts/01-split-source.before.txt.
