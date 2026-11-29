@@ -29,7 +29,7 @@ import type {
 import { Queries } from './query.js';
 
 // An enclosing generator drives a serial traversal directly. Explicit runtime requests use their own driver.
-type QueryDriver = 'sync' | 'async' | 'enclosing';
+type DependencyTraversal = 'sync' | 'async' | 'enclosing';
 
 type AnyQuery = QueryDefinition<any, any>;
 type AnyKind = IRKind<any>;
@@ -446,7 +446,7 @@ function beginInvocation(
   task: Task,
   pass: AnyQuery | undefined,
   policy: AnyPolicy | undefined,
-  driver: QueryDriver,
+  traversal: DependencyTraversal,
 ) {
   const record: InvocationRecord = {
     id: runtime._newInvocation(),
@@ -511,7 +511,7 @@ function beginInvocation(
     identity,
     policy,
     policyState: undefined as unknown,
-    driver,
+    traversal,
     cacheEligible: true,
     policyDerivations,
     observations,
@@ -807,11 +807,11 @@ export class CompilationRun {
   /**
    * A query evaluation shared by both drivers. resolveChild supplies the caller's dependency traversal.
    */
-  private *executeSteps(task: Task, driver: QueryDriver): Steps<Artifact> {
+  private *executeSteps(task: Task, traversal: DependencyTraversal): Steps<Artifact> {
     const start = performance.now();
     const pass = this.passes.get(task.pass);
     const policy = this.policies.get(task.pass);
-    const frame = beginInvocation(this.compiler, this.id, task, pass, policy, driver);
+    const frame = beginInvocation(this.compiler, this.id, task, pass, policy, traversal);
     const { record, identity } = frame;
     this.allInvocations.push(record);
     this.compiler._record(record);
@@ -853,9 +853,9 @@ export class CompilationRun {
     }
   }
 
-  private *resolveChild(task: Task, parent: string, driver: QueryDriver): Steps<Artifact> {
-    if (driver === 'sync') return this.resolveSync(task, parent);
-    if (driver === 'async') return yield* wait(this.resolve(task, parent));
+  private *resolveChild(task: Task, parent: string, traversal: DependencyTraversal): Steps<Artifact> {
+    if (traversal === 'sync') return this.resolveSync(task, parent);
+    if (traversal === 'async') return yield* wait(this.resolve(task, parent));
     return yield* this.resolveSerialSteps(task, parent);
   }
 
@@ -919,8 +919,8 @@ export class CompilationRun {
         }
       },
       *requireSteps<V>(child: Task): Steps<Artifact<V>> {
-        if (frame.driver === 'async') return yield* wait(dependencies.require<V>(child));
-        if (frame.driver === 'sync') return dependencies.requireNow<V>(child);
+        if (frame.traversal === 'async') return yield* wait(dependencies.require<V>(child));
+        if (frame.traversal === 'sync') return dependencies.requireNow<V>(child);
         const captured = capture(child);
         try {
           return observe(captured, yield* run.resolveSerialSteps(captured, task.id)) as Artifact<V>;
@@ -1146,7 +1146,7 @@ export class CompilationRun {
           recordRequest(dependency.task);
           let current: Artifact;
           try {
-            current = yield* this.resolveChild(dependency.task, task.id, frame.driver);
+            current = yield* this.resolveChild(dependency.task, task.id, frame.traversal);
           } catch (error) {
             changes.push({
               dependency: dependency.task.id,

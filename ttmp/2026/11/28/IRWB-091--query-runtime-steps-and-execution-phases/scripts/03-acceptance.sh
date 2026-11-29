@@ -3,8 +3,9 @@
 set -euo pipefail
 npm run build
 npm run check
-node tools/build-site.mjs
-node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check
+# The receipt keeps site contents and oracle verdicts. Timings vary with host load.
+node tools/build-site.mjs | sed -E 's#^dist/site built in [0-9]+ ms: .*, ([0-9]+ projects, [0-9]+ chapters, [0-9]+ source files).*#dist/site built: \1#'
+node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check | sed '/^timing: inline on attention /d'
 for suite in framework typed workbench stdlib tensor labs; do
   pass=0 fail=0 skip=0 todo=0
   for file in tests/"$suite"/*.test.mjs; do

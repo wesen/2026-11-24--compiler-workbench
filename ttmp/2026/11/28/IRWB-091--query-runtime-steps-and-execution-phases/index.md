@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Lane 3A adds steps-bodied queries and extracts execution phases in the shared runtime."
 LastUpdated: 2026-11-28T20:01:44.296822772-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -18,37 +18,9 @@ WhenToUse: ""
 
 # Query runtime steps and execution phases
 
-## Overview
+IRWB-091 is lane 3A of the consolidation round. It adds steps-bodied queries to the shared runtime and lets a separable analysis await a part. The runtime retains its replay and early-cutoff rules.
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- compiler
-- typescript
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+- [Report and acceptance results](reference/02-report.md)
+- [Design committed before the implementation](design-doc/01-query-bodies-and-runtime-phases.md)
+- [Implementation diary](reference/01-diary.md)
+- [Verification commands](scripts/03-acceptance.sh)
