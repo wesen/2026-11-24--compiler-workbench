@@ -40,3 +40,27 @@ I read the intern guide and S3, checked the executable switch against the census
 **What warrants a second pair of eyes** — Deleting the all-kinds test wholesale could lose unrelated coverage. Preserve coverage of bindings, trace budgets, failure handling and concurrent scheduling during fixture changes.
 
 **Code review instructions** — Compare the StrategyNode union with the table in the design and the original case labels. Inspect the strategy builder call sites in the census.
+
+## Step 2 — Extract the case handlers and test them before pruning
+
+The design and starting census are committed in 809eb64. I moved the switch arms to contextually typed generator methods and kept the original drivers and node lifecycle.
+
+**Prompt Context** — Step 1, handler extraction and unchanged strategy behavior.
+
+**What I did** — Replayed the arm extraction with scripts/02-extract-handlers.py. Each handler receives a node and its invocation state. The visit wrapper still checks cancellation around the call, freezes the output, binds it and closes the trace. Added scripts/03-lengths.mjs for inclusive case/function measurements.
+
+**Why** — Testing the move before changing fixtures isolates dispatch mistakes from deletion effects. Returning directly from a generator uses the existing scheduling boundaries.
+
+**What worked** — npm run check and npm run build passed. The unchanged strategy and one-runner files passed all 43 tests under node --test --test-isolation=none.
+
+**What didn't work** — The first git add and commit returned “fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/k-k3-am-irwb-096/index.lock': Read-only file system”. Retrying those Git operations with sandbox escalation committed the design.
+
+**What I learned** — The mapped handler type checks every discriminant when the table is defined. Its dynamic lookup needs the node/key correlation restored at one invocation site.
+
+**What was tricky** — An attempt records its skipped fallback after its body returns. Returning directly from the body would skip that evidence. The extracted function stores the successful result across the skip call.
+
+**What warrants a second pair of eyes** — The worker semaphore and yield boundaries inside the shared call implementation are observable in cancellation tests.
+
+**Code review instructions** — Compare the handler bodies against their original case clauses and the common completion path after dispatch. Review the AST line probe separately from the extraction script.
+
+The first historical measurement, `node scripts/03-lengths.mjs 5d0b369` (ticket-relative script path), failed with “Error: spawnSync git EPERM”. The probe now reads historical source from standard input. Piping git show into it avoids needing a child process and makes the input revision visible.
