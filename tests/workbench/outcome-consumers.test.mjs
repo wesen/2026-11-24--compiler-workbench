@@ -3,7 +3,7 @@
 //     an `ineligible` lowering is thrown (a refusal that is not the image check's verdict), and an owed one
 //     (a pending application: outcome `undecided` with its result) answers as today's pending lowering did —
 //     accepted with no evidence. The rejected and accepted answers are pinned by checked-lowering.test.mjs.
-//   - the workbench pipeline loop (programs.ts), on a pass its meaning gate refuses: recorded with today's
+//   - the workbench pipeline (programs.ts, Program.pipeline's run), on a pass its meaning gate refuses: recorded with today's
 //     message, nothing published, the pipeline continues.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +54,7 @@ test('checkedImage: an owed outcome (a pending application) answers as today’s
 test('the workbench pipeline records a pass its gate refuses, and nothing is published', async () => {
   const { wb } = makeWb();
   wb.projects.open('wrong-shift');
-  const run = await wb.current.pipeline('broken', { enabled: {} }); // enabled: the per-pass loop runs
+  const run = await wb.current.pipeline('broken', { enabled: {} }); // enabled: Program.pipeline's own run
   assert.equal(run.kind, 'pipelineRun');
   assert.deepEqual(
     run.steps.map(s => ({ pass: s.pass, changed: s.changed, rejected: 'rejected' in s })),

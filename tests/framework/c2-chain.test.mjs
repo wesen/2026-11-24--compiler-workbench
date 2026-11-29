@@ -469,3 +469,48 @@ test('11. an eligible refusal names its phase and the transformation in Outcome.
     assert.deepEqual(tried.certificate.steps[0].outcome.refused, { phase: 'eligible', id: 'c2.cse' }, mode);
   }
 });
+
+test('12. onStep is called once per step, in term order, with the report and its time (IRWB-107-B)', () => {
+  const meaning = (id, answer) =>
+    cse({ id, obligations: { ensures: [{ id: 'c2.meaning', check: () => answer }] } });
+  const rejects = meaning('c2.rejects', { ok: false, reason: 'the values differ' });
+  const ineligible = cse({ id: 'c2.ineligible', eligible: () => ({ ok: false, reason: 'not here' }) });
+  const before = r0();  for (const mode of MODES) {
+    // a skipped step (a tolerated refusal: `rejected` stepwise, `ineligible` in fused, which prepares its
+    // suffix on the refused step's output) and an accepted one: one call each, in term order
+    const optional =
+      mode === 'stepwise'
+        ? attemptStep(step(rejects), { tolerate: ['rejected'], refusedBy: ['ensures'] })
+        : attemptStep(step(ineligible));
+    const calls = [];
+    const o = runSync(seq(optional, step(cse())), before, {
+      mode,
+      onStep: (report, ms) => calls.push({ report, ms }),
+    });
+    assert.equal(o.status, 'accepted', mode);
+    assert.deepEqual(
+      calls.map(c => [c.report.id, c.report.status]),
+      [
+        [mode === 'stepwise' ? 'c2.rejects' : 'c2.ineligible', mode === 'stepwise' ? 'rejected' : 'ineligible'],
+        ['c2.cse', 'accepted'],
+      ],
+      mode,
+    );
+    assert.ok(calls.every(c => typeof c.ms === 'number' && c.ms >= 0), mode);
+    // the reports are the certificate's steps, by identity
+    assert.deepEqual(o.certificate.steps, calls.map(c => c.report), mode);
+  }
+  // an ineligible step and a step the chain refuses still report before the run ends
+  const seen = [];
+  const refused = runSync(seq(step(ineligible)), before, { onStep: r => seen.push([r.id, r.status]) });
+  assert.equal(refused.status, 'ineligible');
+  assert.deepEqual(seen, [['c2.ineligible', 'ineligible']]);
+  const lying = cse({ id: 'c2.lies-12', obligations: { preserves: [countAnalysis] } });
+  const seen2 = [];
+  const rejected = runSync(step(lying), before, {
+    manager: counted(before),
+    onStep: r => seen2.push([r.id, r.status]),
+  });
+  assert.equal(rejected.status, 'rejected');
+  assert.deepEqual(seen2, [['c2.lies-12', 'rejected']]);
+});

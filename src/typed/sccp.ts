@@ -240,7 +240,8 @@ export async function runPasses(
   const list = typeof names === 'string' ? (SSA_PIPELINES[names] ?? PIPELINES[names]) : names;
   if (!list) throw new Error(`unknownPipeline: no pipeline "${names}"`);
   const run = await program.pipeline(list, { resolve: passNamed });
-  return run.steps.map((s: Record<string, unknown>) =>
-    'rejected' in s ? { pass: s.pass as string, rejected: s.rejected as string } : { pass: s.pass as string },
-  );
+  return run.steps.map(s => {
+    const step = s as { pass: string; rejected?: string };
+    return 'rejected' in step ? { pass: step.pass, rejected: step.rejected } : { pass: step.pass };
+  });
 }

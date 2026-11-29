@@ -14,7 +14,11 @@ import { runDifferential, type DifferentialEvidence } from '../framework/contrac
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import { applyOutcome, applyTransformation } from '../framework/passes/transformation.js';
+import {
+  applyOutcome,
+  applyTransformation,
+  type TransformationResult,
+} from '../framework/passes/transformation.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import { ANALYSES } from './analyses.js';
 import {
@@ -298,6 +302,39 @@ export class Program {
     if ('step' in r) return r.step;
     throw r.outcome.error; // today's error, byte for byte
   }
+  /** Record one accepted application: push the revision (when it changed) and answer today's step record. */
+  private recordApplied(
+    pass: TypedPass,
+    o: Outcome<TypedBlocks>,
+    r: TransformationResult<TypedBlocks>,
+    ms: number,
+  ): ApplyResult {
+    if (!r.changed) return { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms };
+    const report = r.report as RevisionReport;
+    this.revisions.push({
+      rev: this.rev + 1,
+      pass: pass.typed.name,
+      artifact: r.artifact,
+      edits: report.edits,
+      correspondence: r.correspondence,
+      ...(r.derivation ? { derivation: r.derivation } : {}),
+      ms,
+      fns: report.fns,
+      assumptions: JSON.parse(JSON.stringify(this.assumptions)),
+    });
+    const counts = gateTally(o);
+    return {
+      pass: pass.typed.name,
+      rev: `r${this.rev}`,
+      edits: report.edits.length,
+      changed: true,
+      kinds: report.kinds,
+      ms,
+      // the gate's decided share: holds of holds + fails
+      ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
+    };
+  }
+
   /**
    * IRWB-092-B (1D): `apply` as a value. The step record is present exactly when today's `apply` returns it; a
    * refused application carries its `Outcome` instead, and `outcome.error` is the error today's `apply` throws.
@@ -328,39 +365,7 @@ export class Program {
       inputs: { origin: this.origin },
     });
     if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
-    const r = o.result;
-    const ms = +(now() - t0).toFixed(2);
-    if (!r.changed)
-      return {
-        step: { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms },
-        outcome: o,
-      };
-    const report = r.report as RevisionReport;
-    this.revisions.push({
-      rev: this.rev + 1,
-      pass: pass.typed.name,
-      artifact: r.artifact,
-      edits: report.edits,
-      correspondence: r.correspondence,
-      ...(r.derivation ? { derivation: r.derivation } : {}),
-      ms,
-      fns: report.fns,
-      assumptions: JSON.parse(JSON.stringify(this.assumptions)),
-    });
-    const counts = gateTally(o);
-    return {
-      step: {
-        pass: pass.typed.name,
-        rev: `r${this.rev}`,
-        edits: report.edits.length,
-        changed: true,
-        kinds: report.kinds,
-        ms,
-        // the gate's decided share: holds of holds + fails
-        ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
-      },
-      outcome: o,
-    };
+    return { step: this.recordApplied(pass, o, o.result, +(now() - t0).toFixed(2)), outcome: o };
   }
   /** What would a pass change now? Runs it without the gate and publishes nothing. */
   async dryRun(x: string | TypedPass): Promise<{
@@ -432,59 +437,31 @@ export class Program {
     // IRWB-107-B (guide 2D): one chain run over the pipeline, each step recorded from `onStep` in order exactly
     // as `applyWithOutcome` records it. A rejected or undecided gate is recorded and skipped; `ineligible` and a
     // false preservation claim (a refusal whose phase is not `ensures`) end the run and throw today's errors.
-    const built: Record<string, unknown>[] = [];
+    const built: unknown[] = [];
     let i = 0;
     const o = await run(pipelineTerm(enabled, { contract, resolve }), this.head, {
       manager: this.manager,
       origin: this.origin,
       onStep: (report, ms) => {
         const pass = passes[i++];
-        if (!('result' in report.outcome)) {
-          built.push({
-            pass: pass.typed.name,
-            rev: `r${this.rev}`,
-            edits: 0,
-            changed: false,
-            rejected: report.outcome.error.message.split('\n')[0],
-          });
-          return;
-        }
-        const r = report.outcome.result;
-        const t = +ms.toFixed(2);
-        if (!r.changed) {
-          built.push({ pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms: t });
-          return;
-        }
-        const report2 = r.report as RevisionReport;
-        this.revisions.push({
-          rev: this.rev + 1,
-          pass: pass.typed.name,
-          artifact: r.artifact,
-          edits: report2.edits,
-          correspondence: r.correspondence,
-          ...(r.derivation ? { derivation: r.derivation } : {}),
-          ms: t,
-          fns: report2.fns,
-          assumptions: JSON.parse(JSON.stringify(this.assumptions)),
-        });
-        const counts = gateTally(report.outcome);
-        built.push({
-          pass: pass.typed.name,
-          rev: `r${this.rev}`,
-          edits: report2.edits.length,
-          changed: true,
-          kinds: report2.kinds,
-          ms: t,
-          // the gate's decided share: holds of holds + fails
-          ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
-        });
+        built.push(
+          'result' in report.outcome
+            ? this.recordApplied(pass, report.outcome, report.outcome.result, +ms.toFixed(2))
+            : {
+                pass: pass.typed.name,
+                rev: `r${this.rev}`,
+                edits: 0,
+                changed: false,
+                rejected: report.outcome.error.message.split('\n')[0],
+              },
+        );
       },
     });
     if (!('result' in o)) throw o.error; // ineligible, or a false preservation claim: today's error
-    const steps = [];
     let j = 0;
-    for (const name of names)
-      steps.push(opts.enabled && opts.enabled[name] === false ? { pass: name, skipped: true } : built[j++]);
+    const steps = names.map(n =>
+      opts.enabled && opts.enabled[n] === false ? { pass: n, skipped: true } : built[j++],
+    );
     return {
       kind: 'pipelineRun',
       pipeline: typeof x === 'string' ? x : 'adhoc',

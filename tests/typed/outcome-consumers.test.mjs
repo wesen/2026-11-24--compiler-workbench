@@ -1,5 +1,6 @@
-// IRWB-092-B (lane 1D): the Typed consumers of `Outcome` — `Program.applyWithOutcome` (and `apply`/`pipeline` over
-// it), `runPasses` (typed/sccp.ts) and `runPipeline` (typed/project.ts) — on their non-accepted outcomes:
+// IRWB-092-B (lane 1D): the Typed consumers of `Outcome` — `Program.applyWithOutcome` (and `apply` over it;
+// `pipeline` and `runPasses` are the chain run of IRWB-107-B) and `runPipeline` (typed/project.ts) — on their
+// non-accepted outcomes:
 //   - a gate rejection (the deliberately wrong `div-to-shift`): no step, the outcome refused with today's error,
 //     recorded by `pipeline`, `runPasses` and `runPipeline` with today's message, and nothing published;
 //   - a false preservation claim (lvn claiming loops): refused with a `fails` part claiming `preserves:typed.loops`
