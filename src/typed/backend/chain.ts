@@ -16,34 +16,24 @@
  * differential on the cases of the block's function, run once per function. The facts are the step's `needs`,
  * given to the check by the application (no side table).
  */
-import { byParts, firstDecided, type Check, type Evidence } from '../../framework/check/evidence.js';
-import { contractCheck, fromDifferential, type Application } from '../../framework/check/application.js';
-import {
-  differentialSpec,
-  runDifferential,
-  type DifferentialInvariant,
-  type DifferentialSpec,
-} from '../../framework/contracts/differential.js';
+import type { Check } from '../../framework/check/evidence.js';
+import { contractCheck, type Application } from '../../framework/check/application.js';
 import type { Artifact } from '../../framework/core/types.js';
 import { makeCorrespondence } from '../../framework/ir/index.js';
 import { exact } from '../../framework/relation.js';
 import { attemptStep, seq, spanning, step, type SeqTerm } from '../../framework/strategy/chain.js';
-import { casesFrom, type Case } from '../evaluate.js';
-import { storeOf } from '../ir.js';
 import type { TypedBlocks } from '../model.js';
 import { coverEntries, type Rv32Image } from './image.js';
-import { machId, showInsn, type Rv32Mach } from './mach.js';
+import type { Rv32Mach } from './mach.js';
 import type { BackendOptionsInput } from './options.js';
 import { loweringContract, type ImageCheckParams } from './run.js';
-import { validateSelection, type BlockOutcome, type SelectionFacts } from './select-check.js';
+import type { SelectionFacts } from './select-check.js';
 import {
   backendSteps,
-  locateSelection,
-  selectionContract,
+  selectionEvidence,
   stepFunctions,
   type SelectionCheck,
   type StepFunctions,
-  type StepProblem,
 } from './steps.js';
 
 /** The observation every backend step is exact on. */
@@ -62,96 +52,14 @@ export interface BackendChainOptions {
 }
 
 type SelectionApp = Application<TypedBlocks, Rv32Mach>;
-type Part = readonly [SelectionApp, BlockOutcome];
 
-/** J1's selection check: by blocks, each the symbolic decision or, failing that, its function's sampled cases. */
+/** J1's selection check on the analyses the application resolved for selection. */
 export function symbolicSelection(check: ImageCheckParams = {}): Check<SelectionApp> {
-  const contract = selectionContract(check);
-  const spec = differentialSpec(
-    (contract.ensures[0] as unknown as { invariant: DifferentialInvariant<any> }).invariant,
-  ) as DifferentialSpec<any, Case, unknown>;
-  const count = check.count ?? 40,
-    seed = check.seed ?? 7;
-  // one validation, and one sampled run per function, per application
-  const validations = new WeakMap<SelectionApp, ReturnType<typeof validateSelection>>();
-  const sampledRuns = new WeakMap<SelectionApp, Map<string, Evidence>>();
-  const validation = (app: SelectionApp) => {
-    let v = validations.get(app);
-    if (!v)
-      validations.set(
-        app,
-        (v = validateSelection(app.before, app.candidate.value, app.facts as unknown as SelectionFacts)),
-      );
-    return v;
-  };
-  const symbolic: Check<Part> = {
-    id: 'rv32.select-symbolic',
+  return {
+    id: 'rv32.select',
     version: '1',
-    run: ([app, o]): Evidence => {
-      const claim = `${o.fn}/${o.block}`;
-      if (o.outcome === 'equal')
-        return { claim, verdict: 'holds', strength: 'proved', method: 'symbolic', premises: o.premises };
-      if (o.outcome === 'inconclusive')
-        return {
-          claim,
-          verdict: 'unknown',
-          strength: 'proved',
-          method: 'symbolic',
-          premises: [],
-          reason: o.reason,
-        };
-      const mach = app.candidate.value,
-        f = mach.fns.find(x => x.name === o.fn)!,
-        m = f.code[o.at];
-      const problem: StepProblem = {
-        fn: o.fn,
-        message: `block ${o.block}: ${m ? `\`${showInsn(m, f.fregs)}\`: ` : ''}${o.message}`,
-        output: machId(mach.stage, o.fn, o.at),
-        covers: o.covers,
-      };
-      return {
-        claim,
-        verdict: 'fails',
-        strength: 'proved',
-        method: 'symbolic',
-        premises: [],
-        witness: problem,
-        reason: `${o.fn}: ${problem.message}`,
-      };
-    },
+    run: app => selectionEvidence(app.before, app.candidate, app.facts as unknown as SelectionFacts, check),
   };
-  const sampled: Check<Part> = {
-    id: 'rv32.mach-agrees',
-    version: spec.version,
-    run: ([app, o]): Evidence => {
-      let runs = sampledRuns.get(app);
-      if (!runs) sampledRuns.set(app, (runs = new Map()));
-      let e = runs.get(o.fn);
-      if (!e) {
-        const st = storeOf(app.before.value);
-        const cases = casesFrom(st, o.fn, { count, seed, inputs: check.inputs?.[o.fn] ?? {} });
-        const tally = runDifferential(
-          { ...spec, id: `${spec.id}/${o.fn}`, cases: () => cases },
-          { program: app.before, mach: app.candidate },
-        );
-        e = fromDifferential('rv32.mach-agrees', tally);
-        if (e.verdict === 'fails') {
-          const n = (tally.counterexamples[0]?.case as { n?: number } | undefined)?.n;
-          const c = cases.find(x => x.n === n);
-          const located = c && locateSelection(app.before, app.candidate.value, c, check);
-          if (located) e = { ...e, witness: located };
-        }
-        runs.set(o.fn, e);
-      }
-      return { ...e, claim: `${o.fn}/${o.block}` };
-    },
-  };
-  return byParts<SelectionApp, BlockOutcome>(
-    'rv32.select',
-    app => validation(app).blocks,
-    firstDecided('rv32.select.block', symbolic, sampled),
-    'block',
-  );
 }
 
 /**

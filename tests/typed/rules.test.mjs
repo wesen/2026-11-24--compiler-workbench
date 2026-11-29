@@ -14,7 +14,7 @@ const { SIMPLIFY_RULES } = await import('../../dist/typed/rules/simplify.js');
 const { FOLD_RULES } = await import('../../dist/typed/rules/fold.js');
 const { UNSOUND_CANDIDATES, F32_SOUND_CANDIDATES } = await import('../../dist/typed/rules/candidates.js');
 const { RULE_EVIDENCE } = await import('../../dist/typed/rules/evidence.js');
-const { verifyRule, ruleFingerprint } = await import('../../dist/typed/rules/verify.js');
+const { readRuleEvidence, verifyRule, ruleFingerprint } = await import('../../dist/typed/rules/verify.js');
 const { binopW, TRAP, boundaryI32 } = await import('../../dist/typed/rules/semantics.js');
 const { tableBody } = await import('../../dist/typed/rules/compile.js');
 const { rule, ruleSet, op, v, c, ruleText, patternVars } = await import('../../dist/typed/rules/form.js');
@@ -235,9 +235,9 @@ test('B2: the fast methods, re-run, agree with the recorded evidence', () => {
   for (const r of [...SIMPLIFY_RULES.rules, ...FOLD_RULES.rules]) {
     const e = verifyRule(r, { random: 2000 }),
       rec = RULE_EVIDENCE[r.name];
-    assert.equal(e.verdict, rec.verdict, r.name);
+    assert.equal(e.verdict, readRuleEvidence(rec).verdict, r.name);
     // without exhaustive32 a one-variable rule's strength is only sampled; every other strength must reproduce
-    if (rec.strength !== 'exhaustive' || r.name === 'not-not') assert.equal(e.strength, rec.strength, r.name);
+    if (rec.strength !== 'exhaustive' || r.name === 'not-not') assert.equal(e.strength, readRuleEvidence(rec).strength, r.name);
   }
 });
 
@@ -245,32 +245,32 @@ test('B2: deliberately unsound rules are rejected, each with a counterexample or
   const ev = Object.fromEntries(
     UNSOUND_CANDIDATES.rules.map(r => [r.name, verifyRule(r, { random: 20000 })]),
   );
-  for (const [n, e] of Object.entries(ev)) assert.equal(e.verdict, 'unsound', n);
+  for (const [n, e] of Object.entries(ev)) assert.equal(e.verdict, 'fails', n);
   // x / 2^j -> x >> j: a concrete counterexample, which the evaluator confirms
-  const cx = ev['div-pow2-shr'].counterexample,
+  const cx = ev['div-pow2-shr'].witness,
     { x, k } = cx.bindings;
   assert.ok(x < 0, 'only negative x');
   if (cx.width === 32) assert.notEqual(binop('div', x, k), binop('shr', x, 31 - Math.clz32(k)));
   else assert.notEqual(cx.lhs, cx.rhs);
   assert.match(ev['mul-zero-impure'].reason, /dropped .* without pure\(x\)/);
-  assert.equal(ev['fadd-pos-zero'].counterexample.bindings.x, -0x80000000, '-0 + +0 is +0');
-  const fm = ev['fmul-pos-zero'].counterexample; // x * +0 is -0 for a negative x (or x = -0), NaN for NaN and ∞
+  assert.equal(ev['fadd-pos-zero'].witness.bindings.x, -0x80000000, '-0 + +0 is +0');
+  const fm = ev['fmul-pos-zero'].witness; // x * +0 is -0 for a negative x (or x = -0), NaN for NaN and ∞
   assert.deepEqual([fm.rhs, fm.lhs !== 0], [0, true]);
-  assert.equal(ev['fsub-self'].counterexample.lhs, 0x7fc00000, '∞ - ∞ is NaN');
-  assert.equal(ev['not-flt'].counterexample.method, 'f32-special');
-  assert.equal(ev['fadd-neg-zero'].counterexample.bindings.x & 0x7fffffff, 0x7fc00001, 'a NaN payload');
+  assert.equal(ev['fsub-self'].witness.lhs, 0x7fc00000, '∞ - ∞ is NaN');
+  assert.equal(ev['not-flt'].witness.method, 'f32-special');
+  assert.equal(ev['fadd-neg-zero'].witness.bindings.x & 0x7fffffff, 0x7fc00001, 'a NaN payload');
 });
 
 test("B2: x + (-0) -> x passes the meaning check's f32 edge values and is refuted by NaN payloads", () => {
   const r = UNSOUND_CANDIDATES.rules.find(x => x.name === 'fadd-neg-zero');
   assert.equal(
     verifyRule(r, { specials: F32_EDGES, random: 0 }).verdict,
-    'sound',
+    'holds',
     'F32_EDGES has only the canonical NaN',
   );
-  assert.equal(verifyRule(r).verdict, 'unsound');
+  assert.equal(verifyRule(r).verdict, 'fails');
   for (const s of F32_SOUND_CANDIDATES.rules)
-    assert.equal(verifyRule(s, { random: 20000 }).verdict, 'sound', s.name);
+    assert.equal(verifyRule(s, { random: 20000 }).verdict, 'holds', s.name);
 });
 
 test('workbench: the rules listing fits 72 columns and shows every rule with its evidence', () => {

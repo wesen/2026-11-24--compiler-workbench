@@ -17,6 +17,8 @@
  * (`affected`), a finite input domain for exhaustive comparison (`finiteDomain`), and a comparison of two revisions
  * on a list of cases (`compareOn`).
  */
+import { runDifferential, type DifferentialEvidence } from '../framework/contracts/differential.js';
+import { defineType } from '../framework/contracts/definitions.js';
 import { hasEffect, isPure, readsOf, type LiveView } from './analyses.js';
 import { agrees, evaluate, Memory, type Case, type FunctionInputs, type RunResult } from './evaluate.js';
 import { F32_RESULT } from './f32.js';
@@ -552,6 +554,7 @@ export function finiteDomain(
 }
 
 export interface Comparison {
+  readonly evidence: DifferentialEvidence;
   readonly total: number;
   readonly agree: number;
   readonly disagree: number;
@@ -565,6 +568,15 @@ export interface Comparison {
     readonly reason: string;
   };
 }
+
+const agreement = defineType<boolean>({
+  id: 'typed.mutation.agreement',
+  version: '1',
+  description: 'Whether the observed outcome agrees with the original program',
+  validate(value): asserts value is boolean {
+    if (typeof value !== 'boolean') throw new Error('Expected a boolean agreement');
+  },
+});
 
 /**
  * Compare `subject` with `baseline` on `cases` with the gate's verdict rules (`agrees`; a limit on either side is
@@ -590,47 +602,61 @@ export function compareOn(
 ): Comparison {
   const limit = opts.limit ?? 2e5,
     below = opts.rerun ? limit : (opts.divergeBelow ?? 2e4);
-  let agree = 0,
-    disagree = 0,
-    inconclusive = 0,
-    diverge = 0;
+  let diverge = 0;
   let witness: Comparison['witness'];
-  for (let i = 0; i < cases.length; i++) {
-    const c = cases[i];
-    const a: RunResult = opts.baselineRuns?.[i] ?? evaluate(baseline, c.fn, c.args, c.memory, { limit });
+  // The early-stop campaign compares a prefix. Keep only the observed verdict and diagnostic for each case,
+  // so memory images can be released even when a campaign runs to completion.
+  const observed: { kase: Case; agrees: boolean | undefined; reason?: string }[] = [];
+  for (const [i, c] of cases.entries()) {
+    const a = opts.baselineRuns?.[i] ?? evaluate(baseline, c.fn, c.args, c.memory, { limit });
     if (a.limit) {
-      inconclusive++; // no verdict whatever the subject does
+      observed.push({ kase: c, agrees: undefined });
       continue;
     }
-    let b: RunResult = evaluate(subject, c.fn, c.args, c.memory, { limit });
+    let b = evaluate(subject, c.fn, c.args, c.memory, { limit });
     if (b.limit && opts.rerun) b = evaluate(subject, c.fn, c.args, c.memory, { limit: limit * opts.rerun });
-    if (a.limit || b.limit) {
-      inconclusive++;
-      if (!a.limit && b.limit && a.steps <= below) {
-        diverge++;
-        witness ??= {
-          fn: c.fn,
-          n: c.n,
-          args: c.args,
-          reason: `diverges: limit ${opts.rerun ? limit * opts.rerun : limit}, baseline ${a.steps} steps`,
-        };
-        if (opts.stopAtWitness) break;
-      }
-      continue;
-    }
-    if (agrees(a, b)) agree++;
-    else {
-      disagree++;
-      witness ??= {
-        fn: c.fn,
-        n: c.n,
-        args: c.args,
-        reason: `expected ${a.trap ? 'trap' : String(a.result)}, got ${b.trap ? 'trap' : String(b.result)}`,
-      };
+    const same = b.limit ? undefined : agrees(a, b);
+    const reason =
+      same === false
+        ? `expected ${a.trap ? 'trap' : String(a.result)}, got ${b.trap ? 'trap' : String(b.result)}`
+        : b.limit && a.steps <= below
+          ? `diverges: limit ${opts.rerun ? limit * opts.rerun : limit}, baseline ${a.steps} steps`
+          : undefined;
+    observed.push({ kase: c, agrees: same, ...(reason === undefined ? {} : { reason }) });
+    if (reason !== undefined) {
+      if (b.limit) diverge++;
+      witness ??= { fn: c.fn, n: c.n, args: c.args, reason };
       if (opts.stopAtWitness) break;
     }
   }
-  return { total: cases.length, agree, disagree, inconclusive, diverge, ...(witness ? { witness } : {}) };
+  const evidence = runDifferential(
+    {
+      id: 'typed.mutation.compare',
+      version: '1',
+      description: 'Compare observed mutation outcomes over the evaluated prefix',
+      inputs: { expected: agreement, actual: agreement },
+      baseline: 'expected',
+      subject: 'actual',
+      count: observed.length,
+      cases: () => observed,
+      run: (side, expected, row) => (side === 'baseline' ? expected : row.agrees),
+      inconclusive: result => result === undefined,
+      compare: (expected, actual, row) => (expected === actual ? true : { ok: false, reason: row.reason! }),
+      describeCase: ({ kase: { fn, n, args } }) => ({ fn, n, args }),
+      maxCounterexamples: 1,
+    },
+    { expected: true, actual: true },
+  );
+  const { holds, fails, unknown } = evidence.counts!;
+  return {
+    evidence,
+    total: cases.length,
+    agree: holds,
+    disagree: fails,
+    inconclusive: unknown,
+    diverge,
+    ...(witness ? { witness } : {}),
+  };
 }
 
 /** `fns` and every function they call, transitively, in program order. */

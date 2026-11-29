@@ -21,12 +21,26 @@
  * `lowerImageValidated` runs the same step functions and the same validators inside one transformation, without
  * publishing the stages: what the checks cost when the intermediate artifacts are not wanted.
  */
+import {
+  byParts,
+  declared,
+  firstDecided,
+  toCheckResult,
+  type Check,
+  type Evidence,
+} from '../../framework/check/evidence.js';
 import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
 import { defineTransformation } from '../../framework/contracts/definitions.js';
-import { differential } from '../../framework/contracts/differential.js';
+import {
+  differential,
+  runDifferential,
+  type DifferentialSpec,
+} from '../../framework/contracts/differential.js';
 import type { CheckResult, TransformationDefinition } from '../../framework/contracts/types.js';
 import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
+import { driveSync, wait } from '../../framework/core/steps.js';
+import { createIRArtifact } from '../../framework/ir/adapters.js';
 import {
   composeCorrespondence,
   invertCorrespondence,
@@ -305,10 +319,28 @@ export interface StepProblem {
   /** The typed.blocks ids the instruction at fault covers (its statement last). */
   readonly covers?: readonly string[];
 }
-const verdict = (problems: StepProblem[], evidence: Record<string, unknown>): CheckResult =>
-  problems.length
-    ? { ok: false, reason: `${problems[0].fn}: ${problems[0].message}`, evidence: { ...evidence, problems } }
-    : { ok: true, evidence };
+function validationResult(
+  claim: string,
+  method: 'exact' | 'exhaustive',
+  detail: Record<string, unknown>,
+  problems: StepProblem[] = [],
+  reason = problems.length ? `${problems[0].fn}: ${problems[0].message}` : undefined,
+): CheckResult {
+  const evidence: Evidence = {
+    ...detail,
+    claim,
+    method,
+    verdict: reason === undefined ? 'holds' : 'fails',
+    strength: 'proved',
+    premises:
+      claim === 'rv32.equations'
+        ? ['translation validation under the assumptions of equations.ts']
+        : ['the disassembler implements the RV32 instruction encodings'],
+    ...(reason === undefined ? {} : { reason }),
+    ...(problems.length ? { witness: problems[0], problems } : {}),
+  };
+  return toCheckResult(evidence);
+}
 
 /**
  * `rv32.equations` on two stages of one program: per function, the equation validator on the code before and
@@ -317,16 +349,18 @@ const verdict = (problems: StepProblem[], evidence: Record<string, unknown>): Ch
  */
 export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
   const problems: StepProblem[] = [];
+  const mismatch = (reason: string) =>
+    validationResult('rv32.equations', 'exact', { validator: 'equations' }, [], reason);
   const physical = after.stage === 'physical';
   let visits = 0,
     equations = 0;
   if (canonical(before.fns.map(f => f.name)) !== canonical(after.fns.map(f => f.name)))
-    return { ok: false, reason: 'the functions differ' };
+    return mismatch('the functions differ');
   if (
     canonical([before.program, before.source, before.options]) !==
     canonical([after.program, after.source, after.options])
   )
-    return { ok: false, reason: 'the program, source revision or options changed' };
+    return mismatch('the program, source revision or options changed');
   after.fns.forEach((t, i) => {
     const s = before.fns[i];
     // what the step carries and may not change: the frame areas of the source, the signature, the register count
@@ -379,16 +413,18 @@ export function checkEquations(before: Rv32Mach, after: Rv32Mach): CheckResult {
     equations = Math.max(equations, r.equations);
     r.problems.forEach(add);
   });
-  // `exact`: the framework's word for a checker that decides (assuranceOf: 'checked-exact'); what it decides here
-  // is a proof obligation per function, not an outcome on cases
-  return verdict(problems, {
-    method: 'exact',
-    assurance: 'a proof per function by translation validation, under the assumptions of equations.ts',
-    validator: 'equations',
-    functions: after.fns.length,
-    visits,
-    equations,
-  });
+  return validationResult(
+    'rv32.equations',
+    'exact',
+    {
+      assurance: 'a proof per function by translation validation, under the assumptions of equations.ts',
+      validator: 'equations',
+      functions: after.fns.length,
+      visits,
+      equations,
+    },
+    problems,
+  );
 }
 
 const ROUNDING = ['rne', 'rtz', 'rdn', 'rup', 'rmm'];
@@ -440,13 +476,15 @@ export function assembly(m: MInsn, target?: number): string {
  */
 export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
   const problems: StepProblem[] = [];
+  const mismatch = (reason: string) =>
+    validationResult('rv32.decodes', 'exhaustive', { validator: 'decode' }, [], reason);
   if (canonical(image.fnOrder) !== canonical(mach.fns.map(f => f.name)))
-    return { ok: false, reason: 'the image lays out other functions than the machine code has' };
+    return mismatch('the image lays out other functions than the machine code has');
   if (
     canonical([image.program, image.source, image.options]) !==
     canonical([mach.program, mach.source, mach.options])
   )
-    return { ok: false, reason: 'the image names another program, source revision or options' };
+    return mismatch('the image names another program, source revision or options');
   // every word is disassembled once, here; nothing below reads the text the image itself records
   const texts = image.insns.map(x => decode(x.word, x.offset).text);
   const text = (n: number) => texts[n];
@@ -470,7 +508,7 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
     return { entry, labels, at, far, words: n - entry / 4 };
   });
   if (n !== image.insns.length)
-    return { ok: false, reason: `the image has ${image.insns.length} words for ${n} of the machine code` };
+    return mismatch(`the image has ${image.insns.length} words for ${n} of the machine code`);
   const entries = new Map(mach.fns.map((f, i) => [f.name, layout[i].entry]));
   mach.fns.forEach((f, i) => {
     const { entry, labels, at, far, words } = layout[i];
@@ -506,7 +544,7 @@ export function checkEncoding(mach: Rv32Mach, image: Rv32Image): CheckResult {
       });
     });
   });
-  return verdict(problems, { method: 'exhaustive', validator: 'decode', words: n });
+  return validationResult('rv32.decodes', 'exhaustive', { validator: 'decode', words: n }, problems);
 }
 
 type MachPorts = { program: typeof BlocksIR; mach: typeof MachIR };
@@ -517,55 +555,68 @@ const programSig = (st: Store, fn: string): CallSignature => {
 const describeOutcome = (r: RunResult | MachRun): string =>
   r.fault ? `fault: ${r.trap}` : String(outcome(r as RunResult));
 const machContracts = new Map<string, TransformationDefinition<any, any>>();
+function selectionParameters(params: ImageCheckParams) {
+  return {
+    count: params.count ?? 40,
+    seed: params.seed ?? 7,
+    inputs: params.inputs ?? {},
+    limit: params.limit ?? 2e4,
+    imageLimit: params.imageLimit ?? 2e5,
+  };
+}
+
+function selectionSpec(
+  { count, seed, inputs, limit, imageLimit }: ReturnType<typeof selectionParameters>,
+  key: string,
+): DifferentialSpec<MachPorts, Case, RunResult | MachRun> {
+  return {
+    id: 'rv32.mach-agrees',
+    version: `1+${hash(key)}`,
+    description: `every function of the machine code agrees with the evaluator on ${count} generated cases (seed ${seed})`,
+    inputs: { program: BlocksIR, mach: MachIR },
+    baseline: 'program',
+    subject: 'mach',
+    count,
+    seed,
+    random: rng,
+    cases: ({ program }) => {
+      const st = storeOf(program.value);
+      return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+    },
+    run: (side, art, c, ports) =>
+      side === 'baseline'
+        ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
+        : runMach(
+            (art as Artifact<Rv32Mach>).value,
+            c.fn,
+            c.args,
+            c.memory,
+            programSig(storeOf((ports.program as Artifact<TypedBlocks>).value), c.fn),
+            { limit: imageLimit },
+          ),
+    inconclusive: r => r.limit,
+    compare: (expected, got, c) =>
+      agrees(expected as RunResult, { ...got, counts: null } as RunResult)
+        ? true
+        : {
+            ok: false,
+            reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
+          },
+    describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+    maxCounterexamples: 5,
+  };
+}
+
 /**
  * The contract of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
  * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled.
  */
 export function selectionContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
-  const count = params.count ?? 40,
-    seed = params.seed ?? 7,
-    inputs = params.inputs ?? {},
-    limit = params.limit ?? 2e4,
-    imageLimit = params.imageLimit ?? 2e5;
-  const key = canonical({ count, seed, inputs, limit, imageLimit });
+  const parameters = selectionParameters(params);
+  const key = canonical(parameters);
   let c = machContracts.get(key);
   if (!c) {
-    const check = differential<MachPorts, Case, RunResult | MachRun>({
-      id: 'rv32.mach-agrees',
-      version: `1+${hash(key)}`,
-      description: `every function of the machine code agrees with the evaluator on ${count} generated cases (seed ${seed})`,
-      inputs: { program: BlocksIR, mach: MachIR },
-      baseline: 'program',
-      subject: 'mach',
-      count,
-      seed,
-      random: rng,
-      cases: ({ program }) => {
-        const st = storeOf(program.value);
-        return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
-      },
-      run: (side, art, c, ports) =>
-        side === 'baseline'
-          ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
-          : runMach(
-              (art as Artifact<Rv32Mach>).value,
-              c.fn,
-              c.args,
-              c.memory,
-              programSig(storeOf((ports.program as Artifact<TypedBlocks>).value), c.fn),
-              { limit: imageLimit },
-            ),
-      inconclusive: r => r.limit,
-      compare: (expected, got, c) =>
-        agrees(expected as RunResult, { ...got, counts: null } as RunResult)
-          ? true
-          : {
-              ok: false,
-              reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
-            },
-      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
-      maxCounterexamples: 5,
-    });
+    const check = differential(selectionSpec(parameters, key));
     c = defineTransformation({
       id: 'rv32.select',
       version: check.version,
@@ -688,75 +739,148 @@ const factsFor = (blocks: Artifact<TypedBlocks>, mach: Rv32Mach): SelectionFacts
     ranges: rangesAnalysis.solveArtifact(blocks),
   };
 
-/**
- * `rv32.select-symbolic`: `validateSelection` on every block (select-check.ts). A block found different rejects,
- * blamed on its instruction. The functions with an inconclusive block are then checked as `rv32.mach-agrees`
- * checks them (the machine interpreter against the evaluator on `check`'s cases), and only they. Evidence: method
- * `exact` when every block is decided, else `sampled`; the outcome counts, each inconclusive block with its reason,
- * the coverage of decided blocks, and the derivation whose steps carry the premises.
- */
+/** Run the selection contract's differential on one function and localize its first counterexample. */
+function sampleSelection(
+  blocks: Artifact<TypedBlocks>,
+  mach: Artifact<Rv32Mach>,
+  fn: string,
+  check: ImageCheckParams,
+): { evidence: Evidence; problem?: StepProblem } {
+  const params = selectionParameters(check);
+  const spec = selectionSpec(params, canonical(params));
+  const cases = casesFrom(storeOf(blocks.value), fn, {
+    count: params.count,
+    seed: params.seed,
+    inputs: params.inputs[fn] ?? {},
+  });
+  const tally = runDifferential(
+    { ...spec, cases: () => cases, maxCounterexamples: 1 },
+    { program: blocks, mach },
+  );
+  const cx = tally.counterexamples[0];
+  if (!cx) return { evidence: tally };
+  const n = (cx.case as Pick<Case, 'n'>).n;
+  const located = locateSelection(blocks, mach.value, cases.find(c => c.n === n)!, check);
+  const problem = located ?? { fn, message: `case ${cx.reason}` };
+  return { evidence: { ...tally, witness: problem }, ...(located ? { problem: located } : {}) };
+}
+
+/** J1's symbolic decision per block, with at most one function-wide differential per fallback function. */
+export function selectionEvidence(
+  blocks: Artifact<TypedBlocks>,
+  mach: Artifact<Rv32Mach>,
+  facts: SelectionFacts,
+  check: ImageCheckParams = {},
+): Evidence {
+  const validation = validateSelection(blocks, mach.value, facts);
+  const hasSymbolicFailure = validation.blocks.some(b => b.outcome === 'different');
+  const samples = new Map<string, Evidence>();
+  type Part = readonly [undefined, (typeof validation.blocks)[number]];
+  const symbolic: Check<Part> = {
+    id: 'rv32.select-symbolic',
+    version: '1',
+    run: ([, block]) => {
+      const base = { claim: `${block.fn}/${block.block}`, method: 'symbolic', strength: 'proved' } as const;
+      if (block.outcome === 'equal') return { ...base, verdict: 'holds', premises: block.premises };
+      if (block.outcome === 'inconclusive')
+        return { ...base, verdict: 'unknown', premises: [], reason: block.reason };
+      const f = mach.value.fns.find(f => f.name === block.fn)!;
+      const insn = f.code[block.at];
+      const problem: StepProblem = {
+        fn: block.fn,
+        message: `block ${block.block}: ${insn ? `\`${showInsn(insn, f.fregs)}\`: ` : ''}${block.message}`,
+        output: machId(mach.value.stage, block.fn, block.at),
+        covers: block.covers,
+      };
+      return {
+        ...base,
+        verdict: 'fails',
+        premises: [],
+        witness: problem,
+        reason: `${problem.fn}: ${problem.message}`,
+      };
+    },
+  };
+  const sampled: Check<Part> = {
+    id: 'rv32.mach-agrees',
+    version: '1',
+    run: ([, block]) => {
+      if (hasSymbolicFailure)
+        return declared('rv32.mach-agrees', 'unknown', 'a symbolic counterexample already rejects selection');
+      let evidence = samples.get(block.fn);
+      if (!evidence) {
+        evidence = sampleSelection(blocks, mach, block.fn, check).evidence;
+        samples.set(block.fn, evidence);
+      }
+      return { ...evidence, claim: `${block.fn}/${block.block}` };
+    },
+  };
+  const checker = byParts(
+    'rv32.select',
+    () => validation.blocks,
+    firstDecided('rv32.select.block', symbolic, sampled),
+    'block',
+  );
+  const evidence = driveSync(wait(checker.run(undefined)), checker.id);
+  const different = hasSymbolicFailure ? evidence.counts!.fails : 0;
+  const inconclusive = validation.blocks.flatMap(b =>
+    b.outcome === 'inconclusive' ? [{ fn: b.fn, block: b.block, reason: b.reason }] : [],
+  );
+  const problems = [...new Set(evidence.parts!.flatMap(p => (p.witness ? [p.witness] : [])))];
+  return {
+    ...evidence,
+    detail: {
+      validator: 'symbolic',
+      check: 'rv32.select-symbolic',
+      blocks: validation.blocks.length,
+      equal: validation.blocks.length - inconclusive.length - different,
+      different,
+      inconclusive,
+      coverage: validation.coverage ?? 'complete',
+      derivation: validation.derivation,
+      sampled: { functions: [...samples.keys()], count: check.count ?? 40, seed: check.seed ?? 7 },
+      ...(problems.length ? { problems } : {}),
+    },
+  };
+}
+
+/** The original J1 gate permits an open fallback when every generated run hits its limit. */
+function selectionGate({ detail, ...observation }: Evidence): CheckResult {
+  if (observation.verdict !== 'unknown')
+    return toCheckResult({
+      ...observation,
+      detail: {
+        ...(detail as object),
+        ...observation,
+        method: observation.strength === 'proved' ? 'exact' : 'sampled',
+      },
+    });
+  const policy = declared('rv32.select-symbolic', 'holds');
+  return toCheckResult({
+    ...policy,
+    detail: {
+      ...(detail as object),
+      ...policy,
+      premises: ['the ordinary J1 gate permits inconclusive samples when no counterexample was found'],
+      observation,
+    },
+  });
+}
+
 export function checkSelectionSymbolic(
   blocks: Artifact<TypedBlocks>,
   mach: Rv32Mach,
   facts: SelectionFacts,
   check: ImageCheckParams = {},
 ): CheckResult {
-  const v = validateSelection(blocks, mach, facts);
-  const count = { equal: 0, different: 0, inconclusive: 0 };
-  for (const o of v.blocks) count[o.outcome]++;
-  const inconclusive = v.blocks.flatMap(o =>
-    o.outcome === 'inconclusive' ? [{ fn: o.fn, block: o.block, reason: o.reason }] : [],
+  return selectionGate(
+    selectionEvidence(
+      blocks,
+      createIRArtifact(machAdapter, `mach:${mach.program}:selected`, mach),
+      facts,
+      check,
+    ),
   );
-  const fallback = [...new Set(inconclusive.map(o => o.fn))];
-  const evidence = {
-    method: fallback.length ? 'sampled' : 'exact',
-    validator: 'symbolic',
-    blocks: v.blocks.length,
-    ...count,
-    inconclusive,
-    coverage: v.coverage ?? 'complete',
-    derivation: v.derivation,
-    sampled: { functions: fallback, count: check.count ?? 40, seed: check.seed ?? 7 },
-  };
-  const problems: StepProblem[] = v.blocks.flatMap(o => {
-    if (o.outcome !== 'different') return [];
-    const f = mach.fns.find(x => x.name === o.fn)!;
-    const m = f.code[o.at];
-    return [
-      {
-        fn: o.fn,
-        message: `block ${o.block}: ${m ? `\`${showInsn(m, f.fregs)}\`: ` : ''}${o.message}`,
-        output: machId(mach.stage, o.fn, o.at),
-        covers: o.covers,
-      },
-    ];
-  });
-  if (!problems.length && fallback.length) {
-    const st = storeOf(blocks.value);
-    for (const fn of fallback) {
-      for (const c of casesFrom(st, fn, {
-        count: check.count ?? 40,
-        seed: check.seed ?? 7,
-        inputs: check.inputs?.[fn] ?? {},
-      })) {
-        const expected = evaluate(st, c.fn, c.args, c.memory, { limit: check.limit ?? 2e4 }),
-          got = runMach(mach, c.fn, c.args, c.memory, programSig(st, c.fn), {
-            limit: check.imageLimit ?? 2e5,
-          });
-        if (expected.limit || got.limit || agrees(expected, { ...got, counts: null } as RunResult)) continue;
-        const p = locateSelection(blocks, mach, c, check);
-        problems.push(
-          p ?? {
-            fn,
-            message: `case ${fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
-          },
-        );
-        break;
-      }
-      if (problems.length) break;
-    }
-  }
-  return verdict(problems, { ...evidence, check: 'rv32.select-symbolic' });
 }
 
 // -------------------------------------------------------------------------------------------- the transformations
@@ -805,7 +929,9 @@ export function backendSteps(
                 {
                   id: 'rv32.select-symbolic',
                   check: ({ before, candidate }) =>
-                    checkSelectionSymbolic(before, candidate.value, factsFor(before, candidate.value), check),
+                    selectionGate(
+                      selectionEvidence(before, candidate, factsFor(before, candidate.value), check),
+                    ),
                 },
               ]
             : [selectionContract(check)],
@@ -1018,19 +1144,11 @@ function firstDisagreement(
   mach: Rv32Mach,
   check: ImageCheckParams = {},
 ): StepProblem[] {
-  const st = storeOf(blocks.value);
-  for (const fn of st.fns.keys())
-    for (const c of casesFrom(st, fn, {
-      count: check.count ?? 40,
-      seed: check.seed ?? 7,
-      inputs: check.inputs?.[fn] ?? {},
-    })) {
-      const expected = evaluate(st, c.fn, c.args, c.memory, { limit: check.limit ?? 2e4 }),
-        got = runMach(mach, c.fn, c.args, c.memory, programSig(st, c.fn), { limit: check.imageLimit ?? 2e5 });
-      if (expected.limit || got.limit || agrees(expected, { ...got, counts: null } as RunResult)) continue;
-      const p = locateSelection(blocks, mach, c, check);
-      return p ? [p] : [];
-    }
+  const artifact = createIRArtifact(machAdapter, `mach:${mach.program}:selected`, mach);
+  for (const fn of storeOf(blocks.value).fns.keys()) {
+    const { evidence, problem } = sampleSelection(blocks, artifact, fn, check);
+    if (evidence.verdict === 'fails') return problem ? [problem] : [];
+  }
   return [];
 }
 

@@ -8,6 +8,8 @@
  *
  * Methods that run passes, analyses or checks are async (the framework's analyses and contracts are).
  */
+import { all as allEvidence } from '../framework/check/evidence.js';
+import { runDifferential } from '../framework/contracts/differential.js';
 import { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
@@ -35,7 +37,7 @@ import { USER_PASSES } from './builder.js';
 import type { Edit } from './tx.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
 import type { Derivation } from '../framework/ir/derivation.js';
-import { blocksAdapter } from './ir.js';
+import { BlocksIR, blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 
 export class WorkbenchError extends Error {
@@ -632,47 +634,73 @@ export class Program {
         seed: opts.seed ?? 7,
         inputs: this.inputs[f] ?? {},
       });
-      let agree = 0,
-        bothTrap = 0,
-        inconclusive = 0;
-      const counterexamples: unknown[] = [];
-      for (const c of cases) {
-        const expected = opts.against
-          ? evaluate(head, f, c.args, c.memory, { limit: 2e4 })
-          : evaluate(base, f, c.args, c.memory, { limit: 2e4 });
-        const got = opts.against ? opts.against(f, c) : evaluate(head, f, c.args, c.memory, { limit: 2e4 });
-        if (expected.limit || got.limit) {
-          inconclusive++;
-          continue;
+      let bothTrap = 0;
+      const failures = new Map<
+        number,
+        {
+          n: number;
+          args: readonly number[];
+          expected: ReturnType<typeof outcome>;
+          got: ReturnType<typeof outcome> | string;
         }
-        if (agrees(expected, got)) {
-          agree++;
-          if (expected.trap) bothTrap++;
-        } else if (counterexamples.length < 5)
-          counterexamples.push({
-            n: c.n,
-            args: c.args,
-            expected: outcome(expected),
-            got: got.fault ? `fault: ${got.trap}` : outcome(got),
-          });
-      }
-      const decided = cases.length - inconclusive;
+      >();
+      const maxCounterexamples = 5;
+      const evidence = runDifferential(
+        {
+          id: `typed.program.check/${f}`,
+          version: '1',
+          description: 'Compare execution outcomes on generated function inputs',
+          inputs: { origin: BlocksIR, candidate: BlocksIR },
+          baseline: 'origin',
+          subject: 'candidate',
+          count: cases.length,
+          seed: opts.seed ?? 7,
+          cases: () => cases,
+          run: (side, _port, c) =>
+            side === 'subject' && opts.against
+              ? opts.against(f, c)
+              : evaluate(side === 'baseline' && !opts.against ? base : head, f, c.args, c.memory, {
+                  limit: 2e4,
+                }),
+          inconclusive: r => r.limit,
+          compare: (expected, got, c) => {
+            if (agrees(expected, got)) {
+              if (expected.trap) bothTrap++;
+              return true;
+            }
+            if (failures.size < maxCounterexamples)
+              failures.set(c.n, {
+                n: c.n,
+                args: c.args,
+                expected: outcome(expected),
+                got: got.fault ? `fault: ${got.trap}` : outcome(got),
+              });
+            return false;
+          },
+          maxCounterexamples,
+          describeCase: c => failures.get(c.n)!,
+        },
+        { origin: this.origin, candidate: this.head },
+      );
+      const { holds, fails, unknown } = evidence.counts!;
       return {
         fn: f,
         rev: `r${this.rev}`,
-        agree,
-        total: decided,
+        agree: holds,
+        total: holds + fails,
         bothTrap,
-        inconclusive,
-        status: decided === 0 ? 'inconclusive' : agree === decided ? 'agree' : 'disagree',
-        counterexamples,
+        inconclusive: unknown,
+        status: evidence.status,
+        counterexamples: [...failures.values()],
+        evidence,
       };
     });
     return {
       kind: 'check',
       program: this.id,
       rev: `r${this.rev}`,
-      status: rows.every(r => r.status !== 'disagree') ? 'agree' : 'disagree',
+      status: rows.every(r => r.evidence.verdict !== 'fails') ? 'agree' : 'disagree',
+      evidence: allEvidence('typed.program.check', ...rows.map(r => r.evidence)),
       fns: rows,
     };
   }

@@ -15,8 +15,10 @@
  *                            congruence survives wrapping), and the two shifts are the same function.
  *
  * `verifyAlgebraRule` runs `verifyRule` (the structural check, every method that applies, the 32-bit sample), then
- * these two; a rule that only they prove has strength `proof`.
+ * tries these decision procedures if needed before accepting sampled evidence.
  */
+import { firstDecided, type Check } from '../../framework/check/evidence.js';
+import { driveSync, wait } from '../../framework/core/steps.js';
 import {
   polyModulo,
   polynomialOf,
@@ -27,7 +29,13 @@ import {
 } from '../../stdlib/term/poly.js';
 import type { Signature } from '../../stdlib/term/terms.js';
 import type { Pat, Rule, Tpl } from './form.js';
-import { verifyRule, type MethodResult, type RuleEvidence, type VerifyOptions } from './verify.js';
+import {
+  ruleMethodEvidence,
+  verifyRule,
+  type MethodResult,
+  type VerifiedRule,
+  type VerifyOptions,
+} from './verify.js';
 
 /** A polynomial over Z/2^32: monomial (sorted symbols joined by `·`, '' for the constant term) → coefficient. */
 export type { Poly };
@@ -92,11 +100,11 @@ export function polynomialMethod(r: Rule): MethodResult {
   // stronger, so guards need no reading here. A log2 template is not a polynomial (n/a above).
   const L = polynomial(r.lhs, ks),
     R = polynomial(r.rhs, ks);
-  if (!L || !R) return { method: 'symbolic-polynomial', verdict: 'n/a', detail: 'not a polynomial' };
+  if (!L || !R) return { method: 'symbolic-polynomial', verdict: 'unknown', detail: 'not a polynomial' };
   const same = polyText(plus(L, R, -1)) === '0';
   return {
     method: 'symbolic-polynomial',
-    verdict: same ? 'pass' : 'n/a',
+    verdict: same ? 'holds' : 'unknown',
     detail: same
       ? `one normal form over Z/2^32: ${polyText(L)}`
       : `normal forms differ: ${polyText(L)} and ${polyText(R)}`,
@@ -106,7 +114,7 @@ export function polynomialMethod(r: Rule): MethodResult {
 const SHIFTS = new Set(['shl', 'shr', 'shru']);
 /** shift-amount-congruence: pass when the rule is `sh(x, A) → sh(x, B)` and `A − B` is 0 modulo 32. */
 export function shiftAmountMethod(r: Rule): MethodResult {
-  const na: MethodResult = { method: 'shift-amount-congruence', verdict: 'n/a' };
+  const na: MethodResult = { method: 'shift-amount-congruence', verdict: 'unknown' };
   const rhs = r.rhs;
   if (!('op' in rhs) || rhs.op !== r.lhs.op || !SHIFTS.has(rhs.op)) return na;
   const [lx, la] = r.lhs.args,
@@ -120,27 +128,43 @@ export function shiftAmountMethod(r: Rule): MethodResult {
   if (polyModulo(diff, 32).size) return { ...na, detail: `the amounts differ modulo 32: ${polyText(diff)}` };
   return {
     method: 'shift-amount-congruence',
-    verdict: 'pass',
+    verdict: 'holds',
     detail: `the amounts differ by ${polyText(diff)}, a multiple of 32 for every input; ${rhs.op} reads its amount modulo 32`,
   };
 }
 
-/**
- * `verifyRule`, then the two decision procedures. A counterexample from any of the verifier's methods rejects the
- * rule as before; a rule the verifier could only sample and one of the procedures proves has strength `proof`.
- */
-export function verifyAlgebraRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
-  const e = verifyRule(r, opts);
-  if (e.verdict !== 'sound') return e;
-  const extra = [polynomialMethod(r), shiftAmountMethod(r)];
-  const proved = extra.some(m => m.verdict === 'pass');
-  return {
-    ...e,
-    methods: [...e.methods, ...extra],
-    ...(proved && e.strength === 'sampled' ? { strength: 'proof' as const } : {}),
-    // the verifier's width argument is worded for negated comparisons; this table's comparison laws are others
-    ...(e.strength === 'reduced-width+argument' ? { argument: COMPARISON_ARGUMENT } : {}),
-  };
+/** Try exact decisions before accepting a sampled agreement. A verifier counterexample rejects immediately. */
+export function verifyAlgebraRule(r: Rule, opts: VerifyOptions = {}): VerifiedRule {
+  const base = verifyRule(r, opts);
+  if (base.verdict === 'fails') return base;
+  const methods = [...base.methods];
+  const exact = (id: string, method: (r: Rule) => MethodResult): Check<Rule> => ({
+    id,
+    version: '1',
+    run(rule) {
+      const result = method(rule);
+      methods.push(result);
+      return ruleMethodEvidence(rule.name, result);
+    },
+  });
+  const checker = firstDecided<Rule>(
+    r.name,
+    {
+      id: 'typed.rule.proof',
+      version: '1',
+      run: () =>
+        base.strength === 'proved'
+          ? base.method === 'exhaustive-w8'
+            ? { ...base, premises: [COMPARISON_ARGUMENT] }
+            : base
+          : { claim: r.name, verdict: 'unknown', method: 'proof', strength: 'proved', premises: [] },
+    },
+    exact('symbolic-polynomial', polynomialMethod),
+    exact('shift-amount-congruence', shiftAmountMethod),
+    { id: 'typed.rule.sampled', version: '1', run: () => base },
+  );
+  const { witness: _witness, ...evidence } = driveSync(wait(checker.run(r)), checker.id);
+  return { ...base, ...evidence, methods };
 }
 
 /** Why 8-bit exhaustive evidence transfers to 32 bits for this table's comparison laws. */

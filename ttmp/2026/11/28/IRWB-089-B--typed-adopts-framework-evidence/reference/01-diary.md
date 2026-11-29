@@ -181,3 +181,250 @@ How the stepped backend treats an inconclusive fallback while maintaining public
 
 Review the design alternatives and the count script against the framework diagnostic before looking
 at the adoption patch.
+
+## Step 3 — Commit the design first
+
+The design and initial source measurement are recorded in 9cc794d before the implementation.
+
+### Prompt Context
+
+See step 1. The commit sequence is part of the acceptance criteria.
+
+### What I did
+
+Staged the ticket and committed it with the required prefix.
+
+### Why
+
+Reviewers can compare implementation choices against a design fixed before the edits.
+
+### What worked
+
+The escalated git command committed the design on the current worktree branch.
+
+### What didn't work
+
+`git add "$lane"` and `git commit -m 'IRWB-089-B: design Typed evidence adoption'` initially failed
+with `fatal: Unable to create '…/.git/worktrees/c1w2-1b-sm-irwb-089-b/index.lock': Read-only file system`.
+
+### What I learned
+
+This linked worktree needs escalation for index writes.
+
+### What was tricky
+
+The writable worktree covers source files, while the index resides in the main repository's git data.
+
+### What warrants a second pair of eyes
+
+The first commit should contain the ticket only.
+
+### Code review instructions
+
+Inspect 9cc794d to check the design and initial measurement.
+
+## Step 4 — Compose J1 and give static validators exact evidence
+
+I removed the duplicate J1 algorithm from the spike and put the shared check beside the original
+selection validator. Static proof evidence now covers early mismatches as well as a full validation.
+
+### Prompt Context
+
+See step 1, obligations and J1.
+
+### What I did
+
+Used byParts and firstDecided, read the existing sampled selection semantics, and reused the first
+differential counterexample for localization. The chain supplies Application.facts and the stepped
+path supplies the facts associated with selection's output.
+
+### Why
+
+The two entry points check the same blocks, so the same validation and per-function sampling can
+serve both. Static proof strength must apply to metadata rejection as well as equations or words.
+
+### What worked
+
+The existing plant tests still blame the expected instruction in both stepped and validated paths.
+The proof test sees holds/proved in both obligations and fails/proved from early static mismatches.
+
+### What didn't work
+
+`npm run check` initially failed with
+`src/typed/backend/steps.ts(730,33): error TS2558: Expected 1 type arguments, but got 3.`
+I let differentialSpec infer the port types from its invariant.
+
+### What I learned
+
+The ordinary function adapter retains the detailed CheckResult payload and reconstructs its own
+Evidence. The chain reads the full structured evidence directly.
+
+### What was tricky
+
+The old ordinary symbolic gate accepted a fallback when all its sampled outcomes were skipped
+for limits. Passing unknown directly to the runner changes that publication behavior.
+
+### What warrants a second pair of eyes
+
+The ordinary function adapter and the reporting of partial coverage without overstating a sample.
+
+### Code review instructions
+
+Read selectionEvidence and its backendSteps and backendChain callers, then run select-symbolic
+and evidence-adoption.
+
+## Step 5 — Replace application and mutation counts
+
+Program.check now derives each row from a differential. compareOn submits its evaluated prefix
+and retains the mutation tool's distinct divergence classification.
+
+### Prompt Context
+
+See step 1, tally adoption.
+
+### What I did
+
+Kept per-function comparison options and diagnostic payloads. Used framework counts for agreement,
+disagreement and inconclusive cases, and aggregated function evidence with all. compareOn records
+compact comparisons so it can stop at a witness without holding per-case memory images.
+
+### Why
+
+The callers' reports and stopping behavior carry information beyond differential agreement. The
+differential understands the shared counts, and the callers retain their additional information.
+
+### What worked
+
+`npm run check` passed after the two tally changes. New tests exercise a mixed program row, an
+empty comparison, a failed mutation and an evaluated prefix.
+
+### What didn't work
+
+No tally-specific build or test failures.
+
+### What I learned
+
+The synchronous differential consumes a complete array. An early-stop mutation campaign must
+decide its evaluated prefix before the tally.
+
+### What was tricky
+
+A subject timeout with a quick baseline is a mutation divergence and still an inconclusive
+differential case. A baseline timeout never executes the subject in compareOn.
+
+### What warrants a second pair of eyes
+
+The witness order and the difference between total offered cases and the evidence's evaluated count.
+
+### Code review instructions
+
+Read compareOn's early break, then its use of the framework counts. Review Program.check against
+tests/typed/program.test.mjs and the new tally tests.
+
+## Step 6 — Adopt framework verdicts and strengths in the live rule checker
+
+The existing verifier campaigns still run, but the selected method determines evidence strength
+and provenance. The algebra checker tries its proof fallbacks with firstDecided.
+
+### Prompt Context
+
+See step 1, rules. The fingerprint assertions remain tied to the unchanged rule bytes and records.
+
+### What I did
+
+Mapped frozen records at the verifier boundary and exposed typed live evidence with the method
+verdict, proof premises and any witness. Updated live-verifier assertions for the vocabulary
+change and tested the five recorded strengths and all three method verdicts.
+
+### Why
+
+The long campaigns are unnecessary when decoding a recorded result, and a single algebraic
+decision establishes the claim.
+
+### What worked
+
+The focused escalated test run passed 55 tests with the fingerprint checks intact.
+
+### What didn't work
+
+`npm run check` initially rejected the combined record with
+`Types of property 'witness' are incompatible. Type 'unknown' is not assignable to type 'Counterexample | undefined'.`
+The method helper now leaves the witness to the verifier and the algebra combination discards
+the generic witness slot after the failing base case exits.
+
+### What I learned
+
+The conventional test invocation without escalation reported passing files and omitted their
+internal test results. `--test-isolation=none` on the new file showed all six tests, and the
+escalated ordinary command reported all tests from the six targeted files.
+
+### What was tricky
+
+The checked-in readers import both the old strongest-label type and the recorded shape.
+Those consumers are outside the listed implementation files.
+
+### What warrants a second pair of eyes
+
+The read-time scheme covers proof, exhaustive, reduced-width, sampled and evaluator-construction
+evidence, including which facts the reduced-width transfer assumes.
+
+### Code review instructions
+
+Start with readRuleEvidence and ruleMethodEvidence, then verifyAlgebraRule and the rule assertions
+that exercise the new runtime shape.
+
+## Step 7 — Preserve publication for the open J1 fallback
+
+The production symbolic gate still accepts the all-limit and empty-campaign cases it used to
+publish. Its evidence identifies policy-based acceptance and retains the sampled observation as
+unknown. The chain's semantic check still exposes unknown directly.
+
+### Prompt Context
+
+See step 1. Publication and revision preservation apply alongside truthful inconclusive evidence.
+
+### What I did
+
+Split the existing gate policy from the evidence about block meaning. Factored the selection
+differential spec so the default contract uses its original identity and checks a positive count,
+while direct sampling can tally an empty campaign. Pinned the sha-chacha image revision against
+the ordinary symbolic lowering with and without samples.
+
+### Why
+
+Returning unknown directly from the ordinary gate would refuse an output previously published.
+Keeping the old result as sampled agreement would ascribe evidence to a campaign with no
+observations. Declared policy acceptance exposes the reason it is allowed and the actual counts.
+
+### What worked
+
+The focused test saw two inconclusive cases per fallback function at limit zero. With an empty
+sample, the ordinary gate reported holds/declared, exposed the unknown/sampled observation, and
+published the same image revision as with two cases. The mutation divergence test reported a
+classified divergence and an unknown differential observation.
+
+### What didn't work
+
+The earlier default runner command concealed test-level counts under the sandbox. The numbered
+suite script uses ordinary isolation with escalation and prints the test totals.
+
+### What I learned
+
+Settings that omit all cases exercise the same preservation rule as step limits. The sampled
+contract validates its generator's count, while direct workbench campaigns already accept empty
+case arrays.
+
+### What was tricky
+
+The policy applies only in the ordinary symbolic gate. The chain's checker and default sampled
+contract keep their existing treatment of unknown.
+
+### What warrants a second pair of eyes
+
+Whether the coordinator prefers promotion of the incomplete observation to an undecided ordinary
+application in a later policy change.
+
+### Code review instructions
+
+Review selectionGate and the new J1 test, then run the baseline oracle and check both obligations
+for the resulting revision.

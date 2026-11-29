@@ -18,6 +18,7 @@
  * so its strength counts only for rules with a stated argument that the property does not depend on the width
  * (`argumentFor`); otherwise the rule's strength is what its 32-bit methods give.
  */
+import type { Evidence, Verdict } from '../../framework/check/evidence.js';
 import { fingerprint } from '../../framework/core/data.js';
 import {
   enumerateCases,
@@ -58,7 +59,7 @@ export type MethodName =
   | 'shift-amount-congruence';
 export interface MethodResult {
   readonly method: MethodName;
-  readonly verdict: 'pass' | 'fail' | 'n/a';
+  readonly verdict: Verdict;
   readonly cases?: number;
   readonly instances?: number;
   readonly ms?: number;
@@ -71,17 +72,97 @@ export interface Counterexample {
   readonly method: MethodName;
   readonly width: number;
 }
-export type Strength = 'proof' | 'exhaustive' | 'reduced-width+argument' | 'sampled' | 'by-construction';
+const recordedMethods = {
+  proof: ['symbolic-linear', 'bitwise-w1', 'symbolic-polynomial', 'shift-amount-congruence'],
+  exhaustive: ['exhaustive-32'],
+  'reduced-width+argument': ['exhaustive-w8'],
+  sampled: ['random-32', 'f32-special'],
+  'by-construction': ['by-construction'],
+} satisfies Record<string, readonly MethodName[]>;
+
+/** The encoding of the checked-in verification records and their existing display consumers. */
+export type Strength = keyof typeof recordedMethods;
 export interface RuleEvidence {
   readonly rule: string;
   readonly version: string;
   readonly fingerprint: string;
   readonly verdict: 'sound' | 'unsound';
   readonly strength?: Strength;
-  readonly methods: readonly MethodResult[];
+  readonly methods: readonly (Omit<MethodResult, 'verdict'> & {
+    readonly verdict: 'pass' | 'fail' | 'n/a';
+  })[];
   readonly argument?: string;
   readonly counterexample?: Counterexample;
   readonly reason?: string;
+}
+
+export interface VerifiedRule extends Evidence {
+  readonly rule: string;
+  readonly version: string;
+  readonly fingerprint: string;
+  readonly methods: readonly MethodResult[];
+  readonly witness?: Counterexample;
+}
+
+export function ruleMethodEvidence(
+  claim: string,
+  result: MethodResult,
+  argument?: string,
+): Omit<Evidence, 'witness'> {
+  const { method, verdict, detail, cases } = result;
+  const sampled = recordedMethods.sampled.some(name => name === method);
+  return {
+    claim,
+    method,
+    verdict,
+    strength: sampled ? 'sampled' : 'proved',
+    premises:
+      argument !== undefined
+        ? [argument]
+        : detail && verdict === 'holds' && ['by-construction', 'bitwise-w1', 'exhaustive-32'].includes(method)
+          ? [detail]
+          : [],
+    ...(cases === undefined
+      ? {}
+      : {
+          counts: {
+            unit: 'assignment',
+            holds: cases - Number(verdict === 'fails'),
+            fails: Number(verdict === 'fails'),
+            unknown: 0,
+          },
+        }),
+    ...(verdict !== 'holds' && detail !== undefined ? { reason: detail } : {}),
+  };
+}
+
+/** Interpret the frozen records without rerunning the campaigns that produced them. */
+export function readRuleEvidence(record: RuleEvidence): VerifiedRule {
+  const verdicts = { pass: 'holds', fail: 'fails', 'n/a': 'unknown' } as const;
+  const methods = record.methods.map(m => ({ ...m, verdict: verdicts[m.verdict] }));
+  const deciding = record.strength
+    ? (recordedMethods[record.strength] as readonly MethodName[])
+        .map(name => methods.find(m => m.method === name && m.verdict === 'holds'))
+        .find(m => m !== undefined)
+    : methods.find(m => m.verdict === 'fails');
+  const evidence = deciding
+    ? ruleMethodEvidence(record.rule, deciding, record.argument)
+    : {
+        claim: record.rule,
+        verdict: record.verdict === 'sound' ? ('holds' as const) : ('fails' as const),
+        strength: record.strength === 'sampled' ? ('sampled' as const) : ('proved' as const),
+        method: record.strength ?? 'structural',
+        premises: record.argument === undefined ? [] : [record.argument],
+      };
+  return {
+    ...evidence,
+    rule: record.rule,
+    version: record.version,
+    fingerprint: record.fingerprint,
+    methods,
+    ...(record.counterexample ? { witness: record.counterexample } : {}),
+    ...(record.reason ? { reason: record.reason } : {}),
+  };
 }
 export interface VerifyOptions {
   /** Random assignments at 32 bits (default 1e5). */
@@ -174,7 +255,7 @@ function guardsHold(guards: readonly Guard[], slot: Map<string, number>, env: Ar
 }
 
 // ---------- the verifier ----------
-export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
+export function verifyRule(r: Rule, opts: VerifyOptions = {}): VerifiedRule {
   const vars = varsOf(r),
     slot = new Map(vars.map((x, i) => [x.name, i])),
     guards = r.where ?? [];
@@ -223,39 +304,31 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
     rhs: env => R(env),
     agree: (l, r) => l === r,
   });
-  const done = (): RuleEvidence => {
-    if (counter || reason)
-      return {
-        ...base,
-        verdict: 'unsound',
-        methods,
-        ...(counter ? { counterexample: counter } : {}),
-        ...(reason ? { reason } : {}),
-      };
-    const passed = new Set(methods.filter(m => m.verdict === 'pass').map(m => m.method));
+  const done = (): VerifiedRule => {
+    const passed = (method: MethodName) => methods.find(m => m.verdict === 'holds' && m.method === method);
     const argument = argumentFor(r);
-    const strength: Strength = passed.has('by-construction')
-      ? 'by-construction'
-      : passed.has('symbolic-linear') || passed.has('bitwise-w1')
-        ? 'proof'
-        : passed.has('exhaustive-32')
-          ? 'exhaustive'
-          : passed.has('exhaustive-w8') && argument
-            ? 'reduced-width+argument'
-            : 'sampled';
+    const reduced = argument === undefined ? undefined : passed('exhaustive-w8');
+    const deciding =
+      methods.find(m => m.verdict === 'fails') ??
+      passed('by-construction') ??
+      passed('symbolic-linear') ??
+      passed('bitwise-w1') ??
+      passed('exhaustive-32') ??
+      reduced ??
+      methods.find(m => m.method === 'random-32' || m.method === 'f32-special')!;
     return {
       ...base,
-      verdict: 'sound',
-      strength,
+      ...ruleMethodEvidence(r.name, deciding, deciding === reduced ? argument : undefined),
       methods,
-      ...(strength === 'reduced-width+argument' ? { argument } : {}),
+      ...(counter ? { witness: counter } : {}),
+      ...(reason ? { reason } : {}),
     };
   };
   const timed = (method: MethodName, f: () => Omit<MethodResult, 'method' | 'ms'>) => {
     const t = performance.now();
     const res = f();
     methods.push({ method, ...res, ms: Math.round(performance.now() - t) });
-    return res.verdict !== 'fail';
+    return res.verdict !== 'fails';
   };
 
   // 1. structural: effects and types
@@ -263,7 +336,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
     !timed('structural', () => {
       const problem = structuralProblem(r, vars);
       if (problem) reason = problem;
-      return problem ? { verdict: 'fail', detail: problem } : { verdict: 'pass' };
+      return problem ? { verdict: 'fails', detail: problem } : { verdict: 'holds' };
     })
   )
     return done();
@@ -299,7 +372,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
         const n = vars.length;
         for (let i = 0; i < 2 ** (8 * n); i++) {
           const env = Array.from({ length: n }, (_, k) => ((i >> (8 * k)) << 24) >> 24);
-          if (!check(env, 8)) return { verdict: 'fail', cases };
+          if (!check(env, 8)) return { verdict: 'fails', cases };
         }
       }
       const B = hasF32 ? F32_SPECIALS : boundaryI32();
@@ -308,9 +381,9 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
         for (const x of B) if (!cross(k + 1, [...env, x])) return false;
         return true;
       };
-      if (!cross(0, [])) return { verdict: 'fail', cases };
+      if (!cross(0, [])) return { verdict: 'fails', cases };
       return {
-        verdict: 'pass',
+        verdict: 'holds',
         cases,
         detail:
           'the replacement is the evaluator’s value of the matched operator (binop, f32Op)' +
@@ -332,16 +405,16 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
           const at = new Map(finite.map((x, i) => [x.name, inst[i]]));
           const L = lin(r.lhs, at),
             R = lin(r.rhs, at);
-          if (!L || !R) return { verdict: 'n/a', detail: 'not linear' };
+          if (!L || !R) return { verdict: 'unknown', detail: 'not linear' };
           if (!sameLin(L, R))
             return {
-              verdict: 'fail',
+              verdict: 'fails',
               instances: instances.length,
               detail: `instance ${JSON.stringify(Object.fromEntries(at))}: ${linText(L)} ≠ ${linText(R)}`,
             };
         }
         return {
-          verdict: 'pass',
+          verdict: 'holds',
           instances: instances.length,
           detail:
             instances.length > 1
@@ -373,10 +446,10 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('bitwise-w1', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
       return {
-        verdict: 'pass',
+        verdict: 'holds',
         cases: res.cases,
         detail: 'each result bit depends only on the same bit of each operand',
       };
@@ -385,7 +458,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
   }
 
   const proved = methods.some(
-    m => m.verdict === 'pass' && (m.method === 'symbolic-linear' || m.method === 'bitwise-w1'),
+    m => m.verdict === 'holds' && (m.method === 'symbolic-linear' || m.method === 'bitwise-w1'),
   );
 
   // 5. exhaustive at 8 bits, for width-generic rules
@@ -407,9 +480,9 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('exhaustive-w8', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
-      return { verdict: 'pass', cases: res.cases };
+      return { verdict: 'holds', cases: res.cases };
     });
     if (!ok) return done();
   }
@@ -441,10 +514,10 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith(method, res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
       return {
-        verdict: 'pass',
+        verdict: res.cases ? 'holds' : 'unknown',
         cases: res.cases,
         detail: `boundary values crossed (${Math.min(crossed, 200000)}), then random`,
       };
@@ -463,14 +536,14 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('exhaustive-32', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
-      return { verdict: 'pass', cases: res.cases, detail: premise(vars) };
+      return { verdict: 'holds', cases: res.cases, detail: premise(vars) };
     });
   } else if (!proved && !byConstruction)
     methods.push({
       method: 'exhaustive-32',
-      verdict: 'n/a',
+      verdict: 'unknown',
       detail: total32 > 2 ** 32 ? 'more than 2^32 inputs' : 'not requested (exhaustive32)',
     });
   return done();
