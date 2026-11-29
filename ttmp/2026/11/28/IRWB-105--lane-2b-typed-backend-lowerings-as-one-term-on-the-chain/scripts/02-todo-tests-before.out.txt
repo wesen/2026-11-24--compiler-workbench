@@ -1,0 +1,65 @@
+✔ stepwise is lowerImageStepped and fused is lowerImageValidated: image, pairs, evidence (1307.691301ms)
+✔ question 3: the manager records what it records for lowerImageStepped, in both modes (288.775543ms)
+✔ J1's check as byParts over blocks with firstDecided(symbolic, sampled) (653.81165ms)
+✔ each planted bug is rejected by the step that made it, in both modes (308.912205ms)
+✔ with a store, stepwise publishes every stage and fused only the image (10.771283ms)
+⚠ IRWB-105: the coalescing plant is rejected in both modes (18.165036ms) # IRWB-105
+⚠ IRWB-105: StepRejected from both lowerings names the same step and traces to the same statements (288.141293ms) # IRWB-105
+⚠ IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises and the validators' (10.293847ms) # IRWB-105
+ℹ tests 8
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 3
+ℹ duration_ms 3042.137343
+
+✖ failing tests:
+
+test at tests/typed/backend-chain.test.mjs:221:1
+⚠ IRWB-105: the coalescing plant is rejected in both modes (18.165036ms) # IRWB-105
+  TypeError: B.backendTerm is not a function
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-b-op-irwb-105/tests/typed/backend-chain.test.mjs:228:27)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at tests/typed/backend-chain.test.mjs:248:1
+⚠ IRWB-105: StepRejected from both lowerings names the same step and traces to the same statements (288.141293ms) # IRWB-105
+  AssertionError [ERR_ASSERTION]: coalesce-interfering: the same entities
+  + actual - expected
+  
+    [
+      [
+  +     'v:runVm.22',
+        's:runVm.12',
+  -     'v:runVm.22'
+      ],
+      [
+  +     'v:runVm.19',
+        's:runVm.11',
+  -     'v:runVm.19'
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-b-op-irwb-105/tests/typed/backend-chain.test.mjs:272:14)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'v:runVm.22', 's:runVm.12' ], [ 'v:runVm.19', 's:runVm.11' ] ],
+    expected: [ [ 's:runVm.12', 'v:runVm.22' ], [ 's:runVm.11', 'v:runVm.19' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/typed/backend-chain.test.mjs:281:1
+⚠ IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises and the validators' (10.293847ms) # IRWB-105
+  TypeError: Cannot read properties of undefined (reading 'evidence')
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-b-op-irwb-105/tests/typed/backend-chain.test.mjs:294:44)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
