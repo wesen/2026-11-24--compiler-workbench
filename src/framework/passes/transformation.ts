@@ -766,4 +766,3 @@ export function applyTransformationSync(
 ): TransformationResult<any, any> {
   return driveSync(runTransformation(t as Transformation<any, any, any>, before, options), `Pass ${t.id}`);
 }
-

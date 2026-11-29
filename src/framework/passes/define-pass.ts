@@ -33,7 +33,12 @@ import type {
   IRStore,
   IRView,
 } from '../ir/index.js';
-import type { AnalysisDefinition, AnalysisRecord, Correspondence, PreparedTransformation } from '../contracts/types.js';
+import type {
+  AnalysisDefinition,
+  AnalysisRecord,
+  Correspondence,
+  PreparedTransformation,
+} from '../contracts/types.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
 
 export class PassError extends Error {
