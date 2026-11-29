@@ -5,7 +5,7 @@ export interface VersionRef {
   readonly id: string;
   readonly version: string;
 }
-export interface DefinitionBase extends VersionRef {
+interface DefinitionBase extends VersionRef {
   readonly description: string;
 }
 export interface ValueType<T = unknown> extends DefinitionBase {
@@ -17,7 +17,7 @@ export interface IRType<T = unknown> extends DefinitionBase {
   validate(value: unknown): asserts value is T;
   entities?(value: T): readonly string[];
 }
-export type PortType = ValueType<any> | IRType<any>;
+type PortType = ValueType<any> | IRType<any>;
 export type Ports = Readonly<Record<string, PortType>>;
 export type PortValue<T extends PortType> =
   T extends IRType<infer V> ? Artifact<V> : T extends ValueType<infer V> ? V : never;
@@ -31,29 +31,6 @@ export interface CheckResult {
   readonly verdict?: Verdict;
   readonly reason?: string;
   readonly evidence?: unknown;
-}
-export interface ResourceStamp {
-  readonly resource: string;
-  readonly revision: string;
-}
-export interface ResourceValue extends ResourceStamp {
-  readonly value: unknown;
-}
-export interface ResourceWrite {
-  readonly resource: string;
-  readonly value: unknown;
-}
-/** Synchronous snapshot reads and atomic synchronous commit; returned Promises are rejected.
- * The adapter must check all expected revisions and apply all writes, or apply none. */
-export interface ResourcePort {
-  read(resource: string): ResourceValue | undefined;
-  commit(writes: readonly ResourceWrite[], expected: readonly ResourceStamp[]): void;
-}
-export interface EffectDefinition<T = unknown> extends DefinitionBase {
-  readonly category: 'effect';
-  readonly resource: string;
-  readonly access: 'read' | 'write';
-  readonly type: ValueType<T>;
 }
 export interface Correspondence {
   readonly id: string;
@@ -72,7 +49,6 @@ export interface AnalysisDefinition<S = unknown, R = unknown> extends Definition
   readonly category: 'analysis';
   readonly input: IRType<S>;
   readonly output: ValueType<R>;
-  readonly effects: readonly EffectDefinition[];
   run(ctx: ContractContext, subject: Artifact<S>, params: unknown): R | Promise<R>;
   readonly transfer?: {
     readonly id: string;
@@ -97,15 +73,9 @@ export interface PropertyDefinition<S = unknown> extends DefinitionBase {
 export interface InvariantDefinition<P extends Ports = Ports> extends DefinitionBase {
   readonly category: 'invariant';
   readonly inputs: P;
-  readonly effects: readonly EffectDefinition[];
   check(ctx: ContractContext, inputs: PortValues<P>): CheckResult | Promise<CheckResult>;
 }
-export interface ObjectiveDefinition<S = unknown> extends DefinitionBase {
-  readonly category: 'objective';
-  readonly analysis: AnalysisDefinition<S, number>;
-  readonly direction: 'min' | 'max';
-}
-export interface PortSelector {
+interface PortSelector {
   readonly from: 'inputs' | 'outputs';
   readonly port: string;
 }
@@ -118,7 +88,7 @@ export type Condition =
       readonly invariant: InvariantDefinition<any>;
       readonly bindings: Readonly<Record<string, PortSelector>>;
     };
-export interface Preservation {
+interface Preservation {
   readonly property: PropertyDefinition<any>;
   readonly from: string;
   readonly to: string;
@@ -127,7 +97,7 @@ export interface Preservation {
 }
 /** The coverage demanded of a correspondence: the one vocabulary of `ir/correspondence.ts` (F41). */
 export type CorrespondenceCoverage = Coverage;
-export interface CorrespondenceRequirement {
+interface CorrespondenceRequirement {
   readonly id: string;
   readonly from: string;
   readonly to: string;
@@ -135,7 +105,8 @@ export interface CorrespondenceRequirement {
   /** Defaults to nonempty; partial permits an empty mapping. */
   readonly coverage?: CorrespondenceCoverage;
 }
-export type CachePolicy = 'pure' | 'tracked' | 'never';
+/** Only `never` is read by the framework: a transformation that forbids accepting a cached output. */
+type CachePolicy = 'pure' | 'tracked' | 'never';
 export interface TransformationDefinition<I extends Ports = Ports, O extends Ports = Ports>
   extends DefinitionBase {
   readonly category: 'transformation';
@@ -145,17 +116,8 @@ export interface TransformationDefinition<I extends Ports = Ports, O extends Por
   readonly preserves: readonly Preservation[];
   readonly ensures: readonly Condition[];
   readonly establishes: readonly Condition[];
-  readonly effects: readonly EffectDefinition[];
   readonly cache: CachePolicy;
   readonly correspondence: readonly CorrespondenceRequirement[];
-  run?(
-    ctx: ContractContext,
-    inputs: PortValues<I>,
-  ): TransformationBodyResult<O> | Promise<TransformationBodyResult<O>>;
-}
-export interface TransformationBodyResult<O extends Ports = Ports> {
-  readonly outputs: PortValues<O>;
-  readonly correspondence?: readonly Correspondence[];
 }
 export type AnyDefinition =
   | ValueType
@@ -163,8 +125,6 @@ export type AnyDefinition =
   | AnalysisDefinition<any, any>
   | PropertyDefinition<any>
   | InvariantDefinition<any>
-  | ObjectiveDefinition<any>
-  | EffectDefinition
   | TransformationDefinition<any, any>;
 export interface DefinitionDescriptor extends DefinitionBase {
   readonly category: AnyDefinition['category'];
@@ -177,23 +137,17 @@ export type Assurance =
   | 'checked-exact'
   | 'transferred'
   | 'proof';
-export interface AnalysisDependency {
+interface AnalysisDependency {
   readonly type: 'analysis';
   readonly key: string;
   readonly recordId: string;
 }
-export interface PropertyDependency {
+interface PropertyDependency {
   readonly type: 'property';
   readonly key: string;
   readonly factId: string;
 }
-export interface ResourceDependency {
-  readonly type: 'resource';
-  readonly resource: string;
-  readonly revision: string;
-  readonly view?: 'base' | 'staged';
-}
-export type Dependency = AnalysisDependency | PropertyDependency | ResourceDependency;
+export type Dependency = AnalysisDependency | PropertyDependency;
 export interface AnalysisRecord<T = unknown> {
   readonly id: string;
   readonly key: string;
@@ -252,13 +206,6 @@ export interface CheckEvidence {
   readonly subject?: EntityRef;
   readonly factId?: string;
 }
-export interface EffectAccess {
-  readonly effect: VersionRef;
-  readonly resource: string;
-  readonly access: 'read' | 'write';
-  readonly revision: string;
-  readonly staged: boolean;
-}
 export interface ContractExecution {
   readonly id: string;
   readonly transformation: VersionRef;
@@ -269,12 +216,9 @@ export interface ContractExecution {
   readonly inputs: unknown;
   readonly outputs?: unknown;
   readonly dependencies: readonly Dependency[];
-  readonly bodyDependencies: readonly Dependency[];
-  readonly bodyCacheable: boolean;
   readonly checks: readonly CheckEvidence[];
   readonly analyses: readonly string[];
   readonly facts: readonly string[];
-  readonly effects: readonly EffectAccess[];
   readonly correspondence: readonly Correspondence[];
   readonly events: readonly ContractEvent[];
   readonly error?: {
@@ -302,8 +246,6 @@ export interface ContractContext {
   require<S>(property: PropertyDefinition<S>, subject: Artifact<S>): Promise<PropertyFact>;
   properties(subject: Artifact): PropertyFact[];
   explainProperty<S>(property: PropertyDefinition<S>, subject: Artifact<S>): unknown;
-  readResource<T>(effect: EffectDefinition<T>): T;
-  writeResource<T>(effect: EffectDefinition<T>, value: T): void;
   record(label: string, data: unknown): void;
 }
 export interface ExecutionOptions {
@@ -317,22 +259,6 @@ export interface PreparedTransformation<O extends Ports = Ports> {
   readonly outputs: PortValues<O>;
   readonly execution: ContractExecution;
   commit(): ContractExecution;
-  rollback(reason?: string): void;
-  fail(error: unknown): void;
-}
-export interface TransformationTransaction<I extends Ports = Ports, O extends Ports = Ports> {
-  readonly inputs: PortValues<I>;
-  readonly context: ContractContext;
-  readonly execution: ContractExecution;
-  settle(): Promise<void>;
-  importBodyDependencies(dependencies: readonly Dependency[]): void;
-  verify(
-    outputs: PortValues<O>,
-    correspondence?: readonly Correspondence[],
-    options?: {
-      cached?: boolean;
-    },
-  ): Promise<PreparedTransformation<O>>;
   rollback(reason?: string): void;
   fail(error: unknown): void;
 }

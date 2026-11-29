@@ -419,7 +419,9 @@
         ],
         "src/labs": [
           "src/labs/conformance/03-strategy-contracts.ts",
-          "src/labs/lab.ts"
+          "src/labs/effects.ts",
+          "src/labs/lab.ts",
+          "src/labs/objectives.ts"
         ],
         "src/tensor": [
           "src/tensor/cuda-contract.ts"
@@ -451,6 +453,7 @@
           "tests/framework/r3-defects.test.mjs",
           "tests/framework/separable-analysis.test.mjs",
           "tests/framework/transformation-drivers.test.mjs",
+          "tests/labs/effects-objectives.test.mjs",
           "tests/labs/ir-examples.test.mjs",
           "tests/tensor/cuda.test.mjs",
           "tests/tensor/fusion.test.mjs",
@@ -498,6 +501,10 @@
         "src/framework": [
           "src/framework/contracts/differential.ts"
         ],
+        "src/labs": [
+          "src/labs/effects.ts",
+          "src/labs/objectives.ts"
+        ],
         "src/tensor": [
           "src/tensor/cuda-contract.ts"
         ],
@@ -505,7 +512,7 @@
           "tests/framework/c1-evidence.test.mjs"
         ]
       },
-      "category": "src/tensor, tests"
+      "category": "src/labs, src/tensor, tests"
     },
     {
       "name": "Partition",
@@ -599,7 +606,8 @@
         ],
         "tests": [
           "tests/framework/contracts.test.mjs",
-          "tests/framework/r3-defects.test.mjs"
+          "tests/framework/r3-defects.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, tests"
@@ -630,6 +638,7 @@
           "tests/framework/r3-defects.test.mjs",
           "tests/framework/separable-analysis.test.mjs",
           "tests/framework/transformation-drivers.test.mjs",
+          "tests/labs/effects-objectives.test.mjs",
           "tests/typed/analyses-by-part.test.mjs",
           "tests/typed/dfe.test.mjs",
           "tests/typed/f32-dsp.test.mjs",
@@ -668,28 +677,11 @@
           "tests/framework/query-steps.test.mjs",
           "tests/framework/r3-defects.test.mjs",
           "tests/framework/separable-analysis.test.mjs",
-          "tests/framework/transformation-drivers.test.mjs"
+          "tests/framework/transformation-drivers.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, src/typed, tests"
-    },
-    {
-      "name": "defineEffect",
-      "definition": "src/framework/contracts/definitions.ts",
-      "exportedAs": [
-        "src/framework/contracts/definitions.ts#defineEffect",
-        "src/framework/contracts/index.ts#defineEffect"
-      ],
-      "users": {
-        "src/labs": [
-          "src/labs/conformance/03-strategy-contracts.ts"
-        ],
-        "tests": [
-          "tests/framework/contracts.test.mjs",
-          "tests/framework/separable-analysis.test.mjs"
-        ]
-      },
-      "category": "src/labs, tests"
     },
     {
       "name": "defineInvariant",
@@ -712,7 +704,8 @@
           "tests/framework/cross-transformation.test.mjs",
           "tests/framework/one-runner.test.mjs",
           "tests/framework/r3-defects.test.mjs",
-          "tests/framework/transformation-drivers.test.mjs"
+          "tests/framework/transformation-drivers.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, tests"
@@ -750,27 +743,11 @@
           "tests/framework/native-pass-sync.test.mjs",
           "tests/framework/query-steps.test.mjs",
           "tests/framework/r3-defects.test.mjs",
-          "tests/framework/separable-analysis.test.mjs"
+          "tests/framework/separable-analysis.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, src/tensor, src/typed, tests"
-    },
-    {
-      "name": "defineObjective",
-      "definition": "src/framework/contracts/definitions.ts",
-      "exportedAs": [
-        "src/framework/contracts/definitions.ts#defineObjective",
-        "src/framework/contracts/index.ts#defineObjective"
-      ],
-      "users": {
-        "src/labs": [
-          "src/labs/contracts.ts"
-        ],
-        "tests": [
-          "tests/framework/contracts.test.mjs"
-        ]
-      },
-      "category": "src/labs, tests"
     },
     {
       "name": "defineProperty",
@@ -785,7 +762,8 @@
         ],
         "tests": [
           "tests/framework/contracts.test.mjs",
-          "tests/framework/r3-defects.test.mjs"
+          "tests/framework/r3-defects.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, tests"
@@ -799,8 +777,8 @@
       ],
       "users": {
         "src/labs": [
-          "src/labs/conformance/03-strategy-contracts.ts",
           "src/labs/contracts.ts",
+          "src/labs/effects.ts",
           "src/labs/lab.ts"
         ],
         "src/tensor": [
@@ -881,9 +859,12 @@
         "src/framework": [
           "src/framework/contracts/analysis-manager.ts",
           "src/framework/contracts/registry.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "FiniteNumber",
@@ -898,7 +879,8 @@
           "src/labs/contracts.ts"
         ],
         "tests": [
-          "tests/framework/contracts.test.mjs"
+          "tests/framework/contracts.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, tests"
@@ -916,7 +898,8 @@
         ],
         "tests": [
           "tests/framework/contracts.test.mjs",
-          "tests/framework/r3-defects.test.mjs"
+          "tests/framework/r3-defects.test.mjs",
+          "tests/labs/effects-objectives.test.mjs"
         ]
       },
       "category": "src/labs, tests"
@@ -1239,26 +1222,6 @@
       "category": "tests only"
     },
     {
-      "name": "MemoryResources",
-      "definition": "src/framework/contracts/effects.ts",
-      "exportedAs": [
-        "src/framework/contracts/effects.ts#MemoryResources",
-        "src/framework/contracts/index.ts#MemoryResources"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts"
-        ],
-        "src/labs": [
-          "src/labs/conformance/03-strategy-contracts.ts"
-        ],
-        "tests": [
-          "tests/framework/contracts.test.mjs"
-        ]
-      },
-      "category": "src/labs, tests"
-    },
-    {
       "name": "ContractRegistry",
       "definition": "src/framework/contracts/registry.ts",
       "exportedAs": [
@@ -1292,21 +1255,14 @@
           "src/framework/passes/transformation.ts",
           "src/framework/strategy/chain.ts"
         ],
+        "src/labs": [
+          "src/labs/objectives.ts"
+        ],
         "src/typed": [
           "src/typed/analyses.ts"
         ]
       },
-      "category": "src/typed"
-    },
-    {
-      "name": "AnalysisDependency",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#AnalysisDependency",
-        "src/framework/contracts/types.ts#AnalysisDependency"
-      ],
-      "users": {},
-      "category": "no external users"
+      "category": "src/labs, src/typed"
     },
     {
       "name": "AnalysisRecord",
@@ -1320,9 +1276,12 @@
           "src/framework/contracts/analysis-manager.ts",
           "src/framework/passes/define-pass.ts",
           "src/framework/passes/transformation.ts"
+        ],
+        "src/labs": [
+          "src/labs/objectives.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "AnyDefinition",
@@ -1351,16 +1310,6 @@
           "src/framework/contracts/analysis-manager.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "CachePolicy",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#CachePolicy",
-        "src/framework/contracts/types.ts#CachePolicy"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -1461,9 +1410,12 @@
       "users": {
         "src/framework": [
           "src/framework/contracts/analysis-manager.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "ContractSnapshot",
@@ -1496,6 +1448,7 @@
         ],
         "src/labs": [
           "src/labs/conformance/03-strategy-contracts.ts",
+          "src/labs/effects.ts",
           "src/labs/lab.ts"
         ],
         "src/tensor": [
@@ -1516,26 +1469,6 @@
           "src/framework/contracts/analysis-manager.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "CorrespondenceRequirement",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#CorrespondenceRequirement",
-        "src/framework/contracts/types.ts#CorrespondenceRequirement"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "DefinitionBase",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#DefinitionBase",
-        "src/framework/contracts/types.ts#DefinitionBase"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -1568,35 +1501,6 @@
       "category": "no external users"
     },
     {
-      "name": "EffectAccess",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#EffectAccess",
-        "src/framework/contracts/types.ts#EffectAccess"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
-      "name": "EffectDefinition",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#EffectDefinition",
-        "src/framework/contracts/types.ts#EffectDefinition"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts",
-          "src/framework/contracts/definitions.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
       "name": "ExecutionOptions",
       "definition": "src/framework/contracts/types.ts",
       "exportedAs": [
@@ -1606,9 +1510,12 @@
       "users": {
         "src/framework": [
           "src/framework/contracts/analysis-manager.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "InvariantDefinition",
@@ -1650,21 +1557,6 @@
       "category": "labs only"
     },
     {
-      "name": "ObjectiveDefinition",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ObjectiveDefinition",
-        "src/framework/contracts/types.ts#ObjectiveDefinition"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts",
-          "src/framework/contracts/definitions.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
       "name": "Ports",
       "definition": "src/framework/contracts/types.ts",
       "exportedAs": [
@@ -1679,29 +1571,12 @@
           "src/framework/contracts/differential.ts",
           "src/framework/contracts/registry.ts",
           "src/framework/passes/define-pass.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "PortSelector",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#PortSelector",
-        "src/framework/contracts/types.ts#PortSelector"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "PortType",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#PortType",
-        "src/framework/contracts/types.ts#PortType"
-      ],
-      "users": {},
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "PortValue",
@@ -1730,11 +1605,14 @@
           "src/framework/contracts/analysis-manager.ts",
           "src/framework/contracts/differential.ts"
         ],
+        "src/labs": [
+          "src/labs/effects.ts"
+        ],
         "src/typed": [
           "src/typed/mutate.ts"
         ]
       },
-      "category": "src/typed"
+      "category": "src/labs, src/typed"
     },
     {
       "name": "PreparedTransformation",
@@ -1752,20 +1630,11 @@
           "src/framework/strategy/chain.ts"
         ],
         "src/labs": [
+          "src/labs/effects.ts",
           "src/labs/lab.ts"
         ]
       },
       "category": "labs only"
-    },
-    {
-      "name": "Preservation",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#Preservation",
-        "src/framework/contracts/types.ts#Preservation"
-      ],
-      "users": {},
-      "category": "no external users"
     },
     {
       "name": "PropertyDefinition",
@@ -1786,16 +1655,6 @@
       "category": "labs only"
     },
     {
-      "name": "PropertyDependency",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#PropertyDependency",
-        "src/framework/contracts/types.ts#PropertyDependency"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
       "name": "PropertyFact",
       "definition": "src/framework/contracts/types.ts",
       "exportedAs": [
@@ -1807,85 +1666,6 @@
           "src/framework/contracts/analysis-manager.ts"
         ]
       },
-      "category": "no external users"
-    },
-    {
-      "name": "ResourceDependency",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ResourceDependency",
-        "src/framework/contracts/types.ts#ResourceDependency"
-      ],
-      "users": {},
-      "category": "no external users"
-    },
-    {
-      "name": "ResourcePort",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ResourcePort",
-        "src/framework/contracts/types.ts#ResourcePort"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts",
-          "src/framework/contracts/effects.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
-      "name": "ResourceStamp",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ResourceStamp",
-        "src/framework/contracts/types.ts#ResourceStamp"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts",
-          "src/framework/contracts/effects.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
-      "name": "ResourceValue",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ResourceValue",
-        "src/framework/contracts/types.ts#ResourceValue"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/effects.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
-      "name": "ResourceWrite",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#ResourceWrite",
-        "src/framework/contracts/types.ts#ResourceWrite"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts",
-          "src/framework/contracts/effects.ts"
-        ]
-      },
-      "category": "no external users"
-    },
-    {
-      "name": "TransformationBodyResult",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#TransformationBodyResult",
-        "src/framework/contracts/types.ts#TransformationBodyResult"
-      ],
-      "users": {},
       "category": "no external users"
     },
     {
@@ -1905,6 +1685,7 @@
           "src/framework/passes/transformation.ts"
         ],
         "src/labs": [
+          "src/labs/effects.ts",
           "src/labs/lab.ts"
         ],
         "src/typed": [
@@ -1917,23 +1698,6 @@
       "category": "src/labs, src/typed"
     },
     {
-      "name": "TransformationTransaction",
-      "definition": "src/framework/contracts/types.ts",
-      "exportedAs": [
-        "src/framework/contracts/index.ts#TransformationTransaction",
-        "src/framework/contracts/types.ts#TransformationTransaction"
-      ],
-      "users": {
-        "src/framework": [
-          "src/framework/contracts/analysis-manager.ts"
-        ],
-        "src/labs": [
-          "src/labs/lab.ts"
-        ]
-      },
-      "category": "labs only"
-    },
-    {
       "name": "ValueType",
       "definition": "src/framework/contracts/types.ts",
       "exportedAs": [
@@ -1943,9 +1707,12 @@
       "users": {
         "src/framework": [
           "src/framework/contracts/definitions.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "VersionRef",
@@ -2034,9 +1801,13 @@
       "users": {
         "src/framework": [
           "src/framework/contracts/definitions.ts"
+        ],
+        "src/labs": [
+          "src/labs/effects.ts",
+          "src/labs/objectives.ts"
         ]
       },
-      "category": "no external users"
+      "category": "labs only"
     },
     {
       "name": "fingerprint",
@@ -2050,13 +1821,13 @@
           "src/framework/contracts/analysis-manager.ts",
           "src/framework/contracts/definitions.ts",
           "src/framework/contracts/differential.ts",
-          "src/framework/contracts/effects.ts",
           "src/framework/core/runtime.ts",
           "src/framework/ir/adapters.ts",
           "src/framework/ir/store.ts",
           "src/framework/strategy/interpreter.ts"
         ],
         "src/labs": [
+          "src/labs/effects.ts",
           "src/labs/patterns.ts"
         ],
         "src/typed": [
@@ -2081,7 +1852,6 @@
         "src/framework": [
           "src/framework/contracts/analysis-manager.ts",
           "src/framework/contracts/definitions.ts",
-          "src/framework/contracts/effects.ts",
           "src/framework/core/runtime.ts",
           "src/framework/dataflow/analysis.ts",
           "src/framework/ir/adapters.ts",
@@ -2099,6 +1869,7 @@
           "src/framework/strategy/serialization.ts"
         ],
         "src/labs": [
+          "src/labs/effects.ts",
           "src/labs/lab.ts",
           "src/labs/patterns.ts",
           "src/labs/rewrites.ts"
@@ -2665,6 +2436,7 @@
         "src/labs": [
           "src/labs/conformance/03-strategy-contracts.ts",
           "src/labs/lab.ts",
+          "src/labs/objectives.ts",
           "src/labs/rewrites.ts",
           "src/labs/types.ts"
         ],
@@ -9762,7 +9534,7 @@
   "strategies": {
     "apply": {
       "builders": [
-        "src/labs/conformance/03-strategy-contracts.ts:152 (apply)",
+        "src/labs/conformance/03-strategy-contracts.ts:155 (apply)",
         "src/labs/lab.ts:254 (apply)",
         "src/labs/lab.ts:270 (apply)",
         "src/labs/lab.ts:278 (apply)",
@@ -9890,7 +9662,7 @@
     },
     "sequence": {
       "builders": [
-        "src/labs/conformance/03-strategy-contracts.ts:149 (sequence)",
+        "src/labs/conformance/03-strategy-contracts.ts:152 (sequence)",
         "src/labs/lab.ts:260 (sequence)",
         "src/labs/lab.ts:312 (sequence)",
         "src/tensor/strategy.ts:232 (sequence)",
@@ -10007,8 +9779,8 @@
     },
     "require": {
       "builders": [
-        "src/labs/conformance/03-strategy-contracts.ts:151 (require)",
-        "src/labs/conformance/03-strategy-contracts.ts:153 (require)",
+        "src/labs/conformance/03-strategy-contracts.ts:154 (require)",
+        "src/labs/conformance/03-strategy-contracts.ts:156 (require)",
         "src/tensor/strategy.ts:234 (require)",
         "src/tensor/strategy.ts:236 (require)",
         "src/tensor/strategy.ts:250 (require)",
@@ -10023,7 +9795,7 @@
     },
     "verify": {
       "builders": [
-        "src/labs/conformance/03-strategy-contracts.ts:154 (verify)",
+        "src/labs/conformance/03-strategy-contracts.ts:157 (verify)",
         "tests/framework/strategy.test.mjs:32 (verify)",
         "tests/framework/strategy.test.mjs:186 (verify)",
         "tests/framework/strategy.test.mjs:193 (verify)"
@@ -10032,8 +9804,8 @@
     },
     "checkpoint": {
       "builders": [
-        "src/labs/conformance/03-strategy-contracts.ts:157 (checkpoint)",
-        "src/labs/conformance/03-strategy-contracts.ts:167 (checkpoint)",
+        "src/labs/conformance/03-strategy-contracts.ts:160 (checkpoint)",
+        "src/labs/conformance/03-strategy-contracts.ts:170 (checkpoint)",
         "src/labs/lab.ts:303 (checkpoint)",
         "src/labs/lab.ts:323 (checkpoint)",
         "tests/framework/strategy.test.mjs:29 (checkpoint)",
@@ -10083,8 +9855,8 @@
         "name": "defineTransformation",
         "users": {
           "src/labs": [
-            "src/labs/conformance/03-strategy-contracts.ts",
             "src/labs/contracts.ts",
+            "src/labs/effects.ts",
             "src/labs/lab.ts"
           ],
           "src/tensor": [
@@ -10121,6 +9893,7 @@
             "src/framework/passes/transformation.ts"
           ],
           "src/labs": [
+            "src/labs/effects.ts",
             "src/labs/lab.ts"
           ],
           "src/typed": [
@@ -10149,7 +9922,8 @@
             "tests/framework/cross-transformation.test.mjs",
             "tests/framework/one-runner.test.mjs",
             "tests/framework/r3-defects.test.mjs",
-            "tests/framework/transformation-drivers.test.mjs"
+            "tests/framework/transformation-drivers.test.mjs",
+            "tests/labs/effects-objectives.test.mjs"
           ]
         }
       },
@@ -10173,7 +9947,8 @@
           ],
           "tests": [
             "tests/framework/contracts.test.mjs",
-            "tests/framework/r3-defects.test.mjs"
+            "tests/framework/r3-defects.test.mjs",
+            "tests/labs/effects-objectives.test.mjs"
           ]
         }
       },
@@ -10213,7 +9988,8 @@
             "tests/framework/query-steps.test.mjs",
             "tests/framework/r3-defects.test.mjs",
             "tests/framework/separable-analysis.test.mjs",
-            "tests/framework/transformation-drivers.test.mjs"
+            "tests/framework/transformation-drivers.test.mjs",
+            "tests/labs/effects-objectives.test.mjs"
           ]
         }
       },
@@ -10229,135 +10005,40 @@
             "src/framework/passes/transformation.ts",
             "src/framework/strategy/chain.ts"
           ],
+          "src/labs": [
+            "src/labs/objectives.ts"
+          ],
           "src/typed": [
             "src/typed/analyses.ts"
           ]
         }
       }
     ],
-    "effect": [
-      {
-        "name": "defineEffect",
-        "users": {
-          "src/labs": [
-            "src/labs/conformance/03-strategy-contracts.ts"
-          ],
-          "tests": [
-            "tests/framework/contracts.test.mjs",
-            "tests/framework/separable-analysis.test.mjs"
-          ]
-        }
-      },
-      {
-        "name": "EffectDefinition",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts",
-            "src/framework/contracts/definitions.ts"
-          ]
-        }
-      }
-    ],
-    "objective": [
-      {
-        "name": "defineObjective",
-        "users": {
-          "src/labs": [
-            "src/labs/contracts.ts"
-          ],
-          "tests": [
-            "tests/framework/contracts.test.mjs"
-          ]
-        }
-      },
-      {
-        "name": "ObjectiveDefinition",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts",
-            "src/framework/contracts/definitions.ts"
-          ]
-        }
-      }
-    ],
-    "resource": [
-      {
-        "name": "MemoryResources",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts"
-          ],
-          "src/labs": [
-            "src/labs/conformance/03-strategy-contracts.ts"
-          ],
-          "tests": [
-            "tests/framework/contracts.test.mjs"
-          ]
-        }
-      },
-      {
-        "name": "ResourceDependency",
-        "users": {}
-      },
-      {
-        "name": "ResourcePort",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts",
-            "src/framework/contracts/effects.ts"
-          ]
-        }
-      },
-      {
-        "name": "ResourceStamp",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts",
-            "src/framework/contracts/effects.ts"
-          ]
-        }
-      },
-      {
-        "name": "ResourceValue",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/effects.ts"
-          ]
-        }
-      },
-      {
-        "name": "ResourceWrite",
-        "users": {
-          "src/framework": [
-            "src/framework/contracts/analysis-manager.ts",
-            "src/framework/contracts/effects.ts"
-          ]
-        }
-      }
-    ]
+    "effect": [],
+    "objective": [],
+    "resource": []
   },
   "members": {
-    "beginTransformation": [
-      "src/labs/conformance/03-strategy-contracts.ts:88",
-      "src/labs/lab.ts:530",
-      "src/labs/lab.ts:585",
-      "tests/framework/contracts.test.mjs:87",
-      "tests/framework/contracts.test.mjs:105",
-      "tests/framework/contracts.test.mjs:129",
-      "tests/framework/contracts.test.mjs:137",
-      "tests/framework/contracts.test.mjs:208"
-    ],
+    "beginTransformation": [],
     "beginFrom": [],
     "verifyTransformation": [
+      "src/labs/effects.ts:277",
+      "src/labs/conformance/03-strategy-contracts.ts:86",
       "src/labs/lab.ts:384",
+      "src/labs/lab.ts:533",
+      "src/labs/lab.ts:589",
+      "tests/framework/contracts.test.mjs:37",
       "tests/framework/contracts.test.mjs:45",
       "tests/framework/contracts.test.mjs:46",
       "tests/framework/contracts.test.mjs:52",
       "tests/framework/contracts.test.mjs:53",
       "tests/framework/contracts.test.mjs:62",
-      "tests/framework/contracts.test.mjs:114",
-      "tests/framework/contracts.test.mjs:130",
-      "tests/framework/contracts.test.mjs:172",
+      "tests/framework/contracts.test.mjs:78",
+      "tests/framework/contracts.test.mjs:87",
+      "tests/framework/contracts.test.mjs:98",
+      "tests/framework/contracts.test.mjs:99",
+      "tests/framework/contracts.test.mjs:106",
+      "tests/framework/contracts.test.mjs:120",
       "tests/framework/correspondence-entities.test.mjs:37",
       "tests/framework/correspondence-entities.test.mjs:78",
       "tests/framework/correspondence-entities.test.mjs:98",
@@ -10370,33 +10051,26 @@
     "verifyTransformationSync": [],
     "verifyTransformationSteps": [],
     "execute": [
-      "src/labs/conformance/03-strategy-contracts.ts:274",
-      "src/labs/conformance/03-strategy-contracts.ts:275",
+      "src/labs/conformance/03-strategy-contracts.ts:277",
       "src/labs/conformance/03-strategy-contracts.ts:278",
-      "src/labs/conformance/03-strategy-contracts.ts:311",
-      "src/labs/conformance/03-strategy-contracts.ts:315",
-      "tests/framework/contracts.test.mjs:37",
-      "tests/framework/contracts.test.mjs:75",
-      "tests/framework/contracts.test.mjs:77",
-      "tests/framework/contracts.test.mjs:77",
-      "tests/framework/contracts.test.mjs:77",
-      "tests/framework/contracts.test.mjs:85",
-      "tests/framework/contracts.test.mjs:86",
-      "tests/framework/contracts.test.mjs:148",
-      "tests/framework/contracts.test.mjs:158",
-      "tests/framework/contracts.test.mjs:165",
-      "tests/framework/contracts.test.mjs:200",
+      "src/labs/conformance/03-strategy-contracts.ts:281",
+      "src/labs/conformance/03-strategy-contracts.ts:314",
+      "src/labs/conformance/03-strategy-contracts.ts:318",
       "tests/framework/one-runner.test.mjs:374",
       "tests/framework/one-runner.test.mjs:385",
       "tests/framework/one-runner.test.mjs:390",
       "tests/framework/strategy.test.mjs:22",
+      "tests/labs/effects-objectives.test.mjs:27",
+      "tests/labs/effects-objectives.test.mjs:28",
+      "tests/labs/effects-objectives.test.mjs:29",
+      "tests/labs/effects-objectives.test.mjs:41",
       "tests/tensor/r3-tix-in-plans.test.mjs:35",
       "tests/tensor/r3-tix-in-plans.test.mjs:41",
       "tests/tensor/r3-tix-in-plans.test.mjs:52"
     ],
     "setPassPolicy": [
       "src/labs/lab.ts:526",
-      "src/labs/lab.ts:578",
+      "src/labs/lab.ts:567",
       "tests/framework/pass-policy.test.mjs:30",
       "tests/framework/pass-policy.test.mjs:44",
       "tests/framework/pass-policy.test.mjs:56",
@@ -10425,8 +10099,8 @@
       "tests/framework/pass-policy.test.mjs:180"
     ],
     "recordExtension": [
-      "src/labs/lab.ts:820",
-      "src/labs/lab.ts:821",
+      "src/labs/lab.ts:811",
+      "src/labs/lab.ts:812",
       "tests/framework/run-extensions.test.mjs:9",
       "tests/framework/run-extensions.test.mjs:11",
       "tests/framework/run-extensions.test.mjs:17",
@@ -10570,22 +10244,22 @@
     "src/framework/ir/attribution.ts:84",
     "src/framework/ir/attribution.ts:84",
     "src/conformance/05-custom-adapter.ts:72",
-    "src/framework/contracts/definitions.ts:194",
-    "src/framework/contracts/definitions.ts:223",
-    "src/framework/contracts/definitions.ts:224",
-    "src/framework/contracts/definitions.ts:243",
-    "src/framework/contracts/definitions.ts:243",
+    "src/framework/contracts/definitions.ts:161",
+    "src/framework/contracts/definitions.ts:190",
+    "src/framework/contracts/definitions.ts:191",
+    "src/framework/contracts/definitions.ts:210",
+    "src/framework/contracts/definitions.ts:210",
     "src/framework/contracts/differential.ts:274",
     "src/framework/contracts/differential.ts:279",
     "src/framework/contracts/differential.ts:328",
     "src/framework/contracts/differential.ts:346",
+    "src/framework/contracts/analysis-manager.ts:1414",
+    "src/framework/contracts/analysis-manager.ts:1603",
+    "src/framework/contracts/analysis-manager.ts:1604",
+    "src/framework/contracts/analysis-manager.ts:1605",
+    "src/framework/contracts/analysis-manager.ts:1606",
     "src/framework/contracts/analysis-manager.ts:1624",
-    "src/framework/contracts/analysis-manager.ts:1889",
-    "src/framework/contracts/analysis-manager.ts:1890",
-    "src/framework/contracts/analysis-manager.ts:1891",
-    "src/framework/contracts/analysis-manager.ts:1892",
-    "src/framework/contracts/analysis-manager.ts:1913",
-    "src/framework/contracts/analysis-manager.ts:1914",
+    "src/framework/contracts/analysis-manager.ts:1625",
     "src/framework/check/application.ts:128",
     "src/framework/check/application.ts:128",
     "src/framework/check/application.ts:243",
@@ -10695,13 +10369,13 @@
     "src/labs/constraints.ts:305",
     "src/labs/constraints.ts:347",
     "src/labs/rules.ts:88",
-    "src/labs/conformance/03-strategy-contracts.ts:193",
+    "src/labs/conformance/03-strategy-contracts.ts:196",
     "src/labs/lab.ts:423",
-    "src/labs/lab.ts:903",
-    "src/labs/lab.ts:928",
-    "src/labs/lab.ts:931",
-    "src/labs/lab.ts:949",
-    "src/labs/lab.ts:951",
+    "src/labs/lab.ts:894",
+    "src/labs/lab.ts:919",
+    "src/labs/lab.ts:922",
+    "src/labs/lab.ts:940",
+    "src/labs/lab.ts:942",
     "src/stdlib/affine/forms.ts:48",
     "src/stdlib/affine/forms.ts:48",
     "src/stdlib/affine/forms.ts:48",
@@ -11783,10 +11457,7 @@
     "tests/framework/c1-evidence.test.mjs:516",
     "tests/framework/contracts.test.mjs:46",
     "tests/framework/contracts.test.mjs:53",
-    "tests/framework/contracts.test.mjs:86",
-    "tests/framework/contracts.test.mjs:148",
-    "tests/framework/contracts.test.mjs:148",
-    "tests/framework/contracts.test.mjs:179",
+    "tests/framework/contracts.test.mjs:127",
     "tests/framework/core-data.test.mjs:36",
     "tests/framework/cross-transformation.test.mjs:64",
     "tests/framework/cross-transformation.test.mjs:323",
@@ -11876,7 +11547,7 @@
     "tests/framework/runtime.test.mjs:101",
     "tests/framework/runtime.test.mjs:106",
     "tests/framework/runtime.test.mjs:107",
-    "tests/framework/separable-analysis.test.mjs:145",
+    "tests/framework/separable-analysis.test.mjs:144",
     "tests/framework/strategy.test.mjs:47",
     "tests/framework/strategy.test.mjs:61",
     "tests/framework/strategy.test.mjs:61",
@@ -11905,6 +11576,7 @@
     "tests/framework/transformation-drivers.test.mjs:161",
     "tests/framework/transformation-drivers.test.mjs:161",
     "tests/framework/transformation-drivers.test.mjs:181",
+    "tests/labs/effects-objectives.test.mjs:28",
     "tests/labs/ir-examples.test.mjs:22",
     "tests/labs/ir-examples.test.mjs:37",
     "tests/labs/ir-examples.test.mjs:38",

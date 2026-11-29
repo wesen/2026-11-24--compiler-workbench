@@ -1,0 +1,264 @@
+{
+ "expressions/default": {
+  "after": "bed41550b98d91a33b4d07195fef5bbcaf07b803a3abbb3fb671a48217c8d215",
+  "executions": 5,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "edit/2:accepted",
+   "edit/3:accepted"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "edit/2:accepted:4:2",
+   "edit/3:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1"
+  ],
+  "facts": 5,
+  "analyses": 5,
+  "definitions": [
+   "type:contract.check-result",
+   "ir:ir-lab.expression",
+   "invariant:ir-lab.expression.equivalent",
+   "transformation:ir-lab.expression.transform",
+   "property:ir-lab.expression.well-formed",
+   "analysis:ir-lab.expression.well-formed-analysis",
+   "transformation:ir-lab.expressions.source.contract"
+  ],
+  "events": 32
+ },
+ "expressions/warm": {
+  "after": "bed41550b98d91a33b4d07195fef5bbcaf07b803a3abbb3fb671a48217c8d215",
+  "executions": 7,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "edit/2:accepted",
+   "edit/3:accepted",
+   "source:accepted:cached",
+   "pass:accepted:cached"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "edit/2:accepted:4:2",
+   "edit/3:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1",
+   "source:accepted:1:1"
+  ],
+  "facts": 5,
+  "analyses": 5,
+  "definitions": [
+   "type:contract.check-result",
+   "ir:ir-lab.expression",
+   "invariant:ir-lab.expression.equivalent",
+   "transformation:ir-lab.expression.transform",
+   "property:ir-lab.expression.well-formed",
+   "analysis:ir-lab.expression.well-formed-analysis",
+   "transformation:ir-lab.expressions.source.contract"
+  ],
+  "events": 41
+ },
+ "scenes/default": {
+  "after": "5173d153eed198f630d9ce78d2b9ffe5a5cfce1f593edf0476a5f1faa8f533c9",
+  "executions": 3,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1"
+  ],
+  "facts": 3,
+  "analyses": 3,
+  "definitions": [
+   "type:contract.check-result",
+   "ir:ir-lab.scene",
+   "invariant:ir-lab.scene.placements-equivalent",
+   "transformation:ir-lab.scene.transform",
+   "property:ir-lab.scene.well-formed",
+   "analysis:ir-lab.scene.well-formed-analysis",
+   "transformation:ir-lab.scenes.source.contract"
+  ],
+  "events": 18
+ },
+ "scenes/warm": {
+  "after": "5173d153eed198f630d9ce78d2b9ffe5a5cfce1f593edf0476a5f1faa8f533c9",
+  "executions": 5,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "source:accepted:cached",
+   "pass:accepted:cached"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1",
+   "source:accepted:1:1"
+  ],
+  "facts": 3,
+  "analyses": 3,
+  "definitions": [
+   "type:contract.check-result",
+   "ir:ir-lab.scene",
+   "invariant:ir-lab.scene.placements-equivalent",
+   "transformation:ir-lab.scene.transform",
+   "property:ir-lab.scene.well-formed",
+   "analysis:ir-lab.scene.well-formed-analysis",
+   "transformation:ir-lab.scenes.source.contract"
+  ],
+  "events": 27
+ },
+ "meshes/default": {
+  "after": "c046ac952fa396a9cdcdc1dff318177804fe890d3d4ae82ba3b79d08384581aa",
+  "executions": 5,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "edit/1:accepted"
+  ],
+  "set": [
+   "edit/1:accepted:4:1",
+   "edit/1:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1"
+  ],
+  "facts": 4,
+  "analyses": 6,
+  "definitions": [
+   "type:contract.check-result",
+   "type:contract.finite-number",
+   "ir:ir-lab.mesh",
+   "invariant:ir-lab.mesh.approximation",
+   "objective:ir-lab.mesh.minimize-triangles",
+   "transformation:ir-lab.mesh.transform",
+   "analysis:ir-lab.mesh.triangle-count",
+   "property:ir-lab.mesh.well-formed",
+   "analysis:ir-lab.mesh.well-formed-analysis",
+   "transformation:ir-lab.meshes.source.contract"
+  ],
+  "events": 33
+ },
+ "meshes/warm": {
+  "after": "c046ac952fa396a9cdcdc1dff318177804fe890d3d4ae82ba3b79d08384581aa",
+  "executions": 8,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "edit/1:accepted",
+   "source:accepted:cached",
+   "pass:accepted:cached",
+   "pass:accepted:cached"
+  ],
+  "set": [
+   "edit/1:accepted:4:1",
+   "edit/1:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1",
+   "source:accepted:1:1"
+  ],
+  "facts": 4,
+  "analyses": 6,
+  "definitions": [
+   "type:contract.check-result",
+   "type:contract.finite-number",
+   "ir:ir-lab.mesh",
+   "invariant:ir-lab.mesh.approximation",
+   "objective:ir-lab.mesh.minimize-triangles",
+   "transformation:ir-lab.mesh.transform",
+   "analysis:ir-lab.mesh.triangle-count",
+   "property:ir-lab.mesh.well-formed",
+   "analysis:ir-lab.mesh.well-formed-analysis",
+   "transformation:ir-lab.meshes.source.contract"
+  ],
+  "events": 50
+ },
+ "constraints/default": {
+  "after": "cfbcce02609516b5ccb4a48ca1d931f1f2b2675be89e30ea0b78b4b3ebad1f15",
+  "executions": 5,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "pass:accepted",
+   "edit/5:accepted"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "edit/5:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1"
+  ],
+  "facts": 5,
+  "analyses": 6,
+  "definitions": [
+   "type:contract.check-result",
+   "type:contract.json",
+   "ir:ir-lab.constraints",
+   "analysis:ir-lab.constraints.decomposition",
+   "invariant:ir-lab.constraints.solution-equivalent",
+   "transformation:ir-lab.constraints.source.contract",
+   "transformation:ir-lab.constraints.transform",
+   "property:ir-lab.constraints.well-formed",
+   "analysis:ir-lab.constraints.well-formed-analysis"
+  ],
+  "events": 33
+ },
+ "constraints/warm": {
+  "after": "cfbcce02609516b5ccb4a48ca1d931f1f2b2675be89e30ea0b78b4b3ebad1f15",
+  "executions": 8,
+  "order": [
+   "source:accepted",
+   "pass:accepted",
+   "edit/1:accepted",
+   "pass:accepted",
+   "edit/5:accepted",
+   "source:accepted:cached",
+   "pass:accepted:cached",
+   "pass:accepted:cached"
+  ],
+  "set": [
+   "edit/1:accepted:4:2",
+   "edit/5:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "pass:accepted:4:2",
+   "source:accepted:1:1",
+   "source:accepted:1:1"
+  ],
+  "facts": 5,
+  "analyses": 6,
+  "definitions": [
+   "type:contract.check-result",
+   "type:contract.json",
+   "ir:ir-lab.constraints",
+   "analysis:ir-lab.constraints.decomposition",
+   "invariant:ir-lab.constraints.solution-equivalent",
+   "transformation:ir-lab.constraints.source.contract",
+   "transformation:ir-lab.constraints.transform",
+   "property:ir-lab.constraints.well-formed",
+   "analysis:ir-lab.constraints.well-formed-analysis"
+  ],
+  "events": 48
+ }
+}

@@ -13,10 +13,8 @@ import type {
   AnyDefinition,
   CheckResult,
   DefinitionDescriptor,
-  EffectDefinition,
   IRType,
   InvariantDefinition,
-  ObjectiveDefinition,
   Ports,
   PropertyDefinition,
   TransformationDefinition,
@@ -82,19 +80,8 @@ export const defineIR = <T>(d: Omit<IRType<T>, 'category'>): IRType<T> => {
     category: 'ir',
   });
 };
-export const defineEffect = <T>(d: Omit<EffectDefinition<T>, 'category'>): EffectDefinition<T> => {
-  portType(d.type, 'type');
-  if (!nonempty(d.resource) || !['read', 'write'].includes(d.access))
-    throw new Error('Effect needs resource and read/write access');
-  return base({
-    ...d,
-    category: 'effect',
-  });
-};
 export const defineAnalysis = <S, R>(
-  d: Omit<AnalysisDefinition<S, R>, 'category' | 'effects'> & {
-    effects?: readonly EffectDefinition[];
-  },
+  d: Omit<AnalysisDefinition<S, R>, 'category'>,
 ): AnalysisDefinition<S, R> => {
   portType(d.input, 'ir');
   portType(d.output, 'type');
@@ -104,10 +91,8 @@ export const defineAnalysis = <S, R>(
     (!nonempty(d.transfer.id) || !nonempty(d.transfer.version) || typeof d.transfer.verify !== 'function')
   )
     throw new Error('Analysis transfer needs exact rule identity and verifier');
-  if (d.effects?.some(e => e.access === 'write')) throw new Error('Analyses cannot declare write effects');
   return base({
     ...d,
-    effects: d.effects ?? [],
     category: 'analysis',
   });
 };
@@ -127,42 +112,29 @@ export const defineProperty = <S>(d: Omit<PropertyDefinition<S>, 'category'>): P
   });
 };
 export const defineInvariant = <P extends Ports>(
-  d: Omit<InvariantDefinition<P>, 'category' | 'effects'> & {
-    effects?: readonly EffectDefinition[];
-  },
+  d: Omit<InvariantDefinition<P>, 'category'>,
 ): InvariantDefinition<P> => {
   ports(d.inputs);
   if (typeof d.check !== 'function') throw new Error('Invariant needs a checker');
-  if (d.effects?.some(e => e.access === 'write')) throw new Error('Invariants cannot declare write effects');
   return base({
     ...d,
-    effects: d.effects ?? [],
     category: 'invariant',
-  });
-};
-export const defineObjective = <S>(d: Omit<ObjectiveDefinition<S>, 'category'>): ObjectiveDefinition<S> => {
-  if (!['min', 'max'].includes(d.direction)) throw new Error('Objective direction must be min/max');
-  return base({
-    ...d,
-    category: 'objective',
   });
 };
 export function defineTransformation<I extends Ports, O extends Ports>(
   d: Omit<
     TransformationDefinition<I, O>,
-    'category' | 'requires' | 'preserves' | 'ensures' | 'establishes' | 'effects' | 'cache' | 'correspondence'
+    'category' | 'requires' | 'preserves' | 'ensures' | 'establishes' | 'cache' | 'correspondence'
   > &
     Partial<
       Pick<
         TransformationDefinition<I, O>,
-        'requires' | 'preserves' | 'ensures' | 'establishes' | 'effects' | 'cache' | 'correspondence'
+        'requires' | 'preserves' | 'ensures' | 'establishes' | 'cache' | 'correspondence'
       >
     >,
 ): TransformationDefinition<I, O> {
   ports(d.inputs);
   ports(d.outputs);
-  if (d.run !== undefined && typeof d.run !== 'function')
-    throw new Error('Transformation run must be a function');
   const result = base({
     ...d,
     category: 'transformation' as const,
@@ -170,14 +142,9 @@ export function defineTransformation<I extends Ports, O extends Ports>(
     preserves: d.preserves ?? [],
     ensures: d.ensures ?? [],
     establishes: d.establishes ?? [],
-    effects: d.effects ?? [],
     cache: d.cache ?? 'pure',
     correspondence: d.correspondence ?? [],
   });
-  if (result.cache === 'pure' && result.effects.length)
-    throw new Error('Pure transformation cannot declare resource effects');
-  if (result.cache !== 'never' && result.effects.some(e => e.access === 'write'))
-    throw new Error('Write effects require cache: never');
   if (!['pure', 'tracked', 'never'].includes(result.cache)) throw new Error('Invalid cache policy');
   const selector = (
     s: {
