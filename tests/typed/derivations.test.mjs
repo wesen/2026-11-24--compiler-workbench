@@ -15,7 +15,7 @@ const { correspondenceFromDerivation, inPlaceInput, locality, validateDerivation
 const { makeCorrespondence } = await import('../../dist/framework/ir/correspondence.js');
 const { canonical } = await import('../../dist/framework/core/data.js');
 const T = await import('../../dist/tensor/index.js');
-const { applyNativePassSync } = await import('../../dist/framework/passes/index.js');
+const { applyTransformationSync } = await import('../../dist/framework/passes/index.js');
 const { inlinePass, mergedInto } = await import('../../dist/tensor/passes.js');
 
 const open = id => Program.fromProject(projectSource(id, projectFiles(id)));
@@ -174,7 +174,11 @@ test('both policies as queries over the same records: 203 (scoped) and 395 (in-p
 
 test('Tix inline records which statement was merged into which, and the correspondence says the merge (F40)', () => {
   const p = T.compileTix('fn f(x:f32[N]):f32[N]{a[i]=x[i]*2;b[i]=a[i]+1;return b;}');
-  const r = applyNativePassSync(inlinePass, p.current, () => ({ ok: true }));
+  const inline = {
+    ...inlinePass,
+    obligations: { ...inlinePass.obligations, ensures: [{ id: 'gate', check: () => ({ ok: true }) }] },
+  };
+  const r = applyTransformationSync(inline, p.current);
   assert.ok(r.changed);
   assert.deepEqual(
     r.derivation.steps.map(s => [s.by, s.consumes, s.produces, s.relation]),
@@ -193,7 +197,7 @@ test('Tix inline records which statement was merged into which, and the correspo
   assert.equal(mergedInto(r.derivation).get('f/a'), 'f/b');
   // a derivation with a step that names a statement the module does not have is refused
   const broken = {
-    ...inlinePass,
+    ...inline,
     prepare: ctx => {
       const out = inlinePass.prepare(ctx);
       return {
@@ -205,7 +209,7 @@ test('Tix inline records which statement was merged into which, and the correspo
       };
     },
   };
-  assert.throws(() => applyNativePassSync(broken, p.current, () => ({ ok: true })), /consumes f\/zz/);
+  assert.throws(() => applyTransformationSync(broken, p.current), /consumes f\/zz/);
 });
 
 test('the audit: what the rule tables re-derive is what the cited steps recorded, on every rule-licensed chain', async () => {

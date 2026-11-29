@@ -6,7 +6,7 @@ import type { TransformationResult } from '../framework/passes/index.js';
 import {
   applyTransformationSync,
   passAlgorithm,
-  type PassLike,
+  type Transformation,
   type PassResult,
 } from '../framework/passes/index.js';
 import {
@@ -114,7 +114,7 @@ export function optimizeTix(program: TixProgram, passes: string[]) {
 
 /** A Tix pass as a strategy algorithm: the pass runner, with the origin its meaning gate compares against. */
 export function tixAlgorithm(
-  pass: PassLike<Module>,
+  pass: Transformation<Module>,
   { origin, onResult }: { origin: Artifact<Module>; onResult?: (result: PassResult<Module>) => void },
 ) {
   return passAlgorithm(pass, { contractInputs: () => ({ origin }), onResult });

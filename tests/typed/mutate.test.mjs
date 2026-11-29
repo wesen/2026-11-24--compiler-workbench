@@ -13,7 +13,7 @@ const { storeOf } = await import('../../dist/typed/ir.js');
 const { ANALYSES, liveView } = await import('../../dist/typed/analyses.js');
 const { casesFrom, meaningKept } = await import('../../dist/typed/evaluate.js');
 const { optimizationContract } = await import('../../dist/typed/passes.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 const Mu = await import('../../dist/typed/mutate.js');
 const S = await import('../../dist/typed/cases-strong.js');
 const { show, showStmt } = await import('../../dist/typed/listing.js');
@@ -66,7 +66,7 @@ test('IRWB-005: every mutant of Blend and of the f32 fixture is a valid, changed
     const sites = await sitesOf(p);
     assert.ok(sites.length > 20);
     for (const s of sites) {
-      const r = await applyPass(Mu.mutantPass, p.head, { manager: p.manager, params: { site: s } });
+      const r = await applyTransformation(Mu.mutantPass, p.head, { manager: p.manager, params: { site: s } });
       assert.ok(r.changed, `${s.operator} ${s.variant} ${s.text}`);
       assert.notEqual(r.artifact.revision, p.head.revision);
     }
@@ -78,7 +78,7 @@ test('IRWB-005: a mutant is judged by Program.apply as a pass is, and checkInvar
   const p = await open('blend');
   const sites = await sitesOf(p);
   for (const s of sites) {
-    const mutant = (await applyPass(Mu.mutantPass, p.head, { manager: p.manager, params: { site: s } })).artifact;
+    const mutant = (await applyTransformation(Mu.mutantPass, p.head, { manager: p.manager, params: { site: s } })).artifact;
     const ev = await p.manager.checkInvariant(meaningKept({ inputs: p.inputs, count: 40, seed: 7 }), { origin: p.origin, candidate: mutant });
     let accepted;
     try {
@@ -161,12 +161,19 @@ test('IRWB-005: the strong contract accepts every O2 revision of Blend and rejec
   const p = await open('blend', null);
   const contract = S.strongOptimizationContract({ inputs: p.inputs });
   for (const name of ['cfg', 'fold', 'simplify', 'constprop', 'dce', 'licm']) {
-    const r = await applyPass(p.resolvePass(name), p.head, { manager: p.manager, contract, contractInputs: { origin: p.origin } });
+    const pass = p.resolvePass(name);
+    const checked = { ...pass, obligations: { ...pass.obligations, ensures: [contract] } };
+    const r = await applyTransformation(checked, p.head, { manager: p.manager, inputs: { origin: p.origin } });
     if (r.changed) p.revisions.push({ rev: p.rev + 1, pass: name, artifact: r.artifact, edits: [], ms: 0 });
   }
   const w = await open('wrong-shift', null);
+  const pass = w.resolvePass('div-to-shift');
+  const checked = {
+    ...pass,
+    obligations: { ...pass.obligations, ensures: [S.strongOptimizationContract({ inputs: w.inputs })] },
+  };
   await assert.rejects(
-    applyPass(w.resolvePass('div-to-shift'), w.head, { manager: w.manager, contract: S.strongOptimizationContract({ inputs: w.inputs }), contractInputs: { origin: w.origin } }),
+    applyTransformation(checked, w.head, { manager: w.manager, inputs: { origin: w.origin } }),
     /contractRejected/,
   );
 });

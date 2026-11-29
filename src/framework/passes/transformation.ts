@@ -20,9 +20,6 @@
  * The lifecycle: needs, requires, eligible, prepare, unchanged?, writes, ensures, preserves, publish. Nothing is
  * published unless all of it succeeds (F33; the helpers are in define-pass.ts).
  *
- * `definePass`, `applyPass` and `applyNativePassSync` are the earlier spellings, kept as a constructor and two
- * wrappers of this runner (see each).
- *
  * IRWB-061 (K1: ports in, ports out; a same-IR pass is the special case). A transformation may map one IR to
  * another: `transformation({ from, to, ... })` is its cross form (`CrossTransformation`), run by the same runner
  * and drivers. Where the two forms differ:
@@ -82,7 +79,6 @@ import {
   type Needs,
   type PassResult,
   type PassRunContext,
-  type PassSpec,
   type PreservationOutcome,
 } from './define-pass.js';
 
@@ -129,10 +125,10 @@ export interface TransformationSpec<S, N extends Needs, P = unknown> {
   readonly id: string;
   readonly version: string;
   readonly description: string;
-  readonly ir: PassSpec<S, N, P>['ir'];
-  readonly adapter: PassSpec<S, N, P>['adapter'];
+  readonly ir: IRType<S>;
+  readonly adapter: IRAdapter<S>;
   readonly needs?: N;
-  readonly writes: PassSpec<S, N, P>['writes'];
+  readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
   readonly relation: Relation;
   eligible?(ctx: EligibleContext<S, N, P>): CheckResult;
   prepare(ctx: PassRunContext<S, N, P>): void | NativeResult<S> | Promise<void | NativeResult<S>>;
@@ -241,48 +237,6 @@ export function transformation(
   });
 }
 
-/**
- * A pass written in the earlier spelling (`PassSpec`), or a transformation with fields of that spelling laid over
- * it (`{ ...pass, run }`, `{ ...pass, preserves }`, as tests and probes build variants). Each earlier field, when
- * present, replaces its counterpart: `run` is `prepare`, `legal` is `eligible`, `preserves` is
- * `obligations.preserves`, and `contract` is the one `ensures` obligation. An undeclared relation is `'exact'`.
- */
-export type PassLike<S, N extends Needs = Needs, P = unknown> =
-  | Transformation<S, N, P>
-  | (Partial<TransformationSpec<S, N, P>> & PassSpec<S, N, P>);
-
-const EARLIER = ['run', 'legal', 'preserves', 'contract'] as const;
-export function asTransformation<S, N extends Needs, P>(pass: PassLike<S, N, P>): Transformation<S, N, P> {
-  if (!EARLIER.some(k => k in pass) && isTransformation(pass as Transformation<S, N, P>))
-    return pass as Transformation<S, N, P>;
-  const { run, legal, preserves, contract, ...rest } = pass as Partial<TransformationSpec<S, N, P>> &
-    PassSpec<S, N, P>;
-  if (legal !== undefined && typeof legal !== 'function')
-    throw new Error(`Pass ${rest.id}: legal must be a function`);
-  if (run === undefined && rest.prepare === undefined) throw new Error(`Pass ${rest.id} needs run`);
-  return transformation<S, N, P>({
-    ...rest,
-    relation: rest.relation ?? 'exact',
-    prepare: run ?? rest.prepare!,
-    eligible: legal ?? rest.eligible,
-    obligations: {
-      requires: rest.obligations?.requires,
-      ensures: contract ? [contract] : rest.obligations?.ensures,
-      preserves: preserves ?? rest.obligations?.preserves,
-    },
-  });
-}
-
-/**
- * The constructor for the earlier spelling. Kept because the schedule passes (src/tensor/schedule.ts) and about
- * 13 test sites are written in it; what it returns is a transformation like any other.
- */
-export function definePass<S, N extends Needs = {}, P = unknown>(
-  spec: PassSpec<S, N, P>,
-): Transformation<S, N, P> {
-  return asTransformation<S, N, P>(spec);
-}
-
 export const isTransformation = <S, N extends Needs, P>(pass: unknown): pass is Transformation<S, N, P> =>
   typeof (pass as Partial<Transformation<S, N, P>> | undefined)?.prepare === 'function' &&
   typeof (pass as Partial<Transformation<S, N, P>>).relation === 'string' &&
@@ -306,7 +260,7 @@ export interface TransformationOptions<S, P, Out = S> {
    * candidate is visible only after every obligation has passed), so a store may not be given.
    */
   readonly pending?: { readonly reason: string };
-  /** As `ApplyOptions.auditPreservation`: check every claim, computing the fact on the input when it is absent. */
+  /** Check every claim, computing the fact on the input when it is absent. */
   readonly auditPreservation?: boolean;
 }
 
@@ -810,56 +764,4 @@ export function applyTransformationSync(
   options?: TransformationOptions<any, any, any>,
 ): TransformationResult<any, any> {
   return driveSync(runTransformation(t as Transformation<any, any, any>, before, options), `Pass ${t.id}`);
-}
-
-/**
- * The transformation with `gate` as its one `ensures` obligation, in place of its own. The earlier entry points
- * (`applyPass`'s `contract`, `applyNativePassSync`'s gate, the bridge's `contract`) each name the gate of an
- * application this way; `TransformationOptions.ensures` adds obligations instead.
- */
-export function gatedBy<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  gate: Ensures<S, P> | undefined,
-): Transformation<S, N, P> {
-  return gate ? { ...t, obligations: { ...t.obligations, ensures: [gate] } } : t;
-}
-
-/** `applyPass`'s options: `TransformationOptions` with the gate and the inputs under their earlier names. */
-export interface ApplyOptions<P> extends Omit<TransformationOptions<any, P>, 'inputs' | 'ensures'> {
-  readonly manager: AnalysisManager;
-  /** The application's inputs beside `input`, e.g. `{ origin: r0 }` for a check against the original program. */
-  readonly contractInputs?: ApplicationInputs;
-  /** The gate of this application, in place of the pass's own (e.g. a contract with a project's case inputs). */
-  readonly contract?: TransformationDefinition<any, any>;
-}
-/**
- * `applyTransformation` under its earlier name and options, for a pass in either spelling. Kept as a wrapper
- * because tests and tools call it at 39 sites; the framework's and the domains' own code calls
- * `applyTransformation`.
- */
-export function applyPass<S, N extends Needs, P>(
-  pass: PassLike<S, N, P>,
-  before: Artifact<S>,
-  { contract, contractInputs, ...options }: ApplyOptions<P>,
-): Promise<TransformationResult<S>> {
-  return applyTransformation(gatedBy(asTransformation(pass), contract), before, {
-    ...options,
-    inputs: contractInputs,
-  });
-}
-
-/**
- * `applyTransformationSync` with the caller's gate as the one `ensures` obligation, in place of the pass's own.
- * Kept as a wrapper because the schedule passes' caller (src/tensor/schedule.ts) hands its gate over this way.
- * The runner is the same one, so a pass with needs, preservation claims or an edit runs here too when the caller
- * could give it a manager; this signature has no place for one, and such a pass is refused for that reason.
- */
-export function applyNativePassSync<S, P>(
-  pass: PassLike<S, {}, P>,
-  before: Artifact<S>,
-  gate: (before: Artifact<S>, candidate: Artifact<S>) => CheckResult,
-  params?: P,
-): TransformationResult<S> {
-  const check = (c: EnsuresContext<S, P>) => gate(c.before, c.candidate);
-  return applyTransformationSync(gatedBy(asTransformation(pass), { id: 'gate', check }), before, { params });
 }
