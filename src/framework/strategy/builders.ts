@@ -75,24 +75,11 @@ export const chooseBest = (
     decisionAs?: string;
   } = {},
 ) => immutable({ id, kind: 'chooseBest' as const, candidates, objective, constraints: [], ...options });
-export const conditional = (
-  id: string,
-  predicate: AlgorithmRef,
-  then: StrategyNode,
-  otherwise: StrategyNode,
-  options: CallOptions & Common = {},
-) => immutable({ id, kind: 'conditional' as const, predicate, then, else: otherwise, ...options });
 export const repeatUntilStable = (
   id: string,
   body: StrategyNode,
   options: Common & { maxIterations: number; identity?: AlgorithmRef },
 ) => immutable({ id, kind: 'repeatUntilStable' as const, body, ...options });
-export const forEach = (
-  id: string,
-  body: StrategyNode,
-  options: CallOptions &
-    Common & { selector?: AlgorithmRef; items?: Template; maxItems: number; concurrency?: number },
-) => immutable({ id, kind: 'forEach' as const, body, ...options });
 export const require = (id: string, analysis: AlgorithmRef, as: string, options: CallOptions & Common = {}) =>
   immutable({ id, kind: 'require' as const, analysis, as, ...options });
 export const verify = (
@@ -108,8 +95,6 @@ export const attempt = (
   fallback: StrategyNode,
   options: Common & { codes?: readonly string[] } = {},
 ) => immutable({ id, kind: 'attempt' as const, body, fallback, ...options });
-export const scope = (id: string, name: string, body: StrategyNode, options: Common = {}) =>
-  immutable({ id, kind: 'scope' as const, name, body, ...options });
 
 /** Build a sequence of passes, optionally tolerating contract rejection for each one. */
 export function passSequence(

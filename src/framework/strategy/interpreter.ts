@@ -61,8 +61,6 @@ export class StrategyExecutionError extends Error {
 }
 interface Frame {
   bindings: Map<string, unknown>;
-  item?: unknown;
-  index?: number;
   iteration?: number;
   branch?: string;
 }
@@ -354,26 +352,6 @@ const handlers: Handlers = {
     if (node.decisionAs) frame.bindings.set(node.decisionAs, decision);
     return winner.value;
   },
-  *conditional(node, { current, frame, r, path, evaluate, call, evidence, sub, skip }) {
-    const condition = yield* call(
-      node.predicate,
-      'predicate',
-      evaluate(node.input, current, frame, current),
-      evaluate(node.args, current, frame, {}),
-      r,
-    );
-    if (typeof condition !== 'boolean')
-      throw new StrategyFault('predicate-result', 'Predicate must return a boolean');
-    evidence(r, 'branch', { condition, selected: condition ? 'then' : 'else' });
-    skip(
-      condition ? node.else : node.then,
-      r,
-      `${path}/${condition ? 'else' : 'then'}`,
-      frame,
-      'Conditional branch was not selected',
-    );
-    return yield* sub(condition ? node.then : node.else, condition ? 'then' : 'else');
-  },
   *repeatUntilStable(node, { current, frame, r, call, evidence, sub }) {
     const identity = function* (v: unknown): Steps<string> {
       return fingerprint(
@@ -406,43 +384,6 @@ const handlers: Handlers = {
     throw new StrategyFault(
       'nonconvergence',
       `Fixpoint did not converge within ${node.maxIterations} iterations`,
-    );
-  },
-  *forEach(node, { current, frame, r, path, maxConcurrency, evaluate, call, evidence, sub, skip, group }) {
-    const items = node.selector
-      ? yield* call(
-          node.selector,
-          'selector',
-          evaluate(node.input, current, frame, current),
-          evaluate(node.args, current, frame, {}),
-          r,
-        )
-      : evaluate(node.items, current, frame, current);
-    if (!Array.isArray(items))
-      throw new StrategyFault('selector-result', 'forEach selector/items must return an array');
-    if (items.length > node.maxItems)
-      throw new StrategyFault(
-        'item-budget',
-        `forEach selected ${items.length} items; maximum is ${node.maxItems}`,
-      );
-    evidence(r, 'iteration-domain', {
-      count: items.length,
-      maxItems: node.maxItems,
-      concurrency: Math.min(node.concurrency ?? maxConcurrency, maxConcurrency),
-    });
-    if (!items.length) skip(node.body, r, `${path}/empty`, frame, 'forEach selected no items');
-    return yield* group(
-      items,
-      node.concurrency ?? maxConcurrency,
-      (item, i) => sub(node.body, `item[${i}]`, item, { ...copyFrame(frame), item, index: i }),
-      (item, i) =>
-        skip(
-          node.body,
-          r,
-          `${path}/item[${i}]`,
-          { ...frame, item, index: i },
-          'forEach stopped before scheduling this item',
-        ),
     );
   },
   *require(node, { current, frame, r, evaluate, call, evidence }) {
@@ -505,10 +446,6 @@ const handlers: Handlers = {
       return yield* sub(node.fallback, 'fallback');
     }
   },
-  *scope(node, { r, evidence, sub }) {
-    evidence(r, 'scope', { name: node.name });
-    return yield* sub(node.body, 'body');
-  },
 };
 
 /** Execute an immutable plan against a snapshot of registered algorithm versions.
@@ -525,7 +462,7 @@ export function execute(
 }
 /**
  * IRWB-052: `execute` for a caller that cannot wait. The interpreter is the same generator (`executeSteps`); here
- * `maxConcurrency` is 1, so `parallel`, `fork` and `forEach` run their members one after the other in index order
+ * `maxConcurrency` is 1, so `fork` runs its branches one after the other in index order
  * instead of as concurrent workers. It throws when an algorithm answers with a promise; an algorithm that provides
  * `steps` (a pass, an analysis) answers through its own steps.
  */
@@ -631,16 +568,6 @@ export function* executeSteps(
               throw new StrategyFault('unbound-reference', `Binding ${reference.name} is unavailable`);
             result = frame.bindings.get(reference.name!);
             break;
-          case 'item':
-            if (!Object.hasOwn(frame, 'item'))
-              throw new StrategyFault('unbound-reference', 'item is unavailable');
-            result = frame.item;
-            break;
-          case 'index':
-            if (frame.index === undefined)
-              throw new StrategyFault('unbound-reference', 'index is unavailable');
-            result = frame.index;
-            break;
           case 'iteration':
             if (frame.iteration === undefined)
               throw new StrategyFault('unbound-reference', 'iteration is unavailable');
@@ -687,7 +614,6 @@ export function* executeSteps(
       evidence: [],
       children: [],
       ...(frame.iteration === undefined ? {} : { iteration: frame.iteration }),
-      ...(frame.index === undefined ? {} : { index: frame.index }),
       ...(frame.branch === undefined ? {} : { branch: frame.branch }),
     };
     records.push(r);

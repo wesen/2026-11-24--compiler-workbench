@@ -64,3 +64,25 @@ The design and starting census are committed in 809eb64. I moved the switch arms
 **Code review instructions** — Compare the handler bodies against their original case clauses and the common completion path after dispatch. Review the AST line probe separately from the extraction script.
 
 The first historical measurement, `node scripts/03-lengths.mjs 5d0b369` (ticket-relative script path), failed with “Error: spawnSync git EPERM”. The probe now reads historical source from standard input. Piping git show into it avoids needing a child process and makes the input revision visible.
+
+## Step 3 — Prune the independent composite kinds and check consumers
+
+Committed the tested handler extraction in c7c7ebf. I then removed the conditional, forEach and scope arms, their types and builders, validator cases and child traversal. I also tried the parallel deletion against the full TypeScript program.
+
+**Prompt Context** — Step 1, delete kinds without lab users and privatize the census candidates.
+
+**What I did** — Removed all 19 unused IR exports. Deleted the two unused selection-report types and the item/index reference implementation attached to forEach. Ported mixed fixtures to sequence, repeat or attempt for the same child-slot, lexical-scope and skipped-trace coverage. Deleted the dedicated forEach test and the deleted-kind portions of mixed tests.
+
+**Why** — The compiler checks type consumers outside the builder census. The existing one-runner parity test can still calculate the same two numbers from its selected branch input.
+
+**What worked** — With parallel retained, npm run build and the 42 surviving targeted tests passed. The mixed all-kinds test exercises every remaining kind.
+
+**What didn't work** — Removing all four composite kinds and running `npm run check` produced “src/workbench/workbench.ts(797,14): error TS2678: Type '\"parallel\"' is not comparable to type ...”. The explainPlan printer shares that case with sequence. I restored parallel pending permission for the workbench edit instead of widening StrategyNode.
+
+**What I learned** — Zero domain builder calls and zero domain consumers are different. The TypeScript workbench explains persisted plans too.
+
+**What was tricky** — The one-runner file includes unrelated compiler tests. Only the strategy plan fixture needs editing.
+
+**What warrants a second pair of eyes** — The all-kinds cardinality follows the actual union size. The deleted item/index assertions had no surviving execution context.
+
+**Code review instructions** — Look at the deletions in ir.ts alongside validation.ts and editing.ts. Diff the strategy tests against 5d0b369, especially the retained [2, 13] driver result and the skipped-record budget.

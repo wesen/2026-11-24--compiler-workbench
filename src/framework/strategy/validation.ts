@@ -8,14 +8,11 @@ const kinds = [
   'parallel',
   'fork',
   'chooseBest',
-  'conditional',
   'repeatUntilStable',
-  'forEach',
   'require',
   'verify',
   'checkpoint',
   'attempt',
-  'scope',
 ];
 const names = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -27,14 +24,11 @@ const fields: Record<string, string[]> = {
   parallel: ['steps', 'concurrency'],
   fork: ['branches', 'concurrency'],
   chooseBest: ['candidates', 'objective', 'constraints', 'metrics', 'args', 'decisionAs'],
-  conditional: ['predicate', 'then', 'else', 'args', 'input'],
   repeatUntilStable: ['body', 'maxIterations', 'identity'],
-  forEach: ['body', 'selector', 'items', 'args', 'input', 'maxItems', 'concurrency'],
   require: ['analysis', 'as', 'args', 'input'],
   verify: ['invariant', 'code', 'args', 'input'],
   checkpoint: ['name', 'data'],
   attempt: ['body', 'fallback', 'codes'],
-  scope: ['name', 'body'],
 };
 export function validate(value: unknown, registry?: AlgorithmRegistry): ValidationResult {
   const issues: ValidationIssue[] = [];
@@ -90,19 +84,13 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
       });
     }
   }
-  function template(
-    v: unknown,
-    path: string,
-    bindings: Set<string>,
-    context: { item: boolean; iteration: boolean },
-    depth = 0,
-  ) {
+  function template(v: unknown, path: string, bindings: Set<string>, inIteration: boolean, depth = 0) {
     if (depth > 128) {
       issue(path, 'template-depth', 'Template exceeds depth 128');
       return;
     }
     if (Array.isArray(v)) {
-      v.forEach((x, i) => template(x, `${path}[${i}]`, bindings, context, depth + 1));
+      v.forEach((x, i) => template(x, `${path}[${i}]`, bindings, inIteration, depth + 1));
       return;
     }
     if (!record(v)) return;
@@ -112,16 +100,14 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
     }
     if (Object.hasOwn(v, '$ref')) {
       exact(v, ['$ref', 'path', 'name'], path);
-      if (!['input', 'current', 'binding', 'item', 'index', 'iteration'].includes(v.$ref as string))
+      if (!['input', 'current', 'binding', 'iteration'].includes(v.$ref as string))
         issue(path, 'reference-source', 'Unknown reference source');
       if (v.$ref === 'binding') {
         if (!names(v.name)) issue(path, 'binding-name', 'Binding reference needs a name');
         else if (!bindings.has(v.name))
           issue(path, 'unbound-reference', `Binding ${v.name} is not available in this lexical scope`);
       } else if (v.name !== undefined) issue(path, 'reference-name', 'Only binding references accept name');
-      if ((v.$ref === 'item' || v.$ref === 'index') && !context.item)
-        issue(path, 'unbound-reference', `${v.$ref} is only available in forEach bodies`);
-      if (v.$ref === 'iteration' && !context.iteration)
+      if (v.$ref === 'iteration' && !inIteration)
         issue(path, 'unbound-reference', 'iteration is only available in repeat bodies');
       if (v.path !== undefined) {
         if (
@@ -138,15 +124,9 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
       }
       return;
     }
-    for (const [k, x] of Object.entries(v)) template(x, `${path}.${k}`, bindings, context, depth + 1);
+    for (const [k, x] of Object.entries(v)) template(x, `${path}.${k}`, bindings, inIteration, depth + 1);
   }
-  function node(
-    v: unknown,
-    path: string,
-    bindings: Set<string>,
-    context: { item: boolean; iteration: boolean },
-    depth: number,
-  ): void {
+  function node(v: unknown, path: string, bindings: Set<string>, inIteration: boolean, depth: number): void {
     if (++count > 10000) {
       if (count === 10001) issue(path, 'node-budget', 'Plan exceeds 10000 static nodes');
       return;
@@ -172,11 +152,11 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
       issue(`${path}.bind`, 'binding-name', 'bind must be nonempty');
     if (v.label !== undefined && typeof v.label !== 'string')
       issue(`${path}.label`, 'label', 'label must be text');
-    for (const f of ['args', 'input', 'items', 'data'])
-      if (v[f] !== undefined) template(v[f], `${path}.${f}`, bindings, context);
+    for (const f of ['args', 'input', 'data'])
+      if (v[f] !== undefined) template(v[f], `${path}.${f}`, bindings, inIteration);
     if (v.concurrency !== undefined && !positiveInteger(v.concurrency))
       issue(`${path}.concurrency`, 'concurrency', 'Concurrency must be a positive integer');
-    const child = (x: unknown, slot: string, ctx = context) =>
+    const child = (x: unknown, slot: string, ctx = inIteration) =>
       node(x, `${path}.${slot}`, new Set(bindings), ctx, depth + 1);
     switch (kind) {
       case 'apply':
@@ -186,7 +166,7 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
         if (!Array.isArray(v.steps)) issue(`${path}.steps`, 'steps', 'Sequence steps must be an array');
         else {
           const local = new Set(bindings);
-          v.steps.forEach((x, i) => node(x, `${path}.steps[${i}]`, local, context, depth + 1));
+          v.steps.forEach((x, i) => node(x, `${path}.steps[${i}]`, local, inIteration, depth + 1));
         }
         break;
       case 'parallel':
@@ -251,24 +231,11 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
           }
         }
         break;
-      case 'conditional':
-        alg(v.predicate, 'predicate', `${path}.predicate`);
-        child(v.then, 'then');
-        child(v.else, 'else');
-        break;
       case 'repeatUntilStable':
         if (!positiveInteger(v.maxIterations))
           issue(`${path}.maxIterations`, 'iteration-bound', 'maxIterations must be a positive integer');
         if (v.identity !== undefined) alg(v.identity, 'analysis', `${path}.identity`);
-        child(v.body, 'body', { ...context, iteration: true });
-        break;
-      case 'forEach':
-        if (!positiveInteger(v.maxItems))
-          issue(`${path}.maxItems`, 'item-bound', 'maxItems must be a positive integer');
-        if (v.selector !== undefined) alg(v.selector, 'selector', `${path}.selector`);
-        if (v.selector !== undefined && v.items !== undefined)
-          issue(path, 'selector-conflict', 'forEach accepts either selector or items, not both');
-        child(v.body, 'body', { ...context, item: true });
+        child(v.body, 'body', true);
         break;
       case 'require':
         alg(v.analysis, 'analysis', `${path}.analysis`);
@@ -294,14 +261,10 @@ export function validate(value: unknown, registry?: AlgorithmRegistry): Validati
         child(v.body, 'body');
         child(v.fallback, 'fallback');
         break;
-      case 'scope':
-        if (!names(v.name)) issue(`${path}.name`, 'scope-name', 'Scope needs a nonempty name');
-        child(v.body, 'body');
-        break;
     }
     if (names(v.bind)) bindings.add(v.bind);
   }
-  node(value.root, '$.root', new Set(), { item: false, iteration: false }, 0);
+  node(value.root, '$.root', new Set(), false, 0);
   return { valid: issues.length === 0, issues };
 }
 export class PlanValidationError extends Error {
