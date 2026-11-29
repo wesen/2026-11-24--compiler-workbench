@@ -5,7 +5,7 @@ Status: active
 Topics:
     - compiler
     - ir
-    - cleanup
+    - framework
     - typescript
 DocType: reference
 Intent: long-term
@@ -311,3 +311,51 @@ domain importers name `src/stdlib` directly, and the four test files that import
 
 - Re-run the three scripts and the oracle command above; compare the printed numbers with this step and with
   `reference/02-report.md`.
+
+## Step 5: the report, the ticket's own bookkeeping, and the last commit
+
+**Summary.** The report states the acceptance evidence, every changed file and every changed test, and what the lane
+left out; `tasks.md` and `changelog.md` are filled in and `docmgr doctor` is run.
+
+### What I did
+
+- Wrote `reference/02-report.md`: the before/after numbers, the baselines and suite output, a table of every changed
+  file, the four changed test files with their before/after import lines and test names, and seven notes on what was
+  left out or is worth the coordinator's attention (the kept `CacheExplanation`, the stale comment in
+  `src/stdlib/index.ts:44`, the aggregate's `depthFirst`, the census's instability under a dead-import removal, the
+  `contracts/types.ts` merge hotspot, the labs aliases as K2's follow-up, and the one pre-existing unused parameter
+  left alone).
+- Filled `tasks.md` (every item checked) and `changelog.md`.
+- `docmgr doctor --ticket IRWB-097-B`: first run had 3 findings — the topic `cleanup` is not in the ticket
+  vocabulary (fixed: the four documents now say `framework`), and the two generated census reports in `various/`
+  have no frontmatter. The last two are the same finding IRWB-093's own `various/03-census-report.md` produces, so
+  they are the established shape of generated evidence in `various/`, not a defect of this ticket.
+
+### Why
+
+- The brief asks for a report in the ticket; the coordinator merges four lanes and needs the list of touched files and
+  of changed tests without reading the diffs.
+
+### What worked
+
+- Everything in the report was re-run on the last code commit before it was written, so its numbers are that commit's.
+
+### What didn't work
+
+- `docmgr doctor` reads every `.md` under the ticket, including generated evidence, so `various/` reports always show
+  as invalid frontmatter. Nothing to fix; noted rather than papered over with fake frontmatter on a generated file.
+
+### What I learned
+
+- The ticket vocabulary is checked per document: adding a topic the vocabulary does not have is a doctor finding, and
+  the build's own topics (`compiler`, `ir`, `framework`, `typescript`) cover this lane's subject.
+
+### What warrants a second pair of eyes
+
+- The report's §3, "what I left out, and what I think is wrong or missing in the brief": those seven notes are the
+  lane's honest edges, and a reviewer may disagree with the disposition of any of them.
+
+### Code review instructions
+
+- Read `reference/02-report.md` §1 (acceptance) and §2.4 (the four changed tests) against the diff; then run the three
+  evidence scripts and the baselines check once yourself.

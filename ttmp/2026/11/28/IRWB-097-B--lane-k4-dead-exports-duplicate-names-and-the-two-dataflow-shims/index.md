@@ -5,7 +5,7 @@ Status: active
 Topics:
     - compiler
     - ir
-    - cleanup
+    - framework
     - typescript
 DocType: index
 Intent: long-term
