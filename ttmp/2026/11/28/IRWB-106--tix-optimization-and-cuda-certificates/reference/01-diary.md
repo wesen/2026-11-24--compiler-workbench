@@ -138,3 +138,25 @@ The implementation was committed in `db2121b`. Both corpus comparisons reported 
 **What warrants a second pair of eyes** — Confirm the integrated phase totals after the other lanes and run the GPU-only field assertion.
 
 **Code review instructions** — Check the per-file breakdown and test inventory in `report/01-implementation-and-acceptance.md` and use the recorded outputs under `scripts/` to verify the counts.
+
+## 6. Verify the reporting commit
+
+The report was committed in `b793e88`. The verification inputs are identical to the tested implementation commit. The final verification records its own shell exit result.
+
+**Prompt Context** — See step 1 and the requirement to verify the last commit.
+
+**What I did** — Ran `git diff --exit-code db2121b HEAD -- src tests corpus tools package.json package-lock.json`, then prepared a repeat of the acceptance runner for the final commit.
+
+**Why** — The suites and oracle verify the code in the report. The final command also verifies the runner's exit result independently of its per-suite summaries.
+
+**What worked** — The Git comparison exited 0. The prior acceptance log has completed summaries for each of the five suites.
+
+**What didn't work** — The original tmux shell wrapper tried to assign the special zsh variable `status` after the runner finished, so it omitted the extra exit marker. The minimal probe `zsh -c 'status=$?; printf "%s\\n" "$status"'` emitted `zsh:1: read-only variable: status`. The repeat uses `acceptance_exit`.
+
+**What I learned** — The validation script itself runs under Bash. The outer tmux command is parsed by zsh.
+
+**What was tricky** — The shell marker is separate from each suite's zero-failure summary.
+
+**What warrants a second pair of eyes** — Confirm the repeat's exit result before merging.
+
+**Code review instructions** — Compare the repeat's summary with `scripts/03-final-acceptance.out.txt` and verify that the final commit touches only the ticket after `db2121b`.
