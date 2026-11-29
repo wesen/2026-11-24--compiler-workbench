@@ -117,3 +117,43 @@ Check that the generic signature preserves callback shapes and the explicit tens
 ### Code review instructions
 
 Read the design note and compare guide section 8.1 with the current `planPass` before reviewing the implementation.
+
+## Step 3: Extract and exercise the constructor
+
+The generic constructor now wraps the existing runner and all three schedule passes supply their original IDs, writes, and check ID. The focused tests pass.
+
+### Prompt Context
+
+The lane and acceptance criteria are quoted in step 1.
+
+### What I did
+
+Added `decision.ts`, exported it, replaced the tensor wrapper, and added a toy IR test for ineligible, rogue, and conforming plans. Ran `npm run check`, a build, and the five focused test files. Ran Prettier through `npm exec` on changed files.
+
+### Why
+
+This preserves the runner's application and correspondence path while moving the domain-independent constructor.
+
+### What worked
+
+Type checking and all five focused files passed. `node tests/framework/c0-laws.test.mjs` reports 384 starting exported names. `npm exec -- prettier --write` formatted the test; source files were already formatted.
+
+### What didn't work
+
+`./node_modules/.bin/prettier --write ...` failed with `zsh:37: no such file or directory: ./node_modules/.bin/prettier`; `npm exec -- prettier --write ...` succeeded. `npm run format:check` reports existing issues in `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts`, and `src/typed/model.ts`, none changed here. `node --test` hides the census diagnostic with this environment's reporter; executing the test directly displays it.
+
+### What I learned
+
+The existing synchronous runner gives the desired three outcomes without additional framework machinery.
+
+### What was tricky
+
+The ineligible plan must differ from the original and the rogue candidate must differ from both original and plan to exercise the conformance gate rather than the identity shortcut.
+
+### What warrants a second pair of eyes
+
+Review the generic argument order and preservation of the tensor obligation ID.
+
+### Code review instructions
+
+Compare the old wrapper against `decision.ts` and the three call sites, then run the focused test files.
