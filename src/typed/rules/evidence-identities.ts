@@ -3,10 +3,10 @@
  * ttmp/2026/11/27/IRWB-037-G--…/scripts/17-identities-evidence.mjs with {"random":1000000,"seed":7,"exhaustive32":true} in 1291338 ms; do not edit by
  * hand. A test fails when a rule no longer matches its record's fingerprint.
  */
-import type { RuleEvidence } from './verify.js';
+import type { RuleRecord } from './verify.js';
 
 export const IDENTITY_EVIDENCE_OPTIONS = { random: 1000000, seed: 7, exhaustive32: true } as const;
-export const IDENTITY_EVIDENCE: Readonly<Record<string, RuleEvidence>> = {
+export const IDENTITY_EVIDENCE: Readonly<Record<string, RuleRecord>> = {
   'shl-shr3-mask': {
     rule: 'shl-shr3-mask',
     version: '1',

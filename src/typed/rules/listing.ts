@@ -9,7 +9,7 @@ import { FOLD_RULES } from './fold.js';
 import { ruleText, type RuleSet } from './form.js';
 import { IDENTITY_RULES } from './identities.js';
 import { SIMPLIFY_RULES } from './simplify.js';
-import { ruleFingerprint, type RuleEvidence, type Strength } from './verify.js';
+import { ruleFingerprint, type RecordedStrength, type RuleRecord } from './verify.js';
 
 export const RULE_SETS: Readonly<Record<string, RuleSet>> = Object.freeze({
   simplify: SIMPLIFY_RULES,
@@ -18,12 +18,12 @@ export const RULE_SETS: Readonly<Record<string, RuleSet>> = Object.freeze({
 });
 
 /** The recorded evidence of every table: simplify and fold (IRWB-006), identities (IRWB-037-G). */
-export const ALL_EVIDENCE: Readonly<Record<string, RuleEvidence>> = Object.freeze({
+export const ALL_EVIDENCE: Readonly<Record<string, RuleRecord>> = Object.freeze({
   ...RULE_EVIDENCE,
   ...IDENTITY_EVIDENCE,
 });
 
-const SHORT: Record<Strength, string> = {
+const SHORT: Record<RecordedStrength, string> = {
   proof: 'proof',
   exhaustive: 'exhaustive',
   'reduced-width+argument': 'w8+argument',
@@ -31,7 +31,7 @@ const SHORT: Record<Strength, string> = {
   'by-construction': 'by evaluator',
 };
 /** The evidence label of a rule: its strength, `stale` if the rule changed since, `none` without a record. */
-export function evidenceLabel(e: RuleEvidence | undefined, fingerprint: string): string {
+export function evidenceLabel(e: RuleRecord | undefined, fingerprint: string): string {
   if (!e) return 'none';
   if (e.fingerprint !== fingerprint) return 'stale';
   return e.verdict === 'sound' ? SHORT[e.strength!] : 'UNSOUND';
@@ -53,7 +53,7 @@ const wrap = (text: string, width: number, indent = ''): string[] => {
 /** A rule set as lines of at most `width` columns: header, one line per rule, and the counts by strength. */
 export function rulesListing(
   set: RuleSet,
-  evidence: Readonly<Record<string, RuleEvidence>> = ALL_EVIDENCE,
+  evidence: Readonly<Record<string, RuleRecord>> = ALL_EVIDENCE,
   width = TILE_WIDTH,
 ): string {
   const nameW = Math.max(...set.rules.map(r => r.name.length)) + 1,

@@ -17,7 +17,15 @@
  * Exhaustive checking at 8 bits does not by itself imply anything at 32 bits (x * 256 → 0 holds for every 8-bit x),
  * so its strength counts only for rules with a stated argument that the property does not depend on the width
  * (`argumentFor`); otherwise the rule's strength is what its 32-bit methods give.
+ *
+ * IRWB-089-A (IRWB-083 lane 1B): the verifier answers the framework's `Evidence` (check/evidence.ts). Each method's
+ * verdict is a `Verdict` (`n/a` is `unknown`: the method decided nothing); the rule's verdict is `holds` or `fails`,
+ * its strength `proved` or `sampled` (design D2), its `method` the method that decided, and its `premises` what that
+ * decision rests on (the width argument of an 8-bit enumeration, the evaluator for a fold). The recorded tables are
+ * records of the older format (`RuleRecord`, five strengths), read as evidence by `fromRuleRecord`; the mapping is
+ * stated there and in the lane's design note.
  */
+import type { Evidence, Verdict } from '../../framework/check/evidence.js';
 import { fingerprint } from '../../framework/core/data.js';
 import {
   enumerateCases,
@@ -58,7 +66,8 @@ export type MethodName =
   | 'shift-amount-congruence';
 export interface MethodResult {
   readonly method: MethodName;
-  readonly verdict: 'pass' | 'fail' | 'n/a';
+  /** `holds` passed, `fails` found a counterexample or a reason, `unknown` did not apply or did not decide. */
+  readonly verdict: Verdict;
   readonly cases?: number;
   readonly instances?: number;
   readonly ms?: number;
@@ -71,14 +80,38 @@ export interface Counterexample {
   readonly method: MethodName;
   readonly width: number;
 }
-export type Strength = 'proof' | 'exhaustive' | 'reduced-width+argument' | 'sampled' | 'by-construction';
-export interface RuleEvidence {
+/**
+ * A rule's verification as evidence for the claim `rule:<name>`: verdict `holds` (sound) or `fails` (unsound),
+ * strength `proved` or `sampled`, `method` the method that decided, `premises` what it rests on, and the methods run.
+ */
+export interface RuleEvidence extends Evidence {
+  readonly rule: string;
+  readonly version: string;
+  readonly fingerprint: string;
+  readonly methods: readonly MethodResult[];
+  /** The counterexample, when one was found. */
+  readonly witness?: Counterexample;
+}
+
+/** The strength a recorded table names (format v1, before IRWB-089-A): `fromRuleRecord` maps it. */
+export type RecordedStrength =
+  | 'proof'
+  | 'exhaustive'
+  | 'reduced-width+argument'
+  | 'sampled'
+  | 'by-construction';
+/** A method's result as a recorded table holds it. */
+export interface RecordedMethod extends Omit<MethodResult, 'verdict'> {
+  readonly verdict: 'pass' | 'fail' | 'n/a';
+}
+/** A verification record of the recorded tables (`evidence.json`, `evidence-algebra.json`, the identities). */
+export interface RuleRecord {
   readonly rule: string;
   readonly version: string;
   readonly fingerprint: string;
   readonly verdict: 'sound' | 'unsound';
-  readonly strength?: Strength;
-  readonly methods: readonly MethodResult[];
+  readonly strength?: RecordedStrength;
+  readonly methods: readonly RecordedMethod[];
   readonly argument?: string;
   readonly counterexample?: Counterexample;
   readonly reason?: string;
@@ -109,6 +142,96 @@ export function argumentFor(r: Rule): string | undefined {
       'the 32-bit sample checks the 32-bit operators directly.'
     );
   return undefined;
+}
+
+// ---------- evidence, and the recorded tables read as evidence ----------
+/** The premise of a fold's proof: what "by construction" rests on. */
+export const BY_CONSTRUCTION_PREMISE =
+  "the replacement is the evaluator's value of the matched operator, and the guard excludes every input on which " +
+  'it traps (checked on every 8-bit input and the 32-bit boundary values, which hold every trapping input)';
+const PROOF_METHODS: readonly MethodName[] = [
+  'symbolic-linear',
+  'bitwise-w1',
+  'symbolic-polynomial',
+  'shift-amount-congruence',
+];
+type RuleBase = Pick<RuleEvidence, 'rule' | 'version' | 'fingerprint'>;
+const claimOf = (rule: string) => `rule:${rule}`;
+
+/**
+ * A sound rule as evidence, from the strength today's tables name (IRWB-079 D2, the mapping of the lane's design
+ * note): `proof` is proved by the first decision procedure that passed; `exhaustive` is proved by `exhaustive-32`
+ * (its detail, when it states one, a premise); `reduced-width+argument` is proved by `exhaustive-w8` under the width
+ * argument; `by-construction` is proved relative to the evaluator (`BY_CONSTRUCTION_PREMISE`); `sampled` is the
+ * 32-bit sample.
+ */
+function sound(
+  base: RuleBase,
+  recorded: RecordedStrength,
+  methods: readonly MethodResult[],
+  argument: string | undefined,
+): RuleEvidence {
+  const passed = (m: MethodName) => methods.find(x => x.method === m && x.verdict === 'holds');
+  const [method, premises]: [MethodName, (string | undefined)[]] =
+    recorded === 'proof'
+      ? [PROOF_METHODS.find(passed)!, []]
+      : recorded === 'exhaustive'
+        ? ['exhaustive-32', [passed('exhaustive-32')?.detail]]
+        : recorded === 'reduced-width+argument'
+          ? ['exhaustive-w8', [argument]]
+          : recorded === 'by-construction'
+            ? ['by-construction', [BY_CONSTRUCTION_PREMISE]]
+            : [passed('f32-special') ? 'f32-special' : 'random-32', []];
+  return {
+    ...base,
+    claim: claimOf(base.rule),
+    verdict: 'holds',
+    strength: recorded === 'sampled' ? 'sampled' : 'proved',
+    method,
+    premises: premises.filter((p): p is string => p !== undefined),
+    methods,
+  };
+}
+
+/**
+ * An unsound rule as evidence: `fails`, `proved` (a counterexample at 32 bits, a structural reason or a difference
+ * of degree-one normal forms decides it), with the counterexample as witness.
+ */
+function failed(
+  base: RuleBase,
+  methods: readonly MethodResult[],
+  counter: Counterexample | undefined,
+  reason: string | undefined,
+): RuleEvidence {
+  const show = (o: number | 'trap') => String(o);
+  return {
+    ...base,
+    claim: claimOf(base.rule),
+    verdict: 'fails',
+    strength: 'proved',
+    method: counter?.method ?? methods.findLast(m => m.verdict === 'fails')?.method ?? 'structural',
+    premises: [],
+    methods,
+    ...(counter ? { witness: counter } : {}),
+    reason:
+      reason ??
+      `${counter!.method} at width ${counter!.width}: ${JSON.stringify(counter!.bindings)} gives ` +
+        `${show(counter!.lhs)} on the left and ${show(counter!.rhs)} on the right`,
+  };
+}
+
+const VERDICT: Record<RecordedMethod['verdict'], Verdict> = {
+  pass: 'holds',
+  fail: 'fails',
+  'n/a': 'unknown',
+};
+/** A record of the recorded tables (format v1) as evidence, by the mapping of `sound` and `failed`. */
+export function fromRuleRecord(rec: RuleRecord): RuleEvidence {
+  const base = { rule: rec.rule, version: rec.version, fingerprint: rec.fingerprint };
+  const methods = rec.methods.map(m => ({ ...m, verdict: VERDICT[m.verdict] }));
+  return rec.verdict === 'sound'
+    ? sound(base, rec.strength!, methods, rec.argument)
+    : failed(base, methods, rec.counterexample, rec.reason);
 }
 
 // ---------- the rule's variables and their domains ----------
@@ -224,17 +347,10 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
     agree: (l, r) => l === r,
   });
   const done = (): RuleEvidence => {
-    if (counter || reason)
-      return {
-        ...base,
-        verdict: 'unsound',
-        methods,
-        ...(counter ? { counterexample: counter } : {}),
-        ...(reason ? { reason } : {}),
-      };
-    const passed = new Set(methods.filter(m => m.verdict === 'pass').map(m => m.method));
+    if (counter || reason) return failed(base, methods, counter, reason);
+    const passed = new Set(methods.filter(m => m.verdict === 'holds').map(m => m.method));
     const argument = argumentFor(r);
-    const strength: Strength = passed.has('by-construction')
+    const recorded: RecordedStrength = passed.has('by-construction')
       ? 'by-construction'
       : passed.has('symbolic-linear') || passed.has('bitwise-w1')
         ? 'proof'
@@ -243,19 +359,13 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
           : passed.has('exhaustive-w8') && argument
             ? 'reduced-width+argument'
             : 'sampled';
-    return {
-      ...base,
-      verdict: 'sound',
-      strength,
-      methods,
-      ...(strength === 'reduced-width+argument' ? { argument } : {}),
-    };
+    return sound(base, recorded, methods, argument);
   };
   const timed = (method: MethodName, f: () => Omit<MethodResult, 'method' | 'ms'>) => {
     const t = performance.now();
     const res = f();
     methods.push({ method, ...res, ms: Math.round(performance.now() - t) });
-    return res.verdict !== 'fail';
+    return res.verdict !== 'fails';
   };
 
   // 1. structural: effects and types
@@ -263,7 +373,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
     !timed('structural', () => {
       const problem = structuralProblem(r, vars);
       if (problem) reason = problem;
-      return problem ? { verdict: 'fail', detail: problem } : { verdict: 'pass' };
+      return problem ? { verdict: 'fails', detail: problem } : { verdict: 'holds' };
     })
   )
     return done();
@@ -299,7 +409,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
         const n = vars.length;
         for (let i = 0; i < 2 ** (8 * n); i++) {
           const env = Array.from({ length: n }, (_, k) => ((i >> (8 * k)) << 24) >> 24);
-          if (!check(env, 8)) return { verdict: 'fail', cases };
+          if (!check(env, 8)) return { verdict: 'fails', cases };
         }
       }
       const B = hasF32 ? F32_SPECIALS : boundaryI32();
@@ -308,9 +418,9 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
         for (const x of B) if (!cross(k + 1, [...env, x])) return false;
         return true;
       };
-      if (!cross(0, [])) return { verdict: 'fail', cases };
+      if (!cross(0, [])) return { verdict: 'fails', cases };
       return {
-        verdict: 'pass',
+        verdict: 'holds',
         cases,
         detail:
           'the replacement is the evaluator’s value of the matched operator (binop, f32Op)' +
@@ -332,16 +442,16 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
           const at = new Map(finite.map((x, i) => [x.name, inst[i]]));
           const L = lin(r.lhs, at),
             R = lin(r.rhs, at);
-          if (!L || !R) return { verdict: 'n/a', detail: 'not linear' };
+          if (!L || !R) return { verdict: 'unknown', detail: 'not linear' };
           if (!sameLin(L, R))
             return {
-              verdict: 'fail',
+              verdict: 'fails',
               instances: instances.length,
               detail: `instance ${JSON.stringify(Object.fromEntries(at))}: ${linText(L)} ≠ ${linText(R)}`,
             };
         }
         return {
-          verdict: 'pass',
+          verdict: 'holds',
           instances: instances.length,
           detail:
             instances.length > 1
@@ -373,10 +483,10 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('bitwise-w1', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
       return {
-        verdict: 'pass',
+        verdict: 'holds',
         cases: res.cases,
         detail: 'each result bit depends only on the same bit of each operand',
       };
@@ -385,7 +495,7 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
   }
 
   const proved = methods.some(
-    m => m.verdict === 'pass' && (m.method === 'symbolic-linear' || m.method === 'bitwise-w1'),
+    m => m.verdict === 'holds' && (m.method === 'symbolic-linear' || m.method === 'bitwise-w1'),
   );
 
   // 5. exhaustive at 8 bits, for width-generic rules
@@ -407,9 +517,9 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('exhaustive-w8', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
-      return { verdict: 'pass', cases: res.cases };
+      return { verdict: 'holds', cases: res.cases };
     });
     if (!ok) return done();
   }
@@ -441,10 +551,10 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith(method, res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
       return {
-        verdict: 'pass',
+        verdict: 'holds',
         cases: res.cases,
         detail: `boundary values crossed (${Math.min(crossed, 200000)}), then random`,
       };
@@ -463,14 +573,14 @@ export function verifyRule(r: Rule, opts: VerifyOptions = {}): RuleEvidence {
       );
       if (res.verdict === 'fail') {
         failWith('exhaustive-32', res.counterexample!);
-        return { verdict: 'fail', cases: res.cases };
+        return { verdict: 'fails', cases: res.cases };
       }
-      return { verdict: 'pass', cases: res.cases, detail: premise(vars) };
+      return { verdict: 'holds', cases: res.cases, detail: premise(vars) };
     });
   } else if (!proved && !byConstruction)
     methods.push({
       method: 'exhaustive-32',
-      verdict: 'n/a',
+      verdict: 'unknown',
       detail: total32 > 2 ** 32 ? 'more than 2^32 inputs' : 'not requested (exhaustive32)',
     });
   return done();

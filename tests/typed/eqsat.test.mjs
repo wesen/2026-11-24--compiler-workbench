@@ -15,7 +15,7 @@ const { ALGEBRA_RULES } = await import('../../dist/typed/rules/algebra.js');
 const { ALGEBRA_EVIDENCE } = await import('../../dist/typed/rules/evidence-algebra.js');
 const { ALL_EVIDENCE } = await import('../../dist/typed/rules/listing.js');
 const { verifyAlgebraRule, polynomialMethod, shiftAmountMethod } = await import('../../dist/typed/rules/decide.js');
-const { ruleFingerprint, verifyRule } = await import('../../dist/typed/rules/verify.js');
+const { ruleFingerprint, verifyRule, fromRuleRecord } = await import('../../dist/typed/rules/verify.js');
 const { rule, op, v, c, kv } = await import('../../dist/typed/rules/form.js');
 const { EQSAT_TABLES, rv32Cost, eqsatObserver, newStats } = await import('../../dist/typed/eqsat.js');
 
@@ -41,43 +41,48 @@ test('algebra: every rule has recorded evidence for its current form, sound, and
 
 test('algebra: the verifier, re-run with fewer samples, reproduces every recorded strength', () => {
   for (const r of ALGEBRA_RULES.rules) {
+    // IRWB-089-A: evidence, against the record read through the mapping; the verifier is a firstDecided, so the
+    // decision procedures run only when the verifier itself did not prove the rule
     const e = verifyAlgebraRule(r, { random: 2000, maxW8: 65536 }),
-      rec = ALGEBRA_EVIDENCE[r.name];
-    assert.equal(e.strength, rec.strength, r.name);
-    const passed = x => x.methods.filter(m => m.verdict === 'pass').map(m => m.method);
-    assert.deepEqual(passed(e), passed(rec), r.name);
+      read = fromRuleRecord(ALGEBRA_EVIDENCE[r.name]);
+    const core = x => ({ verdict: x.verdict, strength: x.strength, method: x.method, premises: x.premises });
+    assert.deepEqual(core(e), core(read), r.name);
+    const passed = x => x.methods.filter(m => m.verdict === 'holds').map(m => m.method);
+    const procedures = ['symbolic-polynomial', 'shift-amount-congruence'];
+    const verifierProved = !procedures.includes(read.method);
+    assert.deepEqual(passed(e), passed(read).filter(m => !(verifierProved && procedures.includes(m))), r.name);
   }
 });
 
 test('decision procedures: the polynomial normal form proves ring laws and nothing else', () => {
   const pass = r => polynomialMethod(r).verdict;
   const XYZ = { ...XY, z: 'i32' };
-  assert.equal(pass(rule('t1', XYZ, op('mul', op('add', v('x'), v('y')), v('z')), op('add', op('mul', v('z'), v('y')), op('mul', v('x'), v('z'))), { where: [{ pure: 'x' }, { pure: 'y' }, { pure: 'z' }] })), 'pass');
+  assert.equal(pass(rule('t1', XYZ, op('mul', op('add', v('x'), v('y')), v('z')), op('add', op('mul', v('z'), v('y')), op('mul', v('x'), v('z'))), { where: [{ pure: 'x' }, { pure: 'y' }, { pure: 'z' }] })), 'holds');
   // (x + a) + b = x + (a + b) with the constant computed by the evaluator
-  assert.equal(pass(rule('t2', { x: 'i32', a: 'i32', b: 'i32' }, op('add', op('add', v('x'), kv('a')), kv('b')), op('add', v('x'), c({ eval: 'add', args: ['a', 'b'] })))), 'pass');
-  assert.equal(pass(rule('t3', { x: 'i32' }, op('shl', op('shl', v('x'), c(1)), c(1)), op('mul', v('x'), c(4)))), 'pass');
+  assert.equal(pass(rule('t2', { x: 'i32', a: 'i32', b: 'i32' }, op('add', op('add', v('x'), kv('a')), kv('b')), op('add', v('x'), c({ eval: 'add', args: ['a', 'b'] })))), 'holds');
+  assert.equal(pass(rule('t3', { x: 'i32' }, op('shl', op('shl', v('x'), c(1)), c(1)), op('mul', v('x'), c(4)))), 'holds');
   // wrong, or outside the ring: never a pass
-  assert.equal(pass(rule('t4', XY, op('mul', v('x'), v('y')), op('add', v('x'), v('y')))), 'n/a');
-  assert.equal(pass(rule('t5', XY, op('sub', v('x'), v('y')), op('sub', v('y'), v('x')), { where: [{ pure: 'x' }] })), 'n/a');
-  assert.equal(pass(rule('t6', XY, op('and', v('x'), v('y')), op('and', v('y'), v('x')), { where: [{ pure: 'x' }] })), 'n/a');
-  assert.equal(pass(rule('t7', XY, op('shl', v('x'), v('y')), op('mul', v('x'), v('y')))), 'n/a');
+  assert.equal(pass(rule('t4', XY, op('mul', v('x'), v('y')), op('add', v('x'), v('y')))), 'unknown');
+  assert.equal(pass(rule('t5', XY, op('sub', v('x'), v('y')), op('sub', v('y'), v('x')), { where: [{ pure: 'x' }] })), 'unknown');
+  assert.equal(pass(rule('t6', XY, op('and', v('x'), v('y')), op('and', v('y'), v('x')), { where: [{ pure: 'x' }] })), 'unknown');
+  assert.equal(pass(rule('t7', XY, op('shl', v('x'), v('y')), op('mul', v('x'), v('y')))), 'unknown');
   // a wrong rule is still rejected by the verifier's sample, whatever the procedures say
-  assert.equal(verifyAlgebraRule(rule('t8', XY, op('mul', v('x'), v('y')), op('add', v('x'), v('y'))), { random: 2000 }).verdict, 'unsound');
+  assert.equal(verifyAlgebraRule(rule('t8', XY, op('mul', v('x'), v('y')), op('add', v('x'), v('y'))), { random: 2000 }).verdict, 'fails');
 });
 
 test('decision procedures: shift amounts congruent modulo 32, for one shift and one shifted value', () => {
   const amount = (o, a, b, o2 = o) => shiftAmountMethod(rule('s', XY, op(o, v('x'), op('sub', c(a), v('y'))), op(o2, v('x'), op('sub', c(b), v('y'))))).verdict;
-  assert.equal(amount('shru', 32, 0), 'pass');
-  assert.equal(amount('shl', 64, 0), 'pass');
-  assert.equal(amount('shl', 31, 0), 'n/a');
-  assert.equal(amount('shl', 16, 0), 'n/a');
-  assert.equal(amount('shl', 32, 0, 'shr'), 'n/a');
+  assert.equal(amount('shru', 32, 0), 'holds');
+  assert.equal(amount('shl', 64, 0), 'holds');
+  assert.equal(amount('shl', 31, 0), 'unknown');
+  assert.equal(amount('shl', 16, 0), 'unknown');
+  assert.equal(amount('shl', 32, 0, 'shr'), 'unknown');
   // a different shifted value is not this procedure's rule
-  assert.equal(shiftAmountMethod(rule('s2', XY, op('shl', v('x'), v('y')), op('shl', v('y'), v('x')), { where: [{ pure: 'x' }] })).verdict, 'n/a');
+  assert.equal(shiftAmountMethod(rule('s2', XY, op('shl', v('x'), v('y')), op('shl', v('y'), v('x')), { where: [{ pure: 'x' }] })).verdict, 'unknown');
   // and the rule it proves has only a sample from the verifier itself
   const r = ALGEBRA_RULES.rules.find(x => x.name === 'shl-amount-32');
   assert.equal(verifyRule(r, { random: 2000 }).strength, 'sampled');
-  assert.equal(verifyAlgebraRule(r, { random: 2000 }).strength, 'proof');
+  assert.equal(verifyAlgebraRule(r, { random: 2000 }).strength, 'proved');
 });
 
 test('cost model: the contexts of backend/select.ts', () => {
@@ -174,7 +179,7 @@ test('eqsat: a planted unsound rule is caught twice: by the e-graph (an inconsis
   const p = program('function f(x: i32, y: i32): i32 { return (x + y) * 3; }', { f: { x: [-9, 9], y: [1, 9] } });
   // x + y → x passes no verifier (it is unsound); given to the pass directly it makes a cheaper, wrong term
   const bad = rule('planted', XY, op('add', v('x'), v('y')), v('x'), { where: [{ pure: 'y' }] });
-  assert.equal(verifyAlgebraRule(bad, { random: 2000 }).verdict, 'unsound');
+  assert.equal(verifyAlgebraRule(bad, { random: 2000 }).verdict, 'fails');
   const before = text(p);
   // alone, it only shortens the tree: the meaning check rejects the application and nothing is published
   await assert.rejects(p.apply('eqsat', { params: { rules: [bad] } }), e => {
