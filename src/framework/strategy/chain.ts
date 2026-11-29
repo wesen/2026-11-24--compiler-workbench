@@ -1,4 +1,24 @@
-/** Compose transformation applications and their evidence, stepwise or with a single fused publication. */
+/**
+ * The strategy chain: transformations composed as a term and run on the runner's own phases
+ * (passes/transformation.ts), with a certificate. Phase 2 guide section 4.
+ *
+ * A term is a `step` (a transformation with its relation, its obligations and any added `also`), a `seq` of
+ * terms, or an `attemptStep` (the step, or the identity when it refuses in a way the caller tolerates; by default
+ * only `ineligible`). A `seq` may carry `spanning` checks on the chain's input and result.
+ *
+ * Every step is `prepareApplication` followed by its discharge (ensures, added obligations, preservation claims)
+ * and its publication. The two modes differ only in order and publication:
+ *   - stepwise: prepare, discharge and publish one step at a time; a tolerated refusal is skipped;
+ *   - fused:    prepare every step on the previous candidate (stages made and correspondences completed when
+ *               first read), discharge them all, then publish the result once. Only `ineligible` is tolerated,
+ *               since the later steps were prepared on the refused step's output.
+ * `RunContext.pending` prepares every step, leaves its obligations owed and publishes nothing.
+ *
+ * The outcome is the runner's `Outcome` plus a certificate: where the run started (`input`), what `within`
+ * claims are anchored at (`origin`), the result, the composed relation, `all` over the contributing steps'
+ * evidence, each step's report, the kept steps' correspondences (`chain`) and their composition, computed when
+ * first read. `composeCertificate` is `seq` stated on certificates. A thrown error is a fault.
+ */
 import { driveAsync, driveSync, type Steps } from '../core/steps.js';
 import type { Artifact } from '../core/types.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
@@ -8,6 +28,7 @@ import {
   type IRStore,
   type RevisionRef,
 } from '../ir/index.js';
+import { PassError } from '../passes/define-pass.js';
 import type { Outcome } from '../passes/outcome.js';
 import {
   dischargeChecks,
@@ -122,7 +143,11 @@ export interface StepReport {
   readonly correspondence?: EntityCorrespondence;
 }
 export interface Certificate {
+  /** What `within` claims are anchored at (`RunContext.origin`, default the input). */
   readonly origin: RevisionRef;
+  /** Where the run started. */
+  readonly input: RevisionRef;
+  /** Absent when the chain refused. */
   readonly result?: RevisionRef;
   readonly relation: Relation | undefined;
   readonly evidence: Evidence;
@@ -160,19 +185,30 @@ function lazyChain(readers: readonly (() => EntityCorrespondence)[]): readonly E
   return Object.freeze(chain);
 }
 
+const same = (x: RevisionRef, y: RevisionRef) => x.artifact === y.artifact && x.revision === y.revision;
+/** A chain certificate's evidence is `all('chain', ...)` over its steps: its parts, or the evidence itself. */
+const partsOf = (e: Evidence): readonly Evidence[] =>
+  e.claim === 'chain' && e.method === 'all' && e.parts ? e.parts : [e];
+
+/**
+ * The certificate of `a` followed by `b`: what `run(seq(a, b))` certifies. Undefined unless `b` starts where `a`
+ * ended and, when `b` claims a `within` relation, `b` was anchored at `a`'s origin (a bound about another anchor
+ * does not compose). The evidence is flat, as `seq`'s; there is a result only when both have one.
+ */
 export function composeCertificate(a: Certificate, b: Certificate): Certificate | undefined {
-  if (!a.result || a.result.artifact !== b.origin.artifact || a.result.revision !== b.origin.revision)
-    return undefined;
+  if (!same(a.result ?? a.input, b.input)) return undefined;
+  if (b.relation?.kind === 'within' && !same(a.origin, b.origin)) return undefined;
   return certificate(
     {
       origin: a.origin,
-      ...(b.result ? { result: b.result } : {}),
+      input: a.input,
+      ...(a.result && b.result ? { result: b.result } : {}),
       relation: !a.chain.length
         ? b.relation
         : !b.chain.length
           ? a.relation
           : a.relation && b.relation && composeRelation(a.relation, b.relation),
-      evidence: all('chain', a.evidence, b.evidence),
+      evidence: all('chain', ...partsOf(a.evidence), ...partsOf(b.evidence)),
       steps: [...a.steps, ...b.steps],
     },
     lazyChain(
@@ -185,7 +221,9 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   const origin = ctx.origin ?? (ctx.inputs?.origin as Artifact | undefined) ?? input;
   const inputs = { ...ctx.inputs, origin };
   const fused = ctx.mode === 'fused';
-  const store = ctx.pending ? undefined : ctx.store;
+  if (ctx.pending && ctx.store)
+    throw new PassError('badResult', 'A pending chain publishes nothing; give it no store');
+  const store = ctx.store;
   const generation = fused && store?.revisions(input.id).length ? store.generation(input.id) : undefined;
   const items = flatten(term);
   // Reserve report slots during preparation to keep reports in term order in either mode.
@@ -249,6 +287,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
     const cert = certificate(
       {
         origin: ref(origin),
+        input: ref(input),
         ...(!failure || 'result' in failure ? { result: ref(current) } : {}),
         relation,
         evidence,
@@ -346,7 +385,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
 
     if (spans.length && kept.length && owes === undefined) {
       const cert = certificate(
-        { origin: ref(origin), relation, evidence: all('chain', ...parts), steps: [] },
+        { origin: ref(origin), input: ref(input), relation, evidence: all('chain', ...parts), steps: [] },
         lazyChain(kept.map(r => () => r.correspondence!)),
       );
       const app: Application<any, any> = {

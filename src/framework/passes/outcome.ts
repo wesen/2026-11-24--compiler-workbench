@@ -26,7 +26,11 @@ interface Recorded {
   readonly evidence: Evidence;
   /** Every obligation that ran, in order, the one that refused included. */
   readonly obligations: readonly ObligationEvidence[];
-  readonly refused?: { readonly phase: 'requires' | 'ensures' | 'preserves'; readonly id: string };
+  /** Which obligation refused: a `requires` check or `eligible` (the transformation's id), an ensures, a claim. */
+  readonly refused?: {
+    readonly phase: 'requires' | 'eligible' | 'ensures' | 'preserves';
+    readonly id: string;
+  };
 }
 export type Outcome<S, Out = S> =
   | (Recorded & { readonly status: 'accepted' | 'unchanged'; readonly result: TransformationResult<S, Out> })

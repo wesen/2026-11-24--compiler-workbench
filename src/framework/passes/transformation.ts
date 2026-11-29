@@ -426,7 +426,7 @@ export function* prepareApplication<S, N extends Needs, P>(
     const reason = `Pass ${t.id}: ${id ? `requires ${id}: ` : ''}${verdict?.reason ?? 'not applicable'}`;
     return {
       status: 'ineligible',
-      ...(id ? { refused: { phase: 'requires' as const, id } } : {}),
+      refused: id ? { phase: 'requires', id } : { phase: 'eligible', id: t.id },
       reason,
       evidence: declared(t.id, 'unknown', reason),
       obligations,
