@@ -198,3 +198,46 @@ test('synchronous replay can fall back after a child starts answering asynchrono
   assert.equal(run.invocation(root.id).cache.status, 'disabled');
   assert.equal(calls, 2, 'the second run reuses the failure discovered during replay');
 });
+
+test('a refused or rejected part leaves failure evidence and the next request can retry', async () => {
+  const manager = new AnalysisManager();
+  const type = defineIR({ id: 'refusal.scalar', version: '1', description: 'Scalar', validate() {} });
+  const failure = new RangeError('negative part');
+  let attempt = 0;
+  const analysis = separable(
+    defineAnalysis({
+      id: 'refusal.part',
+      version: '1',
+      description: 'Async part',
+      input: type,
+      output: defineType({ id: 'refusal.value', version: '1', description: 'Number', validate() {} }),
+      run: () => assert.fail(),
+    }),
+    {
+      partition: {
+        id: 'scalar',
+        version: '1',
+        parts: a => [{ name: 'x', fingerprint: String(a.value), content: a.value }],
+      },
+      async part(value) {
+        if (++attempt === 2) throw failure;
+        return value;
+      },
+      combine: ([[, value]]) => value,
+    },
+  );
+  const subject = createArtifact(type, 'sample', 17);
+  assert.throws(
+    () => manager.analyseSync(analysis, subject),
+    e => e.code === 'separable-async',
+  );
+  const db = manager.queries.snapshot();
+  assert.match(db.runs[0].error, /must answer synchronously/);
+  assert.ok(
+    db.invocations.every(i => i.status === 'failed' && i.diagnostics.some(d => d.code === 'PASS_FAILED')),
+  );
+  await assert.rejects(manager.analyse(analysis, subject), e => e === failure);
+  assert.equal(manager.queries.snapshot().artifacts.length, 0);
+  assert.equal((await manager.analyse(analysis, subject)).value, 17);
+  assert.equal(attempt, 3);
+});
