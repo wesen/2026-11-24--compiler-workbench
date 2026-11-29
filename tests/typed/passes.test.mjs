@@ -12,7 +12,7 @@ const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const { listing } = await import('../../dist/typed/listing.js');
 const { storeOf } = await import('../../dist/typed/ir.js');
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyPass, PassError } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation, PassError } = await import('../../dist/framework/passes/index.js');
 const { TxError } = await import('../../dist/typed/tx.js');
 const { loopsAnalysis } = await import('../../dist/typed/analyses.js');
 
@@ -49,7 +49,9 @@ test('P2.6: pipelines are deterministic: the same input gives the same revisions
 test('P2.4: the deliberately wrong pass is rejected with a counterexample; nothing is published', async () => {
   const p = project('wrong-shift'), r0 = ingestProject(p), manager = new AnalysisManager();
   const contract = P.optimizationContract({ inputs: p.meta.inputs });
-  await assert.rejects(applyPass(P.PASSES['div-to-shift'], r0, { manager, contract, contractInputs: { origin: r0 } }), e => {
+  const pass = P.PASSES['div-to-shift'];
+  const checked = { ...pass, obligations: { ...pass.obligations, ensures: [contract] } };
+  await assert.rejects(applyTransformation(checked, r0, { manager, inputs: { origin: r0 } }), e => {
     assert.ok(e instanceof PassError && e.code === 'contractRejected');
     assert.match(e.message, /disagree/);
     return true;
@@ -61,17 +63,17 @@ test('P2.4: a false preservation claim is caught (Compiler Workbench\'s lvn clai
   const { artifact } = await runPipeline(r0, ['cfg', 'simplify', 'licm'], { manager, inputs: p.meta.inputs });
   await manager.analyse(loopsAnalysis, artifact); // a claim is checked when the fact exists for the input
   const lying = P.typedPass({ ...P.lvn.typed, name: 'lvn-claims-loops', preserves: ['cfg', 'dominators', 'loops'] });
-  await assert.rejects(applyPass(lying, artifact, { manager }), e => e instanceof PassError && e.code === 'preserveViolated');
-  const honest = await applyPass(P.lvn, artifact, { manager });
+  await assert.rejects(applyTransformation(lying, artifact, { manager }), e => e instanceof PassError && e.code === 'preserveViolated');
+  const honest = await applyTransformation(P.lvn, artifact, { manager });
   assert.equal(honest.changed, true);
 });
 
 test('P2.4: transactions enforce declared write kinds and reasons for removals', async () => {
   const p = project('blend'), r0 = ingestProject(p), manager = new AnalysisManager();
   const sneaky = P.typedPass({ name: 'sneaky', about: 'removes without saying why', writes: ['values'], body: ({ f, tx }) => tx.remove(f.blocks[0].stmts[0], { because: ['x'] }) });
-  await assert.rejects(applyPass(sneaky, r0, { manager }), e => e instanceof TxError && e.code === 'undeclaredWrite');
+  await assert.rejects(applyTransformation(sneaky, r0, { manager }), e => e instanceof TxError && e.code === 'undeclaredWrite');
   const silent = P.typedPass({ name: 'silent', about: 'removes without a reason', writes: ['stmts'], body: ({ f, tx }) => tx.remove(f.blocks[0].stmts[0]) });
-  await assert.rejects(applyPass(silent, r0, { manager }), e => e instanceof TxError && e.code === 'missingBecause');
+  await assert.rejects(applyTransformation(silent, r0, { manager }), e => e instanceof TxError && e.code === 'missingBecause');
 });
 
 // Full corpus parity (Compiler Workbench's book: 44 projects, 70 functions, 6986 decided cases agree, 14 hit the

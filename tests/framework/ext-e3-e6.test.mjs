@@ -1,8 +1,8 @@
-// IRWB-001 E3 (definePass / applyPass) and E6 (passes and analyses as strategy algorithms).
+// IRWB-001 E3 (transformation / applyTransformation) and E6 (passes and analyses as strategy algorithms).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnalysisManager, createArtifact, defineAnalysis, defineType } from '../../dist/framework/contracts/index.js';
-import { definePass, applyPass, PassError, passAlgorithm, analysisAlgorithm } from '../../dist/framework/passes/index.js';
+import { transformation, applyTransformation, PassError, passAlgorithm, analysisAlgorithm } from '../../dist/framework/passes/index.js';
 import { AlgorithmRegistry, plan, sequence, apply, algorithm, executeOrThrow } from '../../dist/framework/strategy/index.js';
 import { ExpressionIR, expressionAdapter, exampleExpression, evaluateExpression } from '../../dist/labs/expressions.js';
 import { expressionContract } from '../../dist/labs/contracts.js';
@@ -11,11 +11,12 @@ const ALL_EXPR = ['expression.*'];
 const env = { x: 3, y: 4 };
 
 // Native style: merge squareCopy into square (a CSE), with explicit correspondence.
-const cseNative = definePass({
+const cseNative = transformation({
   id: 'test.cse-native', version: '1', description: 'merge squareCopy into square', ir: ExpressionIR, adapter: expressionAdapter,
   writes: { entities: ALL_EXPR, relations: ['operand', 'contains'] },
-  contract: expressionContract,
-  run({ before }) {
+  obligations: { ensures: [expressionContract] },
+  relation: 'exact',
+  prepare({ before }) {
     const nodes = structuredClone(before.value.nodes);
     if (!nodes.squareCopy) return;
     delete nodes.squareCopy;
@@ -25,11 +26,12 @@ const cseNative = definePass({
 });
 
 // Edit style: the same CSE through a v6 IREdit with reasons.
-const cseEdit = definePass({
+const cseEdit = transformation({
   id: 'test.cse-edit', version: '1', description: 'merge squareCopy into square (IREdit)', ir: ExpressionIR, adapter: expressionAdapter,
   writes: { entities: ALL_EXPR, relations: ['operand', 'contains'] },
-  contract: expressionContract,
-  run({ edit, view }) {
+  obligations: { ensures: [expressionContract] },
+  relation: 'exact',
+  prepare({ edit, view }) {
     if (!view.entities().some(r => r.entity === 'squareCopy')) return;
     edit.redirectReferences('squareCopy', 'square', { because: ['squareCopy'], note: 'equal content' });
     edit.remove('squareCopy', { because: ['square'] });
@@ -38,10 +40,12 @@ const cseEdit = definePass({
 });
 
 // Wrong: turn the final add into a mul. Semantics change; the contract must reject it.
-const wrongPass = definePass({
+const wrongPass = transformation({
   id: 'test.wrong', version: '1', description: 'sum becomes a product', ir: ExpressionIR, adapter: expressionAdapter,
-  writes: { entities: ALL_EXPR, relations: ['operand', 'contains'] }, contract: expressionContract,
-  run({ before }) {
+  writes: { entities: ALL_EXPR, relations: ['operand', 'contains'] },
+  obligations: { ensures: [expressionContract] },
+  relation: 'exact',
+  prepare({ before }) {
     const nodes = structuredClone(before.value.nodes);
     nodes.sum = { op: 'mul', args: nodes.sum.args };
     return { native: { root: before.value.root, nodes } };
@@ -49,10 +53,11 @@ const wrongPass = definePass({
 });
 
 // Declares it writes only operand edges, but changes an entity: undeclaredWrite.
-const sneaky = definePass({
+const sneaky = transformation({
   id: 'test.sneaky', version: '1', description: 'changes a constant it did not declare', ir: ExpressionIR, adapter: expressionAdapter,
   writes: { entities: [], relations: ['operand'] },
-  run({ before }) {
+  relation: 'exact',
+  prepare({ before }) {
     const nodes = structuredClone(before.value.nodes);
     nodes.double = { op: 'add', args: ['y', 'y'] }; // unchanged content
     nodes.extra = { op: 'constant', value: 1 };
@@ -74,7 +79,7 @@ const nodeCount = defineAnalysis({
 test('E3: a native-style pass is diffed, checked against its contract and published with correspondence', async () => {
   const manager = new AnalysisManager();
   const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
-  const r = await applyPass(cseNative, r0, { manager });
+  const r = await applyTransformation(cseNative, r0, { manager });
   assert.equal(r.changed, true);
   assert.equal(r.edits, 2);
   assert.ok(!('squareCopy' in r.artifact.value.nodes));
@@ -84,7 +89,7 @@ test('E3: a native-style pass is diffed, checked against its contract and publis
   assert.deepEqual(cse.because, ['squareCopy']);
   assert.ok(r.changes.entities.some(c => c.entity === 'squareCopy' && c.kind === 'removed'));
   // a pass with nothing to do returns the same artifact
-  const again = await applyPass(cseNative, r.artifact, { manager });
+  const again = await applyTransformation(cseNative, r.artifact, { manager });
   assert.equal(again.changed, false);
   assert.equal(again.artifact, r.artifact);
 });
@@ -92,7 +97,7 @@ test('E3: a native-style pass is diffed, checked against its contract and publis
 test('E3: an edit-style pass produces the same revision as the native one', async () => {
   const manager = new AnalysisManager();
   const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
-  const a = await applyPass(cseNative, r0, { manager }), b = await applyPass(cseEdit, r0, { manager });
+  const a = await applyTransformation(cseNative, r0, { manager }), b = await applyTransformation(cseEdit, r0, { manager });
   assert.equal(a.artifact.revision, b.artifact.revision);
   const op = b.changes.operations.find(o => o.kind === 'redirectReferences');
   assert.equal(op.data.note, 'equal content');
@@ -101,13 +106,13 @@ test('E3: an edit-style pass produces the same revision as the native one', asyn
 test('E3: a semantically wrong pass is rejected by its contract; nothing is published', async () => {
   const manager = new AnalysisManager();
   const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
-  await assert.rejects(applyPass(wrongPass, r0, { manager }), e => e instanceof PassError && e.code === 'contractRejected');
+  await assert.rejects(applyTransformation(wrongPass, r0, { manager }), e => e instanceof PassError && e.code === 'contractRejected');
 });
 
 test('E3: a change outside the declared writes is undeclaredWrite', async () => {
   const manager = new AnalysisManager();
   const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
-  await assert.rejects(applyPass(sneaky, r0, { manager }), e => {
+  await assert.rejects(applyTransformation(sneaky, r0, { manager }), e => {
     assert.equal(e.code, 'undeclaredWrite');
     assert.ok(e.evidence.undeclared.some(u => u.includes('extra')));
     return true;
@@ -119,11 +124,11 @@ test('E3: preservation claims are checked: confirmed by recompute, or preserveVi
   const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
   await manager.analyse(variableCount, r0);
   await manager.analyse(nodeCount, r0);
-  const keepsVariables = definePass({ ...cseNative, id: 'test.cse-keeps-vars', preserves: [variableCount] });
-  const r = await applyPass(keepsVariables, r0, { manager });
+  const keepsVariables = transformation({ ...cseNative, id: 'test.cse-keeps-vars', obligations: { ...cseNative.obligations, preserves: [variableCount] } });
+  const r = await applyTransformation(keepsVariables, r0, { manager });
   assert.deepEqual(r.preserved, [{ analysis: 'test.variables', how: 'confirmed-by-recompute', evidence: { equalValue: true } }]);
-  const lies = definePass({ ...cseNative, id: 'test.cse-lies', preserves: [nodeCount] });
-  await assert.rejects(applyPass(lies, r0, { manager }), e => e instanceof PassError && e.code === 'preserveViolated');
+  const lies = transformation({ ...cseNative, id: 'test.cse-lies', obligations: { ...cseNative.obligations, preserves: [nodeCount] } });
+  await assert.rejects(applyTransformation(lies, r0, { manager }), e => e instanceof PassError && e.code === 'preserveViolated');
 });
 
 test('E6: passes run as Strategy IR transforms; results are reported to the host', async () => {

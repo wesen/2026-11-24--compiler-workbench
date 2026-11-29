@@ -12,7 +12,7 @@ const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const parts = await import('../../dist/typed/parts.js');
 const C = await import('../../dist/framework/contracts/index.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 
 const project = id => projectSource(id, projectFiles(id));
 
@@ -104,7 +104,7 @@ test('IRWB-004 D1: reuse gives the evidence of evaluating every case, agreeing a
   // a candidate that disagrees: the same counterexamples, in the same order
   const p = project('wrong-shift'),
     r0 = ingestProject(p);
-  const bad = await applyPass(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
+  const bad = await applyTransformation(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
   assert.ok(bad.changed);
   const check = meaningKept({ inputs: p.meta.inputs });
   C.setDifferentialReuse(false);

@@ -2,7 +2,7 @@
 //   - sha256 (node:crypto in Node, a streaming portable implementation elsewhere) equals the original portable one;
 //   - revisionOf(kind, schemaVersion, value) equals fingerprint({ kind, schemaVersion, value });
 //   - validateOnce runs a validator once per canonical value, and again for a value that failed;
-//   - an edit with no operations makes applyPass return the input unchanged, as preparing it did.
+//   - an edit with no operations makes applyTransformation return the input unchanged, as preparing it did.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -138,9 +138,9 @@ test('IRWB-004 A1: a pass whose edit records nothing returns its input, unchange
   const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
   const { PASSES } = await import('../../dist/typed/passes.js');
   const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-  const { applyPass } = await import('../../dist/framework/passes/index.js');
+  const { applyTransformation } = await import('../../dist/framework/passes/index.js');
   const r0 = ingestProject(projectSource('blend', projectFiles('blend')));
-  const r = await applyPass(PASSES.strength, r0, { manager: new AnalysisManager() });
+  const r = await applyTransformation(PASSES.strength, r0, { manager: new AnalysisManager() });
   assert.equal(r.changed, false);
   assert.equal(r.artifact, r0, 'the input itself');
   assert.equal(r.edits, 0);
