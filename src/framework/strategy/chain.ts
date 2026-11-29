@@ -120,6 +120,8 @@ export function spanning(term: SeqTerm, ...checks: readonly Check<Application<an
 }
 
 export interface RunContext {
+  /** Completed step reports in term order, with the time spent running each step (milliseconds). */
+  readonly onStep?: (report: StepReport, ms: number) => void;
   /** The chain's origin, the anchor of `within` relations (default: the input). */
   readonly origin?: Artifact<unknown>;
   readonly manager?: AnalysisManager;
@@ -228,6 +230,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   const items = flatten(term);
   // Reserve report slots during preparation to keep reports in term order in either mode.
   const reports: (StepReport | undefined)[] = [];
+  const elapsed: number[] = [];
   const kept: TransformationResult<any, any>[] = [];
   const parts: Evidence[] = [];
   const spans = term.kind === 'seq' ? term.spanning : [];
@@ -327,6 +330,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       const step = term.kind === 'attempt' ? term.term : term;
       const pending =
         ctx.pending ?? (step.external && ctx.owed !== undefined ? { reason: ctx.owed } : undefined);
+      const start = ctx.onStep ? performance.now() : 0;
       const phase = yield* prepareApplication(
         step.transformation,
         current,
@@ -354,28 +358,32 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       const item = { term, step, phase, position: reports.length };
       reports.push(undefined);
       if (fused && (!('status' in phase) || ('result' in phase && phase.result.changed))) {
+        if (ctx.onStep) elapsed[item.position] = performance.now() - start;
         deferred.push(item);
         current = 'status' in phase ? phase.result!.artifact : phase.app.candidate;
         continue;
       }
-      if ('status' in phase) {
-        const failure = yield* check(item);
-        if (failure) return finish(failure);
-        continue;
-      }
+      let failure;
       try {
-        const failure = yield* check(item);
-        if (failure) return finish(failure);
-        if (reports[item.position]?.status === 'accepted') phase.publish();
+        failure = yield* check(item);
+        if (!('status' in phase) && reports[item.position]?.status === 'accepted') phase.publish();
       } catch (error) {
-        phase.rejected(error);
+        if (!('status' in phase)) phase.rejected(error);
         throw error;
       } finally {
-        phase.close();
+        if (!('status' in phase)) phase.close();
       }
+      if (ctx.onStep) {
+        const ms = performance.now() - start;
+        if (fused) elapsed[item.position] = ms;
+        else ctx.onStep(reports[item.position]!, ms);
+      }
+      if (failure) return finish(failure);
     }
     for (const item of deferred) {
+      const start = ctx.onStep ? performance.now() : 0;
       const failure = yield* check(item);
+      if (ctx.onStep) elapsed[item.position] += performance.now() - start;
       if (failure) return finish(failure);
       if (!('status' in item.phase)) {
         lastPrepared = item.phase;
@@ -432,6 +440,10 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   } finally {
     for (const { phase } of deferred) if (!('status' in phase)) phase.close(published);
     if (!published) spanPublication.rollback('Chain was not published');
+    if (fused && ctx.onStep)
+      reports.forEach((report, i) => {
+        if (report) ctx.onStep!(report, elapsed[i]);
+      });
   }
 }
 

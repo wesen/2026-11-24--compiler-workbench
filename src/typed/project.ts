@@ -97,12 +97,9 @@ export interface PipelineStep {
   readonly rejected?: string;
 }
 
-export function pipelineTerm(
-  names: readonly string[],
-  {
-    contract,
-    resolve,
-  }: { contract?: ReturnType<typeof optimizationContract>; resolve(name: string): TypedPass },
+export function pipelineTerm<T>(
+  names: readonly T[],
+  { contract, resolve }: { contract?: ReturnType<typeof optimizationContract>; resolve(name: T): TypedPass },
 ) {
   return seq(
     ...names.map(name =>

@@ -14,8 +14,13 @@ import { runDifferential, type DifferentialEvidence } from '../framework/contrac
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import { applyOutcome, applyTransformation } from '../framework/passes/transformation.js';
-import type { Outcome } from '../framework/passes/outcome.js';
+import {
+  applyOutcome,
+  applyTransformation,
+  type TransformationResult,
+} from '../framework/passes/transformation.js';
+import { run } from '../framework/strategy/chain.js';
+import { orThrow, type Outcome } from '../framework/passes/outcome.js';
 import { ANALYSES } from './analyses.js';
 import {
   agrees,
@@ -33,7 +38,7 @@ import { LiftError } from './lift.js';
 import { describeText, lineage, linesOf, listing } from './listing.js';
 import type { TypedBlocks } from './model.js';
 import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
-import { ingestProject, projectSource, type ProjectSource } from './project.js';
+import { ingestProject, pipelineTerm, projectSource, type ProjectSource } from './project.js';
 import { USER_PASSES } from './builder.js';
 import type { Edit } from './tx.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
@@ -297,15 +302,7 @@ export class Program {
     this.requireOk();
     const pass = this.resolvePass(x),
       t0 = now();
-    const contract =
-      opts.check === false
-        ? undefined
-        : optimizationContract({
-            inputs: this.inputs,
-            count: opts.count ?? 40,
-            seed: opts.seed ?? 7,
-            ...(this.options.entries ? { roots: this.options.entries } : {}),
-          });
+    const contract = this.meaningContract(opts);
     const o = await applyOutcome(pass, this.head, {
       manager: this.manager,
       params: opts.params,
@@ -313,17 +310,25 @@ export class Program {
       inputs: { origin: this.origin },
     });
     if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
-    const r = o.result;
-    const ms = +(now() - t0).toFixed(2);
-    if (!r.changed)
-      return {
-        step: { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms },
-        outcome: o,
-      };
+    return { step: this.recordStep(pass.typed.name, o.result, now() - t0), outcome: o };
+  }
+  private meaningContract(opts: { check?: boolean; count?: number; seed?: number }) {
+    return opts.check === false
+      ? undefined
+      : optimizationContract({
+          inputs: this.inputs,
+          count: opts.count ?? 40,
+          seed: opts.seed ?? 7,
+          ...(this.options.entries ? { roots: this.options.entries } : {}),
+        });
+  }
+  private recordStep(pass: string, r: TransformationResult<TypedBlocks>, elapsed: number): ApplyResult {
+    const ms = +elapsed.toFixed(2);
+    if (!r.changed) return { pass, rev: `r${this.rev}`, edits: 0, changed: false, ms };
     const report = r.report as RevisionReport;
     this.revisions.push({
       rev: this.rev + 1,
-      pass: pass.typed.name,
+      pass,
       artifact: r.artifact,
       edits: report.edits,
       correspondence: r.correspondence,
@@ -332,26 +337,15 @@ export class Program {
       fns: report.fns,
       assumptions: JSON.parse(JSON.stringify(this.assumptions)),
     });
-    const checks =
-      (r.contract as { execution?: { checks?: { phase: string; evidence?: any }[] } } | undefined)?.execution
-        ?.checks ?? [];
-    const evidence = checks.find(c => c.phase === 'ensures' && c.evidence?.method === 'sampled')?.evidence as
-      | DifferentialEvidence
-      | undefined;
+    const counts = r.evidence.parts?.find(part => part.claim === 'typed.optimization')?.counts;
     return {
-      step: {
-        pass: pass.typed.name,
-        rev: `r${this.rev}`,
-        edits: report.edits.length,
-        changed: true,
-        kinds: report.kinds,
-        ms,
-        // the gate's decided share: holds of holds + fails
-        ...(evidence
-          ? { check: `${evidence.counts!.holds}/${evidence.counts!.holds + evidence.counts!.fails}` }
-          : {}),
-      },
-      outcome: o,
+      pass,
+      rev: `r${this.rev}`,
+      edits: report.edits.length,
+      changed: true,
+      kinds: report.kinds,
+      ms,
+      ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
     };
   }
   /** What would a pass change now? Runs it without the gate and publishes nothing. */
@@ -395,7 +389,13 @@ export class Program {
   }
   async pipeline(
     x: string | readonly string[] = 'O2',
-    opts: { count?: number; enabled?: Record<string, boolean> } = {},
+    opts: {
+      count?: number;
+      enabled?: Record<string, boolean>;
+      check?: boolean;
+      resolve?: (name: string) => TypedPass;
+      rejectionMessage?: (message: string) => string;
+    } = {},
   ) {
     this.requireOk();
     const names =
@@ -403,31 +403,38 @@ export class Program {
         ? (PIPELINES[x] ??
           fail('unknownPipeline', `no pipeline "${x}"`, `pipelines: ${Object.keys(PIPELINES).join(', ')}`))
         : x;
-    const steps = [];
-    // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
-    // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
-    const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
-      (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-    for (const name of names) {
-      if (opts.enabled && opts.enabled[name] === false) {
-        steps.push({ pass: name, skipped: true });
-        continue;
-      }
-      const applied = await this.applyWithOutcome(name, { count: opts.count });
-      if ('step' in applied) {
-        steps.push(applied.step);
-        continue;
-      }
-      const outcome = applied.outcome;
-      if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
-      steps.push({
-        pass: name,
-        rev: `r${this.rev}`,
-        edits: 0,
-        changed: false,
-        rejected: outcome.error.message.split('\n')[0],
-      });
-    }
+    const active = names.flatMap((name, index) =>
+      opts.enabled?.[name] === false
+        ? []
+        : [{ name, index, pass: opts.resolve ? opts.resolve(name) : this.resolvePass(name) }],
+    );
+    type Step =
+      | ApplyResult
+      | { pass: string; skipped: true }
+      | { pass: string; rev: string; changed: false; edits: number; rejected: string };
+    const steps: Step[] = names.map(pass => ({ pass, skipped: true }));
+    const term = pipelineTerm(active, { contract: this.meaningContract(opts), resolve: entry => entry.pass });
+    let next = 0;
+    orThrow(
+      await run(term, this.head, {
+        origin: this.origin,
+        manager: this.manager,
+        onStep: ({ outcome }, ms) => {
+          const { name, index, pass } = active[next++];
+          steps[index] =
+            'result' in outcome
+              ? this.recordStep(pass.typed.name, outcome.result, ms)
+              : {
+                  pass: name,
+                  rev: `r${this.rev}`,
+                  edits: 0,
+                  changed: false,
+                  rejected:
+                    opts.rejectionMessage?.(outcome.error.message) ?? outcome.error.message.split('\n')[0],
+                };
+        },
+      }),
+    );
     return {
       kind: 'pipelineRun',
       pipeline: typeof x === 'string' ? x : 'adhoc',

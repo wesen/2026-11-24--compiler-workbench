@@ -62,3 +62,47 @@ runPipeline now builds a sequence of checked attempts and projects the certifica
 **What warrants a second pair of eyes** Inspect the no-result projection and the preservation plant, which computes loops before applying lvn.
 
 **Code review instructions** Compare each PipelineStep field with the old loop and run tests/typed/outcome-consumers.test.mjs.
+
+## 3. Deliver completed step reports
+
+The framework now times a step and sends its certificate report to an optional observer. The project migration was committed at cf46ccd after baseline1.log recorded no differences.
+
+**Prompt Context** Step 1, decision 2D-2.
+
+**What I did** In stepwise mode the callback runs after publication and cleanup. In fused mode the runner buffers durations and delivers completed reports in term order during final cleanup.
+
+**Why** In fused mode unchanged or ineligible results may arrive before an earlier prepared step discharges.
+
+**What worked** The callback test observed accepted, ineligible, unchanged, accepted under both modes and both drivers. Every callback received the original certificate report.
+
+**What didn’t work** No callback test failed.
+
+**What I learned** Preparation and discharge need separate timing intervals in fused mode to exclude time spent on other candidates.
+
+**What was tricky** The default path should avoid clock reads when nobody subscribes.
+
+**What warrants a second pair of eyes** Fused timing measures each step’s work and excludes the shared final publication.
+
+**Code review instructions** Review the three timing points in runChain and the mixed-status test in program.test.mjs.
+
+## 4. Record Program revisions from the chain
+
+Program.pipeline shares the single-application revision writer, with timing from the chain and check counts from the typed.optimization evidence part.
+
+**Prompt Context** Step 1, migration two.
+
+**What I did** Built enabled entries with their original positions and resolved transformations. Added the gate switch and resolver used by the remaining hosts. Shared the meaning contract between application and pipeline construction.
+
+**Why** An observer writes the accepted prefix immediately, even if another step refuses. Mapping the certificate after the run could lose the prefix on a fault.
+
+**What worked** The eight Program tests passed, including complete revision equality with a single apply apart from ms, and 40/40 counts.
+
+**What didn’t work** npm run build initially reported TS1345: An expression of type 'void' cannot be tested for truthiness and TS2322: Type 'void' is not assignable. A newline after return in meaningContract triggered automatic semicolon insertion. Putting the expression on the return line fixed the build.
+
+**What I learned** The count belongs to the contract evidence part, which carries counts for its single counted invariant.
+
+**What was tricky** Skipped entries occupy public result positions but never reach name resolution or the runner.
+
+**What warrants a second pair of eyes** Inspect the snapshots of assumptions and correspondence when reviewing the shared writer.
+
+**Code review instructions** Compare recordStep with the former applyWithOutcome body and run the two outcome and Program test files.
