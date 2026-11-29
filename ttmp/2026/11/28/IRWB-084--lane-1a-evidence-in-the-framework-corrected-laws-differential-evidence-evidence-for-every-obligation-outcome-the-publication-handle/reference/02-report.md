@@ -74,7 +74,30 @@ the domains and `src/stdlib/` are unchanged).
 
 ## 3. Acceptance
 
-SUITES_PLACEHOLDER
+All on the last code commit (the suites on `20ba314` plus the test update of `9025d55`, after which
+`tests/framework/` was rerun; `src/` did not change between them).
+
+| Check | Result |
+|---|---|
+| `tests/framework/c1-evidence.test.mjs` | 7 pass, 0 fail |
+| `tests/framework/c0-laws.test.mjs` (the law tests, unchanged) | 10 pass, 0 fail, 1 todo (the round's surface target, todo at the base too) |
+| `tests/typed/backend-chain.test.mjs`, `tests/tensor/chain.test.mjs` (the spike's, unchanged) | 5 and 3 pass |
+| `02-baselines.mjs check` | `no differences` (`scripts/00-baseline-final.out.txt`; also before the last fix, `00-baseline-after-runner.out.txt`) |
+| `tests/typed/*.test.mjs` | 248 pass, 0 fail |
+| `tests/framework/*.test.mjs` | 239 pass, 0 fail (236 + 3 failures before the test update below) |
+| `tests/workbench/*.test.mjs` | 31 pass, 0 fail |
+| `tests/stdlib/*.test.mjs` | 70 pass, 0 fail |
+| `tests/tensor/*.test.mjs` without `*-gpu` | 94 pass, 0 fail |
+| `tests/labs/*.test.mjs` (guide 3.2) | 67 pass, 0 fail |
+| `npm run check` | clean |
+| `node tools/build-site.mjs` | built (`dist/site`, 50 projects) |
+| Prettier on changed and new files | clean |
+
+**One existing test updated**, `tests/framework/cross-transformation.test.mjs`, three assertions that pin the exact
+shape of a result, which this step is meant to extend: the result's key list gains `evidence` (`:148`), and the
+literal `obligations` of a cross-IR application (`:217`) and of a pending one (`:276`) gain each entry's `check`. The
+updated assertions state the full new evidence literally, so they are stronger, not weaker; every old field is still
+asserted.
 
 ## 4. What changed in the records, and the brief's fact-id question
 
@@ -90,7 +113,7 @@ SUITES_PLACEHOLDER
 - **Errors: identical to the base build.** Probe 02 builds the base commit and compares, on the 8 non-accepted cases
   of the test under both drivers, the thrown error's type, code, message, `evidence` and `cause`: equal in all 16.
 - **Cost: none measured.** Probe 03, Tix inline on attention through `applyNativePassSync`, alternating base and
-  lane builds, 6 rounds of 2,000 applications: COST_PLACEHOLDER.
+  lane builds, 6 rounds of 2,000 applications: median 1.949 ms (base) against 1.956 ms (lane), +0.4%, inside the noise: rounds ranged from 1.6 to 5.6 ms on a machine at load average 17 (other agents). A first run against the stale base build gave 1.958 against 1.956. The runner's added work per application (one `Application`, one `Publication`, the evidence objects) is not visible at this resolution (`scripts/03-runner-cost.out.txt`).
 - **Surface.** Exported names of `src/framework`: 448 at base, 459 now (+11: `toCheckResult`, `verdictOf`,
   `functionSteps`, `contractSteps`, `ContractRun`, `Held`, `Outcome`, `orThrow`, `runApplication`, `applyOutcome`,
   `applyOutcomeSync`). Lines of `src/framework` + `src/typed` + `src/tensor`: 42,244 at base, 42,611 now (+367).
