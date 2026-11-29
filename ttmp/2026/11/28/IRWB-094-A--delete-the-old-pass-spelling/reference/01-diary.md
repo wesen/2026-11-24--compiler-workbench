@@ -316,3 +316,203 @@ Review the comparator's telemetry filters against both tools' output code. The t
 ### Code review instructions
 
 Start with `various/comparison.txt` and the raw `various/before/` and `various/after/` captures.
+
+## Step 7 — Commit the migration
+
+The changed tests passed before the code and probe scripts were committed in `0c02dae`. Broad validation is gathering the independent suite counts.
+
+### Prompt Context
+
+Step 1, incremental commits with the ticket prefix.
+
+### What I did
+
+Staged the four source files, the 19 test files, the two tool files and this ticket's scripts and diary. Ran `git diff --cached --check` before committing.
+
+### Why
+
+The code commit contains a complete migration and separates it from final acceptance documentation.
+
+### What worked
+
+The commit succeeded on the current worktree branch. `npm run check` and `node tools/build-site.mjs` both exited zero. Prettier passed for the touched TypeScript sources and the five previously formatted tests.
+
+### What didn't work
+
+`npm run format:check` exited 1 with `[warn] Code style issues found in 6 files. Run Prettier with --write to fix.` It reported `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`, `src/typed/ir.ts` and `src/typed/model.ts`. All six are outside this lane and match the starting commit.
+
+### What I learned
+
+Source-wide formatting and changed-file formatting give different results on this checkout.
+
+### What was tricky
+
+The scope permits existing assertions to move with their calls, and permits formatting on files that were already formatted. Whole-file formatting on other tests would hide the migration in unrelated changes.
+
+### What warrants a second pair of eyes
+
+Confirm the former gate id `gate` and its callback input conversion where the old sync driver supplied them.
+
+### Code review instructions
+
+Review `git show 0c02dae -- src tests tools` and `various/after/changed-format.log`.
+
+## Step 8 — Find the read-only oracle's hidden caller
+
+The exact acceptance command recomputed the corpora but stopped in its informational timing loop before the comparison. That loop still imports the retired sync name.
+
+### Prompt Context
+
+Step 1, corpus acceptance and coordinator-owned files.
+
+### What I did
+
+Ran `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` after the new build. Read the failure site and made `scripts/04-baselines.mjs`, a copy that ports only the timing call. Ran the copy in check mode with the coordinator's original baseline JSON path passed explicitly. Used `git diff --no-index` to compare the verifier source with the oracle.
+
+### Why
+
+The request protects the oracle and removes the runtime entry point that its timing loop calls. The check-mode copy compares the same output fields to the same frozen data.
+
+### What worked
+
+The copy's diff contains its provenance comment and the isolated timing-call migration. Neither the checked measurements nor the comparison walker changed.
+
+### What didn't work
+
+The exact command exited 1 with `TypeError: applyNativePassSync is not a function` at `02-baselines.mjs:71:32`. Its full output is in `various/after/baselines.log`.
+
+### What I learned
+
+The guide's caller inventory covered `src/`, `tools/` and `tests/`. The oracle's timing probe is an additional caller outside that census.
+
+### What was tricky
+
+The oracle collects data before running its timing loop, but the uncaught exception prevents it from reaching the comparison. A successful comparison requires the copy or a coordinator change.
+
+### What warrants a second pair of eyes
+
+Check the oracle diff and the baseline path passed to the copy. The oracle's comparison skips `timing`.
+
+### Code review instructions
+
+Compare the oracle to `scripts/04-baselines.mjs` and read the original and ported logs side by side.
+
+## Step 9 — Compare against the frozen corpus oracle
+
+The ported timing copy reached the verifier and reported `no differences` against the coordinator's recorded JSON. The exact original command still has the timing failure described in Step 8.
+
+### Prompt Context
+
+Step 1, preserving the Typed and Tensor baselines.
+
+### What I did
+
+Read the ported run's exit status and captured the result in the report. Diffed the protected framework files, the original oracle ticket and the six formatting-warning sources against the starting revision `5d0b369`.
+
+### Why
+
+To demonstrate corpus equivalence and confirm that the verifier uses the original data without edits to the protected scope.
+
+### What worked
+
+The ticket-local verifier exited zero and printed `no differences from ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json`. The protected-file diff was empty.
+
+### What didn't work
+
+No new failure. The exact-command failure is recorded in Step 8.
+
+### What I learned
+
+The corpus preserves all recorded RV32 hashes, instruction counts and edits as well as Tix CUDA source hashes and optimization revisions.
+
+### What was tricky
+
+The timing line compares separate measurements under different runtime conditions. The oracle excludes timing from equality.
+
+### What warrants a second pair of eyes
+
+Consider porting the timing call in the coordinator-owned script at merge so the shared exact command works again.
+
+### Code review instructions
+
+Compare `various/after/baselines-ported.log` and `various/after/baselines.log`, then review the isolated timing diff.
+
+## Step 10 — Verify all CPU suites and the final build
+
+All five requested CPU suites and the labs suite exited zero. The final source correction changes a comment that still named `run` as the body field.
+
+### Prompt Context
+
+Step 1, full CPU validation and the final commit.
+
+### What I did
+
+Ran `node <ticket>/scripts/03-run-suite.mjs <suite>` for typed, framework, workbench, stdlib, tensor and labs in tmux. The runner enumerates files and excludes `*-gpu.test.mjs`. Rebuilt after changing the comment to `prepare` and compared SHA-256 digests over emitted JavaScript outside `dist/site`. Rebuilt the site and reran type and changed-file format checks. Recorded suite counts in the report and checked that no ticket tmux job remained.
+
+### Why
+
+Independently validate the migration and establish that the final build runs exactly the JavaScript covered by the suites and baseline comparison.
+
+### What worked
+
+Typed passed 263, Framework 246, Workbench 34, Stdlib 93, Tensor CPU 101 and Labs 67. Each suite reported zero failures. The final build, type check and site build exited zero. The emitted JavaScript digests matched.
+
+### What didn't work
+
+The final `npm run check` wrapper first tried to capture the result with `status=$?` and zsh returned `zsh:3: read-only variable: status`. The wrapper reran with `irwb_check_status=$?` to record the actual command status. The framework reporter printed the existing TODO assertion `assert.ok(exportedNames() <= 269)` under its failing-test appendix, while recording `fail 0`, `todo 1` and exit 0. Two Typed Candela tests and one Workbench Candela test reported `# SKIP` with their existing opt-in flags.
+
+### What I learned
+
+K1 passes every active CPU test on the default suite configuration. The round's open export target is independent of this lane.
+
+### What was tricky
+
+Distinguish an existing TODO diagnostic from a suite failure. Check exit status and the reporter's counts.
+
+### What warrants a second pair of eyes
+
+Confirm the suite file filters cover all requested test directories, and compare final and earlier emitted digests if reconstructing the validation.
+
+### Code review instructions
+
+Start at the report's CPU table, then consult the six linked logs and the two emitted JavaScript digest records.
+
+## Step 11 — Record the acceptance evidence
+
+The final commit records the evidence and the scoped baseline-command blocker. The original oracle path remains available for the coordinator's timing fix.
+
+### Prompt Context
+
+Step 1, final ticket report and commit.
+
+### What I did
+
+Linked the design, diary and report from the ticket index, checked the docmgr tasks, staged the evidence, and used `git diff --cached --check` before the acceptance commit.
+
+### Why
+
+Keep reproducible commands, outcome counts and the call-site ledger alongside the work.
+
+### What worked
+
+The report ties every changed test file to the migrated tests or fixtures and links both baseline logs. The raw tool captures support the stable-output comparison.
+
+### What didn't work
+
+`git diff --cached --check` first reported `new blank line at EOF.` for `various/after/build.log:4` and `various/after/check.log:4`. I removed the trailing blank line from each log and staged them again.
+
+### What I learned
+
+The shared baseline command needs its own timing migration at merge. The frozen measurements already compare equal.
+
+### What was tricky
+
+The test reporter pads blank lines in the existing TODO diagnostic. The saved C0 and framework test logs strip trailing padding for Git's whitespace check.
+
+### What warrants a second pair of eyes
+
+Check the report's disposition of the exact baseline command and the unchanged protected files.
+
+### Code review instructions
+
+Read `reference/02-report.md` and the final commit titled `IRWB-094-A: record acceptance evidence and the oracle timing blocker`.
