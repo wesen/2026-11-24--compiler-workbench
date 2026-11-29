@@ -9,7 +9,13 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/contracts/analysis-manager.ts
+      Note: the folded verifyTransformationSteps
+    - Path: repo://src/labs/effects.ts
+      Note: transformation-level resource effects moved from the framework
+    - Path: repo://src/labs/objectives.ts
+      Note: objectives moved from the framework
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-29T10:36:19.045710884-05:00

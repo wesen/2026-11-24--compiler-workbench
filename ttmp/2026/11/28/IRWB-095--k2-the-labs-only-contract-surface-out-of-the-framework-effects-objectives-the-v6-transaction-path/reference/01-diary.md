@@ -152,3 +152,36 @@ The labs effect runner commits resources before the contract (design note §5); 
 ### Code review instructions
 
 `node --test tests/labs/*.test.mjs`; `diff various/04-labs-base.json various/04-labs-k2.json`.
+
+## Step 4: tests, the tidy-up, the acceptance runs, commit 9878ee4
+
+### What I did
+
+- `tests/framework/contracts.test.mjs`: ported four tests to `verifyTransformation` (names and call shapes), cut one test to its surviving half, removed eight that tested removed behaviour; `tests/framework/separable-analysis.test.mjs`: removed the effects refusal; `tests/labs/effects-objectives.test.mjs` (new): the objective test and two transformation-level effect tests, moved from `contracts.test.mjs` onto the labs API. The full list is in the report.
+- Tidy-up: removed `export` from the eight `types.ts` names no file imports (`AnalysisDependency`, `PropertyDependency`, `CachePolicy`, `CorrespondenceRequirement`, `DefinitionBase`, `PortSelector`, `PortType`, `Preservation`). Probe first: with `declaration: true`, `npx tsc -p tsconfig.json --outDir <scratch>/probe-dist` succeeded and the `.d.ts` keeps them as local declarations (`interface DefinitionBase extends VersionRef {` without `export`). Every `definitions.ts` export still has an importer.
+- Acceptance on the build before the tidy-up: typed 263 pass / 2 skipped (env-gated, `IRWB_FULL`, `IRWB_CANDELA`); framework 238 pass / 1 todo; workbench 34 pass / 1 skipped (env-gated); stdlib 93; labs 70; tensor (no `*-gpu`) 101; all 0 fail. Baselines: `no differences`.
+- After the tidy-up, rebuilt: every emitted `.js` under `dist/` (196 files, `dist/site` excluded) is byte-identical to the tested build, so the runs above hold for it. `npm run check` clean; `node tools/build-site.mjs` builds. Re-ran `c0-laws`, `contracts`, labs: 97 pass. Census after: `various/02-census-after.json`.
+
+### What worked
+
+Every suite passed on the first full run.
+
+### What didn't work
+
+My first wait on the baselines used a `pgrep -f` condition in a Monitor, which ended at once (the baselines script prints only at its end). Waiting on the background task's output file instead worked.
+
+### What I learned
+
+A type-only change (de-exporting interfaces) leaves the emitted JavaScript identical, which a byte comparison of `dist/` confirms without re-running the suites.
+
+### What was tricky
+
+The census counts a type used only inside its own file as "nobody", so the eight de-exported names were already in the base's "nobody" list; they are not names this lane made unused, but nobody else's lane owns `contracts/types.ts`.
+
+### What warrants a second pair of eyes
+
+The deleted tests (report, "Tests").
+
+### Code review instructions
+
+`git show 9878ee4 --stat`; `node --test tests/framework/contracts.test.mjs tests/labs/effects-objectives.test.mjs`.
