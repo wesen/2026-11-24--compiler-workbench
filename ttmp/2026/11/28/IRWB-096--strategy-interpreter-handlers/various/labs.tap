@@ -1,0 +1,412 @@
+TAP version 13
+# Subtest: v6 guide tutorial 02-ir-manipulation runs and asserts its documented results
+ok 1 - v6 guide tutorial 02-ir-manipulation runs and asserts its documented results
+  ---
+  duration_ms: 195.943395
+  type: 'test'
+  ...
+# Subtest: v6 guide tutorial 03-strategy-contracts runs and asserts its documented results
+ok 2 - v6 guide tutorial 03-strategy-contracts runs and asserts its documented results
+  ---
+  duration_ms: 332.164198
+  type: 'test'
+  ...
+# Subtest: expressions: native storage round-trips without an implicit format conversion
+ok 3 - expressions: native storage round-trips without an implicit format conversion
+  ---
+  duration_ms: 35.147385
+  type: 'test'
+  ...
+# Subtest: expressions: actual strategy, runtime, semantic checks and generic edits compose
+ok 4 - expressions: actual strategy, runtime, semantic checks and generic edits compose
+  ---
+  duration_ms: 153.800495
+  type: 'test'
+  ...
+# Subtest: scenes: native storage round-trips without an implicit format conversion
+ok 5 - scenes: native storage round-trips without an implicit format conversion
+  ---
+  duration_ms: 6.742092
+  type: 'test'
+  ...
+# Subtest: scenes: actual strategy, runtime, semantic checks and generic edits compose
+ok 6 - scenes: actual strategy, runtime, semantic checks and generic edits compose
+  ---
+  duration_ms: 30.59249
+  type: 'test'
+  ...
+# Subtest: meshes: native storage round-trips without an implicit format conversion
+ok 7 - meshes: native storage round-trips without an implicit format conversion
+  ---
+  duration_ms: 10.728422
+  type: 'test'
+  ...
+# Subtest: meshes: actual strategy, runtime, semantic checks and generic edits compose
+ok 8 - meshes: actual strategy, runtime, semantic checks and generic edits compose
+  ---
+  duration_ms: 72.902706
+  type: 'test'
+  ...
+# Subtest: constraints: native storage round-trips without an implicit format conversion
+ok 9 - constraints: native storage round-trips without an implicit format conversion
+  ---
+  duration_ms: 6.664656
+  type: 'test'
+  ...
+# Subtest: constraints: actual strategy, runtime, semantic checks and generic edits compose
+ok 10 - constraints: actual strategy, runtime, semantic checks and generic edits compose
+  ---
+  duration_ms: 54.75081
+  type: 'test'
+  ...
+# Subtest: Expression CSE and algebraic rewrites are backed by exact semantic checks
+ok 11 - Expression CSE and algebraic rewrites are backed by exact semantic checks
+  ---
+  duration_ms: 3.249211
+  type: 'test'
+  ...
+# Subtest: Polynomial coefficients use exact BigInt intermediates instead of silently rounded arithmetic
+ok 12 - Polynomial coefficients use exact BigInt intermediates instead of silently rounded arithmetic
+  ---
+  duration_ms: 1.753782
+  type: 'test'
+  ...
+# Subtest: Polynomial expansion has an explicit degree budget
+ok 13 - Polynomial expansion has an explicit degree budget
+  ---
+  duration_ms: 1.291712
+  type: 'test'
+  ...
+# Subtest: A long expression arena validates and evaluates without recursive stack overflow
+ok 14 - A long expression arena validates and evaluates without recursive stack overflow
+  ---
+  duration_ms: 177.738669
+  type: 'test'
+  ...
+# Subtest: The expression summary derives its environment from edited source variables
+ok 15 - The expression summary derives its environment from edited source variables
+  ---
+  duration_ms: 106.949817
+  type: 'test'
+  ...
+# Subtest: Scene sharing redirects bindings while retaining named world placements
+ok 16 - Scene sharing redirects bindings while retaining named world placements
+  ---
+  duration_ms: 0.497082
+  type: 'test'
+  ...
+# Subtest: Scene queries remain valid when the first supplied definition is the one merged away
+ok 17 - Scene queries remain valid when the first supplied definition is the one merged away
+  ---
+  duration_ms: 28.992032
+  type: 'test'
+  ...
+# Subtest: Mesh objective chooses actual checked candidates under a changed approximation bound
+ok 18 - Mesh objective chooses actual checked candidates under a changed approximation bound
+  ---
+  duration_ms: 32.436865
+  type: 'test'
+  ...
+# Subtest: Edited odd boundary fans expose only feasible construction alternatives
+ok 19 - Edited odd boundary fans expose only feasible construction alternatives
+  ---
+  duration_ms: 14.30915
+  type: 'test'
+  ...
+# Subtest: Global convexity rejects a twice-winding star even when all local turns are positive
+ok 20 - Global convexity rejects a twice-winding star even when all local turns are positive
+  ---
+  duration_ms: 0.644425
+  type: 'test'
+  ...
+# Subtest: The mesh distance routine rejects unrelated or translated contours
+ok 21 - The mesh distance routine rejects unrelated or translated contours
+  ---
+  duration_ms: 0.539615
+  type: 'test'
+  ...
+# Subtest: Constraints use dependency decomposition and actual independent component solves
+ok 22 - Constraints use dependency decomposition and actual independent component solves
+  ---
+  duration_ms: 0.310093
+  type: 'test'
+  ...
+# Subtest: Constraint pattern checks coefficients rather than matching equal right-hand sides alone
+ok 23 - Constraint pattern checks coefficients rather than matching equal right-hand sides alone
+  ---
+  duration_ms: 3.448683
+  type: 'test'
+  ...
+# Subtest: Numerical constraints reject inconsistent, underdetermined and non-finite elimination results
+ok 24 - Numerical constraints reject inconsistent, underdetermined and non-finite elimination results
+  ---
+  duration_ms: 0.758823
+  type: 'test'
+  ...
+# Subtest: Each original equation is checked against the computed numerical solution
+ok 25 - Each original equation is checked against the computed numerical solution
+  ---
+  duration_ms: 0.308359
+  type: 'test'
+  ...
+# Subtest: expressions: semantic failure rejects the transaction without publishing the edited revision
+ok 26 - expressions: semantic failure rejects the transaction without publishing the edited revision
+  ---
+  duration_ms: 11.274415
+  type: 'test'
+  ...
+# Subtest: scenes: semantic failure rejects the transaction without publishing the edited revision
+ok 27 - scenes: semantic failure rejects the transaction without publishing the edited revision
+  ---
+  duration_ms: 3.807284
+  type: 'test'
+  ...
+# Subtest: meshes: semantic failure rejects the transaction without publishing the edited revision
+ok 28 - meshes: semantic failure rejects the transaction without publishing the edited revision
+  ---
+  duration_ms: 8.555107
+  type: 'test'
+  ...
+# Subtest: constraints: semantic failure rejects the transaction without publishing the edited revision
+ok 29 - constraints: semantic failure rejects the transaction without publishing the edited revision
+  ---
+  duration_ms: 5.744806
+  type: 'test'
+  ...
+# Subtest: expressions: a warm run reuses real compiler outputs and reruns semantic acceptance
+ok 30 - expressions: a warm run reuses real compiler outputs and reruns semantic acceptance
+  ---
+  duration_ms: 80.85752
+  type: 'test'
+  ...
+# Subtest: scenes: a warm run reuses real compiler outputs and reruns semantic acceptance
+ok 31 - scenes: a warm run reuses real compiler outputs and reruns semantic acceptance
+  ---
+  duration_ms: 22.561772
+  type: 'test'
+  ...
+# Subtest: meshes: a warm run reuses real compiler outputs and reruns semantic acceptance
+ok 32 - meshes: a warm run reuses real compiler outputs and reruns semantic acceptance
+  ---
+  duration_ms: 40.843275
+  type: 'test'
+  ...
+# Subtest: constraints: a warm run reuses real compiler outputs and reruns semantic acceptance
+ok 33 - constraints: a warm run reuses real compiler outputs and reruns semantic acceptance
+  ---
+  duration_ms: 60.373033
+  type: 'test'
+  ...
+# Subtest: operation matching enforces exact name, arity, order and captured entity identity
+ok 34 - operation matching enforces exact name, arity, order and captured entity identity
+  ---
+  duration_ms: 14.25453
+  type: 'test'
+  ...
+# Subtest: forward identity constraints unify declared captures without leaking failed candidates
+ok 35 - forward identity constraints unify declared captures without leaking failed candidates
+  ---
+  duration_ms: 8.517596
+  type: 'test'
+  ...
+# Subtest: typed graph conditions and content conditions compose with exact evidence
+ok 36 - typed graph conditions and content conditions compose with exact evidence
+  ---
+  duration_ms: 4.956899
+  type: 'test'
+  ...
+# Subtest: equalContent includes ordered operand identities without pretending to prove recursive equivalence
+ok 37 - equalContent includes ordered operand identities without pretending to prove recursive equivalence
+  ---
+  duration_ms: 2.772202
+  type: 'test'
+  ...
+# Subtest: pattern serialization is finite, immutable, and semantically reusable
+ok 38 - pattern serialization is finite, immutable, and semantically reusable
+  ---
+  duration_ms: 4.410031
+  type: 'test'
+  ...
+# Subtest: pattern queries cover disconnected entities and explicit roots reject stale references
+ok 39 - pattern queries cover disconnected entities and explicit roots reject stale references
+  ---
+  duration_ms: 5.151554
+  type: 'test'
+  ...
+# Subtest: versioned predicates are snapshotted and delimiter-safe, with reason evidence
+ok 40 - versioned predicates are snapshotted and delimiter-safe, with reason evidence
+  ---
+  duration_ms: 3.021088
+  type: 'test'
+  ...
+# Subtest: predicate callbacks cannot substitute promises, throw away bugs, or mutate query snapshots
+ok 41 - predicate callbacks cannot substitute promises, throw away bugs, or mutate query snapshots
+  ---
+  duration_ms: 1.819926
+  type: 'test'
+  ...
+# Subtest: matching budgets never return a truncated successful enumeration
+ok 42 - matching budgets never return a truncated successful enumeration
+  ---
+  duration_ms: 2.016663
+  type: 'test'
+  ...
+# Subtest: special capture names are data and malformed patterns are rejected
+ok 43 - special capture names are data and malformed patterns are rejected
+  ---
+  duration_ms: 6.405915
+  type: 'test'
+  ...
+# Subtest: one rewrite commits exact revision changes while keeping the original view immutable
+ok 44 - one rewrite commits exact revision changes while keeping the original view immutable
+  ---
+  duration_ms: 3.689195
+  type: 'test'
+  ...
+# Subtest: all applies the initial match frontier, revalidating overlaps after each accepted edit
+ok 45 - all applies the initial match frontier, revalidating overlaps after each accepted edit
+  ---
+  duration_ms: 7.662459
+  type: 'test'
+  ...
+# Subtest: top-down and bottom-up are single sweeps with observably different dependency order
+ok 46 - top-down and bottom-up are single sweeps with observably different dependency order
+  ---
+  duration_ms: 6.884343
+  type: 'test'
+  ...
+# Subtest: innermost and outermost normalize with real post-order versus pre-order scheduling
+ok 47 - innermost and outermost normalize with real post-order versus pre-order scheduling
+  ---
+  duration_ms: 13.624005
+  type: 'test'
+  ...
+# Subtest: newly introduced matches are outside a sweep but included by normalization
+ok 48 - newly introduced matches are outside a sweep but included by normalization
+  ---
+  duration_ms: 7.610922
+  type: 'test'
+  ...
+# Subtest: saturation detects a directed cycle before publishing its repeated candidate
+ok 49 - saturation detects a directed cycle before publishing its repeated candidate
+  ---
+  duration_ms: 2.911553
+  type: 'test'
+  ...
+# Subtest: application budget distinguishes an uncommitted candidate from established convergence
+ok 50 - application budget distinguishes an uncommitted candidate from established convergence
+  ---
+  duration_ms: 6.233787
+  type: 'test'
+  ...
+# Subtest: matching and attempt budgets apply across the entire schedule
+ok 51 - matching and attempt budgets apply across the entire schedule
+  ---
+  duration_ms: 3.943702
+  type: 'test'
+  ...
+# Subtest: no-op rules terminate without publishing revisions or claiming semantic verification
+ok 52 - no-op rules terminate without publishing revisions or claiming semantic verification
+  ---
+  duration_ms: 1.967684
+  type: 'test'
+  ...
+# Subtest: semantic acceptance runs before publication and is separately identified from declarations
+ok 53 - semantic acceptance runs before publication and is separately identified from declarations
+  ---
+  duration_ms: 1.353967
+  type: 'test'
+  ...
+# Subtest: semantic rejection rolls back atomically and retains its provisional edit as evidence
+ok 54 - semantic rejection rolls back atomically and retains its provisional edit as evidence
+  ---
+  duration_ms: 1.452584
+  type: 'test'
+  ...
+# Subtest: unexpected errors remain fatal while an explicit host classifier can recognize rejection
+ok 55 - unexpected errors remain fatal while an explicit host classifier can recognize rejection
+  ---
+  duration_ms: 3.054986
+  type: 'test'
+  ...
+# Subtest: native invalid edits and stale views fail without publishing artifacts
+ok 56 - native invalid edits and stale views fail without publishing artifacts
+  ---
+  duration_ms: 2.31643
+  type: 'test'
+  ...
+# Subtest: an awaited gate cannot publish over a concurrently committed revision
+ok 57 - an awaited gate cannot publish over a concurrently committed revision
+  ---
+  duration_ms: 2.023556
+  type: 'test'
+  ...
+# Subtest: cancellation before a schedule or during its semantic gate never publishes its draft
+ok 58 - cancellation before a schedule or during its semantic gate never publishes its draft
+  ---
+  duration_ms: 1.918395
+  type: 'test'
+  ...
+# Subtest: async acceptance callbacks are never masked by the cancellation wrapper
+ok 59 - async acceptance callbacks are never masked by the cancellation wrapper
+  ---
+  duration_ms: 2.237669
+  type: 'test'
+  ...
+# Subtest: rule definitions and callback protocols are immutable and fail closed
+ok 60 - rule definitions and callback protocols are immutable and fail closed
+  ---
+  duration_ms: 2.825378
+  type: 'test'
+  ...
+# Subtest: rewrite registries use version tuples and reusable schedules expose plain descriptors
+ok 61 - rewrite registries use version tuples and reusable schedules expose plain descriptors
+  ---
+  duration_ms: 11.152207
+  type: 'test'
+  ...
+# Subtest: replacement callbacks cannot publish early or bypass scheduler budgets through their view
+ok 62 - replacement callbacks cannot publish early or bypass scheduler budgets through their view
+  ---
+  duration_ms: 1.951846
+  type: 'test'
+  ...
+# Subtest: edit capabilities expire before asynchronous verification, including retained callback references
+ok 63 - edit capabilities expire before asynchronous verification, including retained callback references
+  ---
+  duration_ms: 2.466034
+  type: 'test'
+  ...
+# Subtest: custom predicates and rule guards receive read-only observation capabilities
+ok 64 - custom predicates and rule guards receive read-only observation capabilities
+  ---
+  duration_ms: 1.83312
+  type: 'test'
+  ...
+# Subtest: selected dependency relationships give nested expressions actual inner and outer order
+ok 65 - selected dependency relationships give nested expressions actual inner and outer order
+  ---
+  duration_ms: 27.392189
+  type: 'test'
+  ...
+# Subtest: explicit ordering relation cycles and disconnected components are visited once
+ok 66 - explicit ordering relation cycles and disconnected components are visited once
+  ---
+  duration_ms: 1.168204
+  type: 'test'
+  ...
+# Subtest: native expression rewrite order follows explicitly selected operand dependencies
+ok 67 - native expression rewrite order follows explicitly selected operand dependencies
+  ---
+  duration_ms: 33.954217
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2300.010716

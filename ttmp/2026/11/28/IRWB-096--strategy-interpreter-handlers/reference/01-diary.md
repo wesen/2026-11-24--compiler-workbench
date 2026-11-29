@@ -170,3 +170,47 @@ I ran an intermediate acceptance pass and prepared the same command list for the
 **What warrants a second pair of eyes** — The c0 size target is already a TODO at the starting revision. Its expected failure is distinct from the suite failure count.
 
 **Code review instructions** — Audit the filename filter and baseline check mode in the script. Review the final counts in the report against the TAP summaries.
+
+## Step 6 — Measure the committed sources and review every changed test
+
+I committed the extension interface in 6ea45f5 and reran the census against that source. I also reviewed every changed test hunk against 5d0b369 for the report.
+
+**Prompt Context** — Step 1, per-file census, handler lengths, test inventory and final gates.
+
+**What I did** — Ran scripts/01-census.mjs and 03-lengths.mjs, counted tracked framework lines, ran c0-laws and checked the extension probe against the emitted declarations. Started a fresh acceptance run from the committed sources after stopping the private intermediate job by its recorded PIDs.
+
+**Why** — The initial suite run overlapped later source work. The final run needs a single source revision. The pre-edit census remains retrievable at the design commit.
+
+**What worked** — c0 reported 443 names. The TypeScript tree has 13,029 lines. The owned census fell from 23 to 5, and ir.ts fell from 19 to zero. The AST gave 369 lines for executeSteps and the per-kind values in the report. The targeted suites passed 42 tests, and the strictly typechecked external leaf ran under both drivers.
+
+**What didn't work** — A sandboxed `pstree -p 1629159` had no output for the escalated tmux job. Running the inspection with escalation identified its exact acceptance shell and Node runner. The stop targeted the dedicated session's parent-checked PIDs. No process-name signal was used.
+
+**What I learned** — The new exported registrar is counted as nobody because the census excludes ticket probes. The pre-existing four other empty rows are interpreter entry points or exception types.
+
+**What was tricky** — The report distinguishes deleted behavior from assertions about surviving behavior, and records both TypeScript-only and all-file denominators for the line measurement.
+
+**What warrants a second pair of eyes** — The requested leaf relocation and the fourth composite deletion still need the three caller-file edits described in the report.
+
+**Code review instructions** — Compare the report to the c0 diagnostics and the census's empty users maps. Check the per-test inventory with git diff 5d0b369 -- tests/framework/strategy.test.mjs tests/framework/one-runner.test.mjs.
+
+## Step 7 — Finish the CPU gates and publish the receipts
+
+The final acceptance script reached its completion marker. All six directories have complete TAP plans, and the oracle compared the existing coordinator baseline successfully.
+
+**Prompt Context** — Step 1, final report, commit and acceptance.
+
+**What I did** — Captured the six TAP files, check, build, site and baseline logs. Recorded the exact pass/skip/TODO breakdown and per-file changes in the report. Verified formatting for all six framework sources. Added a receipt-directory argument so the exact final commit can be checked separately.
+
+**Why** — Test counts distinguish optional cases from failures and the existing surface target. A cleanly exited acceptance command checks the baseline script's status as well as its text.
+
+**What worked** — 803 passed, zero failed, three skipped and one TODO. The corpus oracle printed “no differences from” main.json. The site build and both tsc commands succeeded. Labs passed 67 tests with their existing import paths.
+
+**What didn't work** — No acceptance gate failed. The scope requests for the two labs import locations and the workbench renderer remain outstanding.
+
+**What I learned** — The receipts corroborate a behavior-preserving handler split for retained operations. The difference between a domain builder and a domain reader matters for the remaining deletion.
+
+**What was tricky** — The isolated test runner labels its expected TODO as a TAP “not ok” line while reporting fail 0 and todo 1. The report gives both counts.
+
+**What warrants a second pair of eyes** — Compare every named pending file to the explicit lane boundary before migrating the remaining kinds.
+
+**Code review instructions** — Start with the report and the six TAP footers. Use scripts/04-acceptance.sh from the worktree root for the full gate, or build and run scripts/05-extension.mts for the short external-extension example.

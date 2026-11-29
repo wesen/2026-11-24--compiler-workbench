@@ -19,38 +19,6 @@ WhenToUse: ""
 
 # Strategy interpreter handlers
 
-## Overview
+## Results
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- compiler
-- ir
-- typescript
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+The [report](analysis/01-strategy-handler-results.md) lists the metrics, test changes, acceptance receipts and outstanding caller-file decisions. The [design](design-doc/01-strategy-handler-dispatch.md) and [diary](reference/01-diary.md) record the implementation and its checkpoints.
