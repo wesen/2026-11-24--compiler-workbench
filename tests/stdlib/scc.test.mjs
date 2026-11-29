@@ -166,8 +166,3 @@ test('scc: the corpus block graphs — the components equal a reachability refer
   assert.ok(cyclic > 10, `${cyclic} cyclic components among them`);
 });
 
-test('scc: the library index exports the primitive', async () => {
-  const lib = await import('../../dist/stdlib/index.js');
-  const r = lib.stronglyConnected(graph(['a'], [pair('a', 'a')]));
-  assert.deepEqual(r.cyclic, [true]);
-});

@@ -34,7 +34,7 @@ Lane 4B of the IRWB-083 consolidation round's phase 1: two library moves that sh
    `closureOf`), with a `Store` form for the two mutation tools. Sets and counts identical on 850 + 1,350 program
    states (probe 01).
 
-Status: **done**. Baselines `no differences`; 107 test files, 686 tests, 0 failures; `npm run check` clean;
+Status: **done**. Baselines `no differences`; 107 test files, 685 tests, 0 failures; `npm run check` clean;
 `tools/build-site.mjs` builds.
 
 - Design note: `design-doc/01-design-note.md`

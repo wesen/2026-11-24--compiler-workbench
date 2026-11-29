@@ -297,14 +297,14 @@ The acceptance list of the brief, on the last commit.
 
 ### What worked
 
-- Baselines: `no differences from …/various/baselines/main.json`, with `timing: inline on attention 0.562 -> 1.011 ms per application`.
+- Baselines: `no differences from …/various/baselines/main.json`, with `timing: inline on attention 0.562 -> 1.011 ms per application`. The last run of the session, on the same code, printed `0.562 -> 0.612` — see below.
 - Suites: 107 files, **686 passing tests, 0 failures** (`framework` 30 files, `stdlib` 11, `typed` 45, `workbench` 6, `tensor` 16; the seven `*-gpu.test.mjs` files were not run, as required).
 - `npm run check` clean; `node tools/build-site.mjs` builds (50 projects, 151 source files).
 - `npm run format:check` still reports six files I never touched (`framework/core/data.ts`, `framework/ir/store.ts`, `typed/candela-render.ts`, `typed/evaluate.ts`, `typed/ir.ts`, `typed/model.ts`); my seven files pass `prettier --check`. I did not reformat files outside my scope.
 
 ### What didn't work
 
-Nothing failed. Two notes: the baselines' timing line is informational and moved (`0.562 → 0.755` on the unchanged checkout at the start, `0.562 → 1.62`, then `→ 1.011` on mine), which is Tix's inline and machine noise, not this lane; and `npm test` was not run, as the brief says.
+Nothing failed. Two notes: the baselines' timing line is informational and moved (`0.562 → 0.755` on the unchanged checkout at the start; `→ 1.62`, `→ 1.011` and `→ 0.612` on three runs of my final code), which is Tix's inline on a shared machine, not this lane — three values spanning 0.6 to 1.6 ms on identical code is the clearest evidence that the line is noise; and `npm test` was not run, as the brief says.
 
 ### What I learned
 
@@ -321,3 +321,43 @@ Whether the six pre-existing Prettier complaints should be a separate housekeepi
 ### Code review instructions
 
 Re-run the four commands above. The baselines check is the slow one (~4 min); the suites take ~6 min for the five directories excluding GPU.
+
+## Step 7 — the barrel-import test removed, and the final commit
+
+### Summary
+
+The session rule for the library lanes is that a new test imports its module's path directly, never the shared barrel `src/stdlib/index.ts`, which the coordinator resolves at merge. My last `scc.test.mjs` test imported the barrel only to assert my export line was there; I removed it, because it makes my lane's green depend on a file three other lanes also edit. The `scc.test.mjs` count went from 9 to 8.
+
+### What I did
+
+- Deleted the test `scc: the library index exports the primitive` from `tests/stdlib/scc.test.mjs`; the remaining eight import `../../dist/stdlib/graph/scc.js` only.
+- Re-ran `node --test tests/stdlib/scc.test.mjs`: 8 pass, 0 fail.
+
+### Why
+
+The brief's rule ("have your new tests import your module's path directly … not the barrel; the coordinator resolves the barrel at merge") exists so that a lane's evidence does not depend on the merge order of `src/stdlib/index.ts`. My export lines are in the graph block; whether the merged barrel still has them is the coordinator's check, not mine.
+
+### What worked
+
+Nothing else in the test file changed: the corpus test still compares against the reachability reference, and the small graphs are the same. Runtime for the file is 1.3–4 s (it ingests all 50 corpus projects).
+
+### What didn't work
+
+Nothing. Worth recording, though: the removed test would have been the only automated check of my barrel line. If the coordinator wants one, it belongs in a barrel-level test (like `tests/stdlib/layering.test.mjs`), not in a lane's test file.
+
+### What I learned
+
+The rule also removes a real failure mode I did not think of when writing it: two lanes' tests reading the same barrel would both go red on any merge that touches it, and neither could tell whose line was lost.
+
+### What was tricky
+
+Deciding between "one more assertion" and "the instruction": the instruction wins, and the report says which claim is now unverified by test.
+
+### What warrants a second pair of eyes
+
+That `src/stdlib/index.ts` still exports `stronglyConnected` and the `Components` type at my commit — a textual check, made by reading the graph block.
+
+### Code review instructions
+
+`git show` the last commit; the only test change is a deletion, and `git diff HEAD~1 -- src/` is empty.
+

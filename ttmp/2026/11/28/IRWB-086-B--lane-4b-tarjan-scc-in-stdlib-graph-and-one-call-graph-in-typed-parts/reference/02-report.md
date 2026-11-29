@@ -34,7 +34,7 @@ Lane 4B of the IRWB-083 guide's section 6, on branch `c1-4b-ds-x/irwb-086-b`. Tw
 | `src/typed/inline.ts` | `cyclic(st: Store)` (tree walk + per-function reachability search) deleted, replaced by `cyclic(graph: CallGraph)` over `stronglyConnected`; the call-site counter (`:439-450`) replaced by `calls.sites`; both from `callGraphOf(src)` (a store of the input revision it already builds). |
 | `src/typed/passes.ts` | `dfe`'s `callees` walk (`:978-994`) deleted; `callGraphOf(st).callees`; its reachability loop kept. |
 | `src/typed/mutate.ts` | `callGraph(st)` keeps its `Map<string, Set<string>>` signature (a test and both tools read it) and converts `callGraphOf(st).callees`; `affected` and `closure` logic unchanged. |
-| `tests/stdlib/scc.test.mjs` | **new**, 9 tests: no nodes; one node with and without a self edge; a chain (component order pinned); a two-node cycle; parallel edges; an unreachable cycle; an irreducible two-loop; a nested cycle; then the corpus — every function's block graph at r0 against a reachability reference (partition, dense indices, cycle flags), and the barrel export. |
+| `tests/stdlib/scc.test.mjs` | **new**, 8 tests: no nodes; one node with and without a self edge; a chain (component order pinned); a two-node cycle; parallel edges; an unreachable cycle; an irreducible two-loop; a nested cycle; then the corpus — every function's block graph at r0 against a reachability reference (partition, dense indices, cycle flags). It imports `dist/stdlib/graph/scc.js` directly, never the shared barrel (a ninth test that did so was removed for the session's rule). |
 | `tests/typed/call-graph.test.mjs` | **new**, 2 tests: the value scan equals the old statement walk in sets **and** call-site counts at r0 and after O2 on four projects; `mutate.callGraph` is the same graph; `closureOf` equals `mutate.closure`; the counts add up to the number of `call` values; the corpus has single-site callees. |
 | `scripts/01-call-graphs-counts.mjs` (+ `.O2`/`.speed` `.before`/`.after` outputs) | **new.** The guide's probe 01 extended: callee sets, call-site counts, the cycle sets, `mutate.callGraph`, and the shipped forms. |
 | `scripts/02-scc-and-rpo.mjs` (+ `.O2`/`.speed` outputs) | **new.** The old `components` and the old postorder loop verbatim, against the library: component index, cycle flags, rpo node for node. |
@@ -47,12 +47,12 @@ Lane 4B of the IRWB-083 guide's section 6, on branch `c1-4b-ds-x/irwb-086-b`. Tw
 ```text
 node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check
 no differences from …/various/baselines/main.json
-timing: inline on attention 0.562 -> 1.011 ms per application
+timing: inline on attention 0.562 -> 0.612 ms per application
 ```
 
-The timing line is informational (the script skips it in the comparison) and is Tix's inline, which this lane does not touch; on the *unchanged* checkout it already read `0.755`, then `1.62`, then `1.011` — machine noise on a shared host, not a regression of this lane.
+The timing line is informational (the script skips it in the comparison) and is Tix's inline, which this lane does not touch. Over the session the same command on the same code read `0.612`, `1.011`, `1.62` on my build and `0.755` on the unchanged checkout — machine noise on a shared host, not a regression of this lane, and the reason no number in the code depends on it.
 
-**The suites.** 107 files one at a time, 686 tests, 0 failures: `tests/framework` 30 files, `tests/stdlib` 11, `tests/typed` 45, `tests/workbench` 6, `tests/tensor` 16. The seven `*-gpu.test.mjs` files were skipped.
+**The suites.** 107 files one at a time, 685 tests, 0 failures: `tests/framework` 30 files, `tests/stdlib` 11, `tests/typed` 45, `tests/workbench` 6, `tests/tensor` 16. The seven `*-gpu.test.mjs` files were skipped.
 
 **Other gates.** `npm run check` clean. `node tools/build-site.mjs`: `dist/site built in 868 ms: … 50 projects, 17 chapters, 151 source files`. `prettier --check` passes on the seven source files I touched; `npm run format:check` reports six files I did not touch (`framework/core/data.ts`, `framework/ir/store.ts`, `typed/candela-render.ts`, `typed/evaluate.ts`, `typed/ir.ts`, `typed/model.ts`) — pre-existing, left alone.
 
