@@ -54,7 +54,7 @@ test('checkedImage: an owed outcome (a pending application) answers as today’s
 test('the workbench pipeline records a pass its gate refuses, and nothing is published', async () => {
   const { wb } = makeWb();
   wb.projects.open('wrong-shift');
-  const run = await wb.current.pipeline('broken', { enabled: {} }); // enabled: the per-pass loop runs
+  const run = await wb.current.pipeline('broken', { enabled: {} });
   assert.equal(run.kind, 'pipelineRun');
   assert.deepEqual(
     run.steps.map(s => ({ pass: s.pass, changed: s.changed, rejected: 'rejected' in s })),
@@ -62,4 +62,19 @@ test('the workbench pipeline records a pass its gate refuses, and nothing is pub
   );
   assert.match(run.steps[0].rejected, /disagree/);
   assert.equal(wb.current.rev, 'r0');
+});
+
+test('workbench pipeline preserves disabled positions and the object form of checkEach', async () => {
+  const { wb } = makeWb();
+  wb.projects.open('wrong-shift');
+  const run = await wb.current.pipeline(
+    { passes: ['cfg', 'div-to-shift', 'cfg'], checkEach: false },
+    { enabled: { cfg: false } },
+  );
+  assert.equal(run.pipeline, 'adhoc');
+  assert.deepEqual(run.steps[0], { pass: 'cfg', skipped: true });
+  assert.deepEqual(run.steps[2], { pass: 'cfg', skipped: true });
+  assert.equal(run.steps[1].changed, true);
+  assert.equal(run.steps[1].check, undefined);
+  assert.equal(wb.current.rev, 'r1');
 });

@@ -173,3 +173,25 @@ runPasses now asks the Program host to run its list with passNamed. Program migr
 **What warrants a second pair of eyes** Review the optional rejection formatter and passNamed lookup.
 
 **Code review instructions** Run the SSA tests, including O2-sccp, and compare the runPasses projection.
+
+## 6. Remove the workbench fallback loop
+
+The workbench sends its parsed list, gate flag and enabled map through the scratch Program. The SSA delegation was committed at 9566788.
+
+**Prompt Context** Step 1, migration four.
+
+**What I did** Retained passKey validation, the mutation cache key, scratch execution and replay. Removed the fallback loop and its unused Outcome import. Added coverage for an unchecked wrong pass between two disabled steps.
+
+**Why** The scratch kernel already provides the publication boundary for a workbench mutation. Step processing belongs to its Program.
+
+**What worked** All 11 outcome-consumer tests passed together, including the matrix through the workbench. The site built with 50 projects and 17 chapters.
+
+**What didn’t work** No failures at this boundary.
+
+**What I learned** Program and WbProgram derive the same prog: id from the kernel name. The named and adhoc labels can pass through directly.
+
+**What was tricky** The inputs to the mutation cache still include gate settings and user pass keys.
+
+**What warrants a second pair of eyes** Review disabled duplicate positions and scratch publication on refusal.
+
+**Code review instructions** Check the reduced pipeline method and tests/workbench/outcome-consumers.test.mjs.

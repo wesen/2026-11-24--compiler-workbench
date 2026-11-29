@@ -48,7 +48,6 @@ import { didYouMean, fail, guard, now } from './base.js';
 import { verdictFor, type CheckedLowering, type ImageCheck } from './checked.js';
 import { handle, selection } from './entities.js';
 import { keyOf, settle, unwrap, yieldToHost, type Outcome, type SyncContext } from './sync.js';
-import type { Outcome as ApplicationOutcome } from '../framework/passes/outcome.js';
 
 // ---------- facts, computed synchronously with the kernel's own solvers ----------
 export interface FactRecord {
@@ -712,42 +711,14 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
       }
       const keys = names.map(n => passKey(n).key);
       const label = typeof x === 'string' ? x : 'adhoc';
-      return mutate('pipeline', `${label}|${keys.join(',')}|${checkEach}|${keyOf(opts)}`, async s => {
-        if (checkEach && !opts.enabled) {
-          const r = await s.pipeline(typeof x === 'string' ? x : names, { count: opts.count });
-          return { ...r, pipeline: label };
-        }
-        // without the gate after each pass (Compiler Workbench's checkEach: false), or with steps switched off
-        const steps: unknown[] = [];
-        // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
-        // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection
-        const lyingAboutPreservation = (o: ApplicationOutcome<TypedBlocks>): boolean =>
-          (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-        for (const name of names) {
-          if (opts.enabled && opts.enabled[name] === false) {
-            steps.push({ pass: name, skipped: true });
-            continue;
-          }
-          const applied = await s.applyWithOutcome(env.resolvePass(name), {
-            check: checkEach,
-            count: opts.count,
-          });
-          if ('step' in applied) {
-            steps.push(applied.step);
-            continue;
-          }
-          const outcome = applied.outcome;
-          if (outcome.status === 'ineligible' || lyingAboutPreservation(outcome)) throw outcome.error;
-          steps.push({
-            pass: name,
-            rev: `r${s.rev}`,
-            edits: 0,
-            changed: false,
-            rejected: outcome.error.message.split('\n')[0],
-          });
-        }
-        return { kind: 'pipelineRun', pipeline: label, program: p.id, rev: `r${s.rev}`, steps };
-      });
+      return mutate('pipeline', `${label}|${keys.join(',')}|${checkEach}|${keyOf(opts)}`, s =>
+        s.pipeline(typeof x === 'string' ? x : names, {
+          count: opts.count,
+          check: checkEach,
+          enabled: opts.enabled,
+          resolve: env.resolvePass,
+        }),
+      );
     },
     /**
      * Run a compilation strategy (a v6 Strategy IR plan, its JSON, or the name of a project strategy or a
