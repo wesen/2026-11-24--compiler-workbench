@@ -1,0 +1,1459 @@
+TAP version 13
+# Subtest: credit: weights join through the correspondence; a new site joins only a site of the revision before
+ok 1 - credit: weights join through the correspondence; a new site joins only a site of the revision before
+  ---
+  duration_ms: 5.048813
+  type: 'test'
+  ...
+# Subtest: credit: a naming record names the groups, and a new site says why in the step that produced it
+ok 2 - credit: a naming record names the groups, and a new site says why in the step that produced it
+  ---
+  duration_ms: 1.214146
+  type: 'test'
+  ...
+# Subtest: provenance: the last link that changed an entity; an entity a link maps to itself survives it
+ok 3 - provenance: the last link that changed an entity; an entity a link maps to itself survives it
+  ---
+  duration_ms: 5.133446
+  type: 'test'
+  ...
+# Subtest: all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise
+ok 4 - all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise
+  ---
+  duration_ms: 49.721036
+  type: 'test'
+  ...
+# Subtest: all takes the weakest strength of the parts that decided the verdict
+ok 5 - all takes the weakest strength of the parts that decided the verdict
+  ---
+  duration_ms: 0.48063
+  type: 'test'
+  ...
+# Subtest: all is associative, commutative and idempotent on verdict and strength
+ok 6 - all is associative, commutative and idempotent on verdict and strength
+  ---
+  duration_ms: 16.233777
+  type: 'test'
+  ...
+# Subtest: firstDecided runs checks of one claim in order and stops at the first that decides
+ok 7 - firstDecided runs checks of one claim in order and stops at the first that decides
+  ---
+  duration_ms: 1.57493
+  type: 'test'
+  ...
+# Subtest: byParts checks one claim per part and reports the decided share as counts
+ok 8 - byParts checks one claim per part and reports the decided share as counts
+  ---
+  duration_ms: 1.199915
+  type: 'test'
+  ...
+# Subtest: composeRelation follows the five-row table, and is undefined across observations
+ok 9 - composeRelation follows the five-row table, and is undefined across observations
+  ---
+  duration_ms: 1.285491
+  type: 'test'
+  ...
+# Subtest: composeRelation is associative wherever it is defined
+ok 10 - composeRelation is associative wherever it is defined
+  ---
+  duration_ms: 0.925585
+  type: 'test'
+  ...
+# Subtest: a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown
+ok 11 - a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown
+  ---
+  duration_ms: 248.27209
+  type: 'test'
+  ...
+# Subtest: Typed's backend as one term gives the same artifact, pairs and evidence in both modes
+ok 12 - Typed's backend as one term gives the same artifact, pairs and evidence in both modes
+  ---
+  duration_ms: 933.325327
+  type: 'test'
+  ...
+# Subtest: the framework surface is reported (exported names of src/framework)
+ok 13 - the framework surface is reported (exported names of src/framework)
+  ---
+  duration_ms: 5.924068
+  type: 'test'
+  ...
+# exported names in src/framework: 388
+# Subtest: the framework surface is a third smaller than at the round start (404 names by probe 01)
+not ok 14 - the framework surface is a third smaller than at the round start (404 names by probe 01) # TODO IRWB-079 target, checked at the end of phase 5
+  ---
+  duration_ms: 19.392127
+  type: 'test'
+  location: '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/agent-a190fe1c8a97fca50/tests/framework/c0-laws.test.mjs:249:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(exportedNames() <= 269)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/agent-a190fe1c8a97fca50/tests/framework/c0-laws.test.mjs:253:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+    Test.postRun (node:internal/test_runner/test:1465:19)
+    Test.run (node:internal/test_runner/test:1390:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+  ...
+# Subtest: all: the strength of unknown is the weakest unknown part, of fails the strongest failing part
+ok 15 - all: the strength of unknown is the weakest unknown part, of fails the strongest failing part
+  ---
+  duration_ms: 3.743559
+  type: 'test'
+  ...
+# Subtest: firstDecided is monotone in the graded order when the checks are strongest first and agree at equal strength
+ok 16 - firstDecided is monotone in the graded order when the checks are strongest first and agree at equal strength
+  ---
+  duration_ms: 43.08564
+  type: 'test'
+  ...
+# Subtest: firstDecided: the counterexamples of design 13.1, and why the precondition is needed
+ok 17 - firstDecided: the counterexamples of design 13.1, and why the precondition is needed
+  ---
+  duration_ms: 0.505771
+  type: 'test'
+  ...
+# Subtest: the differential tally is Evidence with counts in unit case, and its CheckResult keeps the reason texts
+ok 18 - the differential tally is Evidence with counts in unit case, and its CheckResult keeps the reason texts
+  ---
+  duration_ms: 4.828011
+  type: 'test'
+  ...
+# Subtest: the runner records evidence for every obligation form
+ok 19 - the runner records evidence for every obligation form
+  ---
+  duration_ms: 67.19176
+  type: 'test'
+  ...
+# Subtest: applyOutcome gives each status, and orThrow throws what applyTransformation throws
+ok 20 - applyOutcome gives each status, and orThrow throws what applyTransformation throws
+  ---
+  duration_ms: 108.428487
+  type: 'test'
+  ...
+# Subtest: applyOutcome: accepted, unchanged and owed give the result applyTransformation gives
+ok 21 - applyOutcome: accepted, unchanged and owed give the result applyTransformation gives
+  ---
+  duration_ms: 22.959466
+  type: 'test'
+  ...
+# Subtest: v6 guide tutorial 01-runtime runs and asserts its documented results
+ok 22 - v6 guide tutorial 01-runtime runs and asserts its documented results
+  ---
+  duration_ms: 80.066563
+  type: 'test'
+  ...
+# Subtest: v6 guide tutorial 05-custom-adapter runs and asserts its documented results
+ok 23 - v6 guide tutorial 05-custom-adapter runs and asserts its documented results
+  ---
+  duration_ms: 93.10283
+  type: 'test'
+  ...
+# Subtest: typed definitions, exact registry versions, immutable manifests and artifacts are reusable
+ok 24 - typed definitions, exact registry versions, immutable manifests and artifacts are reusable
+  ---
+  duration_ms: 18.664128
+  type: 'test'
+  ...
+# Subtest: analyses reuse exact revision+params and explicit invalidation reaches dependent analyses and properties
+ok 25 - analyses reuse exact revision+params and explicit invalidation reaches dependent analyses and properties
+  ---
+  duration_ms: 5.794404
+  type: 'test'
+  ...
+# Subtest: declared claims cannot satisfy preconditions and checked property facts identify exact revisions
+ok 26 - declared claims cannot satisfy preconditions and checked property facts identify exact revisions
+  ---
+  duration_ms: 6.769063
+  type: 'test'
+  ...
+# Subtest: relational invariants enforce numeric parameters and named input/output guarantees
+ok 27 - relational invariants enforce numeric parameters and named input/output guarantees
+  ---
+  duration_ms: 4.216561
+  type: 'test'
+  ...
+# Subtest: preserves check and establishes run real property checkers before outputs become accepted
+ok 28 - preserves check and establishes run real property checkers before outputs become accepted
+  ---
+  duration_ms: 5.307775
+  type: 'test'
+  ...
+# Subtest: analysis and property transfer require exact correspondence and a versioned executable justification
+ok 29 - analysis and property transfer require exact correspondence and a versioned executable justification
+  ---
+  duration_ms: 7.268874
+  type: 'test'
+  ...
+# Subtest: unauthorized or stale source results cannot be transferred
+ok 30 - unauthorized or stale source results cannot be transferred
+  ---
+  duration_ms: 3.680124
+  type: 'test'
+  ...
+# Subtest: analysis/property cycles are diagnosed and malformed truthy checker values are rejected
+ok 31 - analysis/property cycles are diagnosed and malformed truthy checker values are rejected
+  ---
+  duration_ms: 2.800576
+  type: 'test'
+  ...
+# Subtest: parallel transactions checking the same immutable source commit without false stale evidence
+ok 32 - parallel transactions checking the same immutable source commit without false stale evidence
+  ---
+  duration_ms: 6.395948
+  type: 'test'
+  ...
+# Subtest: late context calls and unawaited nested invariant work cannot escape contract lifetime
+ok 33 - late context calls and unawaited nested invariant work cannot escape contract lifetime
+  ---
+  duration_ms: 12.95395
+  type: 'test'
+  ...
+# Subtest: proof assurance requires a property-specific checked certificate and never accepts a free assurance label
+ok 34 - proof assurance requires a property-specific checked certificate and never accepts a free assurance label
+  ---
+  duration_ms: 3.346512
+  type: 'test'
+  ...
+# Subtest: typed input and output failures are inspectable and never accept forged artifacts
+ok 35 - typed input and output failures are inspectable and never accept forged artifacts
+  ---
+  duration_ms: 1.203805
+  type: 'test'
+  ...
+# Subtest: verification snapshots values before waiting, and committed history cannot be failed retroactively
+ok 36 - verification snapshots values before waiting, and committed history cannot be failed retroactively
+  ---
+  duration_ms: 1.764552
+  type: 'test'
+  ...
+# Subtest: standalone invariant queries return evidence for true and false results
+ok 37 - standalone invariant queries return evidence for true and false results
+  ---
+  duration_ms: 0.683356
+  type: 'test'
+  ...
+# Subtest: invalidation during an in-flight checker prevents its late result from authorizing a transformation
+ok 38 - invalidation during an in-flight checker prevents its late result from authorizing a transformation
+  ---
+  duration_ms: 1.254505
+  type: 'test'
+  ...
+# Subtest: asynchronous property queries pin the checked artifact and reject forged introspection subjects
+ok 39 - asynchronous property queries pin the checked artifact and reject forged introspection subjects
+  ---
+  duration_ms: 1.699567
+  type: 'test'
+  ...
+# Subtest: proof certificate and transfer correspondence evidence equal their captured verifier inputs
+ok 40 - proof certificate and transfer correspondence evidence equal their captured verifier inputs
+  ---
+  duration_ms: 3.888918
+  type: 'test'
+  ...
+# Subtest: portable SHA-256 agrees with the platform for ASCII, Unicode and multi-block data
+ok 41 - portable SHA-256 agrees with the platform for ASCII, Unicode and multi-block data
+  ---
+  duration_ms: 7.06155
+  type: 'test'
+  ...
+# Subtest: canonical arrays reject accessors, symbol keys, and sparse arrays with spoofed key counts
+ok 42 - canonical arrays reject accessors, symbol keys, and sparse arrays with spoofed key counts
+  ---
+  duration_ms: 0.565232
+  type: 'test'
+  ...
+# Subtest: enumerated correspondence rejects a made-up source ID
+ok 43 - enumerated correspondence rejects a made-up source ID
+  ---
+  duration_ms: 8.266842
+  type: 'test'
+  ...
+# Subtest: enumerated correspondence rejects a made-up target ID
+ok 44 - enumerated correspondence rejects a made-up target ID
+  ---
+  duration_ms: 1.938149
+  type: 'test'
+  ...
+# Subtest: enumerated correspondence rejects omitted real IDs
+ok 45 - enumerated correspondence rejects omitted real IDs
+  ---
+  duration_ms: 2.557796
+  type: 'test'
+  ...
+# Subtest: types without enumeration retain self-declared correspondence behavior
+ok 46 - types without enumeration retain self-declared correspondence behavior
+  ---
+  duration_ms: 7.223114
+  type: 'test'
+  ...
+# Subtest: direct correspondences reject unknown entry IDs on enumerated sides
+ok 47 - direct correspondences reject unknown entry IDs on enumerated sides
+  ---
+  duration_ms: 1.842231
+  type: 'test'
+  ...
+# Subtest: coverage modes check each side and reject contradictory insertions and deletions
+ok 48 - coverage modes check each side and reject contradictory insertions and deletions
+  ---
+  duration_ms: 4.782795
+  type: 'test'
+  ...
+# Subtest: coverage checks each side and empty mappings
+ok 49 - coverage checks each side and empty mappings
+  ---
+  duration_ms: 0.326101
+  type: 'test'
+  ...
+# Subtest: a same-IR pass is unchanged: the result, the head it advances and the rejection
+ok 50 - a same-IR pass is unchanged: the result, the head it advances and the rejection
+  ---
+  duration_ms: 42.599742
+  type: 'test'
+  ...
+# Subtest: a cross-IR transformation: the output is another kind, with a completed correspondence, published in its own lineage
+ok 51 - a cross-IR transformation: the output is another kind, with a completed correspondence, published in its own lineage
+  ---
+  duration_ms: 13.694126
+  type: 'test'
+  ...
+# Subtest: ensures rejects a wrong output of a cross-IR transformation and nothing is published
+ok 52 - ensures rejects a wrong output of a cross-IR transformation and nothing is published
+  ---
+  duration_ms: 10.284739
+  type: 'test'
+  ...
+# Subtest: a pending application records its ensures as owed, runs none of them and publishes nothing
+ok 53 - a pending application records its ensures as owed, runs none of them and publishes nothing
+  ---
+  duration_ms: 4.052575
+  type: 'test'
+  ...
+# Subtest: the cross form is checked: from and to, no writes or preserves, a correspondence from prepare
+ok 54 - the cross form is checked: from and to, no writes or preserves, a correspondence from prepare
+  ---
+  duration_ms: 9.225373
+  type: 'test'
+  ...
+# Subtest: a contract among ensures sees the application through bind, with the correspondence restricted to its port entities
+ok 55 - a contract among ensures sees the application through bind, with the correspondence restricted to its port entities
+  ---
+  duration_ms: 19.003299
+  type: 'test'
+  ...
+# Subtest: a step names a rule (with its table) or a decision; the type is frozen and canonical
+ok 56 - a step names a rule (with its table) or a decision; the type is frozen and canonical
+  ---
+  duration_ms: 4.851693
+  type: 'test'
+  ...
+# Subtest: a site must exist: a step that names an entity of neither revision is refused
+ok 57 - a site must exist: a step that names an entity of neither revision is refused
+  ---
+  duration_ms: 1.028862
+  type: 'test'
+  ...
+# Subtest: the correspondence from the steps is the survival relation: identity, insertion, removal, and the label
+ok 58 - the correspondence from the steps is the survival relation: identity, insertion, removal, and the label
+  ---
+  duration_ms: 6.919962
+  type: 'test'
+  ...
+# Subtest: a merge records the consumed statement as merged into its consumer (F40: the producer is gone, its consumer stays)
+ok 59 - a merge records the consumed statement as merged into its consumer (F40: the producer is gone, its consumer stays)
+  ---
+  duration_ms: 0.731432
+  type: 'test'
+  ...
+# Subtest: an empty mapping and a mapping the revisions contradict are refused
+ok 60 - an empty mapping and a mapping the revisions contradict are refused
+  ---
+  duration_ms: 1.696638
+  type: 'test'
+  ...
+# Subtest: the runner computes the correspondence from a pass's derivation, and refuses a step it cannot place
+ok 61 - the runner computes the correspondence from a pass's derivation, and refuses a step it cannot place
+  ---
+  duration_ms: 28.83225
+  type: 'test'
+  ...
+# Subtest: classification is a query: two policies over the same steps, and no class field on a step
+ok 62 - classification is a query: two policies over the same steps, and no class field on a step
+  ---
+  duration_ms: 0.586088
+  type: 'test'
+  ...
+# Subtest: E1: an adapter may declare control relations; flow helpers follow only them
+ok 63 - E1: an adapter may declare control relations; flow helpers follow only them
+  ---
+  duration_ms: 7.99823
+  type: 'test'
+  ...
+# Subtest: E1: an unknown category is still rejected
+ok 64 - E1: an unknown category is still rejected
+  ---
+  duration_ms: 0.714307
+  type: 'test'
+  ...
+# Subtest: E2: reasons are recorded on operations and on correspondence entries
+ok 65 - E2: reasons are recorded on operations and on correspondence entries
+  ---
+  duration_ms: 10.272504
+  type: 'test'
+  ...
+# Subtest: E2: reasons survive composition and whyEntity explains a change across revisions
+ok 66 - E2: reasons survive composition and whyEntity explains a change across revisions
+  ---
+  duration_ms: 13.140596
+  type: 'test'
+  ...
+# Subtest: E2: malformed reasons are refused
+ok 67 - E2: malformed reasons are refused
+  ---
+  duration_ms: 2.923826
+  type: 'test'
+  ...
+# Subtest: E3: a native-style pass is diffed, checked against its contract and published with correspondence
+ok 68 - E3: a native-style pass is diffed, checked against its contract and published with correspondence
+  ---
+  duration_ms: 66.000358
+  type: 'test'
+  ...
+# Subtest: E3: an edit-style pass produces the same revision as the native one
+ok 69 - E3: an edit-style pass produces the same revision as the native one
+  ---
+  duration_ms: 19.354546
+  type: 'test'
+  ...
+# Subtest: E3: a semantically wrong pass is rejected by its contract; nothing is published
+ok 70 - E3: a semantically wrong pass is rejected by its contract; nothing is published
+  ---
+  duration_ms: 10.950041
+  type: 'test'
+  ...
+# Subtest: E3: a change outside the declared writes is undeclaredWrite
+ok 71 - E3: a change outside the declared writes is undeclaredWrite
+  ---
+  duration_ms: 4.340659
+  type: 'test'
+  ...
+# Subtest: E3: preservation claims are checked: confirmed by recompute, or preserveViolated
+ok 72 - E3: preservation claims are checked: confirmed by recompute, or preserveViolated
+  ---
+  duration_ms: 45.791971
+  type: 'test'
+  ...
+# Subtest: E6: passes run as Strategy IR transforms; results are reported to the host
+ok 73 - E6: passes run as Strategy IR transforms; results are reported to the host
+  ---
+  duration_ms: 16.77798
+  type: 'test'
+  ...
+# Subtest: E6: a contract rejection inside a strategy is a recoverable rejection, not a crash
+ok 74 - E6: a contract rejection inside a strategy is a recoverable rejection, not a crash
+  ---
+  duration_ms: 13.098186
+  type: 'test'
+  ...
+# Subtest: E4: the backward set lattice solves liveness around a loop
+ok 75 - E4: the backward set lattice solves liveness around a loop
+  ---
+  duration_ms: 20.068112
+  type: 'test'
+  ...
+# Subtest: E4: an interval lattice without widening is refused with noWidening
+ok 76 - E4: an interval lattice without widening is refused with noWidening
+  ---
+  duration_ms: 15.177693
+  type: 'test'
+  ...
+# Subtest: E4: widening at loop heads reaches a fixpoint; the counter widens to [0, MAX]
+ok 77 - E4: widening at loop heads reaches a fixpoint; the counter widens to [0, MAX]
+  ---
+  duration_ms: 4.197426
+  type: 'test'
+  ...
+# Subtest: E4: dataflow facts are v6 analyses cached per exact revision
+ok 78 - E4: dataflow facts are v6 analyses cached per exact revision
+  ---
+  duration_ms: 9.898368
+  type: 'test'
+  ...
+# Subtest: E4: transfer is accepted for an unrelated change and rejected when a read kind changes
+ok 79 - E4: transfer is accepted for an unrelated change and rejected when a read kind changes
+  ---
+  duration_ms: 31.073005
+  type: 'test'
+  ...
+# Subtest: E5: the seeded generator is deterministic
+ok 80 - E5: the seeded generator is deterministic
+  ---
+  duration_ms: 3.219364
+  type: 'test'
+  ...
+# Subtest: E5: a correct rewrite agrees on every sampled case; a wrong one yields counterexamples
+ok 81 - E5: a correct rewrite agrees on every sampled case; a wrong one yields counterexamples
+  ---
+  duration_ms: 16.84316
+  type: 'test'
+  ...
+# Subtest: E5: inconclusive cases are counted, never a verdict; all-inconclusive fails
+ok 82 - E5: inconclusive cases are counted, never a verdict; all-inconclusive fails
+  ---
+  duration_ms: 1.380929
+  type: 'test'
+  ...
+# Subtest: E5: a transformation contract can ensure a differential invariant
+ok 83 - E5: a transformation contract can ensure a differential invariant
+  ---
+  duration_ms: 9.708003
+  type: 'test'
+  ...
+# Subtest: baseline key rejects cases that change outside the key
+ok 84 - baseline key rejects cases that change outside the key
+  ---
+  duration_ms: 1.319184
+  type: 'test'
+  ...
+# Subtest: baseline key checks typed arrays and signed zero using a stored snapshot
+ok 85 - baseline key checks typed arrays and signed zero using a stored snapshot
+  ---
+  duration_ms: 1.115379
+  type: 'test'
+  ...
+# Subtest: declared case inputs partition both the baseline outcomes and the subject verdicts
+ok 86 - declared case inputs partition both the baseline outcomes and the subject verdicts
+  ---
+  duration_ms: 0.701761
+  type: 'test'
+  ...
+# Subtest: IRWB-004 A6: sha256, the portable streaming SHA-256 and pieces equal the original implementation
+ok 87 - IRWB-004 A6: sha256, the portable streaming SHA-256 and pieces equal the original implementation
+  ---
+  duration_ms: 1379.34018
+  type: 'test'
+  ...
+# Subtest: IRWB-004 A2: revisionOf equals fingerprint of { kind, schemaVersion, value }, canonical or not
+ok 88 - IRWB-004 A2: revisionOf equals fingerprint of { kind, schemaVersion, value }, canonical or not
+  ---
+  duration_ms: 192.55725
+  type: 'test'
+  ...
+# Subtest: IRWB-004 A3: validateOnce validates a canonical value once per validator, and a failed one again
+ok 89 - IRWB-004 A3: validateOnce validates a canonical value once per validator, and a failed one again
+  ---
+  duration_ms: 0.639911
+  type: 'test'
+  ...
+# Subtest: IRWB-004 A1: a pass whose edit records nothing returns its input, unchanged
+ok 90 - IRWB-004 A1: a pass whose edit records nothing returns its input, unchanged
+  ---
+  duration_ms: 309.917741
+  type: 'test'
+  ...
+# Subtest: adapter metadata, callbacks and exact versions are captured; registry rejects redefinition
+ok 91 - adapter metadata, callbacks and exact versions are captured; registry rejects redefinition
+  ---
+  duration_ms: 5.109122
+  type: 'test'
+  ...
+# Subtest: adapter capability validation requires paired serializers and native validation for edits
+ok 92 - adapter capability validation requires paired serializers and native validation for edits
+  ---
+  duration_ms: 0.586014
+  type: 'test'
+  ...
+# Subtest: projection rejects duplicate, dangling, mistyped and inconsistent native projections
+ok 93 - projection rejects duplicate, dangling, mistyped and inconsistent native projections
+  ---
+  duration_ms: 22.592088
+  type: 'test'
+  ...
+# Subtest: artifacts verify native type and content-addressed revisions; graph and native values are frozen
+ok 94 - artifacts verify native type and content-addressed revisions; graph and native values are frozen
+  ---
+  duration_ms: 4.356404
+  type: 'test'
+  ...
+# Subtest: navigation distinguishes containment, dependencies, binding and adjacency
+ok 95 - navigation distinguishes containment, dependencies, binding and adjacency
+  ---
+  duration_ms: 4.653933
+  type: 'test'
+  ...
+# Subtest: pre/post/breadth traversal is deterministic, cycle-safe and covers disconnected components by default
+ok 96 - pre/post/breadth traversal is deterministic, cycle-safe and covers disconnected components by default
+  ---
+  duration_ms: 6.550618
+  type: 'test'
+  ...
+# Subtest: navigation budgets fail explicitly, including depth, instead of silently returning partial results
+ok 97 - navigation budgets fail explicitly, including depth, instead of silently returning partial results
+  ---
+  duration_ms: 1.62493
+  type: 'test'
+  ...
+# Subtest: induced subgraphs and dependency/connected closures retain only selected typed relationships
+ok 98 - induced subgraphs and dependency/connected closures retain only selected typed relationships
+  ---
+  duration_ms: 5.12456
+  type: 'test'
+  ...
+# Subtest: commits preserve immutable revisions and emit actual changes, operation log and total correspondence
+ok 99 - commits preserve immutable revisions and emit actual changes, operation log and total correspondence
+  ---
+  duration_ms: 6.935557
+  type: 'test'
+  ...
+# Subtest: insert, replace, connect, disconnect and removal have explicit identities and atomic validation
+ok 100 - insert, replace, connect, disconnect and removal have explicit identities and atomic validation
+  ---
+  duration_ms: 5.704961
+  type: 'test'
+  ...
+# Subtest: reference redirection defaults to incoming binding/dependency, preserving containment and stable edge IDs
+ok 101 - reference redirection defaults to incoming binding/dependency, preserving containment and stable edge IDs
+  ---
+  duration_ms: 4.26498
+  type: 'test'
+  ...
+# Subtest: invalid native edits and lossy adapter rebuilds never advance the published head
+ok 102 - invalid native edits and lossy adapter rebuilds never advance the published head
+  ---
+  duration_ms: 3.935203
+  type: 'test'
+  ...
+# Subtest: stale concurrent, no-op and ABA drafts are rejected by head generation, not just content hash
+ok 103 - stale concurrent, no-op and ABA drafts are rejected by head generation, not just content hash
+  ---
+  duration_ms: 10.25935
+  type: 'test'
+  ...
+# Subtest: semantic verification rejects provisional edits without accepting effects or native revisions
+ok 104 - semantic verification rejects provisional edits without accepting effects or native revisions
+  ---
+  duration_ms: 5.342818
+  type: 'test'
+  ...
+# Subtest: semantic acceptance and IR publication share a synchronous CAS boundary
+ok 105 - semantic acceptance and IR publication share a synchronous CAS boundary
+  ---
+  duration_ms: 5.277784
+  type: 'test'
+  ...
+# Subtest: async acceptance and reentrant publication are rejected before an IR revision is visible
+ok 106 - async acceptance and reentrant publication are rejected before an IR revision is visible
+  ---
+  duration_ms: 3.780307
+  type: 'test'
+  ...
+# Subtest: rollback and concurrent commit guards seal pending edits and clean provisional acceptance
+ok 107 - rollback and concurrent commit guards seal pending edits and clean provisional acceptance
+  ---
+  duration_ms: 1.643469
+  type: 'test'
+  ...
+# Subtest: edit references, identifiers, undeclared edges and stale draft objects fail before mutation
+ok 108 - edit references, identifiers, undeclared edges and stale draft objects fail before mutation
+  ---
+  duration_ms: 1.749111
+  type: 'test'
+  ...
+# Subtest: read-only adapters support queries/diff but clearly reject unsupported optional capabilities
+ok 109 - read-only adapters support queries/diff but clearly reject unsupported optional capabilities
+  ---
+  duration_ms: 1.515118
+  type: 'test'
+  ...
+# Subtest: many-to-one and one-to-many correspondences compose, invert and trace across representation types
+ok 110 - many-to-one and one-to-many correspondences compose, invert and trace across representation types
+  ---
+  duration_ms: 3.988055
+  type: 'test'
+  ...
+# Subtest: correspondence validates exact intermediate universes, endpoints, coverage and explicit budgets
+ok 111 - correspondence validates exact intermediate universes, endpoints, coverage and explicit budgets
+  ---
+  duration_ms: 2.984047
+  type: 'test'
+  ...
+# Subtest: root-only topology changes remain visible in diffs and affected exact entity references
+ok 112 - root-only topology changes remain visible in diffs and affected exact entity references
+  ---
+  duration_ms: 2.544245
+  type: 'test'
+  ...
+# Subtest: Acceptance cannot successfully roll back its draft during synchronous publication and then publish it anyway
+ok 113 - Acceptance cannot successfully roll back its draft during synchronous publication and then publish it anyway
+  ---
+  duration_ms: 9.601189
+  type: 'test'
+  ...
+# Subtest: Adapter registration never accepts inherited callbacks and then silently drops them
+ok 114 - Adapter registration never accepts inherited callbacks and then silently drops them
+  ---
+  duration_ms: 0.611145
+  type: 'test'
+  ...
+# Subtest: IR correspondence additions and removals do not become whole-artifact lineage edges
+ok 115 - IR correspondence additions and removals do not become whole-artifact lineage edges
+  ---
+  duration_ms: 114.582991
+  type: 'test'
+  ...
+# Subtest: framework sources import nothing outside src/framework and src/stdlib
+ok 116 - framework sources import nothing outside src/framework and src/stdlib
+  ---
+  duration_ms: 40.079253
+  type: 'test'
+  ...
+# Subtest: strategy, contracts and ir use only core/data, core/types and core/steps from core
+ok 117 - strategy, contracts and ir use only core/data, core/types and core/steps from core
+  ---
+  duration_ms: 7.603369
+  type: 'test'
+  ...
+# Subtest: the core runtime imports no higher framework layer
+ok 118 - the core runtime imports no higher framework layer
+  ---
+  duration_ms: 3.013176
+  type: 'test'
+  ...
+# Subtest: synchronous native passes share validation and write checks, and skip the gate on identity
+ok 119 - synchronous native passes share validation and write checks, and skip the gate on identity
+  ---
+  duration_ms: 24.19161
+  type: 'test'
+  ...
+# Subtest: applyTransformation opens its edit only when the pass reads it (IRWB-019 F13)
+ok 120 - applyTransformation opens its edit only when the pass reads it (IRWB-019 F13)
+  ---
+  duration_ms: 3.186725
+  type: 'test'
+  ...
+# Subtest: a pass refuses an inapplicable step before run, in both apply functions (IRWB-033-D)
+ok 121 - a pass refuses an inapplicable step before run, in both apply functions (IRWB-033-D)
+  ---
+  duration_ms: 4.026864
+  type: 'test'
+  ...
+# Subtest: the cleanup rule: a rejected synchronous application leaves the manager and the store as the asynchronous one does
+ok 122 - the cleanup rule: a rejected synchronous application leaves the manager and the store as the asynchronous one does
+  ---
+  duration_ms: 98.132733
+  type: 'test'
+  ...
+# Subtest: the cleanup rule: an application the synchronous driver abandons leaves nothing prepared, and the manager still works
+ok 123 - the cleanup rule: an application the synchronous driver abandons leaves nothing prepared, and the manager still works
+  ---
+  duration_ms: 15.132395
+  type: 'test'
+  ...
+# Subtest: the synchronous driver records a contract execution and its facts, exactly as the asynchronous one
+ok 124 - the synchronous driver records a contract execution and its facts, exactly as the asynchronous one
+  ---
+  duration_ms: 21.826786
+  type: 'test'
+  ...
+# Subtest: Typed: the optimization contract runs under the synchronous driver and is recorded as under the asynchronous one
+ok 125 - Typed: the optimization contract runs under the synchronous driver and is recorded as under the asynchronous one
+  ---
+  duration_ms: 288.878131
+  type: 'test'
+  ...
+# Subtest: optimizeTix, a plan under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program
+ok 126 - optimizeTix, a plan under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program
+  ---
+  duration_ms: 603.745458
+  type: 'test'
+  ...
+# Subtest: executeSync runs the interpreter that execute runs, in order, and stops at an asynchronous algorithm
+ok 127 - executeSync runs the interpreter that execute runs, in order, and stops at an asynchronous algorithm
+  ---
+  duration_ms: 8.790582
+  type: 'test'
+  ...
+# Subtest: every Typed and Tix pass is a transformation that declares its relation; the earlier fields are gone
+ok 128 - every Typed and Tix pass is a transformation that declares its relation; the earlier fields are gone
+  ---
+  duration_ms: 0.645735
+  type: 'test'
+  ...
+# Subtest: acceptance hooks enclose actual execution and cache reuse with provisional publication
+ok 129 - acceptance hooks enclose actual execution and cache reuse with provisional publication
+  ---
+  duration_ms: 15.586989
+  type: 'test'
+  ...
+# Subtest: preconditions reject before algorithm execution or cache lookup and retain failure state
+ok 130 - preconditions reject before algorithm execution or cache lookup and retain failure state
+  ---
+  duration_ms: 3.967931
+  type: 'test'
+  ...
+# Subtest: postcondition failure publishes no artifact, commits no policy state and creates no cache entry
+ok 131 - postcondition failure publishes no artifact, commits no policy state and creates no cache entry
+  ---
+  duration_ms: 2.898291
+  type: 'test'
+  ...
+# Subtest: a stricter policy version gates a preexisting cached artifact
+ok 132 - a stricter policy version gates a preexisting cached artifact
+  ---
+  duration_ms: 4.527026
+  type: 'test'
+  ...
+# Subtest: fresh policy observations are tracked without replaying old checks or invalidating pure algorithm output
+ok 133 - fresh policy observations are tracked without replaying old checks or invalidating pure algorithm output
+  ---
+  duration_ms: 3.693117
+  type: 'test'
+  ...
+# Subtest: policy-required task revisions are fresh and distinct from computation dependencies
+ok 134 - policy-required task revisions are fresh and distinct from computation dependencies
+  ---
+  duration_ms: 6.650994
+  type: 'test'
+  ...
+# Subtest: rejected child policy prevents accepting a cached ancestor
+ok 135 - rejected child policy prevents accepting a cached ancestor
+  ---
+  duration_ms: 2.544858
+  type: 'test'
+  ...
+# Subtest: commit failure rejects publication and a failed cleanup hook cannot mask the original error
+ok 136 - commit failure rejects publication and a failed cleanup hook cannot mask the original error
+  ---
+  duration_ms: 2.33395
+  type: 'test'
+  ...
+# Subtest: policy registry snapshots reject mutation during runs and reused version identities
+ok 137 - policy registry snapshots reject mutation during runs and reused version identities
+  ---
+  duration_ms: 2.230971
+  type: 'test'
+  ...
+# Subtest: policies governing repeated effects can force real execution on every run
+ok 138 - policies governing repeated effects can force real execution on every run
+  ---
+  duration_ms: 1.634617
+  type: 'test'
+  ...
+# Subtest: unawaited hook requirements are drained and fail without accepting the output
+ok 139 - unawaited hook requirements are drained and fail without accepting the output
+  ---
+  duration_ms: 23.116288
+  type: 'test'
+  ...
+# Subtest: postcondition error diagnostics prevent commit even when the checker returns normally
+ok 140 - postcondition error diagnostics prevent commit even when the checker returns normally
+  ---
+  duration_ms: 1.182792
+  type: 'test'
+  ...
+# Subtest: extension-owned computation dependencies can reject cache reuse and force recomputation
+ok 141 - extension-owned computation dependencies can reject cache reuse and force recomputation
+  ---
+  duration_ms: 1.665984
+  type: 'test'
+  ...
+# Subtest: asynchronous policy failure cleanup drains before the run releases its registry
+ok 142 - asynchronous policy failure cleanup drains before the run releases its registry
+  ---
+  duration_ms: 10.538907
+  type: 'test'
+  ...
+# Subtest: the same steps body runs cold under both drivers and replays the same tracked dependencies
+ok 143 - the same steps body runs cold under both drivers and replays the same tracked dependencies
+  ---
+  duration_ms: 15.112421
+  type: 'test'
+  ...
+# Subtest: two requests for an in-flight task share one evaluation and one artifact
+ok 144 - two requests for an in-flight task share one evaluation and one artifact
+  ---
+  duration_ms: 1.914122
+  type: 'test'
+  ...
+# Subtest: sync refusal closes the steps body and its retained context
+ok 145 - sync refusal closes the steps body and its retained context
+  ---
+  duration_ms: 1.584367
+  type: 'test'
+  ...
+# Subtest: overlapping revisions keep asynchronous parts and their replay reports with the owning run
+ok 146 - overlapping revisions keep asynchronous parts and their replay reports with the owning run
+  ---
+  duration_ms: 29.283408
+  type: 'test'
+  ...
+# Subtest: synchronous replay can fall back after a child starts answering asynchronously
+ok 147 - synchronous replay can fall back after a child starts answering asynchronously
+  ---
+  duration_ms: 2.362257
+  type: 'test'
+  ...
+# Subtest: a refused or rejected part leaves failure evidence and the next request can retry
+ok 148 - a refused or rejected part leaves failure evidence and the next request can retry
+  ---
+  duration_ms: 17.601597
+  type: 'test'
+  ...
+# Subtest: an enclosing steps traversal shares a dependency with a concurrent sibling
+ok 149 - an enclosing steps traversal shares a dependency with a concurrent sibling
+  ---
+  duration_ms: 1.294731
+  type: 'test'
+  ...
+# Subtest: F34: sampled and exhaustive checks record different assurance; unknown evidence is never exact
+ok 150 - F34: sampled and exhaustive checks record different assurance; unknown evidence is never exact
+  ---
+  duration_ms: 7.608058
+  type: 'test'
+  ...
+# Subtest: F33: a candidate the contract rejects does not become a store head
+ok 151 - F33: a candidate the contract rejects does not become a store head
+  ---
+  duration_ms: 44.974551
+  type: 'test'
+  ...
+# Subtest: F33: no accepted execution or fact survives a later preservation failure
+ok 152 - F33: no accepted execution or fact survives a later preservation failure
+  ---
+  duration_ms: 32.152031
+  type: 'test'
+  ...
+# Subtest: F35: zero mapping groups and a false group are rejected; the honest mapping is accepted
+ok 153 - F35: zero mapping groups and a false group are rejected; the honest mapping is accepted
+  ---
+  duration_ms: 15.587432
+  type: 'test'
+  ...
+# Subtest: execution-layer evidence is a captured immutable snapshot with a single-assignment namespace
+ok 154 - execution-layer evidence is a captured immutable snapshot with a single-assignment namespace
+  ---
+  duration_ms: 5.150152
+  type: 'test'
+  ...
+# Subtest: failure evidence survives a thrown callback and run closure
+ok 155 - failure evidence survives a thrown callback and run closure
+  ---
+  duration_ms: 3.020688
+  type: 'test'
+  ...
+# Subtest: evidence rejects executable data without consuming the namespace
+ok 156 - evidence rejects executable data without consuming the namespace
+  ---
+  duration_ms: 0.629828
+  type: 'test'
+  ...
+# Subtest: narrow runtime inspection separates current registrations from historical artifact revisions
+ok 157 - narrow runtime inspection separates current registrations from historical artifact revisions
+  ---
+  duration_ms: 8.666226
+  type: 'test'
+  ...
+# Subtest: cache validation stops before replaying a child parameterized by a changed artifact
+ok 158 - cache validation stops before replaying a child parameterized by a changed artifact
+  ---
+  duration_ms: 23.497268
+  type: 'test'
+  ...
+# Subtest: run failure drains concurrent work, preserves the original error, and closes the registry
+ok 159 - run failure drains concurrent work, preserves the original error, and closes the registry
+  ---
+  duration_ms: 18.876603
+  type: 'test'
+  ...
+# Subtest: a fallback after a failed dependency cannot remain cached after the dependency is repaired
+ok 160 - a fallback after a failed dependency cannot remain cached after the dependency is repaired
+  ---
+  duration_ms: 5.236242
+  type: 'test'
+  ...
+# Subtest: a fallback after an absent input cannot hide a subsequently supplied value
+ok 161 - a fallback after an absent input cannot hide a subsequently supplied value
+  ---
+  duration_ms: 1.884238
+  type: 'test'
+  ...
+# Subtest: a dependency failure during cache validation lets the current parent execute its fallback
+ok 162 - a dependency failure during cache validation lets the current parent execute its fallback
+  ---
+  duration_ms: 4.515177
+  type: 'test'
+  ...
+# Subtest: a rejected run callback is recorded as a failed run even after successful tasks
+ok 163 - a rejected run callback is recorded as a failed run even after successful tasks
+  ---
+  duration_ms: 1.312109
+  type: 'test'
+  ...
+# Subtest: an unawaited failed requirement is reported without an orphaned promise rejection
+ok 164 - an unawaited failed requirement is reported without an orphaned promise rejection
+  ---
+  duration_ms: 10.655009
+  type: 'test'
+  ...
+# Subtest: task dependency manifests snapshot the request at require time
+ok 165 - task dependency manifests snapshot the request at require time
+  ---
+  duration_ms: 1.686186
+  type: 'test'
+  ...
+# Subtest: query differences distinguish absent fields and inputs from explicit null
+ok 166 - query differences distinguish absent fields and inputs from explicit null
+  ---
+  duration_ms: 4.191932
+  type: 'test'
+  ...
+# Subtest: an exposed run record cannot replace the immutable input snapshot
+ok 167 - an exposed run record cannot replace the immutable input snapshot
+  ---
+  duration_ms: 3.990389
+  type: 'test'
+  ...
+# Subtest: runSync answers without waiting, with the dependency records and reuse of the asynchronous path
+ok 168 - runSync answers without waiting, with the dependency records and reuse of the asynchronous path
+  ---
+  duration_ms: 20.181138
+  type: 'test'
+  ...
+# Subtest: early cutoff on the synchronous path: a recomputed task with an equal value leaves its dependents cached
+ok 169 - early cutoff on the synchronous path: a recomputed task with an equal value leaves its dependents cached
+  ---
+  duration_ms: 4.368468
+  type: 'test'
+  ...
+# Subtest: the synchronous path refuses what answers asynchronously, and a cycle, and records the run as failed
+ok 170 - the synchronous path refuses what answers asynchronously, and a cycle, and records the run as failed
+  ---
+  duration_ms: 3.069548
+  type: 'test'
+  ...
+# Subtest: setInputs: an input set to the value it has is no change, and runs share the snapshot
+ok 171 - setInputs: an input set to the value it has is no change, and runs share the snapshot
+  ---
+  duration_ms: 1.05199
+  type: 'test'
+  ...
+# Subtest: maxRuns keeps the newest runs and their records; the cache still answers
+ok 172 - maxRuns keeps the newest runs and their records; the cache still answers
+  ---
+  duration_ms: 13.357252
+  type: 'test'
+  ...
+# Subtest: the cache evicts the least recently used entry, per task or not, as before the index
+ok 173 - the cache evicts the least recently used entry, per task or not, as before the index
+  ---
+  duration_ms: 3.201407
+  type: 'test'
+  ...
+# Subtest: run snapshots and artifacts are immutable and isolated from host mutation
+ok 174 - run snapshots and artifacts are immutable and isolated from host mutation
+  ---
+  duration_ms: 12.838694
+  type: 'test'
+  ...
+# Subtest: dynamic dependencies explain exact edits and ignore unread inputs
+ok 175 - dynamic dependencies explain exact edits and ignore unread inputs
+  ---
+  duration_ms: 4.999859
+  type: 'test'
+  ...
+# Subtest: diamond dependency deduplication and content-based downstream reuse
+ok 176 - diamond dependency deduplication and content-based downstream reuse
+  ---
+  duration_ms: 6.584305
+  type: 'test'
+  ...
+# Subtest: conditional reads are tracked and historical cache variants can be reused
+ok 177 - conditional reads are tracked and historical cache variants can be reused
+  ---
+  duration_ms: 3.856182
+  type: 'test'
+  ...
+# Subtest: transitive algorithm version changes are checked even under a cached parent
+ok 178 - transitive algorithm version changes are checked even under a cached parent
+  ---
+  duration_ms: 4.163198
+  type: 'test'
+  ...
+# Subtest: parameter changes never validate stale child requests
+ok 179 - parameter changes never validate stale child requests
+  ---
+  duration_ms: 3.422727
+  type: 'test'
+  ...
+# Subtest: failed validation and failed dependencies are recorded but never cached
+ok 180 - failed validation and failed dependencies are recorded but never cached
+  ---
+  duration_ms: 3.783724
+  type: 'test'
+  ...
+# Subtest: dependency cycles including independently scheduled roots fail without deadlock
+ok 181 - dependency cycles including independently scheduled roots fail without deadlock
+  ---
+  duration_ms: 1.441113
+  type: 'test'
+  ...
+# Subtest: conflicting task identity is rejected, registry is immutable during a run
+ok 182 - conflicting task identity is rejected, registry is immutable during a run
+  ---
+  duration_ms: 1.72259
+  type: 'test'
+  ...
+# Subtest: LRU eviction is explained distinctly from changed input
+ok 183 - LRU eviction is explained distinctly from changed input
+  ---
+  duration_ms: 2.395889
+  type: 'test'
+  ...
+# Subtest: full checkpoints are not invented from summary-only cache entries
+ok 184 - full checkpoints are not invented from summary-only cache entries
+  ---
+  duration_ms: 1.467997
+  type: 'test'
+  ...
+# Subtest: analysis caches belong to exact artifact revisions; query diffs retain run history
+ok 185 - analysis caches belong to exact artifact revisions; query diffs retain run history
+  ---
+  duration_ms: 4.44197
+  type: 'test'
+  ...
+# Subtest: ScopedMap: close undoes the writes since the matching open, overwrites and new keys alike
+ok 186 - ScopedMap: close undoes the writes since the matching open, overwrites and new keys alike
+  ---
+  duration_ms: 3.421231
+  type: 'test'
+  ...
+# Subtest: walkDominatorTree: preorder, children in the given order, each node sees exactly its ancestors' facts
+ok 187 - walkDominatorTree: preorder, children in the given order, each node sees exactly its ancestors' facts
+  ---
+  duration_ms: 1.009021
+  type: 'test'
+  ...
+# Subtest: walkDominatorTree does not recurse: a chain of 100000 nodes
+ok 188 - walkDominatorTree does not recurse: a chain of 100000 nodes
+  ---
+  duration_ms: 55.283178
+  type: 'test'
+  ...
+# Subtest: an edit to one part recomputes that part alone; the whole-subject run is not used
+ok 189 - an edit to one part recomputes that part alone; the whole-subject run is not used
+  ---
+  duration_ms: 36.897759
+  type: 'test'
+  ...
+# Subtest: early cutoff: a part that changed and gives the result it gave before leaves the combined result as it was
+ok 190 - early cutoff: a part that changed and gives the result it gave before leaves the combined result as it was
+  ---
+  duration_ms: 5.362409
+  type: 'test'
+  ...
+# Subtest: an earlier revision asked again reuses every part (the queries keep variants by fingerprint)
+ok 191 - an earlier revision asked again reuses every part (the queries keep variants by fingerprint)
+  ---
+  duration_ms: 7.967776
+  type: 'test'
+  ...
+# Subtest: a part is what its analysis reads: over call closures, an edit to a callee recomputes its callers too
+ok 192 - a part is what its analysis reads: over call closures, an edit to a callee recomputes its callers too
+  ---
+  duration_ms: 5.481886
+  type: 'test'
+  ...
+# Subtest: parameters, added and removed parts, and the asynchronous entry point
+ok 193 - parameters, added and removed parts, and the asynchronous entry point
+  ---
+  duration_ms: 8.245331
+  type: 'test'
+  ...
+# Subtest: what is not supported is refused: an asynchronous part, a part named twice; errors
+ok 194 - what is not supported is refused: an asynchronous part, a part named twice; errors
+  ---
+  duration_ms: 6.184485
+  type: 'test'
+  ...
+# Subtest: all 10 node kinds execute in a nested serializable plan with bindings and observations
+ok 195 - all 10 node kinds execute in a nested serializable plan with bindings and observations
+  ---
+  duration_ms: 25.461387
+  type: 'test'
+  ...
+# Subtest: algorithm inputs, arguments, plans, observer events and returned results are immutable snapshots
+ok 196 - algorithm inputs, arguments, plans, observer events and returned results are immutable snapshots
+  ---
+  duration_ms: 1.905922
+  type: 'test'
+  ...
+# Subtest: late context writes are rejected and cannot mutate a completed trace
+ok 197 - late context writes are rejected and cannot mutate a completed trace
+  ---
+  duration_ms: 1.926711
+  type: 'test'
+  ...
+# Subtest: observer failures are retained as evidence, disable the observer, and do not change compiler semantics
+ok 198 - observer failures are retained as evidence, disable the observer, and do not change compiler semantics
+  ---
+  duration_ms: 1.285746
+  type: 'test'
+  ...
+# Subtest: registry version pinning and snapshot prevent hot mutation from changing an active execution
+ok 199 - registry version pinning and snapshot prevent hot mutation from changing an active execution
+  ---
+  duration_ms: 6.201271
+  type: 'test'
+  ...
+# Subtest: global algorithm concurrency stays bounded across nested groups and ordering follows source, not completion
+ok 200 - global algorithm concurrency stays bounded across nested groups and ordering follows source, not completion
+  ---
+  duration_ms: 42.70281
+  type: 'test'
+  ...
+# Subtest: parallel failure drains started siblings and never schedules queued work
+ok 201 - parallel failure drains started siblings and never schedules queued work
+  ---
+  duration_ms: 7.515662
+  type: 'test'
+  ...
+# Subtest: fork isolates bindings and turns only explicit rejections into candidate outcomes
+ok 202 - fork isolates bindings and turns only explicit rejections into candidate outcomes
+  ---
+  duration_ms: 3.005817
+  type: 'test'
+  ...
+# Subtest: chooseBest keeps all constraint/rejection evidence and resolves equal objectives lexicographically
+ok 203 - chooseBest keeps all constraint/rejection evidence and resolves equal objectives lexicographically
+  ---
+  duration_ms: 2.131115
+  type: 'test'
+  ...
+# Subtest: all constraint operators and max objectives are evaluated, including zero
+ok 204 - all constraint operators and max objectives are evaluated, including zero
+  ---
+  duration_ms: 2.084047
+  type: 'test'
+  ...
+# Subtest: no feasible candidate is a recoverable rejection; malformed metrics are a fatal algorithm error
+ok 205 - no feasible candidate is a recoverable rejection; malformed metrics are a fatal algorithm error
+  ---
+  duration_ms: 1.892208
+  type: 'test'
+  ...
+# Subtest: attempt code filters and fatal bugs cannot silently activate fallback
+ok 206 - attempt code filters and fatal bugs cannot silently activate fallback
+  ---
+  duration_ms: 2.174164
+  type: 'test'
+  ...
+# Subtest: attempt fallback receives original data, with rejected branch bindings discarded
+ok 207 - attempt fallback receives original data, with rejected branch bindings discarded
+  ---
+  duration_ms: 5.72432
+  type: 'test'
+  ...
+# Subtest: repeat converges on semantic artifact revision, ignores logical id, and includes schema/kind
+ok 208 - repeat converges on semantic artifact revision, ignores logical id, and includes schema/kind
+  ---
+  duration_ms: 2.627872
+  type: 'test'
+  ...
+# Subtest: repeat detects cycles, rejects nonconvergence, exposes iteration refs, and custom identity works
+ok 209 - repeat detects cycles, rejects nonconvergence, exposes iteration refs, and custom identity works
+  ---
+  duration_ms: 3.48238
+  type: 'test'
+  ...
+# Subtest: require leaves current unchanged, analysis binding is lexical, and scopes do not leak
+ok 210 - require leaves current unchanged, analysis binding is lexical, and scopes do not leak
+  ---
+  duration_ms: 1.230992
+  type: 'test'
+  ...
+# Subtest: verify false records proof evidence and verification failure is recoverable
+ok 211 - verify false records proof evidence and verification failure is recoverable
+  ---
+  duration_ms: 1.223945
+  type: 'test'
+  ...
+# Subtest: malformed invariant and algorithm undefined results are fatal
+ok 212 - malformed invariant and algorithm undefined results are fatal
+  ---
+  duration_ms: 1.780043
+  type: 'test'
+  ...
+# Subtest: cancellation before execution and during work has terminal immutable records and never runs fallback
+ok 213 - cancellation before execution and during work has terminal immutable records and never runs fallback
+  ---
+  duration_ms: 4.490018
+  type: 'test'
+  ...
+# Subtest: cancellation releases queued semaphore callers without deadlocks
+ok 214 - cancellation releases queued semaphore callers without deadlocks
+  ---
+  duration_ms: 1.69994
+  type: 'test'
+  ...
+# Subtest: dynamic step and nesting budgets fail explicitly; attempts cannot swallow budgets
+ok 215 - dynamic step and nesting budgets fail explicitly; attempts cannot swallow budgets
+  ---
+  duration_ms: 3.443604
+  type: 'test'
+  ...
+# Subtest: executeOrThrow carries the complete failed execution
+ok 216 - executeOrThrow carries the complete failed execution
+  ---
+  duration_ms: 1.676324
+  type: 'test'
+  ...
+# Subtest: reference resolution is own-key only and literal() escapes reserved reference data
+ok 217 - reference resolution is own-key only and literal() escapes reserved reference data
+  ---
+  duration_ms: 1.178908
+  type: 'test'
+  ...
+# Subtest: validation rejects unknown nodes, fields, duplicate ids, invalid algorithm roles and dangling bindings
+ok 218 - validation rejects unknown nodes, fields, duplicate ids, invalid algorithm roles and dangling bindings
+  ---
+  duration_ms: 1.415893
+  type: 'test'
+  ...
+# Subtest: validation rejects illegal iteration references, bounds and duplicate candidate names
+ok 219 - validation rejects illegal iteration references, bounds and duplicate candidate names
+  ---
+  duration_ms: 0.400349
+  type: 'test'
+  ...
+# Subtest: walk/find cover every child position and immutable edits preserve unrelated nodes
+ok 220 - walk/find cover every child position and immutable edits preserve unrelated nodes
+  ---
+  duration_ms: 3.97304
+  type: 'test'
+  ...
+# Subtest: insertion can wrap a required child and edits reject dangling bindings, duplicate ids and invalid removal
+ok 221 - insertion can wrap a required child and edits reject dangling bindings, duplicate ids and invalid removal
+  ---
+  duration_ms: 1.853863
+  type: 'test'
+  ...
+# Subtest: serialization is deterministic, rejects malformed input, and round-trips exact plan revision
+ok 222 - serialization is deterministic, rejects malformed input, and round-trips exact plan revision
+  ---
+  duration_ms: 1.555904
+  type: 'test'
+  ...
+# Subtest: a parallel rejection cannot hide a simultaneously failing implementation behind attempt fallback
+ok 223 - a parallel rejection cannot hide a simultaneously failing implementation behind attempt fallback
+  ---
+  duration_ms: 1.185747
+  type: 'test'
+  ...
+# Subtest: cancellation between acquired permits and algorithm starts avoids starting subsequent algorithms
+ok 224 - cancellation between acquired permits and algorithm starts avoids starting subsequent algorithms
+  ---
+  duration_ms: 1.658006
+  type: 'test'
+  ...
+# Subtest: node budget includes skipped subtrees and bounds trace allocation during repeated branches
+ok 225 - node budget includes skipped subtrees and bounds trace allocation during repeated branches
+  ---
+  duration_ms: 13.927238
+  type: 'test'
+  ...
+# Subtest: cooperatively aborted host algorithms retain completed-task links and report cancellation
+ok 226 - cooperatively aborted host algorithms retain completed-task links and report cancellation
+  ---
+  duration_ms: 1.072986
+  type: 'test'
+  ...
+# Subtest: plan requirements pin hidden host dependencies independently of directly edited call nodes
+ok 227 - plan requirements pin hidden host dependencies independently of directly edited call nodes
+  ---
+  duration_ms: 2.782184
+  type: 'test'
+  ...
+# Subtest: walk visitor and find predicate expose typed traversal context without modifying the plan
+ok 228 - walk visitor and find predicate expose typed traversal context without modifying the plan
+  ---
+  duration_ms: 0.882761
+  type: 'test'
+  ...
+# Subtest: choice evidence bindings retain exact earlier decisions across later scoring of the same candidates
+ok 229 - choice evidence bindings retain exact earlier decisions across later scoring of the same candidates
+  ---
+  duration_ms: 2.520993
+  type: 'test'
+  ...
+# Subtest: Tix inline: the same revisions from both drivers, an explicit gate and optimizeTix, on corpus/tensor
+ok 230 - Tix inline: the same revisions from both drivers, an explicit gate and optimizeTix, on corpus/tensor
+  ---
+  duration_ms: 245.922311
+  type: 'test'
+  ...
+# Subtest: Tix inline: the gate travels with the transformation, so a wrong candidate is rejected by both drivers
+ok 231 - Tix inline: the gate travels with the transformation, so a wrong candidate is rejected by both drivers
+  ---
+  duration_ms: 24.68609
+  type: 'test'
+  ...
+# Subtest: Typed strength: the same revisions, preservation outcomes and analysis records from both drivers with replacement and appended checks, at r0 of every corpus project
+ok 232 - Typed strength: the same revisions, preservation outcomes and analysis records from both drivers with replacement and appended checks, at r0 of every corpus project
+  ---
+  duration_ms: 6642.77951
+  type: 'test'
+  ...
+# Subtest: Typed strength inside O2: both drivers reproduce the revision the pipeline made
+ok 233 - Typed strength inside O2: both drivers reproduce the revision the pipeline made
+  ---
+  duration_ms: 91.517406
+  type: 'test'
+  ...
+# Subtest: analyseSync and analyse share one cache and produce the same record
+ok 234 - analyseSync and analyse share one cache and produce the same record
+  ---
+  duration_ms: 7.209071
+  type: 'test'
+  ...
+# Subtest: analyseSync refuses an analysis that is not pure and records nothing
+ok 235 - analyseSync refuses an analysis that is not pure and records nothing
+  ---
+  duration_ms: 1.494334
+  type: 'test'
+  ...
+# Subtest: the synchronous driver stops at an asynchronous need, prepare or contract condition; the asynchronous driver runs all three
+ok 236 - the synchronous driver stops at an asynchronous need, prepare or contract condition; the asynchronous driver runs all three
+  ---
+  duration_ms: 3.693276
+  type: 'test'
+  ...
+# Subtest: requires and eligible refuse before prepare; eligible reads facts; preserves is checked by both drivers
+ok 237 - requires and eligible refuse before prepare; eligible reads facts; preserves is checked by both drivers
+  ---
+  duration_ms: 8.46349
+  type: 'test'
+  ...
+# Subtest: an edit-style prepare gives the same revision as a native one under both drivers
+ok 238 - an edit-style prepare gives the same revision as a native one under both drivers
+  ---
+  duration_ms: 3.725571
+  type: 'test'
+  ...
+1..238
+# tests 238
+# suites 0
+# pass 237
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 1
+# duration_ms 8522.507191

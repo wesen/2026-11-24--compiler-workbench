@@ -104,7 +104,28 @@ No test was deleted outright, and no assertion was removed or loosened. The one 
 | Names in `strategy/ir.ts` | 28 | 27 | −1 |
 | Built-in strategy kinds | 10 | 7 | −3 (2 moved, 1 deleted) |
 
-ACCEPTANCE_PLACEHOLDER
+`tests/framework/c0-laws.test.mjs` prints `exported names in src/framework: 384` after the change and `388` at k-merged. Both are in the receipts' `summary.txt`.
+
+## Acceptance
+
+`bash <ticket>/scripts/01-acceptance.sh` ran on 58e8326, with receipts in `various/acceptance/`. The same script ran on a detached `k-merged` checkout, with receipts in `various/before/`. Each suite is `node --test` over `tests/<dir>/*.test.mjs`, excluding `*-gpu.test.mjs`.
+
+| Gate | k-merged | IRWB-098 (58e8326) |
+|---|---|---|
+| `npm run check` | exit 0 | exit 0 |
+| `npm run build` | exit 0 | exit 0 |
+| `node tools/build-site.mjs` | exit 0 | exit 0 (50 projects, 17 chapters) |
+| `02-baselines.mjs check` | `no differences` | `no differences` |
+| typed | 263 pass, 0 fail, 2 skip (of 265) | 263 pass, 0 fail, 2 skip (of 265) |
+| framework | 237 pass, 0 fail, 1 todo (of 238) | 234 pass, 0 fail, 1 todo (of 235) |
+| workbench | 34 pass, 0 fail, 1 skip (of 35) | 34 pass, 0 fail, 1 skip (of 35) |
+| tensor (CPU files) | 101 pass, 0 fail (of 101) | 101 pass, 0 fail (of 101) |
+| stdlib | 93 pass, 0 fail (of 93) | 93 pass, 0 fail (of 93) |
+| labs | 70 pass, 0 fail (of 70) | 73 pass, 0 fail (of 73) |
+| **Total** | **798 pass of 802** | **798 pass of 802** |
+| c0-laws exported names | 388 | 384 |
+
+The framework suite has 3 fewer tests and labs has 3 more: those are the three moved tests. The skips are the opt-in Candela tests. The todo is the existing phase-5 surface target, `not ok 14 … # TODO`. The baselines timing line is informational and is not part of the oracle. Prettier passes on every changed source. The targeted files (`strategy`, `one-runner`, `strategy-leaves`) pass 42 of 42.
 
 ## What I left out, and why
 
