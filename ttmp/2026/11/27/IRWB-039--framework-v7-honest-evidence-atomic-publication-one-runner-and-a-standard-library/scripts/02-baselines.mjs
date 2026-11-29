@@ -64,11 +64,16 @@ for (const name of readdirSync(tdir)) {
   out.tensor[name] = row;
 }
 {
-  const { applyNativePassSync } = await imp('dist/framework/passes/index.js');
+  // IRWB-093: the old spelling is gone (K1); the timing call runs through applyTransformationSync with the same accepting gate.
+  const { applyTransformationSync } = await imp('dist/framework/passes/index.js');
   const { inlinePass } = await imp('dist/tensor/passes.js');
   const p = T.compileTix(readFileSync(resolve(tdir, 'attention', 'main.tix'), 'utf8'));
   const t0 = performance.now();
-  for (let i = 0; i < 50; i++) applyNativePassSync(inlinePass, p.current, () => ({ ok: true }));
+  const unchecked = {
+    ...inlinePass,
+    obligations: { ...inlinePass.obligations, ensures: [{ id: 'gate', check: () => ({ ok: true }) }] },
+  };
+  for (let i = 0; i < 50; i++) applyTransformationSync(unchecked, p.current);
   out.timing.inlineAttentionMs = +((performance.now() - t0) / 50).toFixed(3);
 }
 

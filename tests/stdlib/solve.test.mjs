@@ -4,6 +4,7 @@
 //   - an unreachable block: it keeps bottom and no reachable fact joins from it;
 //   - the refusal cases (infinite height without a widening operator) and the two schedules agreeing
 //     on a finite lattice;
+//   - one copy, not two: the library's own solver, and no second path to it through the framework;
 //   - liveness through the solver equals the old hand-rolled liveness on generated graphs, both
 //     scopes, against a copy of the old function kept in this file.
 import test from 'node:test';
@@ -191,6 +192,15 @@ test('solve: the worklist and the round-robin schedules agree on a finite lattic
   }
   assert.equal(work.rounds, 0);
   assert.ok(rr.rounds >= 2, `the sweeps ran, not ${rr.rounds}`);
+});
+
+test('solve: the library is the one copy of the solver, with no second path through the framework', async () => {
+  const lib = await import('../../dist/stdlib/index.js');
+  assert.equal(lib.solve, solve);
+  assert.equal(lib.DataflowError, DataflowError);
+  const fw = await import('../../dist/framework/dataflow/index.js');
+  assert.equal('solve' in fw, false);
+  assert.equal('DataflowError' in fw, false);
 });
 
 // ---------- liveness through the solver equals the old hand-rolled liveness ----------
