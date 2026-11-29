@@ -26,7 +26,7 @@ import type { Evidence } from '../framework/check/evidence.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
-import { scheduleFunction } from './strategy.js';
+import { scheduleFunction, scheduleSplitFunction } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
 import { TixIR, adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
@@ -101,14 +101,24 @@ const Fuse = defineType<boolean>({
   },
 });
 
+const Split = defineType<boolean>({
+  id: 'tensor.split',
+  version: '1',
+  description: 'Whether the lowering uses the split-aware schedule',
+  validate(split) {
+    if (typeof split !== 'boolean') throw Error('Invalid split flag');
+  },
+});
+
 export function cudaArtifact(fn: string, source: string, kernels: CudaKernel[] = []): Artifact<CudaUnit> {
   return createArtifact(CudaIR, 'tix-cuda/' + fn, { fn, source, kernels });
 }
 
-/** The parameters of one lowering: the function, and whether its statements are fused into fewer kernels. */
+/** The parameters of one lowering: the function, fusion choice and optional split-aware schedule. */
 export interface CudaLoweringParams {
   readonly fn: string;
   readonly fuse: boolean;
+  readonly split?: boolean;
 }
 const ref = (a: Artifact) => ({ artifact: a.id, revision: a.revision });
 const ids = (entities: readonly IREntity[]) => entities.map(e => e.id);
@@ -116,16 +126,20 @@ const scheduleIds = (s: Artifact<Schedule>) => ids(openIR(s, scheduleAdapter).gr
 /**
  * IRWB-033-D, IRWB-061: Tix -> schedule IR (one pointwise kernel per statement, then the checked fusion and loop
  * passes) -> CUDA source; the schedule's kernels are the CUDA kernels. The correspondence from Tix entities to
- * CUDA kernels is composed from the four links: statements to the initial kernels, each schedule pass's own
+ * CUDA kernels is composed from the schedule chain: statements to the initial kernels, each schedule pass's own
  * (from the runner), and schedule kernels to the emitted kernels of the same name.
  */
 function lowerTix(
   baseline: Artifact<Module>,
   entities: readonly IREntity[],
-  { fn, fuse }: CudaLoweringParams,
+  { fn, fuse, split }: CudaLoweringParams,
 ): CrossResult<CudaUnit> {
   const f = selectFunction(baseline.value, fn);
-  const { initial, schedule: scheduled, results } = scheduleFunction(f, fuse);
+  const {
+    initial,
+    schedule: scheduled,
+    results,
+  } = split ? scheduleSplitFunction(f, fuse) : scheduleFunction(f, fuse);
   const { source, kernels } = emitScheduleProgram(scheduled.value);
   const output = { fn, source, kernels },
     outputId = 'tix-cuda/' + fn;
@@ -292,7 +306,7 @@ const byCause = (error: unknown, tally: DifferentialEvidence | undefined): CudaC
 };
 
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
-  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse };
+  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse, split: Split };
   const outputs = { subject: CudaIR };
   const ports = { baseline: TixIR, fn: FunctionName, ...outputs };
   const invariant = differential<typeof ports, CudaSample, BufferValue>({
@@ -364,7 +378,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
   // transformation below; the runner prepares the unit and verifies it against this (IRWB-061).
   const contract = defineTransformation({
     id: 'tensor.lower-cuda',
-    version: '3',
+    version: '4',
     description: 'A CUDA unit computes the current Tix f32 meaning of its function, checked on the GPU',
     inputs,
     outputs,
@@ -396,14 +410,14 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
    */
   const lowering = transformation<Module, CudaUnit, {}, CudaLoweringParams>({
     id: 'tensor.lower-cuda',
-    version: '3',
+    version: '4',
     description: 'Lower a Tix function to CUDA, fused or one kernel per statement, and check it on the GPU',
     from: { ir: TixIR, adapter },
     to: { ir: CudaIR, adapter: cudaAdapter },
     relation: 'exact',
     prepare: ({ before, view, params }) => lowerTix(before, view.graph().entities, params),
     bind: ({ before, candidate, params }) => ({
-      inputs: { baseline: before, fn: params.fn, fuse: params.fuse },
+      inputs: { baseline: before, fn: params.fn, fuse: params.fuse, split: params.split ?? false },
       outputs: { subject: candidate },
     }),
     obligations: { ensures: [contract] },
@@ -422,7 +436,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     baseline: Artifact<Module>,
     fn: string,
     candidate?: Artifact<CudaUnit>,
-    options?: { fuse?: boolean; manager?: AnalysisManager },
+    options?: { fuse?: boolean; split?: boolean; manager?: AnalysisManager },
   ): Promise<CudaCheckResult> => {
     const relation = 'exact' as const;
     const manager = options?.manager ?? new AnalysisManager();
@@ -431,7 +445,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
       // IRWB-092-B (1D): the application as a value. A result-carrying outcome is today's accepted check.
       const o = await applyOutcome(candidate ? supplied(candidate) : lowering, baseline, {
         manager,
-        params: { fn, fuse },
+        params: { fn, fuse, split: options?.split },
       });
       if ('result' in o) return { accepted: true, relation };
       if (o.status === 'ineligible') return cudaUndecided(o.error.message);

@@ -124,3 +124,47 @@ Committed the design as efab7eb, then captured the old split API's source digest
 **What warrants a second pair of eyes.** Confirm the guide or its approved replacement before editing.
 
 **Code review instructions.** Run scripts/01-split-source.mjs from the repository root and compare stdout against scripts/01-split-source.before.txt.
+
+## Step 5. Resume on the documented base
+
+The guide and its probes are present. The rebased design commit is ac242ca and the source oracle is ce9ed4c.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Read the guide, lane ownership, design corrections and existing ticket. Checked the runner, split strategy and public wrappers.
+
+**Why.** Confirm both semantic decisions and recover a pre-change oracle before touching source.
+
+**What worked.** The guide confirms the ticket design. Node reports v24.18.0.
+
+**What didn't work.** `tmux -L irwb102-c1 new-session -d -s probe 'exit 0'` printed `error connecting to /tmp/tmux-1000/irwb102-c1 (Operation not permitted)`. The escalated retry exited zero.
+
+**What I learned.** The generated candidate path can use schedule correspondence on both pending and checked applications.
+
+**What was tricky.** Two general checked helpers manually reconstruct options outside lane ownership.
+
+**What warrants a second pair of eyes.** Coordinator input requested on forwarding split in these helpers.
+
+**Code review instructions.** Compare guide §6.1 with the design and the historical source hashes.
+
+## Step 6. Make split scheduling a lowering input
+
+Both split entry points now use the existing lowering and its schedule-chain correspondence. Checked split generation prepares the unit on the runner.
+
+**Prompt Context.** See step 1 and the coordinator’s continuation on base 3879b3f.
+
+**What I did.** Added the split port and parameter, versioned both declarations at 4, delegated the three split helpers and tested historical source construction and composed correspondence.
+
+**Why.** A single producer should own the unit, its correspondence and the owed or executed check.
+
+**What worked.** `npm run build` passed. The lowering test printed 6 pass and 0 fail. Both source probe modes exactly matched the 28 saved digests. Prettier ran on changed files.
+
+**What didn't work.** No source or test mismatch. The coordinator baseline is running in tmux.
+
+**What I learned.** The existing schedule result contains all links for both strategies, including warp scheduling.
+
+**What was tricky.** The split option chooses a schedule for an already chunked input. Running split-k is a separate pass.
+
+**What warrants a second pair of eyes.** Review the explicit false binding for omitted split and the default fusion choice.
+
+**Code review instructions.** Compare the test’s historical construction with lowerTixCuda, then run the source probe in both modes.
