@@ -11,14 +11,19 @@
  *
  *   partHash(part)       SHA-256 of a canonical encoding of the part's records, once per part object
  *   calleesOf(part)      the functions its `call` values name
+ *   callGraph(value)     the program's call graph: each function's callees, and each callee's call-site count
  *   closureKey(value, f) a hash of every function reachable from f by calls (name and part hash) and of whether the
  *                        program has frame arrays: the inputs, besides the case and the step limit, on which the
  *                        evaluator's outcome for a case of f depends (see evaluate.ts: calls by name, and a stack
  *                        area above guest memory when any function has frame arrays)
+ *
+ * The call graph is defined once, here, over the `call` value records of each function; every caller in the domain
+ * (inline, dfe, the mutation harness) reads it instead of walking statement trees, and `callGraphOf` gives the same
+ * graph over a working store, where a value record names its function by id.
  */
 import { canonical, immutable, isCanonical } from '../framework/core/data.js';
 import { sha256Parts } from '../framework/core/sha256.js';
-import type { BlockRec, FnRec, OpRec, StmtRec, TypedBlocks, ValueRec } from './model.js';
+import type { BlockRec, FnRec, OpRec, StmtRec, Store, TypedBlocks, ValueRec } from './model.js';
 
 export interface FunctionPart {
   readonly name: string;
@@ -130,6 +135,70 @@ export function calleesOf(p: FunctionPart): readonly string[] {
   return c;
 }
 
+/**
+ * A program's call graph: for each function, the functions it calls, and for each callee, how many `call` values
+ * name it (its call-site multiplicity, which inlining's size choice reads).
+ */
+export interface CallGraph {
+  /** Each function's callees: the distinct names its `call` values name, sorted; empty for a function that calls nothing. */
+  readonly callees: ReadonlyMap<string, readonly string[]>;
+  /** How many `call` values of the whole program name each callee. */
+  readonly sites: ReadonlyMap<string, number>;
+}
+
+/** Accumulates `call` values into a `CallGraph`. The one definition of "the functions a function calls". */
+function graphOf() {
+  const callees = new Map<string, readonly string[]>(),
+    sites = new Map<string, number>();
+  /** Add one function by name and the values it holds; a `call` value names its callee in `imm`. */
+  const functionCalls = (name: string, values: Iterable<ValueRec>) => {
+    const set = new Set<string>();
+    for (const x of values)
+      if (x.op === 'call') {
+        const callee = x.imm as string;
+        set.add(callee);
+        sites.set(callee, (sites.get(callee) ?? 0) + 1);
+      }
+    callees.set(name, Object.freeze([...set].sort()));
+  };
+  return { callees, sites, functionCalls };
+}
+
+const CALL_GRAPHS = new WeakMap<object, CallGraph>();
+/** The call graph of a value: every `call` value record of every function part, in `fnOrder`; cached per frozen value. */
+export function callGraph(v: TypedBlocks): CallGraph {
+  const cached = CALL_GRAPHS.get(v);
+  if (cached) return cached;
+  const parts = partsOf(v),
+    g = graphOf();
+  for (const name of v.fnOrder) g.functionCalls(name, parts.get(name)!.values);
+  const out: CallGraph = { callees: g.callees, sites: g.sites };
+  if (isCanonical(v)) CALL_GRAPHS.set(v, out);
+  return out;
+}
+
+/**
+ * The same call graph over a working store. A value record names its function by record id (`ValueRec.fn`, which is
+ * `fns[name].id`), so the id is mapped back to the name; a value whose function the store no longer holds — dfe
+ * leaves the records of a function it removed — is not part of the graph.
+ */
+export function callGraphOf(st: Store): CallGraph {
+  const nameOf = new Map<string, string>();
+  for (const [name, f] of st.fns) nameOf.set(f.id, name);
+  const calls = new Map<string, ValueRec[]>();
+  for (const e of st.ents.values()) {
+    if (e.kind !== 'value' || e.op !== 'call') continue;
+    const name = nameOf.get(e.fn);
+    if (name === undefined) continue;
+    const list = calls.get(name);
+    if (list) list.push(e);
+    else calls.set(name, [e]);
+  }
+  const g = graphOf();
+  for (const name of st.fns.keys()) g.functionCalls(name, calls.get(name) ?? []);
+  return { callees: g.callees, sites: g.sites };
+}
+
 /** Whether any function of the program has frame arrays (the evaluator then adds a stack area to guest memory). */
 export function hasFrameArrays(v: TypedBlocks): boolean {
   return Object.values(v.fns).some(f => !!f.arrayBytes);
@@ -137,15 +206,14 @@ export function hasFrameArrays(v: TypedBlocks): boolean {
 
 /** The functions reachable from `f` by calls, `f` included, sorted (a name the program does not define included). */
 export function closureOf(v: TypedBlocks, f: string): readonly string[] {
-  const parts = partsOf(v);
+  const graph = callGraph(v).callees;
   const seen = new Set<string>(),
     todo = [f];
   while (todo.length) {
     const g = todo.pop()!;
     if (seen.has(g)) continue;
     seen.add(g);
-    const p = parts.get(g);
-    if (p) for (const c of calleesOf(p)) if (!seen.has(c)) todo.push(c);
+    for (const c of graph.get(g) ?? []) if (!seen.has(c)) todo.push(c);
   }
   return [...seen].sort();
 }
