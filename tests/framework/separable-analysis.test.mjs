@@ -6,7 +6,6 @@ import {
   AnalysisManager,
   createArtifact,
   defineAnalysis,
-  defineEffect,
   defineIR,
   defineType,
   separable,
@@ -191,13 +190,10 @@ test('parameters, added and removed parts, and the asynchronous entry point', as
   assert.deepEqual(manager.analyseSync(local, program({})).value, {});
 });
 
-test('what is not supported is refused: declared effects, an asynchronous part, a part named twice; errors', () => {
+test('what is not supported is refused: an asynchronous part, a part named twice; errors', () => {
   const { manager } = fixture();
-  const reads = defineEffect({ id: 'toy.read', version: '1', description: 'r', resource: 'toy', access: 'read', type: Sums });
-  const plain = (id, effects = []) =>
-    defineAnalysis({ id, version: '1', description: id, input: Toy, output: Sums, effects, run: () => ({}) });
+  const plain = id => defineAnalysis({ id, version: '1', description: id, input: Toy, output: Sums, run: () => ({}) });
   const sep = { partition: functions, part: () => 0, combine: Object.fromEntries };
-  assert.throws(() => separable(plain('toy.effects', [reads]), sep), /declares effects/);
   const asyncPart = separable(plain('toy.async'), { ...sep, part: async () => 0 });
   assert.throws(() => manager.analyseSync(asyncPart, program(base())), /must answer synchronously/);
   const twice = separable(plain('toy.twice'), {

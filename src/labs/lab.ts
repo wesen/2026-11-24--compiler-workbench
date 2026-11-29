@@ -9,9 +9,9 @@ import {
   type IRType,
   type PropertyDefinition,
   type TransformationDefinition,
-  type TransformationTransaction,
   type PreparedTransformation,
 } from '../framework/contracts/index.js';
+import { evaluateObjective } from './objectives.js';
 import {
   openIR,
   composeCorrespondence,
@@ -526,33 +526,23 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   compiler.setPassPolicy(sourcePass, {
     id: `${sourcePass}.policy`,
     version: '1',
-    before(ctx) {
-      return manager.beginTransformation(
-        sourceContract,
-        {},
-        {
-          id: `${ctx.invocationId}/source`,
-          invocationId: ctx.invocationId,
-          runId: ctx.runId,
-        },
-      );
+    before() {
+      return {} as { prepared?: PreparedTransformation };
     },
-    async after(_ctx, _params, a, state, result) {
-      (
-        state as {
-          prepared?: PreparedTransformation;
-        }
-      ).prepared = await state!.verify({ output: a }, [], { cached: result.cached });
+    async after(ctx, _params, a, state, result) {
+      state!.prepared = await manager.verifyTransformation({}, { output: a }, sourceContract, [], {
+        id: `${ctx.invocationId}/source`,
+        invocationId: ctx.invocationId,
+        runId: ctx.runId,
+        cached: result.cached,
+        deferCommit: true,
+      });
     },
     committed(_ctx, _params, _a, state) {
-      (
-        state as {
-          prepared?: PreparedTransformation;
-        }
-      ).prepared!.commit();
+      state!.prepared!.commit();
     },
     failed(_ctx, _params, state, error) {
-      state?.fail(error);
+      state?.prepared?.fail(error);
     },
   });
   const registerTransform = (
@@ -572,22 +562,13 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
     });
     type PolicyState = {
       before: Artifact;
-      tx: TransformationTransaction<any, any>;
       prepared?: PreparedTransformation;
     };
     compiler.setPassPolicy<PolicyState>(id, {
       id: `${id}.policy`,
       version: '1',
       async before(ctx, p) {
-        const before = await ctx.require((p as TransformParams).input);
-        return {
-          before,
-          tx: await manager.beginTransformation(defs.contract, inputs(before), {
-            id: `${ctx.invocationId}/pass`,
-            invocationId: ctx.invocationId,
-            runId: ctx.runId,
-          }),
-        };
+        return { before: await ctx.require((p as TransformParams).input) };
       },
       async after(ctx, _p, a, state, result) {
         assert(state, 'Missing semantic state');
@@ -605,15 +586,25 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
             remember(a);
           }
         } else c = identity(state.before, a, adapter);
-        state.prepared = await state.tx.verify({ output: a }, [semanticCorrespondence(c)], {
-          cached: result.cached,
-        });
+        state.prepared = await manager.verifyTransformation(
+          inputs(state.before),
+          { output: a },
+          defs.contract,
+          [semanticCorrespondence(c)],
+          {
+            id: `${ctx.invocationId}/pass`,
+            invocationId: ctx.invocationId,
+            runId: ctx.runId,
+            cached: result.cached,
+            deferCommit: true,
+          },
+        );
       },
       committed(_ctx, _p, _a, state) {
         state!.prepared!.commit();
       },
       failed(_ctx, _p, state, error) {
-        state?.tx.fail(error);
+        state?.prepared?.fail(error);
       },
     });
   };
@@ -803,7 +794,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
             const candidate = input as Compiled,
               a = run.artifact<NativeMesh>(candidate.artifact)!,
               base = run.artifact<NativeMesh>(sourceTask.id)!;
-            const objective = await manager.evaluateObjective(minimizeTriangles, a),
+            const objective = await evaluateObjective(manager, minimizeTriangles, a),
               error = meshBoundaryError(base.value, a.value);
             ctx.record('Semantic objective evaluation', objective);
             return {

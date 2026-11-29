@@ -71,3 +71,84 @@ The design note's §3.4 differences for labs' pass policies (the precondition is
 ### Code review instructions
 
 Read `design-doc/01-...md`; check §1 against `analysis-manager.ts:2052-2066` and `check/application.ts:294`.
+
+## Step 2: fold the transaction path into `verifyTransformationSteps`, delete effects and objectives from the framework
+
+The framework side of the change, in one pass over `contracts/`.
+
+### What I did
+
+- `analysis-manager.ts`: replaced `beginTransformation`, `beginFrom` (with its inner `verifySteps`, `settle`, `importBodyDependencies`), the old `verifyTransformationSteps` and `execute` by one generator `verifyTransformationSteps` holding the same steps in the same order: register, overlay store and frame, the execution record, `refresh` / `discard` / `rollback` / `fail` (unchanged), input ports, `requires`, output ports, the cache-policy check, correspondences, preservations, `ensures` / `establishes`, `transformation.prepared`, and the `PreparedTransformation` (commit without the resource commit). Deleted `SteppedTransaction`, `CacheEntry`, `transformCache`, `activeFrames` (written, never read), `canReuseDependencies`, the body token of `context`, `evaluateObjective`, and all effect machinery: `Frame.allowed/effects/writes/expected`, `Store.resourceView`, `resourceRevision`, the resource branch of `validDependencies`, `effectAllowed`, `recordResource`, `readResource`/`writeResource`, `replayPermissions` (it only re-checked resource permissions), the constructor's resource port and `resources`, and `separable`'s refusal of effects.
+- `types.ts`: deleted `ResourceStamp/Value/Write`, `ResourcePort`, `EffectDefinition`, `ObjectiveDefinition`, `TransformationBodyResult`, `ResourceDependency`, `EffectAccess`, `TransformationTransaction`; the `effects` fields of analysis, invariant and transformation definitions; `TransformationDefinition.run`; `ContractExecution.effects/bodyDependencies/bodyCacheable`; `ContractContext.readResource/writeResource`.
+- `definitions.ts`: deleted `defineEffect`, `defineObjective`, the `effects` handling and the `run` check. `registry.ts`: the `effect` and `objective` cases and the effect dependencies. `index.ts`: the `effects.js` re-export. `effects.ts`: deleted.
+- `README.md` of contracts: the removed API's sections replaced by a short "Verifying a transformation" section.
+
+### Why
+
+Design note §3.1-3.3.
+
+### What worked
+
+`npx tsc --noEmit` after the framework edits reported errors only in `src/labs/` (20, all uses of the removed names), so nothing else in the repository used them.
+
+### What didn't work
+
+Nothing at this step.
+
+### What I learned
+
+`activeFrames` was a write-only map; `replayPermissions` did nothing without resource dependencies; the body frame contributed no dependencies when there is no body. That is why the fold changes no record.
+
+### What was tricky
+
+Keeping `cacheReason`'s two values: the execution is created with the "begin" text and overwritten with the "verify" text after the output ports validate, as before, so a precondition failure records the same text as before.
+
+### What warrants a second pair of eyes
+
+`registry.ts` is not in the brief's file list but has to change with the definition union (its `switch` names `effect` and `objective`). `README.md` of contracts likewise.
+
+### Code review instructions
+
+`git diff 5d0b369 -- src/framework/contracts/analysis-manager.ts`: compare the new `verifyTransformationSteps` with the old `beginFrom` + `verifySteps` (the base copy is in git at 5d0b369, lines 1646-2066).
+
+## Step 3: labs on the current API; effects and objectives moved to labs
+
+### What I did
+
+- `src/labs/objectives.ts` (new): `ObjectiveDefinition`, `defineObjective`, `evaluateObjective(manager, objective, subject)`.
+- `src/labs/effects.ts` (new): `ResourcePort`, `MemoryResources` (moved verbatim), `defineEffect`, `EffectfulTransformation` / `defineEffectfulTransformation` (a contract, its effects and its body; the two cache rules moved from `defineTransformation`), and `EffectRunner.execute`: the body runs in an `EffectContext`, is reused while every resource it read keeps its revision, its outputs are checked by `manager.verifyTransformation(..., { cached, deferCommit: true })`, and commit is the port's atomic commit then `prepared.commit()`.
+- `src/labs/lab.ts`: the source and transform pass policies verify in `after` with `verifyTransformation(..., { deferCommit: true })`; `failed` fails the prepared handle if there is one; the objective call goes through `evaluateObjective`.
+- `src/labs/contracts.ts`: `defineObjective` from `./objectives.js`.
+- `src/labs/conformance/03-strategy-contracts.ts`: `acceptEdit` through `verifyTransformation(..., { deferCommit: true })`; the resource demo through `EffectRunner` and `defineEffectfulTransformation`.
+- Built the base (commit 5d0b369) in a fresh scratch directory (`git archive 5d0b369 src tsconfig.json package.json`, `node_modules` linked, `tsc`) to compare outputs.
+- `scripts/03-compare-labs.mjs`: for each lab domain, default and warm runs, what the run records about contract executions. Ran it on both builds: `various/04-labs-base.json`, `various/04-labs-k2.json`.
+
+### Why
+
+Design note §3.2-3.4.
+
+### What worked
+
+- `tests/labs/*.test.mjs`: 67 pass, 0 fail.
+- The tutorial's printed summary (`node dist/labs/conformance/03-strategy-contracts.js`) is byte-identical to the base build's.
+- `03-compare-labs.mjs`: per run, the same executions (ids, statuses, check and fact counts), the same fact, analysis and event counts. Two differences, both predicted by the design note: the pass-level execution (`.../pass`, `.../source`) is recorded after the edit-level ones instead of before; and `objective:ir-lab.mesh.minimize-triangles` is no longer among the registered definitions.
+
+### What didn't work
+
+`npx prettier --check` on a copy of the base files in the scratch directory used Prettier's defaults (the config is in the worktree), so it reported every file. Piping `git show 5d0b369:<file>` through `npx prettier --stdin-filepath <file>` in the worktree showed the four changed source files were formatted at base; I formatted them after editing.
+
+### What I learned
+
+`driveAsync` runs a generator's first step synchronously, so `verifyTransformation` snapshots its outputs before the caller can change them (the ported "snapshot before waiting" test relies on it).
+
+### What was tricky
+
+`defineEffectfulTransformation` takes `Parameters<typeof defineTransformation<I, O>>[0]` plus `effects` and `run` (an instantiation expression, TypeScript 5.9.3 here), so the tutorial's definitions keep their shape and only change the function name.
+
+### What warrants a second pair of eyes
+
+The labs effect runner commits resources before the contract (design note §5); the framework did both inside one `commit` after re-checking its evidence.
+
+### Code review instructions
+
+`node --test tests/labs/*.test.mjs`; `diff various/04-labs-base.json various/04-labs-k2.json`.

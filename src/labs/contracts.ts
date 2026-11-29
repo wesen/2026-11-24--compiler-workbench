@@ -6,10 +6,10 @@ import {
   JsonValue,
   defineAnalysis,
   defineInvariant,
-  defineObjective,
   defineProperty,
   defineTransformation,
 } from '../framework/contracts/index.js';
+import { defineObjective } from './objectives.js';
 import type { IRType, CheckResult } from '../framework/contracts/index.js';
 import {
   ExpressionIR,

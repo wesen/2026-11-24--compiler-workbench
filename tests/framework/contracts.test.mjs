@@ -32,9 +32,9 @@ test('analyses reuse exact revision+params and explicit invalidation reaches dep
 });
 
 test('declared claims cannot satisfy preconditions and checked property facts identify exact revisions',async()=>{
- const {ir,positive,manager}=fixture(),negative=C.createArtifact(ir,'bad',[-1]);manager.declare(positive,negative,'Author says it is valid');let called=false;
- const t=C.defineTransformation({id:'requires-positive',version:'1',description:'Guarded kernel',inputs:{data:ir},outputs:{data:ir},requires:[{property:positive,subject:{from:'inputs',port:'data'}}],run(_ctx,inputs){called=true;return {outputs:inputs};}});
- await assert.rejects(manager.execute(t,{data:negative}),/nonnegative/);assert.equal(called,false);
+ const {ir,positive,manager}=fixture(),negative=C.createArtifact(ir,'bad',[-1]);manager.declare(positive,negative,'Author says it is valid');
+ const t=C.defineTransformation({id:'requires-positive',version:'1',description:'Guarded kernel',inputs:{data:ir},outputs:{data:ir},requires:[{property:positive,subject:{from:'inputs',port:'data'}}]});
+ await assert.rejects(manager.verifyTransformation({data:negative},{data:negative},t),/nonnegative/);
  const fact=await manager.check(positive,negative);assert.equal(fact.assurance,'checked');assert.equal(fact.ok,false);assert.equal(fact.subject.revision,negative.revision);assert.equal(manager.explainProperty(positive,negative).valid,true);
 });
 
@@ -66,33 +66,6 @@ test('unauthorized or stale source results cannot be transferred',async()=>{
  const {sum,a,b,manager}=fixture();await assert.rejects(manager.preserve(sum,a,b,relation(a,b)),/valid source/);await manager.analyse(sum,a);manager.invalidate(sum,a);await assert.rejects(manager.preserve(sum,a,b,relation(a,b)),/valid source/);
 });
 
-test('effect declarations enforce transitive reads even when a nested analysis was already cached',async()=>{
- const {ir,a}=fixture(),resources=new C.MemoryResources({scale:2}),manager=new C.AnalysisManager(undefined,resources);
- const read=C.defineEffect({id:'read-scale',version:'1',description:'Read scale resource',resource:'scale',access:'read',type:C.FiniteNumber});
- const analysis=C.defineAnalysis({id:'scaled-sum',version:'1',description:'External scaling',input:ir,output:C.FiniteNumber,effects:[read],run:(ctx,a)=>ctx.readResource(read)*a.value.reduce((x,y)=>x+y,0)});
- await manager.analyse(analysis,a);
- const forbidden=C.defineTransformation({id:'undeclared',version:'1',description:'Forgot effect',inputs:{data:ir},outputs:{sum:C.FiniteNumber},async run(ctx,inputs){return {outputs:{sum:await ctx.analysis(analysis,inputs.data)}};}});
- await assert.rejects(manager.execute(forbidden,{data:a}),/not declared|undeclared/);
- const allowed=C.defineTransformation({id:'tracked',version:'1',description:'Tracks resource',inputs:{data:ir},outputs:{sum:C.FiniteNumber},effects:[read],cache:'tracked',async run(ctx,inputs){return {outputs:{sum:await ctx.analysis(analysis,inputs.data)}};}});
- assert.equal((await manager.execute(allowed,{data:a})).outputs.sum,12);assert.equal((await manager.execute(allowed,{data:a})).execution.cached,true);resources.set('scale',3);assert.equal((await manager.execute(allowed,{data:a})).outputs.sum,18);
-});
-
-test('resource writes require cache never and rejected outputs publish no resource writes or facts',async()=>{
- const write=C.defineEffect({id:'write-result',version:'1',description:'Store result',resource:'result',access:'write',type:C.Integer}),resources=new C.MemoryResources({result:0}),manager=new C.AnalysisManager(undefined,resources);
- assert.throws(()=>C.defineTransformation({id:'bad',version:'1',description:'Cached writes',inputs:{},outputs:{},effects:[write],cache:'tracked'}),/never/);
- const invariant=C.defineInvariant({id:'positive-result',version:'1',description:'Only positive',inputs:{value:C.Integer},check:(_c,{value})=>({ok:value>0})});
- const transformation=C.defineTransformation({id:'write',version:'1',description:'Stage then validate',inputs:{value:C.Integer},outputs:{value:C.Integer},effects:[write],cache:'never',ensures:[{invariant,bindings:{value:{from:'outputs',port:'value'}}}],run(ctx,{value}){ctx.writeResource(write,value);return {outputs:{value}};}});
- await assert.rejects(manager.execute(transformation,{value:-1}),/Invariant rejected/);assert.equal(resources.read('result').value,0);
- const result=await manager.execute(transformation,{value:7});assert.equal(resources.read('result').value,7);assert.equal(result.execution.effects[0].staged,true);
- const tx=await manager.beginTransformation(transformation,{value:9});tx.context.writeResource(write,9);const prepared=await tx.verify({value:9});resources.set('result',8);assert.throws(()=>prepared.commit(),/conflict/);assert.equal(resources.read('result').value,8);
-});
-
-test('a caught missing resource read is tracked so later resource creation invalidates cached fallback',async()=>{
- const {ir,a}=fixture(),resources=new C.MemoryResources(),manager=new C.AnalysisManager(undefined,resources),read=C.defineEffect({id:'optional',version:'1',description:'Read optional factor',resource:'factor',access:'read',type:C.Integer});
- let calls=0;const analysis=C.defineAnalysis({id:'fallback',version:'1',description:'Default when absent',input:ir,output:C.Integer,effects:[read],run(ctx){calls++;try{return ctx.readResource(read);}catch{return 1;}}});
- assert.equal((await manager.analyse(analysis,a)).value,1);assert.equal((await manager.analyse(analysis,a)).value,1);assert.equal(calls,1);resources.set('factor',5);assert.equal((await manager.analyse(analysis,a)).value,5);assert.equal(calls,2);
-});
-
 test('analysis/property cycles are diagnosed and malformed truthy checker values are rejected',async()=>{
  const {ir,a,manager}=fixture();let property;
  const checker=C.defineAnalysis({id:'cycle-check',version:'1',description:'Cyclic checker',input:ir,output:C.Check,async run(ctx,subject){const fact=await ctx.check(property,subject);return {ok:fact.ok};}});property=C.defineProperty({id:'cycle',version:'1',description:'Cycle',subject:ir,check:checker});
@@ -102,7 +75,7 @@ test('analysis/property cycles are diagnosed and malformed truthy checker values
 
 test('parallel transactions checking the same immutable source commit without false stale evidence',async()=>{
  const {ir,a,positive,manager}=fixture(),contract=C.defineTransformation({id:'parallel',version:'1',description:'Concurrent guards',inputs:{data:ir},outputs:{data:ir},requires:[{property:positive,subject:{from:'inputs',port:'data'}}],ensures:[{property:positive,subject:{from:'outputs',port:'data'}}]});
- const transactions=await Promise.all(Array.from({length:5},()=>manager.beginTransformation(contract,{data:a})));const prepared=await Promise.all(transactions.map(t=>t.verify({data:a})));for(const p of prepared)assert.equal(p.commit().status,'accepted');
+ const prepared=await Promise.all(Array.from({length:5},()=>manager.verifyTransformation({data:a},{data:a},contract,[],{deferCommit:true})));for(const p of prepared)assert.equal(p.commit().status,'accepted');
  assert.equal(new Set(manager.snapshot().facts.map(f=>f.id)).size,1);
 });
 
@@ -114,10 +87,6 @@ test('late context calls and unawaited nested invariant work cannot escape contr
  await assert.rejects(manager.verifyTransformation({data:a},{data:a},t),/await/);assert.equal(completed,true);
 });
 
-test('objectives execute their declared analysis and preserve exact metric evidence',async()=>{
- const {sum,a,manager}=fixture(),objective=C.defineObjective({id:'min-sum',version:'1',description:'Minimize vector sum',analysis:sum,direction:'min'});const result=await manager.evaluateObjective(objective,a);assert.equal(result.value,6);assert.equal(result.direction,'min');assert.equal(result.analysis.analysis.id,'sum');
-});
-
 test('proof assurance requires a property-specific checked certificate and never accepts a free assurance label',async()=>{
  const {ir,a,positive,manager}=fixture();await assert.rejects(manager.recordProof(positive,a,{assurance:'proof'}),/verifier/);
  const verifier=C.defineAnalysis({id:'certificate',version:'1',description:'External verifier boundary',input:ir,output:C.Check,run:(_c,subject,certificate)=>({ok:certificate.revision===subject.revision&&certificate.accepted===true,evidence:{external:true}})});
@@ -126,43 +95,22 @@ test('proof assurance requires a property-specific checked certificate and never
 
 test('typed input and output failures are inspectable and never accept forged artifacts',async()=>{
  const {ir,a,manager}=fixture(),t=C.defineTransformation({id:'typed',version:'1',description:'Typed ports',inputs:{data:ir},outputs:{data:ir}});
- await assert.rejects(manager.beginTransformation(t,{data:5}),/artifact/);assert.equal(manager.snapshot().executions.at(-1).status,'failed');
+ await assert.rejects(manager.verifyTransformation({data:5},{data:a},t),/artifact/);assert.equal(manager.snapshot().executions.at(-1).status,'failed');
  const forged={...a,revision:'fake'};await assert.rejects(manager.verifyTransformation({data:a},{data:forged},t),/hash|revision/);assert.ok(manager.snapshot().executions.every(e=>e.status!=='accepted'));
 });
 
-test('verification is single flight, snapshots values before waiting, and committed history cannot be failed retroactively',async()=>{
+test('verification snapshots values before waiting, and committed history cannot be failed retroactively',async()=>{
  let release;const gate=new Promise(r=>release=r),manager=new C.AnalysisManager();
  const invariant=C.defineInvariant({id:'single-flight',version:'1',description:'Async invariant',inputs:{value:C.Integer},async check(_ctx,{value}){await gate;return {ok:value===1};}});
  const contract=C.defineTransformation({id:'single-flight-transform',version:'1',description:'One verification per transaction',inputs:{},outputs:{value:C.Integer},ensures:[{invariant,bindings:{value:{from:'outputs',port:'value'}}}]});
- const tx=await manager.beginTransformation(contract,{}),outputs={value:1},first=tx.verify(outputs);outputs.value=2;
- await assert.rejects(tx.verify({value:2}),/verifying|verified|closed/);release();const prepared=await first;assert.equal(prepared.outputs.value,1);prepared.commit();const accepted=JSON.stringify(prepared.execution);
- assert.throws(()=>tx.fail(new Error('too late')),/accepted|committed/);assert.throws(()=>prepared.fail(new Error('too late')),/accepted|committed/);assert.equal(JSON.stringify(prepared.execution),accepted);
+ const outputs={value:1},first=manager.verifyTransformation({},outputs,contract,[],{deferCommit:true});outputs.value=2;
+ release();const prepared=await first;assert.equal(prepared.outputs.value,1);prepared.commit();const accepted=JSON.stringify(prepared.execution);
+ assert.throws(()=>prepared.fail(new Error('too late')),/accepted|committed/);assert.equal(JSON.stringify(prepared.execution),accepted);
 });
 
-test('preconditions read the original resource and postconditions read the staged revision of the same subject',async()=>{
- const {ir,a}=fixture(),resources=new C.MemoryResources({limit:10}),manager=new C.AnalysisManager(undefined,resources);
- const read=C.defineEffect({id:'read-limit',version:'1',description:'Read limit',resource:'limit',access:'read',type:C.Integer}),write=C.defineEffect({id:'write-limit',version:'1',description:'Write limit',resource:'limit',access:'write',type:C.Integer});
- const check=C.defineAnalysis({id:'below-limit-check',version:'1',description:'Check external limit',input:ir,output:C.Check,effects:[read],run:(ctx,a)=>({ok:a.value.reduce((x,y)=>x+y,0)<=ctx.readResource(read)})});
- const property=C.defineProperty({id:'below-limit',version:'1',description:'Within limit',subject:ir,check});
- const contract=C.defineTransformation({id:'grow-limit',version:'1',description:'Changed resource state',inputs:{data:ir},outputs:{data:ir},requires:[{property,subject:{from:'inputs',port:'data'}}],ensures:[{property,subject:{from:'outputs',port:'data'}}],effects:[read,write],cache:'never',run(ctx,inputs){ctx.writeResource(write,20);return {outputs:inputs};}});
- const result=await manager.execute(contract,{data:a});assert.equal(result.execution.status,'accepted');assert.equal(resources.read('limit').value,20);assert.equal(manager.properties(a)[0].valid,true);assert.equal(manager.properties(a)[0].ok,true);
-});
-
-test('standalone invariant queries return evidence for true and false results and enforce effects in nested queries',async()=>{
+test('standalone invariant queries return evidence for true and false results',async()=>{
  const manager=new C.AnalysisManager(),less=C.defineInvariant({id:'less',version:'1',description:'Ordered scalars',inputs:{a:C.Integer,b:C.Integer},check:(_ctx,{a,b})=>({ok:a<b,evidence:{a,b}})});
  assert.equal((await manager.checkInvariant(less,{a:1,b:2})).ok,true);assert.equal((await manager.checkInvariant(less,{a:2,b:1})).ok,false);assert.ok(manager.snapshot().events.some(e=>e.type==='invariant.checked'));
- const resources=new C.MemoryResources({limit:10}),tracked=new C.AnalysisManager(undefined,resources),read=C.defineEffect({id:'invariant-read',version:'1',description:'Read limit',resource:'limit',access:'read',type:C.Integer});
- const external=C.defineInvariant({id:'external-invariant',version:'1',description:'Resource comparison',inputs:{a:C.Integer},effects:[read],check:(ctx,{a})=>({ok:a<ctx.readResource(read)})});
- assert.equal((await tracked.checkInvariant(external,{a:1})).ok,true);
- const forbidden=C.defineTransformation({id:'nested-forbidden',version:'1',description:'Missing effect',inputs:{a:C.Integer},outputs:{a:C.Integer},async run(ctx,inputs){await ctx.checkInvariant(external,inputs);return {outputs:inputs};}});
- await assert.rejects(tracked.execute(forbidden,{a:1}),/not declared|undeclared/);
-});
-
-test('a throwing transformation drains already-started semantic work before reporting failure',async()=>{
- const {ir,a,manager}=fixture();let completed=false;
- const slow=C.defineAnalysis({id:'slow-before-throw',version:'1',description:'Started before kernel failed',input:ir,output:C.Integer,async run(){await new Promise(r=>setTimeout(r,10));completed=true;return 1;}});
- const contract=C.defineTransformation({id:'throwing',version:'1',description:'Fails after scheduling analysis',inputs:{data:ir},outputs:{data:ir},run(ctx,inputs){void ctx.analysis(slow,inputs.data);throw new Error('Kernel failed');}});
- await assert.rejects(manager.execute(contract,{data:a}),/Kernel failed/);assert.equal(completed,true);assert.equal(manager.snapshot().executions.at(-1).status,'failed');assert.equal(manager.hasAnalysis(slow,a),false);
 });
 
 test('invalidation during an in-flight checker prevents its late result from authorizing a transformation',async()=>{
@@ -192,21 +140,3 @@ test('proof certificate and transfer correspondence evidence equal their capture
  assert.equal(transferred.subject.artifact,b.id);assert.equal(transferred.subject.revision,b.revision);assert.equal(transferred.params.factor,2);assert.equal(transferred.transfer.correspondence.relation,'permutation');assert.deepEqual(transferred.transfer.correspondence.evidence.permutation,[2,1,0]);assert.equal(manager.hasAnalysis(analysis,b,{factor:2}),true);
 });
 
-test('asynchronous resource commits cannot publish accepted outputs or hide rejected promises',async()=>{
- const write=C.defineEffect({id:'sync-write',version:'1',description:'Synchronous commit required',resource:'counter',access:'write',type:C.Integer});
- assert.throws(()=>new C.AnalysisManager(undefined,{read(){return undefined;},async commit(){}}),/synchronous/);
- let finish;const port={read(){return {resource:'counter',revision:'r0',value:0};},commit(){return new Promise((_resolve,reject)=>finish=()=>reject(new Error('Late adapter rejection')));}},manager=new C.AnalysisManager(undefined,port);
- const transformation=C.defineTransformation({id:'sync-commit',version:'1',description:'Reject invalid adapter boundary',inputs:{},outputs:{value:C.Integer},effects:[write],cache:'never',run(ctx){ctx.writeResource(write,1);return {outputs:{value:1}};}});
- await assert.rejects(manager.execute(transformation,{}),/synchronous/);assert.equal(manager.snapshot().executions.at(-1).status,'rejected');finish();await new Promise(r=>setImmediate(r));assert.equal(manager.snapshot().executions.at(-1).status,'rejected');
-});
-
-test('manual rollback immediately closes every descendant and prevents late trace or fact publication',async()=>{
- for(const recordAfterWait of [false,true]){
-   const {ir,a,manager}=fixture();let release,started;const gate=new Promise(r=>release=r),begun=new Promise(r=>started=r);
-   const child=C.defineAnalysis({id:'rollback-child',version:'1',description:'Nested pending work',input:ir,output:C.Integer,async run(ctx){started();await gate;if(recordAfterWait)ctx.record('Late evidence',{invalid:true});return 1;}});
-   const parent=C.defineAnalysis({id:'rollback-parent',version:'1',description:'Nested parent',input:ir,output:C.Integer,run:(ctx,a)=>ctx.analysis(child,a)});
-   const contract=C.defineTransformation({id:'rollback-contract',version:'1',description:'Explicit host rollback',inputs:{data:ir},outputs:{data:ir}}),tx=await manager.beginTransformation(contract,{data:a}),pending=tx.context.analysis(parent,a);
-   await begun;tx.rollback('Host cancelled');const terminal=JSON.stringify(tx.execution),eventCount=manager.snapshot().events.length;release();await assert.rejects(pending,/closed/);await tx.settle();
-   assert.equal(JSON.stringify(tx.execution),terminal);assert.equal(manager.snapshot().events.length,eventCount);assert.equal(manager.snapshot().analyses.length,0);assert.equal(manager.hasAnalysis(child,a),false);assert.equal(manager.hasAnalysis(parent,a),false);
- }
-});

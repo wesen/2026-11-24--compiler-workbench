@@ -47,21 +47,16 @@ export class ContractRegistry {
       case 'type':
       case 'ir':
         return [];
-      case 'effect':
-        return [d.type];
       case 'analysis':
-        return [d.input, d.output, ...d.effects];
+        return [d.input, d.output];
       case 'property':
         return [d.subject, d.check, ...(d.proofVerifier ? [d.proofVerifier] : [])];
-      case 'objective':
-        return [d.analysis];
       case 'invariant':
-        return [...Object.values(d.inputs as Ports), ...d.effects];
+        return Object.values(d.inputs as Ports);
       case 'transformation':
         return [
           ...Object.values(d.inputs as Ports),
           ...Object.values(d.outputs as Ports),
-          ...d.effects,
           ...[...d.requires, ...d.ensures, ...d.establishes].map(c =>
             'property' in c ? c.property : c.invariant,
           ),
