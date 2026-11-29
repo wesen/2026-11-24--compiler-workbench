@@ -1,4 +1,6 @@
 import type { Artifact } from '../framework/core/types.js';
+import { relationOf } from '../framework/relation.js';
+import { step } from '../framework/strategy/chain.js';
 import { transformation, type EnsuresCheck, type Transformation } from '../framework/passes/index.js';
 import { makeDerivation, type Derivation, type DerivationStep } from '../framework/ir/derivation.js';
 import {
@@ -184,9 +186,15 @@ function inline(fn: Fn): { fn: Fn; merges: readonly { from: string; into: string
 
 export type TixPass = Transformation<Module>;
 
+export const TIX_OBSERVATION = 'tix.f32-words';
+/** The application's rule fixes the bound of a tolerance pass. Exact passes keep their input anchor. */
+export function tixStep<P>(pass: Transformation<Module, {}, P>, rule: ToleranceRule, params?: P) {
+  return step(pass, { relation: relationOf(pass.relation, TIX_OBSERVATION, `tix.${rule}/binary32`), params });
+}
+
 /**
  * The Tix meaning gate, as the obligation every Tix pass carries (F27; the one encoding of the gate since
- * IRWB-052). It reads the relation the pass declares and the origin the application supplies (`inputs.origin`), so
+ * IRWB-052). It reads the relation the pass declares and the origin the application supplies, so
  * no caller builds the gate from the pass's name, and it runs wherever the pass does: `optimizeTix`, a strategy
  * plan, either driver. `inputs.toleranceRule` (optional) is the tolerance rule: `'fixed'` or `'running'`.
  *
@@ -196,11 +204,10 @@ export type TixPass = Transformation<Module>;
  */
 export const tixMeaning: EnsuresCheck<Module, unknown> = {
   id: 'tix.meaning-gate',
-  check({ before, candidate, relation, inputs }) {
-    if (!inputs.origin) throw new Error('tix.meaning-gate needs inputs.origin');
+  check({ before, candidate, relation, origin, inputs }) {
     // `inputs.toleranceRule` selects how a tolerance pass is judged (contract.ts); absent, the fixed bound
     const rule = inputs.toleranceRule as ToleranceRule | undefined;
-    return meaningGate(inputs.origin as Artifact<Module>, relation, { rule })(before, candidate);
+    return meaningGate((origin ?? inputs.origin) as Artifact<Module>, relation, { rule })(before, candidate);
   },
 };
 function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixPass {
@@ -265,6 +272,8 @@ export function mergedInto(derivation: Derivation | undefined): ReadonlyMap<stri
 }
 
 export const splitPass = pass('split-sum', 'tolerance', split);
+export const inlineStep = tixStep(inlinePass, 'fixed');
+export const splitStep = tixStep(splitPass, 'fixed');
 
 // ---------- contract: FMA contraction (IRWB-078-A, BACKLOG T11) ----------
 const product = { op: '*', args: [{ var: 'x' }, { var: 'y' }] } as const;

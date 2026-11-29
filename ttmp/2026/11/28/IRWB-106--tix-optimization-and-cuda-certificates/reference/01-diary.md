@@ -72,3 +72,47 @@ The design was committed as `f29e18a`. Three CPU TODOs exercise certificate acce
 **What warrants a second pair of eyes** — Check that the accepted and pending CPU cases use the same unit and composition path.
 
 **Code review instructions** — Read the new cases in `tests/tensor/chain.test.mjs` and compare their fields with the expected CUDA result shape.
+
+## 3. Put optimization on the synchronous chain
+
+The TODOs were committed in `6f3b8dd`. The optimization build now produces a certificate and still reaches the revisions recorded by IRWB-039.
+
+**Prompt Context** — See step 1, items 1–3 and 5.
+
+**What I did** — Replaced the plan, registry, accepted evidence queue, and record scan with a term and a projection of step outcomes. Moved the prototype constants and built rule-specific relations with the framework's `relationOf`. Read the origin in the ensure context.
+
+**Why** — The chain already defines publication, refusal, correspondence and certificate composition. The legacy step view still needs the check's original tally.
+
+**What worked** — `npm run build` and the focused chain, evidence and one-runner tests passed. IRWB-039's `02-baselines.mjs check` reported `no differences` and exited 0 after this step. The dedicated tmux session exited on its own. The oracle's timing field was informational.
+
+**What didn't work** — The first attempt to list the dedicated tmux session via sandboxed `tmux -L irwb-106 list-sessions` returned `error connecting to /tmp/tmux-1000/irwb-106 (Operation not permitted)`. The escalated repeat confirmed the session had finished.
+
+**What I learned** — A refused step's runner error carries the original tally. The chain's aggregate evidence tracks accepted changes and the step report still carries the skipped refusal.
+
+**What was tricky** — Extra passes need the same relation constructor even though split-k and split-max require width parameters and have no optimizeTix call site.
+
+**What warrants a second pair of eyes** — Check that both the named bound and the meaning gate receive the selected rule. The test now covers the running rule's unknown result as a skipped step.
+
+**Code review instructions** — Read `optimizeTix` beside the pass-by-pass oracle in `one-runner.test.mjs`; compare revisions, step evidence, and refusal reasons.
+
+## 4. Certify the supplied CUDA unit
+
+The CUDA checker now uses a one-step chain. Its existing check-only view and the run's certificate are projections of that route.
+
+**Prompt Context** — See step 1, item 4.
+
+**What I did** — Added the supplied-unit certificate projection to the existing checker factory, threaded the origin and pending reason through the chain, and composed the certificate before running the CUDA batch. Kept the existing rejection and undecided messages and the legacy `lowering` fields. The CPU fake executor supplies evaluator results for the real differential.
+
+**Why** — Lowering again would check a freshly generated artifact in place of the supplied unit.
+
+**What worked** — `npm run build` and 33 focused CPU tests passed, including the checked and owed CUDA receipt, GPU error classification with fake engines, and the existing lowering correspondence checks. A subsequent `node --test tests/tensor/chain.test.mjs` passed all six tests with the expanded rule assertions.
+
+**What didn't work** — No new command failures in this step.
+
+**What I learned** — Pending supplied-unit lowering carries a result revision and unknown evidence, which composes with the earlier sampled optimization while retaining the old pending status view.
+
+**What was tricky** — The runner's manager is required for a checked CUDA contract. The factory still creates one per invocation when a caller does not supply one.
+
+**What warrants a second pair of eyes** — Review the compatibility of the legacy check result and the refusal reason when the executor fails or reports a counterexample.
+
+**Code review instructions** — Follow `runCudaUnit` through the factory's supplied-unit prepare function and compare the CPU test and GPU field assertions with the projected result.

@@ -267,7 +267,7 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
   assert.deepEqual(sync.snapshot.facts, async_.snapshot.facts);
 });
 
-// ---- optimizeTix as a plan ----
+// ---- optimizeTix as a chain ----
 /** The loop `optimizeTix` was before IRWB-052: each pass on the runner, a rejected candidate keeps the program. */
 function passByPass(program, names) {
   let { current } = program;
@@ -292,7 +292,7 @@ function passByPass(program, names) {
   });
   return { revision: current.revision, steps };
 }
-test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program', () => {
+test('optimizeTix, a chain under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program', () => {
   const dir = new URL('../../corpus/tensor/', import.meta.url);
   const lists = [
     ['inline'],
@@ -307,7 +307,7 @@ test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass r
     const p = T.compileTix(readFileSync(new URL(`${name}/main.tix`, dir), 'utf8'));
     programs++;
     for (const list of lists) {
-      const got = T.optimizeTix(p, list); // not awaited: the plan ran under the synchronous driver
+      const got = T.optimizeTix(p, list);
       assert.equal(typeof got.then, 'undefined');
       const want = passByPass(p, list);
       assert.equal(got.program.current.revision, want.revision, `${name} ${list}`);

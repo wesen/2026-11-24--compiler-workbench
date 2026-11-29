@@ -20,16 +20,19 @@ import {
   type CorrespondenceEntry,
   type IREntity,
 } from '../framework/ir/index.js';
-import { applyOutcome, transformation, type CrossResult } from '../framework/passes/index.js';
+import { transformation, type CrossResult } from '../framework/passes/index.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import type { Evidence } from '../framework/check/evidence.js';
+import { composeCertificate, run, step, type RunContext } from '../framework/strategy/chain.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
 import { scheduleFunction, scheduleSplitFunction } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
+import type { CudaRun, CudaRunOptions, LoweringOptions, TixProgram } from './index.js';
 import { TixIR, adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
+import { TIX_OBSERVATION } from './passes.js';
 import { scheduleAdapter, type Schedule } from './schedule.js';
 
 export interface CudaUnit {
@@ -305,6 +308,10 @@ const byCause = (error: unknown, tally: DifferentialEvidence | undefined): CudaC
   };
 };
 
+export function cudaLoweringStep(lowering: Parameters<typeof step>[0]) {
+  return step(lowering, { observe: TIX_OBSERVATION, external: 'gpu' });
+}
+
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
   const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse, split: Split };
   const outputs = { subject: CudaIR };
@@ -432,31 +439,57 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     }),
   });
 
+  const verify = async (
+    baseline: Artifact<Module>,
+    fn: string,
+    candidate?: Artifact<CudaUnit>,
+    { fuse = true, split, ...ctx }: LoweringOptions & Pick<RunContext, 'origin' | 'manager' | 'pending'> = {},
+  ) => {
+    try {
+      const o = await run(cudaLoweringStep(candidate ? supplied(candidate) : lowering), baseline, {
+        ...ctx,
+        manager: ctx.manager ?? new AnalysisManager(),
+        params: { fn, fuse, split },
+      });
+      const verdict: CudaCheckResult =
+        'result' in o
+          ? { accepted: true, relation: 'exact' }
+          : o.status === 'ineligible'
+            ? cudaUndecided(o.error.message)
+            : byCause(o.error.cause, tallyOf(o));
+      return { verdict, certificate: o.certificate };
+    } catch (thrown) {
+      return { verdict: byCause(thrown, undefined) };
+    }
+  };
   const check = async (
     baseline: Artifact<Module>,
     fn: string,
     candidate?: Artifact<CudaUnit>,
-    options?: { fuse?: boolean; split?: boolean; manager?: AnalysisManager },
-  ): Promise<CudaCheckResult> => {
-    const relation = 'exact' as const;
-    const manager = options?.manager ?? new AnalysisManager();
-    const fuse = options?.fuse !== false;
-    try {
-      // IRWB-092-B (1D): the application as a value. A result-carrying outcome is today's accepted check.
-      const o = await applyOutcome(candidate ? supplied(candidate) : lowering, baseline, {
-        manager,
-        params: { fn, fuse, split: options?.split },
-      });
-      if ('result' in o) return { accepted: true, relation };
-      if (o.status === 'ineligible') return cudaUndecided(o.error.message);
-      // the runner wraps the manager's rejection; the cause says whether the check answered or was unavailable
-      return byCause(o.error.cause, tallyOf(o));
-    } catch (thrown) {
-      // a fault (a bad parameter, a bug): today's check reported it the same way, by its cause
-      return byCause(thrown, undefined);
+    options?: LoweringOptions & { manager?: AnalysisManager },
+  ): Promise<CudaCheckResult> => (await verify(baseline, fn, candidate, options)).verdict;
+  const certify = async (
+    program: TixProgram,
+    fn: string,
+    candidate: Artifact<CudaUnit>,
+    options?: CudaRunOptions,
+  ): Promise<Pick<CudaRun, 'lowering' | 'certificate'>> => {
+    const { verdict, certificate } = await verify(program.current, fn, candidate, {
+      ...options,
+      origin: program.origin,
+    });
+    if (!verdict.accepted || !certificate) {
+      const action = verdict.status === 'undecided' ? 'could not decide' : 'rejected';
+      throw Error(`tensor.lower-cuda ${action} the CUDA unit of ${fn}: ${verdict.reason}`);
     }
+    return {
+      lowering: options?.pending
+        ? { status: 'pending', check: 'tensor.cuda-meaning', ...options.pending }
+        : { status: 'accepted', check: 'tensor.cuda-meaning', relation: verdict.relation },
+      certificate: program.certificate ? composeCertificate(program.certificate, certificate)! : certificate,
+    };
   };
-  return Object.assign(check, { lowering });
+  return Object.assign(check, { lowering, certify });
 }
 
 export const checkCudaLowering = createCudaLowering('cuda-remote:sm_121:-O3');
