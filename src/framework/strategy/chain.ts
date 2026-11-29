@@ -1,52 +1,64 @@
 /**
- * IRWB-081-A (IRWB-079 lane 0C, a prototype): transformations composed as a term, run in two modes, with a
- * certificate. Design doc IRWB-079 section 4.6.
+ * IRWB-081-A (IRWB-079 lane 0C), on the runner since IRWB-100-A (IRWB-099 lane 2A): transformations composed as a
+ * term, run in two modes, with a certificate. Design doc IRWB-079 section 4.6; phase 2 guide section 4.
  *
- * A term is a `step` (a transformation with its relation and its obligations as checks), a `seq` of terms, or an
- * `attemptStep` (Stratego's `try`: the step, or the identity when it is ineligible or rejected). A `seq` may carry
- * checks that span it (`spanning`): obligations on the chain's input and result, for a claim no single step's
- * observation establishes.
+ * A term is a `step` (a transformation with its relation and its obligations), a `seq` of terms, or an
+ * `attemptStep` (Stratego's `try`: the step, or the identity when it refuses in a way the caller tolerates). A
+ * `seq` may carry checks that span it (`spanning`): obligations on the chain's input and result, for a claim no
+ * single step's observation establishes.
  *
- * Both modes make every candidate the same way, with today's runner as a `pending` application (needs, requires,
- * eligible, prepare, the writes check; no ensures, nothing published), and check every obligation the same way,
- * as a `Check` on that step's own `Application` (its before, candidate and correspondence). They differ only in
- * order and publication:
- *   - stepwise: prepare, check and publish one step at a time; a failure names its step;
- *   - fused:    prepare every step, then check every step, then publish the result once.
- * So the law "same artifact, same composed correspondence, same evidence" holds by construction wherever every
- * step that runs is accepted. Where an attempted step's check fails, stepwise skips it and goes on; fused has
- * already prepared the later steps on its output and rejects the whole application (the boundary of the law).
+ * Every step is the runner's own application, in its phases (passes/transformation.ts): `prepareSteps` makes the
+ * candidate (needs, requires, eligible, prepare, writes), `dischargeSteps` checks every `ensures` (the
+ * transformation's own or the step's checks, then the step's `also`) and every preservation claim, and `publish`
+ * is its one publication point. The two modes differ only in order and publication:
+ *   - stepwise: prepare, discharge and publish one step at a time; a refusal names its step;
+ *   - fused:    prepare every step (each cross-IR candidate a stage, made an artifact when something needs it, and
+ *               its correspondence completed on first read), discharge every step, then publish the result once.
+ * So "same artifact, same composed correspondence, same evidence" holds by construction wherever every step that
+ * runs is accepted or refuses in a way it does not tolerate. A tolerated rejection is skipped stepwise; fused has
+ * prepared the later steps on its output and rejects the run. `attemptStep` tolerates only `ineligible` unless the
+ * caller says more, so that boundary is the caller's statement.
  *
- * The outcome is a value (accepted, unchanged, ineligible, rejected, undecided), and carries a certificate: the
- * origin, the result, the composed relation, `all` over the evidence of the steps that contributed, each step's
- * status, and the composed correspondence, computed when first read. A thrown error is a fault.
+ * The outcome is the runner's `Outcome` (outcome.ts) plus a certificate: the origin, the result, the composed
+ * relation, `all` over the evidence of the steps that contributed, each step's report (its status, evidence,
+ * outcome and correspondence), the kept steps' correspondences (`chain`) and their composition, computed when first
+ * read. A thrown error is a fault.
  */
 import { driveAsync, driveSync, type Steps } from '../core/steps.js';
 import type { Artifact } from '../core/types.js';
+import { composeCorrespondence, type EntityCorrespondence, type RevisionRef } from '../ir/index.js';
+import type { IRStore } from '../ir/index.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
-import type { AnalysisDefinition, PreparedTransformation } from '../contracts/types.js';
-import { composeCorrespondence, type EntityCorrespondence, type IRStore } from '../ir/index.js';
-import { PassError, publishAccepted } from '../passes/define-pass.js';
+import { PassError, realize } from '../passes/define-pass.js';
 import {
+  dischargeSteps,
   isCross,
-  runTransformation,
+  prepareSteps,
   type ApplicationInputs,
-  type ContractPorts,
   type CrossTransformation,
+  type Ensures,
+  type ObligationEvidence,
+  type Prepared,
   type Transformation,
+  type TransformationResult,
 } from '../passes/transformation.js';
+import type { Outcome } from '../passes/outcome.js';
 import { all, declared, type Check, type Evidence } from '../check/evidence.js';
-import { Publication, fromEnsures, type Application } from '../check/application.js';
+import { Publication, type Application } from '../check/application.js';
 import { composeRelation, relationOf, type Relation } from '../relation.js';
 
 type AnyTransformation = Transformation<any, any, any> | CrossTransformation<any, any, any, any>;
+type Refusal = 'ineligible' | 'rejected' | 'undecided';
 
 export interface StepTerm {
   readonly kind: 'step';
   readonly id: string;
   readonly transformation: AnyTransformation;
   readonly relation: Relation;
-  readonly obligations: readonly Check<Application<any, any>>[];
+  /** Checks in place of the transformation's own `ensures`; absent, its `ensures`, run by the runner. */
+  readonly obligations?: readonly Check<Application<any, any>>[];
+  /** Obligations of this step after its own (the runner's `TransformationOptions.ensures`). */
+  readonly also: readonly Ensures<any, any, any>[];
   /** This step's parameters; absent, the run's. */
   readonly params?: unknown;
   /** The step's checks run outside this process (e.g. `'gpu'`): under `owed` they are left owed. */
@@ -62,16 +74,20 @@ export interface SeqTerm {
 export interface AttemptTerm {
   readonly kind: 'attempt';
   readonly term: StepTerm;
+  /** The refusals that leave the identity instead of ending the chain (default `['ineligible']`). */
+  readonly tolerate: readonly Refusal[];
 }
 export type Term = StepTerm | SeqTerm | AttemptTerm;
 
 export interface StepOptions {
-  /** The step's relation; absent, today's spelling on `observe` (`relationOf`). */
+  /** The step's relation; absent, the transformation's (`claimed`), or its spelling on `observe`. */
   readonly relation?: Relation;
-  /** The observation today's spelling is normalized on; absent, the output IR's id. */
+  /** The observation the spelling is normalized on; absent, the transformation's own relation. */
   readonly observe?: string;
-  /** The step's obligations; absent, its transformation's `ensures`, each as a check (`fromEnsures`). */
+  /** Checks on the application in place of the transformation's `ensures`; absent, its `ensures`. */
   readonly obligations?: readonly Check<Application<any, any>>[];
+  /** Obligations added after the step's own (e.g. Typed's meaning contract). */
+  readonly also?: readonly Ensures<any, any, any>[];
   readonly params?: unknown;
   readonly external?: string;
   readonly outputId?: string;
@@ -83,8 +99,13 @@ export function step(t: AnyTransformation, options: StepOptions = {}): StepTerm 
     kind: 'step',
     id: t.id,
     transformation: t,
-    relation: options.relation ?? relationOf(t.relation, options.observe ?? outputIR(t)),
-    obligations: options.obligations ?? t.obligations.ensures.map(e => fromEnsures(t, e)),
+    relation:
+      options.relation ??
+      (options.observe !== undefined || !t.claimed
+        ? relationOf(t.relation, options.observe ?? outputIR(t))
+        : t.claimed),
+    ...(options.obligations !== undefined ? { obligations: options.obligations } : {}),
+    also: options.also ?? [],
     ...(options.params !== undefined ? { params: options.params } : {}),
     ...(options.external !== undefined ? { external: options.external } : {}),
     ...(options.outputId !== undefined ? { outputId: options.outputId } : {}),
@@ -95,11 +116,17 @@ const asTerm = (x: Term | AnyTransformation): Term => ('kind' in x ? x : step(x)
 export function seq(...terms: readonly (Term | AnyTransformation)[]): SeqTerm {
   return { kind: 'seq', terms: terms.map(asTerm), spanning: [] };
 }
-/** `try` on a step: the step, or the identity when it is ineligible or rejected (not when it is undecided). */
-export function attemptStep(t: StepTerm | AnyTransformation): AttemptTerm {
+/**
+ * `try` on a step: the step, or the identity when it refuses in a way `tolerate` lists (default: only when it is
+ * ineligible, so a failed check ends the chain in both modes unless the caller tolerates it).
+ */
+export function attemptStep(
+  t: StepTerm | AnyTransformation,
+  options: { readonly tolerate?: readonly Refusal[] } = {},
+): AttemptTerm {
   const s = asTerm(t);
   if (s.kind !== 'step') throw new Error('attemptStep takes a step (an attempt of a sequence is not built)');
-  return { kind: 'attempt', term: s };
+  return { kind: 'attempt', term: s, tolerate: options.tolerate ?? ['ineligible'] };
 }
 /** The sequence with checks on its input and result. */
 export function spanning(term: SeqTerm, ...checks: readonly Check<Application<any, any>>[]): SeqTerm {
@@ -114,23 +141,27 @@ export interface RunContext {
   readonly mode?: 'stepwise' | 'fused';
   /** Leave the obligations of external steps owed, with this reason. */
   readonly owed?: string;
+  /** IRWB-100-A: owe every step's obligations, with this reason; nothing is published (give no store). */
+  readonly pending?: { readonly reason: string };
   readonly params?: unknown;
   /** Values today's checks read beside `origin` (e.g. Tix's `toleranceRule`). */
   readonly inputs?: ApplicationInputs;
 }
 
-export type Status = 'accepted' | 'unchanged' | 'ineligible' | 'rejected' | 'undecided';
-export interface RevisionRef {
-  readonly artifact: string;
-  readonly revision: string;
-}
 export interface StepReport {
   readonly id: string;
-  readonly status: Status;
+  readonly status: Outcome<unknown>['status'];
   readonly evidence: Evidence;
+  /** The step's application, as the runner's outcome (absent for a step prepared and never checked). */
+  readonly outcome?: Outcome<any, any>;
+  /** The step's correspondence (completed when first read in fused mode); absent when it made no candidate. */
+  readonly correspondence?: EntityCorrespondence;
 }
 export interface Certificate {
+  /** What `within` claims are anchored at (`RunContext.origin`, default the input). */
   readonly origin: RevisionRef;
+  /** Where the chain started. */
+  readonly input: RevisionRef;
   readonly result?: RevisionRef;
   /** Composed over the steps that contributed; undefined where the law is partial (different observations). */
   readonly relation: Relation | undefined;
@@ -138,309 +169,351 @@ export interface Certificate {
   readonly evidence: Evidence;
   /** Composed when first read; undefined when no step changed the input. */
   readonly correspondence: EntityCorrespondence | undefined;
+  /** The contributing steps' correspondences, in order (each step's own). */
+  readonly chain: readonly EntityCorrespondence[];
   readonly steps: readonly StepReport[];
-}
-export type Outcome<Out = unknown> =
-  | {
-      readonly status: 'accepted' | 'unchanged';
-      readonly artifact: Artifact<Out>;
-      readonly evidence: Evidence;
-      readonly certificate: Certificate;
-    }
-  | {
-      readonly status: 'ineligible';
-      readonly reason: string;
-      readonly evidence: Evidence;
-      readonly certificate: Certificate;
-    }
-  | { readonly status: 'rejected'; readonly evidence: Evidence; readonly certificate: Certificate }
-  | {
-      readonly status: 'undecided';
-      readonly evidence: Evidence;
-      readonly candidate?: Artifact<Out>;
-      readonly certificate: Certificate;
-    };
-
-/** One step's candidate, made in memory. */
-interface Made {
-  readonly step: StepTerm;
-  readonly optional: boolean;
-  readonly before: Artifact;
-  readonly after: Artifact;
-  readonly correspondence: EntityCorrespondence;
-  readonly app: Application<any, any>;
 }
 
 const ref = (a: Artifact): RevisionRef => ({ artifact: a.id, revision: a.revision });
-const flatten = (t: Term): { step: StepTerm; optional: boolean }[] =>
+const flatten = (t: Term): { step: StepTerm; tolerate: readonly Refusal[] }[] =>
   t.kind === 'step'
-    ? [{ step: t, optional: false }]
+    ? [{ step: t, tolerate: [] }]
     : t.kind === 'attempt'
-      ? [{ step: t.term, optional: true }]
+      ? [{ step: t.term, tolerate: t.tolerate }]
       : t.terms.flatMap(flatten);
+const compose = (chain: readonly EntityCorrespondence[]) => {
+  let composed: EntityCorrespondence | undefined;
+  return () =>
+    (composed ??= chain.length
+      ? chain
+          .slice(1)
+          .reduce((a, b) => composeCorrespondence(a, realize(b), { maxPairs: 10_000_000 }), realize(chain[0]))
+      : undefined);
+};
+const composeAll = (rs: readonly Relation[]): Relation | undefined =>
+  rs.length
+    ? rs.slice(1).reduce<Relation | undefined>((r, s) => r && composeRelation(r, s), rs[0])
+    : undefined;
 
-/** The candidate of one step, by today's runner without its ensures; `illegal` is ineligibility. */
-function* make(
-  s: StepTerm,
-  optional: boolean,
-  before: Artifact,
+function certificateOf(
+  input: Artifact,
   origin: Artifact,
-  ctx: RunContext,
-): Steps<Made | { readonly ineligible: string } | 'unchanged'> {
-  const t = s.transformation;
-  const params = s.params ?? ctx.params,
-    inputs = { ...(ctx.inputs ?? {}), origin };
-  let result;
-  try {
-    result = yield* runTransformation(t as Transformation<any, any, any>, before, {
-      manager: ctx.manager,
-      params,
-      inputs,
-      ...(s.outputId !== undefined ? { outputId: s.outputId } : {}),
-      pending: { reason: 'checked by the chain runner' },
-    });
-  } catch (e) {
-    if (e instanceof PassError && e.code === 'illegal') return { ineligible: e.message };
-    throw e;
-  }
-  if (!result.changed) return 'unchanged';
-  const after = result.artifact as Artifact,
-    correspondence = result.correspondence!;
-  const facts: Record<string, unknown> = {};
-  for (const [name, def] of Object.entries((t.needs ?? {}) as Record<string, AnalysisDefinition<any, any>>))
-    facts[name] = (yield* ctx.manager!.analyseSteps(def, before)).value;
-  const cross = isCross(t) ? t : undefined;
-  const app: Application<any, any> = {
-    step: s.id,
-    before,
-    candidate: after,
-    origin,
-    relation: s.relation,
-    spelling: t.relation,
-    correspondence,
-    params,
-    inputs,
-    facts,
-    ...(ctx.manager ? { manager: ctx.manager } : {}),
-    cross: !!cross,
-    ports: (): ContractPorts =>
-      cross?.bind?.({ before, candidate: after, relation: t.relation, params, inputs }) ?? {
-        inputs: { input: before, ...inputs },
-        outputs: { output: after },
-      },
-    publication: new Publication(),
+  result: Artifact | undefined,
+  relations: readonly Relation[],
+  evidence: Evidence,
+  chain: readonly EntityCorrespondence[],
+  steps: readonly StepReport[],
+): Certificate {
+  const composed = compose(chain);
+  return {
+    origin: ref(origin),
+    input: ref(input),
+    ...(result ? { result: ref(result) } : {}),
+    relation: composeAll(relations),
+    evidence,
+    get correspondence() {
+      return composed();
+    },
+    chain,
+    steps,
   };
-  return { step: s, optional, before, after, correspondence, app };
-}
-
-/** Every obligation of a step on its application, stopping at the first failure; owed when external. */
-function* checkAll(
-  id: string,
-  checks: readonly Check<Application<any, any>>[],
-  app: Application<any, any>,
-  owed: string | undefined,
-): Steps<Evidence> {
-  if (owed !== undefined) return all(id, ...checks.map(c => declared(c.id, 'unknown', `owed: ${owed}`)));
-  if (!checks.length) return declared(id, 'holds', 'no obligation: the producer declares it');
-  const parts: Evidence[] = [];
-  for (const c of checks) {
-    const e = (yield c.run(app)) as Evidence;
-    parts.push(e);
-    if (e.verdict === 'fails') break;
-  }
-  return all(id, ...parts);
 }
 
 /**
- * The one publication point of `m`'s candidate, continuing the lineage of `from` (the step's input stepwise, the
- * chain's input fused), with every held record committed inside it (F33). The head and generation are the
- * runner's: a cross-IR output advances its own lineage's head when it has one; a same-IR output advances `from`.
+ * The certificate of `a` followed by `b`: what `run(seq(a, b))` certifies, by `seq`'s associativity: the relations
+ * composed, the evidence conjoined, the correspondences composed when read. Undefined unless `b` starts where `a`
+ * ended, and, when `b` claims a `within` relation, unless `b` was anchored at `a`'s origin (a bound about another
+ * anchor does not compose).
  */
-function publish(m: Made, from: Artifact, ctx: RunContext, held: readonly Publication[]): void {
-  const store = ctx.store,
-    t = m.step.transformation,
-    after = m.after;
-  let head: Artifact | undefined, generation: number | undefined;
-  if (store) {
-    store.retain(from);
-    if (isCross(t)) {
-      if (store.revisions(after.id).length) {
-        head = store.head(after.id);
-        generation = store.generation(after.id);
-      }
-    } else if (after.id === from.id) {
-      head = from;
-      generation = store.generation(from.id);
-    }
-  }
-  const records = {
-    execution: { status: 'prepared' },
-    commit: () => held.forEach(p => p.commit()),
-    rollback: (reason?: string) => held.forEach(p => p.rollback(reason ?? 'not published')),
-  } as unknown as PreparedTransformation;
-  publishAccepted(t, store, head, after, records, generation);
+export function composeCertificate(a: Certificate, b: Certificate): Certificate | undefined {
+  const same = (x: RevisionRef, y: RevisionRef) => x.artifact === y.artifact && x.revision === y.revision;
+  if (!same(a.result ?? a.input, b.input)) return undefined;
+  if (b.relation?.kind === 'within' && !same(a.origin, b.origin)) return undefined;
+  const chain = [...a.chain, ...b.chain],
+    composed = compose(chain);
+  return {
+    origin: a.origin,
+    input: a.input,
+    ...((b.result ?? a.result) ? { result: b.result ?? a.result } : {}),
+    relation: !a.chain.length
+      ? b.relation
+      : !b.chain.length
+        ? a.relation
+        : a.relation && b.relation && composeRelation(a.relation, b.relation),
+    evidence: all('chain', ...(a.evidence.parts ?? [a.evidence]), ...(b.evidence.parts ?? [b.evidence])),
+    get correspondence() {
+      return composed();
+    },
+    chain,
+    steps: [...a.steps, ...b.steps],
+  };
 }
 
-function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<Outcome> {
+/** A step the chain keeps: its prepared application, and the outcome its obligations gave. */
+interface Kept {
+  readonly step: StepTerm;
+  readonly prepared: Prepared;
+  outcome?: Outcome<any, any>;
+  slot: number;
+}
+
+function* runChain(
+  term: Term,
+  input: Artifact,
+  ctx: RunContext,
+): Steps<Outcome<any, any> & { certificate: Certificate }> {
   const origin = (ctx.origin ?? input) as Artifact;
   const fused = ctx.mode === 'fused';
   const items = flatten(term);
   const spans = term.kind === 'seq' ? term.spanning : [];
-  // one report per step in chain order; a made step's report is filled in when its checks have run
+  if (ctx.pending && ctx.store)
+    throw new PassError('badResult', 'A pending chain publishes nothing; give it no store');
   const reports: StepReport[] = [];
-  const slot = new Map<Made, number>();
-  const contributed: Made[] = [];
-  const evidenceOf = new Map<Made, Evidence>();
-  let current = input;
+  const kept: Kept[] = [];
+  /** Every prepared step not yet published or released (fused: all of them until the one publication). */
+  const open: Prepared[] = [];
+  let spanHeld: Publication | undefined;
+  let current = input,
+    reason = 'the chain was abandoned at an asynchronous step',
+    published = false;
 
-  const relationOfChain = (): Relation | undefined => {
-    let r: Relation | undefined;
-    contributed.forEach((m, i) => (r = i === 0 ? m.step.relation : r && composeRelation(r, m.step.relation)));
-    return r;
-  };
-  const composer = () => {
-    const chain = contributed.map(m => m.correspondence);
-    let composed: EntityCorrespondence | undefined;
-    return () =>
-      (composed ??= chain.length
-        ? chain.slice(1).reduce((a, b) => composeCorrespondence(a, b, { maxPairs: 10_000_000 }), chain[0])
-        : undefined);
-  };
-  const certificate = (result: Artifact | undefined, extra: readonly Evidence[] = []): Certificate => {
-    const composed = composer();
-    return {
-      origin: ref(origin),
-      ...(result ? { result: ref(result) } : {}),
-      relation: relationOfChain(),
-      evidence: all('chain', ...contributed.map(m => evidenceOf.get(m)!), ...extra),
-      get correspondence() {
-        return composed();
-      },
-      steps: reports,
-    };
-  };
-  const report = (m: Made, status: Status, evidence: Evidence) =>
-    (reports[slot.get(m)!] = { id: m.step.id, status, evidence });
-  /** The chain ends without a result: `extra` is the evidence of what failed and is not among the steps kept. */
-  const failure = (extra: readonly Evidence[], candidate: Artifact | undefined): Outcome => {
-    const certificate_ = certificate(candidate, extra);
-    return certificate_.evidence.verdict === 'fails'
-      ? { status: 'rejected', evidence: certificate_.evidence, certificate: certificate_ }
-      : {
-          status: 'undecided',
-          evidence: certificate_.evidence,
-          ...(candidate ? { candidate } : {}),
-          certificate: certificate_,
-        };
-  };
-  const ownChecks = (m: Made) =>
-    checkAll(
-      m.step.id,
-      m.step.obligations,
-      m.app,
-      m.step.external && ctx.owed !== undefined ? ctx.owed : undefined,
-    );
-  /** A made step's checks have answered: keep it (`holds`), or say how the chain ends. */
-  const settle = (
-    m: Made,
-    evidence: Evidence,
-    held: readonly Publication[],
-  ): 'kept' | 'skipped' | Outcome => {
-    evidenceOf.set(m, evidence);
-    if (evidence.verdict === 'holds') {
-      report(m, 'accepted', evidence);
-      return 'kept';
-    }
-    held.forEach(p => p.rollback(`${m.step.id}: ${evidence.reason ?? evidence.verdict}`));
-    report(m, evidence.verdict === 'fails' ? 'rejected' : 'undecided', evidence);
-    const at = contributed.indexOf(m);
-    if (!fused && m.optional && evidence.verdict === 'fails') {
-      contributed.splice(at, 1);
-      return 'skipped';
-    }
-    // a rejected step contributes nothing; an undecided one's candidate is the chain's (its checks are owed)
-    contributed.splice(evidence.verdict === 'fails' ? at : at + 1);
-    return evidence.verdict === 'fails' ? failure([evidence], undefined) : failure([], m.after);
-  };
-
-  for (const { step: s, optional } of items) {
-    const made = yield* make(s, optional, current, origin, ctx);
-    if (made === 'unchanged') {
-      reports.push({ id: s.id, status: 'unchanged', evidence: declared(s.id, 'holds', 'unchanged') });
-      continue;
-    }
-    if ('ineligible' in made) {
-      const evidence = declared(s.id, 'unknown', made.ineligible);
-      reports.push({ id: s.id, status: 'ineligible', evidence });
-      if (optional) continue;
-      const c = certificate(undefined);
-      return { status: 'ineligible', reason: made.ineligible, evidence, certificate: c };
-    }
-    slot.set(
-      made,
-      reports.push({ id: s.id, status: 'undecided', evidence: declared(s.id, 'unknown', 'not checked') }) - 1,
-    );
-    contributed.push(made);
-    if (!fused) {
-      const settled = settle(made, yield* ownChecks(made), [made.app.publication]);
-      if (settled === 'skipped') continue;
-      if (settled !== 'kept') return settled;
-      publish(made, made.before, ctx, [made.app.publication]);
-    }
-    current = made.after;
-  }
-
-  // fused: every candidate is made; now every step's obligations, in chain order
-  const held: Publication[] = [];
-  if (fused)
-    for (const m of [...contributed]) {
-      held.push(m.app.publication);
-      const settled = settle(m, yield* ownChecks(m), held);
-      if (settled !== 'kept') return settled as Outcome;
-    }
-
-  // the checks that span the chain, on its input and result
-  let spanEvidence: Evidence[] = [];
-  if (spans.length && contributed.length) {
-    const publication = new Publication();
-    const composed = composer();
-    const app: Application<any, any> = {
-      step: 'chain',
-      before: input,
-      candidate: current,
+  const certificate = (result: Artifact | undefined, extra: readonly Evidence[] = []): Certificate =>
+    certificateOf(
+      input,
       origin,
-      relation: relationOfChain() ?? contributed[0].step.relation,
-      spelling: 'exact',
-      get correspondence() {
-        return composed()!;
-      },
-      params: ctx.params,
-      inputs: { ...(ctx.inputs ?? {}), origin },
-      facts: {},
-      ...(ctx.manager ? { manager: ctx.manager } : {}),
-      cross: input.id !== current.id,
-      ports: () => ({ inputs: { input, origin }, outputs: { output: current } }),
-      publication,
-      chain: contributed.map(m => m.correspondence),
+      result,
+      kept.map(k => k.step.relation),
+      all(
+        'chain',
+        ...kept.map(k => k.outcome?.evidence ?? declared(k.step.id, 'unknown', 'not checked')),
+        ...extra,
+      ),
+      kept.map(k => k.prepared.app.correspondence),
+      reports,
+    );
+  const obligationsOf = (): ObligationEvidence[] => kept.flatMap(k => k.outcome?.obligations ?? []);
+  const report = (k: Kept, o: Outcome<any, any>) => {
+    k.outcome = o;
+    reports[k.slot] = {
+      id: k.step.id,
+      status: o.status,
+      evidence: o.evidence,
+      outcome: o,
+      correspondence: k.prepared.app.correspondence,
     };
-    const e = yield* checkAll('spanning', spans, app, undefined);
-    spanEvidence = [e];
-    held.push(publication);
-    if (e.verdict !== 'holds') {
-      held.forEach(p => p.rollback(`spanning: ${e.reason ?? e.verdict}`));
-      return failure([e], current);
-    }
-    // stepwise: the steps are published; the spanning checks' records are committed now
-    if (!fused) publication.commit();
-  }
-  if (fused && contributed.length) publish(contributed[contributed.length - 1], input, ctx, held);
-  const cert = certificate(current, spanEvidence);
-  return {
-    status: contributed.length ? 'accepted' : 'unchanged',
-    artifact: current,
-    evidence: cert.evidence,
-    certificate: cert,
   };
+  /** The chain's result: the runner's accepted outcome shape over the kept steps, or the pending one. */
+  const resultOf = (
+    artifact: Artifact,
+    cert: Certificate,
+    pending?: string,
+  ): TransformationResult<any, any> => {
+    const steps = kept.map(k => k.outcome!).filter(o => 'result' in o) as {
+      result: TransformationResult<any, any>;
+    }[];
+    return {
+      pass: { id: 'chain', version: '1' },
+      before: input,
+      artifact,
+      changed: kept.length > 0,
+      relation: kept.every(k => k.step.relation.kind === 'exact') ? 'exact' : 'tolerance',
+      get correspondence() {
+        return cert.correspondence;
+      },
+      edits: steps.reduce((n, o) => n + o.result.edits, 0),
+      preserved: steps.flatMap(o => o.result.preserved),
+      obligations: obligationsOf(),
+      evidence: cert.evidence,
+      ...(pending !== undefined ? { pending } : {}),
+    } as TransformationResult<any, any>;
+  };
+  /** The chain ends at a refusal it does not tolerate: the step's own outcome, with the chain's certificate. */
+  const refusedBy = (o: Outcome<any, any>, extra: readonly Evidence[] = []) => {
+    const candidate = 'candidate' in o ? realize(o.candidate) : undefined;
+    const cert = certificate(candidate, extra);
+    return {
+      ...o,
+      ...(candidate ? { candidate } : {}),
+      evidence: cert.evidence,
+      obligations: obligationsOf(),
+      certificate: cert,
+    } as Outcome<any, any> & { certificate: Certificate };
+  };
+  const release = (why: string) => {
+    for (const p of open.splice(0)) p.release(why);
+  };
+
+  try {
+    for (const { step: s, tolerate } of items) {
+      const owed = ctx.pending?.reason ?? (s.external && ctx.owed !== undefined ? ctx.owed : undefined);
+      const p = yield* prepareSteps(s.transformation, current, {
+        manager: ctx.manager,
+        ...(fused || owed !== undefined ? {} : { store: ctx.store }),
+        params: s.params ?? ctx.params,
+        inputs: { ...(ctx.inputs ?? {}), origin },
+        origin,
+        ...(s.outputId !== undefined ? { outputId: s.outputId } : {}),
+        ...(s.obligations ? { checks: s.obligations } : {}),
+        ensures: s.also,
+        claimed: s.relation,
+        lazy: fused,
+        ...(owed !== undefined ? { pending: { reason: owed } } : {}),
+      });
+      if ('status' in p) {
+        reports.push({ id: s.id, status: p.status, evidence: p.evidence, outcome: p });
+        if (p.status === 'unchanged' || tolerate.includes('ineligible')) continue;
+        reason = `${s.id}: ${'reason' in p ? p.reason : p.status}`;
+        const cert = certificate(undefined);
+        return { ...p, obligations: [...obligationsOf(), ...p.obligations], certificate: cert };
+      }
+      open.push(p);
+      const k: Kept = {
+        step: s,
+        prepared: p,
+        slot:
+          reports.push({
+            id: s.id,
+            status: 'undecided',
+            evidence: declared(s.id, 'unknown', 'not checked'),
+            correspondence: p.app.correspondence,
+          }) - 1,
+      };
+      kept.push(k);
+      if (owed !== undefined) {
+        report(k, yield* dischargeSteps(p, { owed }));
+        current = p.candidate;
+        // an external step left owed ends the chain: nothing after it can be published
+        if (!ctx.pending) break;
+        continue;
+      }
+      if (!fused) {
+        const o = yield* dischargeSteps(p);
+        report(k, o);
+        if (o.status !== 'accepted') {
+          open
+            .pop()!
+            .release((reason = `Pass ${s.id} rejected: ${'error' in o ? o.error.message : o.status}`));
+          kept.pop();
+          if (tolerate.includes(o.status as Refusal)) continue;
+          return refusedBy(o, [o.evidence]);
+        }
+        open.pop()!.publish();
+      }
+      current = p.candidate;
+    }
+
+    // fused: every candidate is made; now every step's obligations, in chain order
+    if (fused)
+      for (const k of kept) {
+        if (k.outcome) continue; // owed
+        const o = yield* dischargeSteps(k.prepared);
+        report(k, o);
+        if (o.status !== 'accepted') {
+          reason = `Pass ${k.step.id} rejected: ${'error' in o ? o.error.message : o.status}`;
+          // a refused step contributes nothing; the steps after it were never checked
+          const at = kept.indexOf(k);
+          kept.splice(at);
+          return refusedBy(o, [o.evidence]);
+        }
+      }
+
+    const owedStep = kept.find(k => k.outcome?.status === 'undecided');
+    if (owedStep) {
+      const cert = certificate(realize(current));
+      const evidence = cert.evidence;
+      if (ctx.pending)
+        return {
+          status: 'undecided',
+          candidate: realize(current),
+          result: resultOf(realize(current), cert, ctx.pending.reason),
+          evidence,
+          obligations: obligationsOf(),
+          certificate: cert,
+        };
+      return {
+        status: 'undecided',
+        candidate: realize(current),
+        evidence,
+        obligations: obligationsOf(),
+        error: new PassError('contractRejected', evidence.reason ?? 'owed'),
+        certificate: cert,
+      };
+    }
+
+    // the checks that span the chain, on its input and result
+    const result = realize(current);
+    let spanEvidence: Evidence[] = [];
+    const held = kept.map(k => k.prepared.app.publication);
+    if (spans.length && kept.length) {
+      const publication = new Publication();
+      const chain = kept.map(k => k.prepared.app.correspondence),
+        composed = compose(chain);
+      const app: Application<any, any> = {
+        step: 'chain',
+        before: input,
+        candidate: result,
+        origin,
+        relation: composeAll(kept.map(k => k.step.relation)) ?? kept[0].step.relation,
+        spelling: 'exact',
+        get correspondence() {
+          return composed()!;
+        },
+        params: ctx.params,
+        inputs: { ...(ctx.inputs ?? {}), origin },
+        facts: {},
+        ...(ctx.manager ? { manager: ctx.manager } : {}),
+        cross: input.id !== result.id,
+        ports: () => ({ inputs: { input, origin }, outputs: { output: result } }),
+        publication,
+        chain,
+      };
+      held.push(publication);
+      spanHeld = publication;
+      const parts: Evidence[] = [];
+      for (const c of spans) {
+        const e = (yield c.run(app)) as Evidence;
+        parts.push(e);
+        if (e.verdict === 'fails') break;
+      }
+      const e = all('spanning', ...parts);
+      spanEvidence = [e];
+      if (e.verdict !== 'holds') {
+        reason = `spanning: ${e.reason ?? e.verdict}`;
+        const cert = certificate(result, spanEvidence);
+        const error = new PassError('contractRejected', `spanning: ${e.reason ?? e.verdict}`);
+        return {
+          status: e.verdict === 'fails' ? 'rejected' : 'undecided',
+          candidate: result,
+          evidence: cert.evidence,
+          obligations: obligationsOf(),
+          error,
+          refused: { phase: 'ensures', id: 'spanning' },
+          certificate: cert,
+        };
+      }
+      // stepwise: the steps are published; the spanning checks' records are committed now
+      if (!fused) publication.commit();
+    }
+    if (fused && kept.length) kept[kept.length - 1].prepared.publish(held, { store: ctx.store, from: input });
+    open.length = 0;
+    published = true;
+    const cert = certificate(result, spanEvidence);
+    return {
+      status: kept.length ? 'accepted' : 'unchanged',
+      result: resultOf(result, cert),
+      evidence: cert.evidence,
+      obligations: obligationsOf(),
+      certificate: cert,
+    };
+  } catch (error) {
+    reason = `the chain failed: ${(error as Error).message}`;
+    throw error;
+  } finally {
+    if (!published) {
+      release(reason);
+      spanHeld?.rollback(reason);
+    }
+  }
 }
 
 /** Run a term (or one transformation) under the asynchronous driver. */
@@ -448,7 +521,7 @@ export function run(
   term: Term | AnyTransformation,
   input: Artifact<any>,
   ctx: RunContext = {},
-): Promise<Outcome<any>> {
+): Promise<Outcome<any, any> & { readonly certificate: Certificate }> {
   return driveAsync(runChain(asTerm(term), input, ctx));
 }
 /** The same steps under the synchronous driver; it throws when a step answers with a promise. */
@@ -456,6 +529,6 @@ export function runSync(
   term: Term | AnyTransformation,
   input: Artifact<any>,
   ctx: RunContext = {},
-): Outcome<any> {
+): Outcome<any, any> & { readonly certificate: Certificate } {
   return driveSync(runChain(asTerm(term), input, ctx), 'run');
 }

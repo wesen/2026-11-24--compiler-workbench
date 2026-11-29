@@ -17,6 +17,7 @@ import type { Artifact } from '../core/types.js';
 import { createIRArtifact, openIR } from '../ir/index.js';
 import { diff } from '../ir/diff.js';
 import { makeCorrespondence } from '../ir/correspondence.js';
+import { compareText } from '../ir/common.js';
 import {
   correspondenceFromDerivation,
   validateDerivation,
@@ -237,9 +238,10 @@ export interface CrossResult<Out> {
  */
 export function prepareCross<In, Out>(
   pass: { readonly id: string; readonly to: { readonly adapter: IRAdapter<Out> } },
-  view: IRView<In>,
+  view: IRView<In> | (() => IRView<In>),
   produced: CrossResult<Out>,
   id: string,
+  lazy = false,
 ) {
   if (!produced || typeof produced !== 'object' || !('output' in produced))
     throw new PassError('badResult', `Pass ${pass.id}: a cross-IR prepare returns { output, outputId }`);
@@ -250,30 +252,116 @@ export function prepareCross<In, Out>(
       'badResult',
       `Pass ${pass.id}: a cross-IR result needs correspondence entries or a derivation`,
     );
-  const before = view.artifact;
-  const after = createIRArtifact(pass.to.adapter, id, produced.output);
-  const from = { artifact: before.id, revision: before.revision },
-    to = { artifact: after.id, revision: after.revision };
-  const source = view.graph().entities.map(e => e.id),
-    target = openIR(after, pass.to.adapter)
-      .graph()
-      .entities.map(e => e.id);
-  const correspondence = produced.derivation
-    ? correspondenceFromDerivation(
-        validateDerivation(produced.derivation, source, target),
-        from,
-        to,
-        source,
-        target,
-        { coverage: produced.coverage },
-      )
-    : makeCorrespondence(from, to, source, target, produced.correspondence!);
+  const viewOf = typeof view === 'function' ? view : () => view;
+  const after = lazy
+    ? stage(pass.to.adapter, id, produced.output)
+    : createIRArtifact(pass.to.adapter, id, produced.output);
+  const source = () =>
+      viewOf()
+        .graph()
+        .entities.map(e => e.id),
+    target = () =>
+      openIR(realize(after), pass.to.adapter)
+        .graph()
+        .entities.map(e => e.id);
+  const complete = (): EntityCorrespondence => {
+    const before = viewOf().artifact,
+      real = realize(after);
+    const from = { artifact: before.id, revision: before.revision },
+      to = { artifact: real.id, revision: real.revision };
+    const s = source(),
+      t = target();
+    return produced.derivation
+      ? correspondenceFromDerivation(validateDerivation(produced.derivation, s, t), from, to, s, t, {
+          coverage: produced.coverage,
+        })
+      : makeCorrespondence(from, to, s, t, produced.correspondence!);
+  };
   return {
     after,
-    correspondence,
+    correspondence: lazy && !produced.derivation ? lazyCorrespondence(complete, source, target) : complete(),
     edits: produced.edits ?? 0,
     ...(produced.derivation ? { derivation: produced.derivation } : {}),
   };
+}
+
+/**
+ * IRWB-100-A (2A-4): a value read on demand. `fields` gives each property's value when it is first read; the result
+ * behaves as the plain record of those values to every reader (its own data properties, in `immutable` and
+ * `canonical` too), so nothing downstream can tell it from one. `realize` gives `whole()`, the real value it stands
+ * for, made now if it was not.
+ */
+const STANDS_FOR = new WeakMap<object, () => object>();
+function onDemand<T extends object>(fields: Record<string, () => unknown>, whole: () => T): T {
+  const cache = new Map<string, unknown>();
+  const read = (k: string) => {
+    if (!cache.has(k)) cache.set(k, fields[k]());
+    return cache.get(k);
+  };
+  const own = (k: string | symbol): k is string => typeof k === 'string' && Object.hasOwn(fields, k);
+  const proxy = new Proxy({} as T, {
+    get: (target, k, receiver) => (own(k) ? read(k) : Reflect.get(target, k, receiver)),
+    has: (target, k) => own(k) || Reflect.has(target, k),
+    ownKeys: () => Object.keys(fields),
+    getOwnPropertyDescriptor: (_target, k) =>
+      own(k) ? { value: read(k), enumerable: true, writable: false, configurable: true } : undefined,
+    set: () => false,
+    defineProperty: () => false,
+    deleteProperty: () => false,
+  });
+  STANDS_FOR.set(proxy, whole);
+  return proxy;
+}
+/** The value a stand-in (`onDemand`) stands for, made now if it was not; any other value is itself. */
+export const realize = <T>(a: T): T =>
+  ((typeof a === 'object' && a !== null && STANDS_FOR.get(a)?.()) as T | undefined) || a;
+
+/**
+ * A correspondence completed on first read of its entries or revisions. Its entity lists are the projections' ids,
+ * sorted as completion sorts them (`makeCorrespondence`), so a reader that wants only the two sides (the backend's
+ * end-to-end check) does not complete it.
+ */
+function lazyCorrespondence(
+  complete: () => EntityCorrespondence,
+  source: () => readonly string[],
+  target: () => readonly string[],
+): EntityCorrespondence {
+  let full: EntityCorrespondence | undefined;
+  const done = () => (full ??= complete());
+  const sorted = (ids: readonly string[]) => [...ids].sort(compareText);
+  return onDemand<EntityCorrespondence>(
+    {
+      formatVersion: () => 1,
+      from: () => done().from,
+      to: () => done().to,
+      sourceEntities: () => full?.sourceEntities ?? sorted(source()),
+      targetEntities: () => full?.targetEntities ?? sorted(target()),
+      entries: () => done().entries,
+    },
+    done,
+  );
+}
+
+/**
+ * A stage, the candidate of a step in a fused chain: a stand-in for the artifact of `value`. Its `id`, `kind`,
+ * `schemaVersion` and `value` (the producer's own value, as `lowerImageValidated` passes stages between its step
+ * functions) are there at once; reading `contentHash` or `revision` makes the artifact (`createIRArtifact`: the
+ * canonical frozen copy, validation, fingerprint), once. A check that reads only `value` never makes it.
+ */
+function stage<T>(adapter: IRAdapter<T>, id: string, value: T): Artifact<T> {
+  let real: Artifact<T> | undefined;
+  const make = () => (real ??= createIRArtifact(adapter, id, value));
+  return onDemand<Artifact<T>>(
+    {
+      id: () => id,
+      kind: () => adapter.kind,
+      schemaVersion: () => adapter.schemaVersion,
+      value: () => value,
+      contentHash: () => make().contentHash,
+      revision: () => make().revision,
+    },
+    make,
+  );
 }
 
 export function enforceWrites(

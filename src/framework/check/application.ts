@@ -1,42 +1,28 @@
 /**
- * IRWB-081-A (IRWB-079 lane 0C, a prototype): an obligation is a `Check` on an application, whatever it is today.
+ * IRWB-081-A (IRWB-079 lane 0C, a prototype): an obligation is checked on an application, whatever it is today.
  *
- * Today an `ensures` is one of three things: a function returning `CheckResult`, a differential (an invariant
- * whose evidence is a tally of cases), or a v6 `TransformationDefinition` that the analysis manager verifies and
- * records (an execution with its checks and the correspondence requirement it checked). Here all three are
- * `Check<Application>` and answer `Evidence`:
- *
- *   - `functionCheck(e)`     a `CheckResult` function; its method names its strength (`strengthOfMethod`);
- *   - `differentialCheck(spec, ports)`  a differential run directly; its tally becomes `counts` (unit `case`), and a
- *                             check with no decided case is `unknown`, not a failure;
- *   - `contractCheck(def)`   the manager verifies the contract on this application's ports and THIS step's
- *                             correspondence, with its commit deferred: the prepared execution is handed to
- *                             `ctx.publication`, which the runner commits at its one publication point (F33) and
- *                             rolls back on any other exit. So the manager records what it records today.
+ * Today an `ensures` is a function (answering a `CheckResult`, or since IRWB-100-A `Evidence`) or a v6
+ * `TransformationDefinition` that the analysis manager verifies and records (an execution with its checks and the
+ * correspondence requirement it checked). A chain's step may also carry `Check<Application>`s; `contractCheck(def)`
+ * is a contract as one: the manager verifies it on this application's ports and THIS step's correspondence, with
+ * its commit deferred, the prepared execution handed to `ctx.publication`, which the runner commits at its one
+ * publication point (F33) and rolls back on any other exit. So the manager records what it records today.
  *
  * The manager's records are kept by the publication handle in the context, not by the evidence: evidence is data
  * that combinators copy, and a commit handle inside it would be duplicated by `all`.
  *
- * IRWB-084 (IRWB-083 lane 1A): the runner (passes/transformation.ts) discharges its obligations through the same
- * two step functions the checks are made of, `contractSteps` and `functionSteps`, which also return the raw values
- * the runner reports today (the prepared execution, the `CheckResult`, the manager's error). So a contract is
- * verified, restricted to its ports and found again on rejection in one place.
+ * IRWB-084 (IRWB-083 lane 1A): the runner (passes/transformation.ts) discharges its obligations through the step
+ * functions here, `contractSteps` and `functionSteps`, which also return the raw values the runner reports today
+ * (the prepared execution, the `CheckResult`, the manager's error). So a contract is verified, restricted to its
+ * ports and found again on rejection in one place. IRWB-100-A deleted `functionCheck`, `differentialCheck` and
+ * `fromEnsures`: the chain runs a step's `ensures` through the runner itself.
  */
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
-import {
-  differentialSpec,
-  runDifferential,
-  runDifferentialAsync,
-  type DifferentialEvidence,
-  type DifferentialInvariant,
-  type DifferentialSpec,
-} from '../contracts/differential.js';
+import type { DifferentialEvidence } from '../contracts/differential.js';
 import type {
   CheckEvidence,
   CheckResult,
   IRType,
-  PortValues,
-  Ports,
   PreparedTransformation,
   TransformationDefinition,
 } from '../contracts/types.js';
@@ -47,15 +33,14 @@ import { discardEvidence, semanticCorrespondence } from '../passes/define-pass.j
 import type {
   ApplicationInputs,
   ContractPorts,
-  CrossTransformation,
-  Ensures,
   EnsuresCheck,
-  Transformation,
+  EnsuresContext,
 } from '../passes/transformation.js';
 import type { Relation } from '../relation.js';
 import {
   all,
   strengthOfMethod,
+  toCheckResult,
   verdictOf,
   type Check,
   type Evidence,
@@ -112,8 +97,6 @@ export interface Application<In = unknown, Out = unknown> {
   readonly chain?: readonly EntityCorrespondence[];
 }
 
-type AnyTransformation = Transformation<any, any, any> | CrossTransformation<any, any, any, any>;
-
 const counted = (e: DifferentialEvidence | undefined) =>
   e && typeof e.agree === 'number'
     ? { counts: { unit: 'case', holds: e.agree, fails: e.disagree, unknown: e.inconclusive } }
@@ -158,62 +141,21 @@ export function fromDifferential(claim: string, e: DifferentialEvidence): Eviden
 }
 
 /**
- * An `ensures` function on an application, as steps: its `CheckResult` (what the runner reports today), and that
- * result as evidence. A function that answers nothing is a result `{ ok: false }`.
+ * An `ensures` function as steps, on the context the runner gives it: its `CheckResult` (what the runner reports
+ * today), and that result as evidence. A function that answers nothing is a result `{ ok: false }`. IRWB-100-A
+ * (guide 4.2 (h)): a function that answers `Evidence` is taken at its word, premises included; its `CheckResult` is
+ * the view `toCheckResult` gives (the legacy `evidence` is the producing check's own record, `detail`).
  */
 export function* functionSteps<S, P, Out>(
   e: EnsuresCheck<S, P, Out>,
-  app: Application<S, Out>,
-  strength?: Strength,
+  ctx: EnsuresContext<S, P, Out>,
 ): Steps<{ readonly result: CheckResult; readonly evidence: Evidence }> {
-  const result: CheckResult = (yield* wait(
-    e.check({
-      before: app.before,
-      candidate: app.candidate,
-      relation: app.spelling,
-      params: app.params as P,
-      inputs: app.inputs,
-    }),
-  )) ?? { ok: false };
-  return { result, evidence: fromCheckResult(e.id, result, strength) };
+  const answer = (yield* wait(e.check(ctx))) ?? { ok: false };
+  if (isEvidence(answer)) return { result: toCheckResult(answer), evidence: answer };
+  return { result: answer, evidence: fromCheckResult(e.id, answer) };
 }
-
-/** An `ensures` function as a check. */
-export function functionCheck<S = any, P = any, Out = any>(
-  e: EnsuresCheck<S, P, Out>,
-  strength?: Strength,
-): Check<Application<S, Out>> {
-  return {
-    id: e.id,
-    version: '1',
-    run: app =>
-      drive(
-        (function* (): Steps<Evidence> {
-          return (yield* functionSteps(e, app, strength)).evidence;
-        })(),
-      ),
-  };
-}
-
-/** A differential run directly on ports bound from the application (no manager record: see `contractCheck`). */
-export function differentialCheck<P extends Ports, Case, O>(
-  spec: DifferentialSpec<P, Case, O> | DifferentialInvariant<P>,
-  ports: (app: Application<any, any>) => PortValues<P>,
-): Check<Application<any, any>> {
-  const s = 'cases' in spec ? spec : differentialSpec(spec);
-  return {
-    id: s.id,
-    version: s.version,
-    run: app =>
-      drive(
-        (function* (): Steps<Evidence> {
-          const inputs = ports(app);
-          const tally = yield* wait(s.decide ? runDifferentialAsync(s, inputs) : runDifferential(s, inputs));
-          return fromDifferential(s.id, tally);
-        })(),
-      ),
-  };
-}
+const isEvidence = (x: CheckResult | Evidence): x is Evidence =>
+  typeof (x as Evidence).strength === 'string' && Array.isArray((x as Evidence).premises);
 
 /** A check recorded by the manager, as evidence (its assurance names its strength). */
 function fromCheckEvidence(c: CheckEvidence): Evidence {
@@ -351,12 +293,4 @@ export function contractCheck(
         })(),
       ),
   };
-}
-
-const isContract = (e: Ensures<any, any, any>): e is TransformationDefinition<any, any> =>
-  (e as { category?: string }).category === 'transformation';
-
-/** One `ensures` of a transformation as a check: a v6 contract, or a function. */
-export function fromEnsures(_t: AnyTransformation, e: Ensures<any, any, any>): Check<Application<any, any>> {
-  return isContract(e) ? contractCheck(e) : functionCheck(e);
 }

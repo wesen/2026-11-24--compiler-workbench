@@ -34,7 +34,7 @@ test('seq(attemptStep(inline), attemptStep(split-sum)) is optimizeTix, in both m
     ];
     for (const o of outcomes) {
       assert.ok(['accepted', 'unchanged'].includes(o.status), `${name}: ${o.status}`);
-      assert.equal(o.artifact.revision, today.program.current.revision, name);
+      assert.equal(o.result.artifact.revision, today.program.current.revision, name);
       assert.deepEqual(
         o.certificate.steps.map(s => s.status === 'accepted'),
         today.steps.map(s => s.accepted && s.changed),
@@ -102,11 +102,12 @@ test("the law's boundary: a failing attempted step is skipped stepwise and rejec
     }),
   };
   const failing = step(splitPass, { relation: splitStep.relation, obligations: [refuse] });
-  const chain = seq(attemptStep(inlineStep), attemptStep(failing));
+  // IRWB-100-A (2A-3): attemptStep tolerates only ineligibility unless asked; this boundary asks for rejection too
+  const chain = seq(attemptStep(inlineStep), attemptStep(failing, { tolerate: ['ineligible', 'rejected'] }));
   const ctx = { origin: mlp.origin };
   const stepwise = runSync(chain, mlp.origin, ctx);
   assert.equal(stepwise.status, 'accepted');
-  assert.equal(stepwise.artifact.revision, optimizeTix(mlp, ['inline']).program.current.revision);
+  assert.equal(stepwise.result.artifact.revision, optimizeTix(mlp, ['inline']).program.current.revision);
   assert.deepEqual(
     stepwise.certificate.steps.map(s => s.status),
     ['accepted', 'rejected'],

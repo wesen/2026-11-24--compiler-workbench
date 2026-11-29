@@ -14,11 +14,11 @@
  *
  * `orThrow` is today's behaviour: the result, or the very `PassError` today's runner throws (its code, message,
  * evidence and cause), which each non-accepted outcome carries. `runTransformation` is `orThrow` over the runner, so
- * every existing caller behaves as before; `strategy/chain.ts` relies on its `PassError('illegal')`.
+ * every existing caller behaves as before.
  *
- * Two exported `Outcome` types exist for one phase: this one, of a single application, and the chain's
- * (strategy/chain.ts), which adds a certificate. Lane 2A makes the chain's this one plus its certificate; no barrel
- * exports both.
+ * IRWB-100-A (lane 2A): one `Outcome`. A chain's (strategy/chain.ts) is this one plus its certificate: `result` is
+ * the chain's, its `obligations` those of the steps it kept. `refused` names the obligation that refused, so a
+ * caller can tell a false preservation claim from a failed meaning check without reading the evidence's parts.
  */
 import type { Artifact } from '../core/types.js';
 import type { Evidence } from '../check/evidence.js';
@@ -30,6 +30,11 @@ interface Recorded {
   readonly evidence: Evidence;
   /** Every obligation that ran, in order, the one that refused included. */
   readonly obligations: readonly ObligationEvidence[];
+  /** IRWB-100-A: which obligation refused (`ineligible`, `rejected`, a decided `undecided`). */
+  readonly refused?: {
+    readonly phase: 'requires' | 'eligible' | 'ensures' | 'preserves';
+    readonly id: string;
+  };
 }
 export type Outcome<S, Out = S> =
   | (Recorded & { readonly status: 'accepted' | 'unchanged'; readonly result: TransformationResult<S, Out> })
