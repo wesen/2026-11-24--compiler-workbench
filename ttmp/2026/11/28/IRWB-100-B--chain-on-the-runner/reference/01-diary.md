@@ -463,3 +463,96 @@ Check the final source's exact benchmark, especially sample variation and any pr
 
 ### Code review instructions
 Open the three timing outputs and read the report's final 50-project table; the first trial is evidence of the unsuccessful strategy.
+
+## Step 12 — Finish the cost gate and probe a stale record
+
+The final source passed both cost limits, and no project exceeded 1.5×. An injected invalidation exposed a boundary in the manager's existing commit protocol.
+
+### Prompt Context
+See Step 1. The report must give every project and disclose any relevant remaining flaw.
+
+### What I did
+Ran the copied cost probe for five interleaved rounds over 50 projects. Probed an invalidation after two contract executions were held and before the fused publication. Generated the per-project table from the final raw output.
+
+### Why
+The final run covers the exact source. The stale-evidence experiment verifies what happens if one held record can no longer commit after the other has committed.
+
+### What worked
+The geomeans were 1.029× stepwise and 0.996× fused, with no project exceeding 1.5×. The probe left the store head unchanged.
+
+### What didn't work
+`node ttmp/2026/11/28/IRWB-100-B--chain-on-the-runner/scripts/04-stale-held-record.mjs` observed `publication error: A semantic dependency changed before commit`. The execution statuses were `[['first.contract', 'accepted'], ['second.contract', 'rejected']]`.
+
+### What I learned
+The manager validates and commits one prepared execution at a time. A later failure cannot reverse an accepted execution through its existing API.
+
+### What was tricky
+The store's atomic callback protects the revision even when one manager record committed before a later failure. Atomicity of the execution batch requires manager support outside the lane's ownership.
+
+### What warrants a second pair of eyes
+Verify the case with stale evidence independently and discuss a manager-level batch primitive with the owner.
+
+### Code review instructions
+Read the report's scope boundary and run the numbered stale-record probe against the final build.
+
+## Step 13 — Check the final lazy-stage build against the oracle
+
+The final lazy-stage build agrees with the same read-only oracle used after the runner split.
+
+### Prompt Context
+See Step 1. The acceptance check compares every corpus image, instruction count, edit record, CUDA source and optimization revision covered by the oracle.
+
+### What I did
+Ran `npm run build` and `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check` on the final source.
+
+### Why
+The runner's representation changes can affect all single-application entry points even though the chain's domain adoptions are separate.
+
+### What worked
+Both commands exited 0. The oracle printed `no differences from …/various/baselines/main.json`. The diff contains no files from IRWB-039, IRWB-099 or `various/baselines/`.
+
+### What didn't work
+No build or oracle error occurred.
+
+### What I learned
+Both runner changes preserve the external corpus evidence measured by the oracle.
+
+### What was tricky
+The script also prints a timing observation for one Tix pass. Its semantic comparison and the CPU pairing are separate measurements.
+
+### What warrants a second pair of eyes
+Check the oracle mode and confirm the source diff excludes its inputs.
+
+### Code review instructions
+Run the oracle with `check` on a built worktree.
+
+## Step 14 — Validate the CPU suites, check the site and commit the report
+
+All requested CPU suites passed with zero unexpected failures. Type checking and the site build succeeded. The report contains the final 50-project table, both oracle results, the line and name counts, and the stale-record limitation.
+
+### Prompt Context
+See Step 1. The acceptance commands run over explicit test files, with GPU suite files excluded.
+
+### What I did
+Ran `node --test` on each requested directory's explicit test file list. Ran the nine new cases again with `--test-isolation=none`, then inspected the completed tsc and site build logs. Checked the final diff and confirmed the dedicated tmux server exited. Prepared the report commit after implementation commit `dac4f71`.
+
+### Why
+The broad gates cover clients outside the prototype chain and record exactly which tests still skip or stay TODO.
+
+### What worked
+There were 734 passes, zero failures, three opt-in skips and the existing phase-5 TODO. The focused invocation reported nine passes. The framework suite counted 383 exports, and the three source trees total 42,307 TypeScript lines. `npm run check` and `node tools/build-site.mjs` completed successfully.
+
+### What didn't work
+There were no unexpected suite, type or build failures. The targeted command `node --test tests/framework/c2-chain.test.mjs` printed one file-level pass in this session's reporter. `--test-isolation=none` showed all nine individual passes and the full framework suite listed them too.
+
+### What I learned
+The passed acceptance gates cover the normal runner and chain semantics exercised by the tests. The injected stale-record case remains a separate manager capability gap.
+
+### What was tricky
+The scope protects the baseline oracle and the manager. The report records the stale record at the layer where the missing batch protocol belongs.
+
+### What warrants a second pair of eyes
+Review the multi-record publication limitation and compare the exported-name and line deltas with the other cell.
+
+### Code review instructions
+Start with the final report and run the focused cases. The raw benchmark output and probes are in `scripts/`.

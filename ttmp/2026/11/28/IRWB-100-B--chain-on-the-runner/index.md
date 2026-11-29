@@ -19,11 +19,13 @@ WhenToUse: ""
 
 ## Overview
 
-Lane 2A moves chain execution onto the transformation runner. The checkout is awaiting the IRWB-099 intern guide and its probes.
+Lane 2A moves chain execution onto the transformation runner. The chain now uses the same preparation, discharge and publication phases as a single application.
 
 ## Key Links
 
 - [Diary](reference/01-diary.md)
+- [Runner phases design](design-doc/01-runner-phases.md)
+- [Implementation and acceptance](report/02-lane-2a-implementation-and-acceptance.md)
 - [Lane status and starting validation](report/01-lane-status-and-starting-validation.md)
 - **Related Files**: See frontmatter RelatedFiles field
 - **External Sources**: See frontmatter ExternalSources field

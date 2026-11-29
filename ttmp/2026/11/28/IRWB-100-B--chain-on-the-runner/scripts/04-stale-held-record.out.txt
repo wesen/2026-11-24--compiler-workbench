@@ -1,0 +1,3 @@
+publication error: A semantic dependency changed before commit
+head unchanged: true
+executions: [ [ 'first.contract', 'accepted' ], [ 'second.contract', 'rejected' ] ]
