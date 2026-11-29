@@ -1,0 +1,132 @@
+
+> compiler-workbench@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> compiler-workbench@0.1.0 check
+> tsc -p tsconfig.json --noEmit
+
+dist/site built: 50 projects, 17 chapters, 152 source files
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1w2-3a-am-irwb-091/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+tests/framework/attribution.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/framework/c0-laws.test.mjs  pass=10 fail=0 skip=0 todo=1
+# exported names in src/framework: 459
+tests/framework/c1-evidence.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/conformance.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/framework/contracts.test.mjs  pass=25 fail=0 skip=0 todo=0
+tests/framework/core-data.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/framework/correspondence-entities.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/cross-transformation.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/framework/derivation.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/ext-e1-e2.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/framework/ext-e3-e6.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/ext-e4.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/framework/ext-e5.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/identity-caches.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/framework/ir-foundation.test.mjs  pass=22 fail=0 skip=0 todo=0
+tests/framework/ir-review.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/framework/layering.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/framework/native-pass-sync.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/framework/one-runner.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/pass-policy.test.mjs  pass=14 fail=0 skip=0 todo=0
+tests/framework/query-steps.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/framework/r3-defects.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/framework/run-extensions.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/framework/runtime-review.test.mjs  pass=10 fail=0 skip=0 todo=0
+tests/framework/runtime-sync.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/framework/runtime.test.mjs  pass=12 fail=0 skip=0 todo=0
+tests/framework/scoped.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/framework/separable-analysis.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/framework/strategy.test.mjs  pass=36 fail=0 skip=0 todo=0
+tests/framework/transformation-drivers.test.mjs  pass=9 fail=0 skip=0 todo=0
+SUITE framework  pass=246 fail=0 skip=0 todo=1
+tests/typed/analyses-by-part.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/attribute.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/audit.test.mjs  pass=1 fail=0 skip=0 todo=0
+tests/typed/backend-chain.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/backend-steps.test.mjs  pass=11 fail=0 skip=0 todo=0
+tests/typed/backend.test.mjs  pass=14 fail=0 skip=0 todo=0
+tests/typed/bcm.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/typed/bytecode-vm.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/call-graph.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/candela.test.mjs  pass=2 fail=0 skip=1 todo=0
+tests/typed/chess-search.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/typed/d2-defects.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/derivations.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/typed/dfe.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/edit-classes.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/egraph.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/typed/eqsat.test.mjs  pass=12 fail=0 skip=0 todo=0
+tests/typed/evaluate-analyses.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/f32-backend.test.mjs  pass=7 fail=0 skip=1 todo=0
+tests/typed/f32-dsp.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/f32.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/facts-check.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/format.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/guards.test.mjs  pass=14 fail=0 skip=0 todo=0
+tests/typed/ingest.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/typed/inline.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/typed/lowering.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/typed/lz-roundtrip.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/meaning-memo.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/typed/missed.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/mutate.test.mjs  pass=10 fail=0 skip=0 todo=0
+tests/typed/parallel.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/passes.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/typed/pe.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/typed/program.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/typed/project-meta.test.mjs  pass=4 fail=0 skip=0 todo=0
+tests/typed/reference-check.test.mjs  pass=1 fail=0 skip=0 todo=0
+tests/typed/regex-nfa.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/rules.test.mjs  pass=10 fail=0 skip=0 todo=0
+tests/typed/select-symbolic.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/typed/sha-chacha.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/typed/specialize.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/typed/speed.test.mjs  pass=9 fail=0 skip=0 todo=0
+tests/typed/ssa.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/typed/strategies.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/typed/tape.test.mjs  pass=4 fail=0 skip=0 todo=0
+SUITE typed  pass=250 fail=0 skip=2 todo=0
+tests/workbench/candela.test.mjs  pass=7 fail=0 skip=1 todo=0
+tests/workbench/checked-lowering.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/workbench/scripts.test.mjs  pass=1 fail=0 skip=0 todo=0
+tests/workbench/site.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/workbench/strategies.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/workbench/wb.test.mjs  pass=8 fail=0 skip=0 todo=0
+SUITE workbench  pass=31 fail=0 skip=1 todo=0
+tests/stdlib/affine.test.mjs  pass=12 fail=0 skip=0 todo=0
+tests/stdlib/error-bound.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/stdlib/fma.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/stdlib/graph.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/stdlib/lattice.test.mjs  pass=17 fail=0 skip=0 todo=0
+tests/stdlib/layering.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/stdlib/liveness.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/stdlib/num.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/stdlib/rewrite.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/stdlib/scc.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/stdlib/solve-for.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/stdlib/solve.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/stdlib/term.test.mjs  pass=6 fail=0 skip=0 todo=0
+SUITE stdlib  pass=93 fail=0 skip=0 todo=0
+tests/tensor/chain.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/tensor/corpus.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/tensor/cuda.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/tensor/fma.test.mjs  pass=8 fail=0 skip=0 todo=0
+tests/tensor/fusion.test.mjs  pass=14 fail=0 skip=0 todo=0
+tests/tensor/language.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/tensor/lowering.test.mjs  pass=5 fail=0 skip=0 todo=0
+tests/tensor/passes.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/tensor/plans.test.mjs  pass=6 fail=0 skip=0 todo=0
+tests/tensor/r3-tix-in-plans.test.mjs  pass=1 fail=0 skip=0 todo=0
+tests/tensor/schedule.test.mjs  pass=7 fail=0 skip=0 todo=0
+tests/tensor/split-k.test.mjs  pass=9 fail=0 skip=0 todo=0
+tests/tensor/split-width.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/tensor/staged-choice.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/tensor/terms.test.mjs  pass=3 fail=0 skip=0 todo=0
+tests/tensor/tolerance.test.mjs  pass=8 fail=0 skip=0 todo=0
+SUITE tensor  pass=95 fail=0 skip=0 todo=0
+tests/labs/conformance.test.mjs  pass=2 fail=0 skip=0 todo=0
+tests/labs/ir-examples.test.mjs  pass=31 fail=0 skip=0 todo=0
+tests/labs/ir-rewriting.test.mjs  pass=34 fail=0 skip=0 todo=0
+SUITE labs  pass=67 fail=0 skip=0 todo=0
+Acceptance complete

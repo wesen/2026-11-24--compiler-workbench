@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Supported query body forms, scoped part evaluation, reuse and the boundaries of the phase split."
 LastUpdated: 2026-11-28T20:02:31.633299704-05:00
 WhatFor: ""
 WhenToUse: ""

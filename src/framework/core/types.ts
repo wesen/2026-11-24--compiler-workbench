@@ -86,6 +86,7 @@ export interface PassContext extends PassInvocationIdentity {
   derive(source: Artifact, mapping?: { from?: string[]; to?: string[]; relation?: string }): void;
 }
 
+/** A query has one body. In a steps body, delegate waits and child requests with `yield*`. */
 export type QueryDefinition<P = unknown, T = unknown> = {
   readonly id: string;
   readonly version: string;

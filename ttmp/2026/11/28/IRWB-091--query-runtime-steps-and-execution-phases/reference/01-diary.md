@@ -10,7 +10,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Implementation checkpoints, observed failures and reproducible checks for the runtime lane."
 LastUpdated: 2026-11-28T20:02:32.228449136-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -80,7 +80,7 @@ The worktree started clean at 88c1a88. docmgr accepted a date-specific path temp
 
 ### What didn't work
 
-`ls node_modules/.bin` reported `ls: cannot access 'node_modules/.bin': No such file or directory`. `npm ci --offline --no-audit --no-fund` failed in postinstall with `Error: spawnSync …/node_modules/esbuild/bin/esbuild EPERM`. Repeating the same command with escalation succeeded. `cat src/framework/contracts/separable.ts` reported `No such file or directory`. The definitions live in analysis-manager.ts.
+`ls node_modules/.bin` reported `ls: cannot access 'node_modules/.bin': No such file or directory`. `npm ci --offline --no-audit --no-fund` failed in postinstall with `Error: spawnSync /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1w2-3a-am-irwb-091/node_modules/esbuild/bin/esbuild EPERM`. Repeating the same command with escalation succeeded. `cat src/framework/contracts/separable.ts` reported `No such file or directory`. The definitions live in analysis-manager.ts.
 
 ### What I learned
 
@@ -108,7 +108,7 @@ See step 1.
 
 ### What I did
 
-Moved the original blocks into beginInvocation, withContext, checkReplay, replayChanges, publishReplay, accept, canonicalize and storeResult. Retained the original dependency-set closures and recordDerivations. Renamed every reference to the two core declarations.
+At 8b7dd23 the phase move and rename compiled together. I compared runtime.ts with the original and ran the runtime, policy, extension and conformance files as one targeted set.
 
 ### Why
 
@@ -148,7 +148,7 @@ See step 1.
 
 ### What I did
 
-Introduced the steps body and tracked requireSteps dependency. A separable analysis delegates to a single-root traversal, with part state keyed by its run ID. Added gated regression tests covering cold execution, overlap, closure and early cutoff.
+I registered the part and combiner with generator bodies, replaced the single partsNow slot with a per-run map, and added the Promise.withResolvers gate probe. I exercised two revisions with the same logical tasks in reverse completion order.
 
 ### Why
 
@@ -188,7 +188,7 @@ See step 1.
 
 ### What I did
 
-Added a regression that warms a parent, changes its child to answer asynchronously, and asks the synchronous parent to use its fallback. Moved dependency context operations out of scoped hook execution and preserved failure memoization at the child boundary.
+I ran the new fallback test before and after restoring the synchronous child boundary. I used the TypeScript AST to count declarations, filtered out call-site property accesses and committed the implementation at 9deeea8.
 
 ### Why
 
@@ -200,7 +200,7 @@ The regression failed before the fix and passed afterward. The focused set now p
 
 ### What didn't work
 
-`node --test --test-isolation=none --test-name-pattern='synchronous replay' tests/framework/query-steps.test.mjs` failed with `Error: Task fallback: a step answered asynchronously; use the asynchronous driver`. `node …/scripts/01-phase-sizes.mjs 88c1a88` hit `Error: spawnSync git EPERM`, and `tmux -L irwb091 -f /dev/null new-session -d -s probe 'true'` hit `error connecting to /tmp/tmux-1000/irwb091 (Operation not permitted)`. Both probes succeeded with escalation.
+`node --test --test-isolation=none --test-name-pattern='synchronous replay' tests/framework/query-steps.test.mjs` failed with `Error: Task fallback: a step answered asynchronously; use the asynchronous driver`. `node ttmp/2026/11/28/IRWB-091--query-runtime-steps-and-execution-phases/scripts/01-phase-sizes.mjs 88c1a88` hit `Error: spawnSync git EPERM`, and `tmux -L irwb091 -f /dev/null new-session -d -s probe 'true'` hit `error connecting to /tmp/tmux-1000/irwb091 (Operation not permitted)`. Both probes succeeded with escalation.
 
 ### What I learned
 
@@ -228,7 +228,7 @@ See step 1.
 
 ### What I did
 
-Exercised the existing separable refusal through the manager and inspected the run and invocation records, then retried through the asynchronous driver. Moved the refusal diagnostic to the suspended part so the runtime records it before it unwinds.
+I fixed the test fixture's input/output definition categories, checked the missing run.error on a cold refusal, then moved the diagnostic into the part's finally block. I also made the single-root cleanup drain any independently started work.
 
 ### Why
 
@@ -268,7 +268,7 @@ See step 1.
 
 ### What I did
 
-Exercised an explicitly launched dependency beside a delegated steps dependency. The enclosing traversal now hands requests to the existing concurrent resolver whenever parallel work is already pending.
+I changed resolveSerialSteps to delegate to resolve before admission when the traversal can wait and parallel work already exists. I compared the original resolve method using diff, then verified the shared-leaf case and committed it at f7ccb4f.
 
 ### Why
 
@@ -280,7 +280,7 @@ The seven new tests pass. The sibling case runs a shared leaf once and records b
 
 ### What didn't work
 
-`node --test --test-isolation=none --test-name-pattern='already requested' tests/framework/query-steps.test.mjs` first reported `CompileError: root: Task leaf is being computed asynchronously; await it`. Delegating to resolve when the enclosing traversal has parallel work fixed it. The previous `git add src/framework/contracts/analysis-manager.ts src/framework/core/runtime.ts tests/framework/query-steps.test.mjs …/reference/01-diary.md` hit `index.lock': Read-only file system`; escalated staging succeeded and the refusal fix was committed at 915509d.
+`node --test --test-isolation=none --test-name-pattern='already requested' tests/framework/query-steps.test.mjs` first reported `CompileError: root: Task leaf is being computed asynchronously; await it`. Delegating to resolve when the enclosing traversal has parallel work fixed it. The previous `git add src/framework/contracts/analysis-manager.ts src/framework/core/runtime.ts tests/framework/query-steps.test.mjs ttmp/2026/11/28/IRWB-091--query-runtime-steps-and-execution-phases/reference/01-diary.md` hit `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/c1w2-3a-am-irwb-091/index.lock': Read-only file system`; escalated staging succeeded and the refusal fix was committed at 915509d.
 
 ### What I learned
 
@@ -297,3 +297,83 @@ Check that an explicitly synchronous request still refuses pending work, and tha
 ### Code review instructions
 
 Run the new sibling test and compare the complete private async resolve method with 88c1a88.
+
+## Step 7 — Audit the rename, phase sizes and scope of promise sharing
+
+Compared the existing importers against their original bytes after the identifier replacement, counted phase sizes and measured one key in two overlapping runs. Named the internal scheduling choice DependencyTraversal and documented generator delegation at QueryDefinition.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Compared the seven rename-only files with git show, sed and cmp. Compared the body of CompilationRun.resolve with diff. Re-ran the source-size and gate probes, checked both per-file and repository-wide formatting, and documented each result.
+
+### Why
+
+A search for words alone also matches the separate transformation type and product name. A measured cross-run case distinguishes the existing pending guarantee from the differential’s wider-scope cache.
+
+### What worked
+
+The unchanged resolver comparison and all seven rename-only comparisons matched. The gate probe measured two evaluations across two runs, compared with one for two in-run callers in the regression test. The new tests pass, tsc is clean and changed sources pass Prettier.
+
+### What didn't work
+
+`npm run format:check` reported `Code style issues found in 6 files. Run Prettier with --write to fix.` They are core/data.ts, ir/store.ts and typed/{candela-render,evaluate,ir,model}.ts. Git reports no changes to those files from 88c1a88. `git commit -m 'IRWB-091: join the existing scheduler for concurrent child requests'` hit `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/c1w2-3a-am-irwb-091/index.lock': Read-only file system` before escalated execution recorded f7ccb4f.
+
+### What I learned
+
+The measured driver split is 446 to 45 lines. The largest extracted phase is the 91-line replay comparison. The product-name strings and transformation symbol explain the remaining literal grep matches.
+
+### What was tricky
+
+A report that combined the two different request scopes would wrongly imply that all of 3B's callers can share pending work without sharing a run.
+
+### What warrants a second pair of eyes
+
+Inspect the source comparison in the report and rerun 02-gates.mjs when deciding the run ownership for 3B.
+
+### Code review instructions
+
+Run scripts/01-phase-sizes.mjs with and without 88c1a88, run scripts/02-gates.mjs against the build, and check the grep matches are confined to separate identifiers or messages.
+
+## Step 8 — Record the acceptance receipt and prepare the final-commit check
+
+The full CPU acceptance run finished with 782 passing tests, zero failures, three skips and one TODO. The oracle found no differences. I completed the ticket report and recorded the source-size table and file inventory.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Checked all six suite totals, validated the docmgr ticket, completed its task list, and included the corpus verdict and per-file results in the receipt. I kept the raw error examples and exact recovery commands in the earlier diary entries.
+
+### Why
+
+Reviewers need the actual counts, evidence for the run boundary and enough information to reproduce the result on the final commit.
+
+### What worked
+
+The build and type check passed. The site built with 50 projects, 17 chapters and 152 source files. Framework had 246 passes including all seven new cases. Typed had 250, Workbench 31, stdlib 93, tensor 95 and labs 67. Docmgr doctor passed.
+
+### What didn't work
+
+No acceptance failure. The existing opt-in Candela tests were skipped and the existing phase-5 surface TODO remains. The separate repository-wide formatting result is in step 7.
+
+### What I learned
+
+The oracle ignores the informational inline timing. Filtering that timing and the site build's elapsed time from the receipt makes a same-worktree rerun comparable byte for byte.
+
+### What was tricky
+
+The code tested at f7ccb4f received a final private field rename and a declaration comment. The final commit is checked again end to end after the report is committed.
+
+### What warrants a second pair of eyes
+
+The explicit supported scope of single-flight and the reported repository-wide formatting exceptions are the two caveats for merge.
+
+### Code review instructions
+
+Read reference/02-report.md first. Run bash scripts/03-acceptance.sh from the worktree root using the ticket-relative script path. Compare its output with scripts/03-acceptance.out.txt and inspect git status.
