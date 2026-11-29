@@ -1,0 +1,19 @@
+{
+ "IRWB-107-A": {
+  "task": "p2-d",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "p2-d-am",
+  "harness": "codex"
+ },
+ "IRWB-107-B": {
+  "task": "p2-d",
+  "config": "g-h",
+  "model": "lunaroute/glm-5.3",
+  "effort": "high",
+  "round": "p2-d-g-h",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

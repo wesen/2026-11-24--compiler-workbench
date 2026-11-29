@@ -142,3 +142,34 @@ Merge X (Sol), tag `p2-2a-sol`, and port from Y: the certificate rule with `Cert
 
 ### Why X
 Correctness first: Y's cleanup bug and the missing `refusedBy` both sit on 2D's path, and the `origin`-port rejection would hit any v6 contract on a chain; X's one gap is a small rule that Y already wrote and tested.
+
+## Step 5: the 2A port merged; wave 1 complete; wave 2 briefed
+
+The port (IRWB-104, Opus) moved the certificate rule (`Certificate.input`; `b.input` is `a.result ?? a.input`; a `within` b anchored at `a.origin`; flat evidence) and the Opus cell's nine tests onto the Sol cell's chain, added a `refusedBy` test and an `eligible` refusal test, and made a `pending` chain with a store throw as the runner does. The Opus cell's tests run against the Sol build went from 7 pass, 2 fail to 9 pass; a mutation probe (`IRWB-104/scripts/02-mutations.sh`) breaks the chain five ways and each break fails its test.
+
+### Validation with wave 1 merged (`various/02-validate-wave1.txt`)
+| Check | Result |
+|---|---|
+| build, tsc, site | ok |
+| typed / framework / workbench | 263 / 246 (1 todo) / 34, 0 failures |
+| tensor CPU / stdlib / labs | 103 / 93 / 73, 0 failures |
+| GPU suites | 30 pass, 0 fail |
+| baselines | no differences |
+| exported names | 384 (p2-base 384) |
+| lines framework + Typed + Tix | 42,358 (p2-base 42,220; +138) |
+
+### Wave 2
+The stop rule (design §8) needs both numbers lower than at `p2-base` after phase 2. Wave 1 added the phases and the certificate; wave 2 is where the hand compositions and loops go, so every wave 2 brief says it is "a deletion lane as much as an adoption" and lists what to delete.
+
+| Lane | Ticket | Cell | Time |
+|---|---|---|---|
+| 2B, Typed's backend on the chain | IRWB-105 | Opus (Agent; worktree made by me at the tag) | five hours |
+| 2C-2, `optimizeTix` on the chain, `CudaRun.certificate` | IRWB-106 | Codex Sol medium | four hours |
+| 2D, Typed's pipelines on the chain, `RunContext.onStep` | IRWB-107-A, -B | Codex Astra medium; Pi GLM 5.3 high | five hours |
+
+- **The briefs name the merged API, not the guide's proposal** (they differ: no `onStep`; `refusedBy`; `Certificate.input`; fused tolerates only `ineligible`).
+- **`onStep`** is 2D's one framework addition (decision 2D-2), because no other wave 2 lane edits `chain.ts`.
+- **2D's order:** `runPipeline`, `Program.pipeline`, `runPasses`, the workbench's, with the baselines check after each.
+- **The base** `p2w2-base` is tagged on the commit that holds these briefs (step 3's lesson), and I check one worktree for the guide and the briefs before launching.
+
+Generator `IRWB-039/scripts/32-write-briefs-p2w2.py`; launcher `33-launch-p2w2.sh`.
