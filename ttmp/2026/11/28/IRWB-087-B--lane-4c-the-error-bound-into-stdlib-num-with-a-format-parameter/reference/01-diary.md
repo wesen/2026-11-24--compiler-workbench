@@ -254,3 +254,139 @@ overflows" for the rounded operators: I argued it in the design note but did not
 **Code review instructions.** `node ttmp/.../scripts/01-error-bound-mutants.mjs` and check that each of the five
 mutants is named by at least one line of `which check catches which mutant`, or flagged by the random check above
 (`u`, `eta`).
+
+## Step 5 — probes 02 and 03: what the binding costs (2026-11-28, ~19:40)
+
+**Summary.** Measured the extra call level two ways: per bound call in a tight loop, and end to end through
+`evaluateBounded` on the tensor corpus, against a rebuild of the pre-move file. The per-call cost is real but tiny
+(~13–24 ns); the end-to-end cost is inside the machine's noise.
+
+**What I did.**
+
+1. `scripts/02-binding-cost.mjs`: 10^7 calls of three variants — the pre-move `opBound` body (copied from
+   `git show a8209da:src/tensor/error-bound.ts`, for `+` and `*`), the binding, and the library with the format as
+   an argument — over operands read from a table.
+2. `scripts/03-bounded-eval-cost.mjs`: `evaluateBounded` over the six tensor corpus programs at shape 8, four
+   evaluations each, printing wall and CPU ms. Run for the binding build, then `git checkout a8209da --
+   src/tensor/error-bound.ts`, `npm run build`, run again, `git checkout HEAD -- src/tensor/error-bound.ts`,
+   `npm run build`, twice over.
+3. `time node --test tests/tensor/tolerance.test.mjs` three times on each build as well.
+
+**Why.** Decision 4C-3: the binding adds a call level to a per-element path, which needs a number, and the guide's
+acceptance says "report a timing … before and after".
+
+**What worked.** The per-call numbers are stable and interpretable:
+
+```text
+old body, + : 17.142 ns/call        binding, + : 35.552 ns/call      library, + : 37.273 ns/call
+old body, * : 23.562 ns/call        binding, * : 47.716 ns/call      sumBound: 28.037 -> 28.436 ns
+```
+
+The library call *without* a wrapper costs what the wrapper does, so the cost is the polymorphic `format` argument
+(V8 cannot constant-fold `format.u`), not the extra frame.
+
+**What didn't work.** The first version of probe 02 built the argument list with `args(i)` and a spread per call,
+which cost ~45 ns of allocation and made `+` look 1.40x and `*` 1.01x — nonsense in both directions. Fixed by
+reading operands from preallocated `Float64Array`s.
+
+The end-to-end numbers do not resolve anything: CPU time 1661/1737 ms with the binding against 1720/1725 ms with
+the body in place, and the sign of the difference flips between rounds. Same for whole-file wall times of
+`tests/tensor/tolerance.test.mjs` (6.7/6.9/8.7 s after against 9.4/11.6/10.9 s before). This machine is shared
+with other agents, so ±20 % swing on a multi-second run is normal; the honest statement is *no measurable cost on
+the real path*, backed by the per-call figure and by the observation that a corpus evaluation spends its time in
+the evaluator's own loops.
+
+**What I learned.** A wrapper is cheap when the wrapped call is already polymorphic. If a later lane wants the
+format's constants folded, the shape to reach for is a per-format curried closure (`bounds(BINARY32).opBound`),
+i.e. exactly the alternative decision 4C-A rejected for the *tensor* call site — worth revisiting if a hot path
+ever calls the library directly.
+
+**What was tricky.** Swapping `src/tensor/error-bound.ts` back and forth with `git checkout` to get a "before"
+build. I restored it each time and rebuilt, and end-of-step `git status --short` showed only `tests/stdlib/
+error-bound.test.mjs` modified (the overflow pins, committed next) — no leftover swap.
+
+**What warrants a second pair of eyes.** Whether 13–24 ns per call matters for Tix: `evaluate` walks elements and
+operators, one bound call per operator per element, so the cost is proportional to the same count the evaluator
+already pays tens of ns for. If a future lane makes the tracked path the default for every check, the curried
+form is the escape hatch.
+
+**Code review instructions.** `node ttmp/.../scripts/02-binding-cost.mjs` on this build; the three `old body`
+numbers come from a copy of the pre-move code inside the script, which is labelled as such.
+
+## Step 6 — the acceptance run (2026-11-28, ~19:50)
+
+**Summary.** Ran the whole acceptance on the working tree: build, the coordinator's baselines check, all five
+suites one file at a time (no `*-gpu`), `tsc`, `build-site`, `format:check`, and the framework surface count.
+
+**What I did.**
+
+```sh
+npm run build
+node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check
+for d in framework stdlib workbench tensor typed; do for f in tests/$d/*.test.mjs; do
+  case $f in *-gpu.test.mjs) continue;; esac; node --test "$f"; done; done
+npm run check
+npm run format:check
+node tools/build-site.mjs
+```
+
+**Why.** The brief's acceptance list, all of it, on the code that will be the last commit.
+
+**What worked.**
+
+- Baselines: `no differences from …/various/baselines/main.json` (followed by the baseline script's own timing
+  line for `inline` on `attention`, which is the script's diagnostic, not a difference).
+- Suites, one file at a time, pass/fail: framework 232/0, stdlib 78/0, workbench 31/0, tensor 94/0, typed 248/0;
+  plus `tests/stdlib/error-bound.test.mjs` 8/0 inside the stdlib figure. 683 passing, 0 failing.
+- `npm run check`: clean. `node tools/build-site.mjs`: `dist/site built in 725 ms: app.js 3529 KiB, app.css 80 KiB,
+  50 projects, 17 chapters, 151 source files, Candela on demand 1623 KiB`.
+- Framework surface: 448 exported names (the `c0-laws.test.mjs` diagnostic), and 42,196 lines across
+  `src/framework` + `src/typed` + `src/tensor`.
+
+**What didn't work.** `npm run format:check` is not clean repo-wide: six files are unformatted —
+`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/evaluate.ts`,
+`src/typed/ir.ts`, `src/typed/model.ts`. None is a file this lane touched (the three it did touch pass), and none
+is in this lane's scope, so I left them alone.
+
+**What I learned.** The baselines' `check` prints a timing line after `no differences legal`; reading only the tail
+of its output would look like a difference report, so the acceptance line to quote is the first one.
+
+**What was tricky.** Nothing in the run itself; the Python-free shell loop for per-file pass counts was the only
+fiddly part (on Node 24 `node --test` needs files, not a directory, and the `*-gpu.test.mjs` files must be skipped
+by name).
+
+**What warrants a second pair of eyes.** That no suite changed its count because of this lane: `tests/tensor/
+tolerance.test.mjs` and `fma.test.mjs` are unedited and their 16 tests pass with the binding behind them.
+
+**Code review instructions.** Re-run the five commands above; the only expected nonzero exit is `format:check`,
+with exactly those six files and none of `src/stdlib/num/error-bound.ts`, `src/tensor/error-bound.ts`,
+`src/stdlib/index.ts`.
+
+## Step 7 — the report and the close-out (2026-11-28, ~20:00)
+
+**Summary.** Wrote `reference/02-report.md` (what the two cells do, file by file, the six decisions with the
+alternatives they reject, the measurements, the acceptance table, the one place where I read the brief differently,
+and what is left for later), checked every document's frontmatter with `docmgr validate frontmatter`, and closed the
+task list.
+
+**Why.** The brief asks for a short design note before the code (step 1) and a report at the end; the report is
+also the place a reviewer will look for the "bit-identical for binary32" evidence and for the timing decision 4C-3
+asks about.
+
+**What worked.** `docmgr validate frontmatter` accepted all four documents. The report's §6 has the two things the
+brief's final message asks for: the one line I read differently, and the "left for later" list.
+
+**What didn't work.** Nothing.
+
+**What I learned.** The single most useful artefact for a reviewer of this lane turned out to be the mutant table:
+it answers "would your test notice a wrong format?" with numbers, and it is what made me add the overflow pins.
+
+**What was tricky.** Deciding whether to *fix* the pre-existing corner where `evaluate.ts` passes the
+format-rounded `y` instead of the reference value. Fixing it changes binary32 bounds, which the brief forbids
+("bounds for binary32 are bit-identical"), so it is reported, not changed.
+
+**What warrants a second pair of eyes.** The report's §4C-C paragraph — the widening decision — since it is the one
+place where this lane's choice depends on reading guide finding 12 as overriding the brief's literal phrasing.
+
+**Code review instructions.** Read `reference/02-report.md` §3 and §4 against `design-doc/01-…` §4 and §5; they
+should agree, and any drift is a doc bug to fix before merge.

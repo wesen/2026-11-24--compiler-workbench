@@ -33,6 +33,12 @@ parameter by checking that each bound is a valid upper bound on generated evalua
 
 Lane 4C of the IRWB-083 phase 1 consolidation (design decision D4, guide section 7.1).
 
+**Status: complete.** The move, the binding and the second-format tests are merged-ready on
+`c1-4c-ds-x-irwb-087-b`: baselines print `no differences`, 683 tests pass across the five suites, `tsc` is clean
+and `tools/build-site.mjs` builds. Documents: `design-doc/01-design-note-…` (written first),
+`reference/02-report.md` (the outcome, the measurements and what is left for later), `reference/01-diary.md`
+(steps 1-7), `scripts/01-03` (the format mutants and the two cost probes).
+
 ## Key Links
 
 - **Related Files**: See frontmatter RelatedFiles field
