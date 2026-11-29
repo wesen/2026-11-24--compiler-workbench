@@ -1,0 +1,58 @@
+=== Typed: first-steps
+r0 first_steps 4a88b1ef functions=?
+  O2 step cfg       r0 edits=0 changed=false
+  O2 step fold      r1 edits=1 changed=true check=80/80
+  O2 step simplify  r1 edits=0 changed=false
+  O2 step constprop r2 edits=1 changed=true check=80/80
+  O2 step fold      r2 edits=0 changed=false
+  O2 step simplify  r3 edits=1 changed=true check=80/80
+  O2 step dce       r4 edits=1 changed=true check=80/80
+  O2 step cfg       r4 edits=0 changed=false
+  O2 step licm      r4 edits=0 changed=false
+  O2 step lvn       r4 edits=0 changed=false
+  O2 step strength  r4 edits=0 changed=false
+  O2 step bce       r4 edits=0 changed=false
+  O2 step subst     r4 edits=0 changed=false
+  O2 step subst     r4 edits=0 changed=false
+  O2 step dce       r4 edits=0 changed=false
+  O2 step cfg       r4 edits=0 changed=false
+  revisions recorded: 4 (census: fold:1 constprop:1 simplify:1 dce:1)
+lowerToImage: img:first_steps b3a73a91 insns=18 bytes=72 pairs=58
+  stepped rv32.select    -> mach:first_steps:selected ebbf7507 edits=20
+      ensures rv32.select: rv32.select holds/sampled method=contract premises=0 counts={"unit":"case","holds":80,"fails":0,"unknown":0}
+      result.evidence: holds/sampled
+  stepped rv32.allocate  -> mach:first_steps:physical 2cac7103 edits=24
+      ensures rv32.equations: rv32.equations holds/proved method=exact premises=0
+      result.evidence: holds/proved
+  stepped rv32.encode    -> img:first_steps b3a73a91 edits=18
+      ensures rv32.decodes: rv32.decodes holds/proved method=exhaustive premises=0
+      result.evidence: holds/proved
+  stepped image b3a73a91 same as lowerToImage: true; chain of 3 correspondences, composed pairs=58
+  validated rv32.lower-validated image same: true
+      ensures rv32.equations: rv32.equations holds/proved method=exact premises=0
+      ensures rv32.decodes: rv32.decodes holds/proved method=exhaustive premises=0
+      ensures typed.lower-rv32: typed.lower-rv32 holds/sampled method=contract premises=0 counts={"unit":"case","holds":80,"fails":0,"unknown":0}
+  chain stepwise: accepted image same: true
+      certificate origin=4a88b1ef result=img:first_steps@b3a73a91 relation={"kind":"exact","observe":"typed.run","anchor":"input"}
+      evidence holds/sampled parts=[rv32.select:holds/sampled, rv32.allocate:holds/proved, rv32.encode:holds/proved]
+      steps rv32.select:accepted rv32.coalesce:ineligible rv32.allocate:accepted rv32.encode:accepted; pairs=58
+  chain fused: accepted image same: true
+      certificate origin=4a88b1ef result=img:first_steps@b3a73a91 relation={"kind":"exact","observe":"typed.run","anchor":"input"}
+      evidence holds/sampled parts=[rv32.select:holds/sampled, rv32.allocate:holds/proved, rv32.encode:holds/proved]
+      steps rv32.select:accepted rv32.coalesce:ineligible rv32.allocate:accepted rv32.encode:accepted; pairs=58
+
+=== Tix: mlp
+origin tix b9c0b911 functions=mlp
+  optimizeTix inline    accepted=true changed=true evidence=tensor.inline holds/sampled method=all premises=0
+  optimizeTix split-sum accepted=true changed=true evidence=tensor.split-sum holds/sampled method=all premises=0
+  current 884a4a42
+  schedule mlp: initial kernels=2 -> k0:rows
+      plan node schedule succeeded
+      plan node decide-fuse succeeded
+      plan node fuse succeeded
+      plan node decide-loops succeeded
+      plan node loops succeeded
+  lowerTixCuda mlp: tix-cuda/mlp ee9c71d3 kernels=k0 pending="the unit only; tensor.cuda-meaning runs on the GPU in checkLowering" relation=exact
+  chain (lowering owed): undecided; origin=b9c0b911 result=tix-cuda/mlp relation={"kind":"within","observe":"tix.f32-words","anchor":"origin","bound":"tix.fixed/binary32"}
+      evidence unknown/declared reason=owed: no GPU in this probe; steps tensor.inline:accepted tensor.split-sum:accepted tensor.lower-cuda:undecided
+  runSync(inline ; split-sum) = optimizeTix: true

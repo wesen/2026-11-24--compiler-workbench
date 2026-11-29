@@ -56,3 +56,41 @@ The standing per-milestone request (quoted in IRWB-083 diary step 1) applies: ti
 - **The guide first:** in phase 1 the guide's 20 findings changed four lanes' scope and deferred one (4D); in the cleanup, three briefs had wrong premises that the cells found (the transaction path, the 19 kinds, 27 test files). Phase 2 starts from three merged layers of change, so the risk of a stale premise is higher.
 - **Phase 2 only:** phase 3's remaining lanes (3B, 3C, 3D) and the split S2 can run beside phase 2 by the design's diagram. I will decide that after the guide maps the file sets.
 - **D1–D9:** the working defaults (the user's "go ahead as you suggest"); D6 (leave `LaunchSelect` in Tix) bears on 2E.
+
+## Step 2: the guide and its 24 findings; the coordinator's decisions; wave 1 launched
+
+The guide (Opus, about 11,240 words, five probes in `scripts/`) found that most of 2A exists from the spike, but as a second runner: the chain calls the runner in owed mode and re-implements ensures and publication, so it never runs `preserves` claims or added obligations. I checked the two probes that carry the blocking findings, took the guide's recommendations as decisions, wrote the wave 1 briefs and launched four cells.
+
+### What I checked
+- **Probe 02** (`02-chain-drops-obligations.out.txt`): on five Typed passes the runner records `typed.optimization:holds/sampled` plus every `preserves` claim (`proved`, one `sampled`); the chain records only `typed.<pass>:holds/declared`. Same artifact both ways.
+- **Probe 05** (`05-coalesce-plant.out.txt`): on three projects the planted coalescing bug makes `lowerImageStepped` throw `StepRejected` at `rv32.coalesce`; the chain stepwise accepts an image (coalescing skipped, because `attemptStep` tolerates `rejected` stepwise); fused rejects. The mode law fails on a rejection, as §13.1's corrected law predicts.
+- **Probe 01** (3 rounds, 50 projects): fused/validated 1.201× geometric mean, 41 projects over 5%; stepwise/stepped 0.994×.
+
+### Decisions (the guide's decision points)
+| # | Decision |
+|---|---|
+| 2A-1 | the chain stays in `strategy/chain.ts`, on phases split out of `runApplication`; the plan interpreter is not touched |
+| 2A-2 | one `Outcome` plus `certificate`; callers read `result.artifact`, no getter |
+| 2A-3 | `attemptStep` keeps its name, takes `tolerate`, default `['ineligible']` |
+| 2A-4 | fused intermediate artifacts and correspondences made lazily |
+| 2A-5 | cost gate: ≤ 1.05× geometric mean per mode, ≥ 5 interleaved rounds; every project reported, any over 1.5× flagged |
+| 2C-1a | the lowering contract gets a `split` port and a new version |
+| 2C-1b | `split-k` leaves fused sums alone; the pinned test `split-k.test.mjs:200-226` changes, and the brief names it |
+| 2E | Typed's `variants.ts` dropped from the lane (finding 20) |
+| finding 23 | 2A's deletions of the chain's duplicate types and three unused check constructors are an acceptance item, because the stop rule depends on them |
+
+### Wave 1 (base `p2-base`)
+| Lane | Ticket | Cell |
+|---|---|---|
+| 2A, the chain on the runner | IRWB-100-A, -B | Opus (Agent, worktree `.claude/worktrees/p2-a-op-irwb-100-a`); Codex Sol medium |
+| 2E, `decision` | IRWB-101 | Codex Terra low |
+| 2C-1, split parameter, staging refusal, `split-k` on fused sums | IRWB-102 | Codex Astra medium |
+
+Briefs: `IRWB-039/scripts/29-write-briefs-p2w1.py` (2A five hours, 2E two, 2C-1 three); launcher `30-launch-p2w1.sh` (timeout 18,000 s), run with `run_in_background`. 2A's brief makes the cell write the guide's nine law statements (4.5) as `todo` tests in a first commit, then flip them.
+
+### Why
+- **Two cells for 2A:** every wave 2 lane (2B, 2C-2, 2D) calls the API 2A defines, so its design is the one choice copied by all others.
+- **Wave 2 waits for 2A's merge,** as the guide's section 9 requires: a brief written earlier would name an API that may still change.
+
+### What should be done next
+- When wave 1 returns: score with `BASEREF=p2-base`, compare the two 2A cells, merge, run `IRWB-093/scripts/02-validate-merged.sh --gpu`; then write wave 2 (2B Opus, 2C-2 Sol medium, 2D Astra medium + GLM high).

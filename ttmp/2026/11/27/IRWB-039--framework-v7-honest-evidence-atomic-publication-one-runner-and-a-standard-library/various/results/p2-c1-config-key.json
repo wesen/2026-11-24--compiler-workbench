@@ -1,0 +1,10 @@
+{
+ "IRWB-102": {
+  "task": "p2-c1",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "p2-c1-am",
+  "harness": "codex"
+ }
+}

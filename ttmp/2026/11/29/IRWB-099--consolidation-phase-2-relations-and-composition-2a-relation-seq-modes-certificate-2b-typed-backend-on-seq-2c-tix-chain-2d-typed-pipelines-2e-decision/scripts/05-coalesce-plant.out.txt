@@ -1,0 +1,10 @@
+regalloc-lab: the plant did not strike
+bytecode-vm: lowerImageStepped StepRejected at rv32.coalesce
+    stepwise accepted d8c525f5 [select:accepted coalesce:rejected allocate:accepted encode:accepted]
+    fused rejected [select:accepted coalesce:rejected allocate:undecided encode:undecided]
+sha-chacha: lowerImageStepped StepRejected at rv32.coalesce
+    stepwise accepted 667e1d17 [select:accepted coalesce:rejected allocate:accepted encode:accepted]
+    fused rejected [select:accepted coalesce:rejected allocate:undecided encode:undecided]
+lz-roundtrip: lowerImageStepped StepRejected at rv32.coalesce
+    stepwise accepted c4518ca1 [select:accepted coalesce:rejected allocate:accepted encode:accepted]
+    fused rejected [select:accepted coalesce:rejected allocate:undecided encode:undecided]
