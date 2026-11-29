@@ -375,3 +375,21 @@ decision without re-deriving it: it names `splitSig`, the shared `exprSig`, and 
 
 **Code review instructions.** Last commit `1d016d9` (code) and the two commit(s) after it (this ticket's documents and
 `scripts/01-rewrite-timing.mjs`); the report's acceptance table is the checklist.
+
+## Step 9 — The last commit, and one more timing sample
+
+**What I did.** After committing the documents (`bb78e3f`) I re-ran the acceptance on the final tree: `npm run build`,
+the baselines check, `node tools/build-site.mjs`, `npm run check`. All three printed what they printed in step 8 —
+`no differences`, `dist/site built in 762 ms`, no `tsc` output — and the timing line came out at `0.562 -> 1.536 ms`.
+`git status` is clean.
+
+**Why.** The brief checks acceptance on the last commit, and the documents are part of it.
+
+**What I learned.** That is the fifth sample of the same measurement on one machine: 1.278 (before the change),
+3.049, 2.508, 2.774, 1.536 (after). It spans 1.3–3.0 ms with the code unchanged between the last four runs, so the
+timing line is load; the probe in step 7 is the measurement of this lane's cost.
+
+**What warrants a second pair of eyes.** Nothing new.
+
+**Code review instructions.** `git log --oneline -3`: `6feab44` (design note), `1d016d9` (code and tests),
+`bb78e3f` (diary, report, tasks, changelog, probe).
