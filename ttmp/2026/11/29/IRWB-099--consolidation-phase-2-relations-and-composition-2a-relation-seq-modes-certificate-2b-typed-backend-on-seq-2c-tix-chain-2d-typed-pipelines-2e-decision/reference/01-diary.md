@@ -111,3 +111,34 @@ All three Codex cells stopped within minutes with the same report: the phase 2 g
 
 ### What I learned
 - The cells' refusal to proceed without the guide is the behaviour the brief asked for ("Read the intern guide first"); a cell that had improvised from the brief alone would have built 2A without probe 05's plant or the nine test statements.
+
+## Step 4: wave 1 scored; 2E and 2C-1 merged; 2A Sol chosen by blind review, with a port from Opus
+
+All four cells finished on the second run and scored clean (`BASEREF=3879b3f`): build, tsc, every suite, baselines no differences, no assertion removed, no oracle file touched. I merged 2E (Terra) and 2C-1 (Astra) and validated with the GPU suites; then, after a blind review of the two 2A cells, merged Sol's and launched a port of three things from Opus's.
+
+### The single-cell lanes
+| Cell | Result |
+|---|---|
+| 2E, IRWB-101 Terra low | `decision` in `framework/passes/decision.ts`, `planPass` deleted, the three schedule passes keep ids and the ensures id; names 384 → 385, lines +23 |
+| 2C-1, IRWB-102 Astra medium | `split` lowering parameter, contract `tensor.lower-cuda` v4 with a `split` port; staging refusal recorded in `fusion.ts`; `split-k` v2 leaves fused sums alone (the pinned test changed as the brief named); 28 split-source hashes identical before and after |
+
+Validation after merging both (`various/01-validate-2e-2c1.txt`): every suite passes, 8 GPU files 30/30, baselines no differences, 385 names.
+
+### The two 2A cells
+| | IRWB-100-B Sol medium | IRWB-100-A Opus |
+|---|---|---|
+| nine tests, suites, baselines | pass | pass |
+| cost gate (geomean, fused/validated, stepwise/stepped) | 0.996, 1.029 (5 rounds) | 0.984, 1.015 (7 rounds); 1.031, 0.998 (5) |
+| names | 383 | 383 |
+| lines | +87 | +342 |
+
+Both met every gate, so I asked an independent Opus reviewer to compare them blind (X = Sol, Y = Opus), with probes against both builds (kept in `scripts/review-2a/`). Its findings:
+- **Y:** a stepwise publication that throws leaves the candidate's preserved analyses cached (`chain.ts:400`, `open.pop()` before `publish()`); chain steps reject a v6 contract without an `origin` port; the fused cross-IR stage proxy breaks `Object.freeze`; no `refusedBy`, so 2D's loops would silently skip a false preservation claim.
+- **X:** `composeCertificate` requires `a.result === b.origin`, which fails whenever an explicit origin is given (2C-2's case); composed evidence nests; its nine tests are weaker (Y's tests run against X's build catch the certificate gap).
+- **Size:** X about 155 lines of code, Y about 252; the rest of the difference is comments.
+
+### Decision
+Merge X (Sol), tag `p2-2a-sol`, and port from Y: the certificate rule with `Certificate.input` and flat evidence; Y's nine tests adapted, plus a `refusedBy` test; the chain throwing on `pending` with a store, like the runner; optionally the `'eligible'` refusal phase and the module header. One Opus agent (IRWB-104, worktree `p2-a-port-irwb-103` at `p2-2a-sol`, made by me so it starts from the right base).
+
+### Why X
+Correctness first: Y's cleanup bug and the missing `refusedBy` both sit on 2D's path, and the `origin`-port rejection would hit any v6 contract on a chain; X's one gap is a small rule that Y already wrote and tested.
