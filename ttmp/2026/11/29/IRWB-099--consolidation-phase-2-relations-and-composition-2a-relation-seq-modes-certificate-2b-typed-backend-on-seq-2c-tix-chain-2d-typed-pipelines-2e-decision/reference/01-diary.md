@@ -173,3 +173,39 @@ The stop rule (design §8) needs both numbers lower than at `p2-base` after phas
 - **The base** `p2w2-base` is tagged on the commit that holds these briefs (step 3's lesson), and I check one worktree for the guide and the briefs before launching.
 
 Generator `IRWB-039/scripts/32-write-briefs-p2w2.py`; launcher `33-launch-p2w2.sh`.
+
+## Step 6: wave 2 merged (2B Opus, 2C-2 Sol, 2D Astra); the wave 3 cleanup; phase 2 complete at 377 names and 42,107 lines
+
+All four wave 2 cells finished and scored clean against `p2w2-base`. I merged 2B, 2C-2 and the Astra 2D cell, validated with the GPU suites, then did the guide's wave 3 cleanup myself from a fresh census. Both of the design's measures ended below `p2-base`, so the stop rule passes and phase 3 can start.
+
+### Wave 2
+| Lane | Cell | Lines (lane) | Names (lane) | Notes |
+|---|---|---:|---:|---|
+| 2B | IRWB-105 Opus | −177 (Typed −205) | +2 | `backendTerm`; both lowerings are its two modes; the coalescing plant rejected in both; `StepRejected` from the certificate; `steps.ts` 1,414 → 1,022 lines; `traceBack`, `correspondencePairs` moved into `ir/correspondence.ts` (the +2); cost 1.007× / 1.021× geomean |
+| 2C-2 | IRWB-106 Sol medium | −3 | 0 | `optimizeTix` on `runSync`; `TixProgram.certificate`, composed; `CudaRun.certificate`; relations with the rule's bound |
+| 2D | IRWB-107-A Astra medium | −53 (src −82) | 0 | the four loops on `pipelineTerm`; `RunContext.onStep`; `typed/strategy.ts` deleted; manager calls on first-steps O2 identical (51, in order); baselines after each loop |
+| 2D | IRWB-107-B GLM high (not merged) | −6 (src −33) | 0 | the same design; fewer deletions |
+
+**2D, Astra over GLM:** the same three small behaviour changes in both (an unknown pass name fails before any pass runs; per-step `ms` covers prepare and discharge; `runPasses`'s rejection text is the first line). Astra deletes more, tests the four refusals per entry point in both modes and both drivers, and recorded the manager-call parity.
+
+**A gap 2B reported, for later:** with selection by elimination, `lowerImageValidated`'s certificate reads `holds/declared`, although the spanning check established the end-to-end claim at `sampled`. The chain cannot say that a spanning check discharges a step's claim. This is a framework concept to design (phase 3 or 5), not a 2B bug.
+
+Validation with wave 2 merged (`various/03-validate-wave2.txt`): every suite, GPU 30/30, baselines no differences; 386 names, 42,125 lines.
+
+### Wave 3: the cleanup (coordinator)
+The census (`scripts/06-census.mjs`, `various/03-census-report.md`) lists 25 framework symbols with no importer. The types among them are named by exported signatures, which `declaration: true` needs. Of the values: `passSequence` (its callers went with 2C-2 and 2D) and `atLeast` deleted; `strongest`, `weakest`, `metricsAlgorithm`, `undeclaredWrites`, `runApplication`, `executeSteps`, `StrategyCancelled` unexported. One failure on the way: unexporting two of `runApplication`'s overloads gave `TS2383: Overload signatures must all be exported or non-exported`; the implementation signature had to lose its `export` too. Commit `85b4c35`.
+
+### Phase 2 in numbers (`various/04-validate-phase2-final.txt`)
+| | p2-base | after wave 1 | after wave 2 | final |
+|---|---:|---:|---:|---:|
+| exported names | 384 | 384 | 386 | **377** |
+| lines framework + Typed + Tix | 42,220 | 42,358 | 42,125 | **42,107** |
+
+Every suite passes (typed 271, framework 246 + 1 todo, workbench 35, tensor 106, stdlib 93, labs 73), the GPU suites 30/30, baselines no differences, the site builds.
+
+### The timing line
+The baselines script's informational timing (inline on `attention`) read 0.59 ms at `k-merged` and up to 0.728 ms during phase 2's merges. Interleaved against a `p2-base` build (`scripts/07-inline-timing.mjs`, worktree `.claude/worktrees/p2-base-ref`): 1.084, 1.026, 0.978 over three runs. No runner overhead beyond noise; the rise was machine load.
+
+### What should be done next
+- The vault report on phase 2 (report 20).
+- Phase 3 (design §7.2: 3B the differential's cases as queries, 3C definitions by content and the memo maps, 3D Tix memos; S2, `analysis-manager.ts` split), with a guide first.
