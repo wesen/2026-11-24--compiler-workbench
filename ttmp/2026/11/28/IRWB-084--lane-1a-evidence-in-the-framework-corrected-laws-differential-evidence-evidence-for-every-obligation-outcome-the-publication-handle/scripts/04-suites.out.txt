@@ -1,0 +1,7 @@
+typed: pass 248 fail 0 
+framework: pass 236 fail 3 tests/framework/cross-transformation.test.mjs
+workbench: pass 31 fail 0 
+stdlib: pass 70 fail 0 
+tensor: pass 94 fail 0 
+labs: pass 67 fail 0 
+bash $T/scripts/04-suites.sh  890.74s user 33.21s system 83% cpu 18:32.56 total

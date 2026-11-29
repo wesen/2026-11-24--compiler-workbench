@@ -144,7 +144,7 @@ test('a same-IR pass is unchanged: the result, the head it advances and the reje
     store = new IRStore();
   store.retain(before);
   const result = applyTransformationSync(cse, before, { store });
-  // exactly the fields a pass result had before the cross form existed
+  // exactly the fields a pass result had before the cross form existed, and IRWB-084's `evidence`
   assert.deepEqual(Object.keys(result).sort(), [
     'artifact',
     'before',
@@ -153,6 +153,7 @@ test('a same-IR pass is unchanged: the result, the head it advances and the reje
     'contract',
     'correspondence',
     'edits',
+    'evidence',
     'obligations',
     'pass',
     'preserved',
@@ -214,8 +215,21 @@ test('a cross-IR transformation: the output is another kind, with a completed co
   assert.equal(entry('x').to.length, 4); // x is read four times in tree code
   assert.equal(entry('sum').relation, 'compiled-to');
   assert.equal(entry('$expression').relation, 'removed'); // the arena has no instruction
+  // IRWB-084: every obligation also carries its evidence (`check`)
   assert.deepEqual(result.obligations, [
-    { phase: 'ensures', id: 'cross-test.agrees', evidence: { env: ENV } },
+    {
+      phase: 'ensures',
+      id: 'cross-test.agrees',
+      evidence: { env: ENV },
+      check: {
+        claim: 'cross-test.agrees',
+        verdict: 'holds',
+        strength: 'sampled',
+        method: 'function',
+        premises: [],
+        detail: { env: ENV },
+      },
+    },
   ]);
   // publication: the input's head is untouched and the output opened its own lineage
   assert.equal(store.head('e').revision, before.revision);
@@ -273,8 +287,22 @@ test('a pending application records its ensures as owed, runs none of them and p
   });
   assert.equal(ran, 0);
   assert.equal(result.pending, 'the code only');
+  // IRWB-084: an owed obligation's evidence is unknown, declared, with the reason it is owed
   assert.deepEqual(result.obligations, [
-    { phase: 'ensures', id: 'counted', evidence: { pending: 'the code only' }, status: 'pending' },
+    {
+      phase: 'ensures',
+      id: 'counted',
+      evidence: { pending: 'the code only' },
+      status: 'pending',
+      check: {
+        claim: 'counted',
+        verdict: 'unknown',
+        strength: 'declared',
+        method: 'declared',
+        premises: [],
+        reason: 'owed: the code only',
+      },
+    },
   ]);
   assert.equal(result.artifact.kind, 'cross-test.stack');
   assert.ok(result.correspondence.entries.length > 0);
