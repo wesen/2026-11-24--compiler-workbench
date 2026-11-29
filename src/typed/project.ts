@@ -5,8 +5,8 @@
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
 import type { PassResult } from '../framework/passes/define-pass.js';
-import { applyOutcome } from '../framework/passes/transformation.js';
-import type { Outcome } from '../framework/passes/outcome.js';
+import { attemptStep, run, seq, step } from '../framework/strategy/chain.js';
+import { orThrow } from '../framework/passes/outcome.js';
 import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
@@ -15,7 +15,7 @@ import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 import type { TypedBlocks } from './model.js';
 import { joinText } from './format.js';
-import { optimizationContract, PASSES, PIPELINES, type RevisionReport } from './passes.js';
+import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
 
 export interface ProjectMeta {
   readonly title: string;
@@ -97,6 +97,23 @@ export interface PipelineStep {
   readonly rejected?: string;
 }
 
+export function pipelineTerm(
+  names: readonly string[],
+  {
+    contract,
+    resolve,
+  }: { contract?: ReturnType<typeof optimizationContract>; resolve(name: string): TypedPass },
+) {
+  return seq(
+    ...names.map(name =>
+      attemptStep(step(resolve(name), { also: contract ? [contract] : [] }), {
+        tolerate: ['rejected', 'undecided'],
+        refusedBy: ['ensures'],
+      }),
+    ),
+  );
+}
+
 /**
  * Run a named pipeline (or a list of pass names), checking each changed revision against `origin` with the
  * optimization contract, as Compiler Workbench's `p.pipeline(x)` does with checkEach. A rejected pass leaves the
@@ -129,41 +146,32 @@ export async function runPipeline(
     ...(options.limit === undefined ? {} : { limit: options.limit }),
     ...(options.roots ? { roots: options.roots } : {}),
   });
-  let cur = options.start ?? origin;
-  const steps: PipelineStep[] = [];
-  // IRWB-092-B (1D): a refused outcome whose failing evidence part claims `preserves:<analysis>` is a false
-  // preservation claim — today's the preservation error, thrown, not recorded as a gate rejection.
-  const lyingAboutPreservation = (o: Outcome<TypedBlocks>): boolean =>
-    (o.evidence.parts ?? []).some(p => p.verdict === 'fails' && p.claim.startsWith('preserves:'));
-  for (const name of names) {
-    const pass = PASSES[name];
-    if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
-    const o = await applyOutcome(pass, cur, {
-      manager: options.manager,
-      ensures: [contract],
-      inputs: { origin },
-    });
-    if ('result' in o) {
-      const r = o.result;
-      steps.push({
-        pass: name,
-        changed: r.changed,
-        rev: r.artifact.value.rev,
-        edits: r.edits,
-        report: r.report as RevisionReport,
-        result: r,
-      });
-      cur = r.artifact;
-    } else {
-      if (o.status === 'ineligible' || lyingAboutPreservation(o)) throw o.error;
-      steps.push({
-        pass: name,
-        changed: false,
-        rev: cur.value.rev,
-        edits: 0,
-        rejected: o.error.message,
-      });
-    }
-  }
-  return { artifact: cur, steps };
+  const start = options.start ?? origin;
+  const term = pipelineTerm(names, {
+    contract,
+    resolve(name) {
+      const pass = PASSES[name];
+      if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
+      return pass;
+    },
+  });
+  const chain = await run(term, start, { manager: options.manager, origin });
+  const { artifact } = orThrow(chain);
+  let rev = start.value.rev;
+  const steps = chain.certificate.steps.map(({ outcome }, i): PipelineStep => {
+    const pass = names[i];
+    if (!('result' in outcome))
+      return { pass, changed: false, rev, edits: 0, rejected: outcome.error.message };
+    const result = outcome.result;
+    rev = result.artifact.value.rev;
+    return {
+      pass,
+      changed: result.changed,
+      rev,
+      edits: result.edits,
+      report: result.report as RevisionReport,
+      result,
+    };
+  });
+  return { artifact, steps };
 }

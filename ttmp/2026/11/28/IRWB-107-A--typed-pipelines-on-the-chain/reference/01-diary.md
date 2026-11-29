@@ -40,3 +40,25 @@ Read the phase guide, round design, merged chain and port reports, then traced t
 **What warrants a second pair of eyes** Review callback order and timestamps with unchanged or ineligible steps between deferred steps.
 
 **Code review instructions** Read the design alongside runChain and the original entry points.
+
+## 2. Move the artifact entry point
+
+runPipeline now builds a sequence of checked attempts and projects the certificate into its existing public step records. Deleted the unused plan module and its sole test.
+
+**Prompt Context** Step 1, migration one.
+
+**What I did** Used the merged strategy API and orThrow, retaining the supplied start, origin, manager and raw rejection text.
+
+**Why** The runner already handles analysis needs, publication and the refusal phase filter.
+
+**What worked** The build passed. Four refusal-matrix tests ran at this boundary, including the three entry points still on their original loops. All seven outcome-consumer tests passed.
+
+**What didn’t work** git rm src/typed/strategy.ts initially reported “index.lock: Read-only file system”. The authorized retry staged the deletion. tmux -L irwb107a new-session initially reported “Operation not permitted”; the approved dedicated session ran the oracle.
+
+**What I learned** The frozen pass registries still permit scoped test plants in the nested obligations.
+
+**What was tricky** An unchanged or refused step must report the preceding revision, including a non-r0 start.
+
+**What warrants a second pair of eyes** Inspect the no-result projection and the preservation plant, which computes loops before applying lvn.
+
+**Code review instructions** Compare each PipelineStep field with the old loop and run tests/typed/outcome-consumers.test.mjs.
