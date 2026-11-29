@@ -5,6 +5,7 @@ import {
   seededRandom,
   type CheckResult,
 } from '../framework/contracts/index.js';
+import { toCheckResult, type Evidence } from '../framework/check/index.js';
 import type { Artifact } from '../framework/core/types.js';
 import type { Relation } from '../framework/passes/transformation.js';
 import { evaluate, OutsideSample, size, type BufferValue } from './evaluate.js';
@@ -46,6 +47,54 @@ export function runningVerdict(a: number, e: number, b: number, scale = 1): Verd
 /** A reference decides something under `running` if some element has a finite value and a finite bound. */
 function conclusive(ref: BufferValue): boolean {
   return ref.data.some((a, i) => Number.isFinite(a) && ref.bound![i] < Infinity);
+}
+/**
+ * A candidate's output under `running`, with its elements' verdicts (`runningVerdict`): what `compare` reports and
+ * what the differential reads as the case's own verdict.
+ */
+interface Judged extends BufferValue {
+  readonly judged: {
+    readonly agree: number;
+    readonly inconclusive: number;
+    readonly differ: number;
+    /** The first element that differs, in index order, for `compare`'s reason. */
+    readonly first?: {
+      readonly at: number;
+      readonly expected: number;
+      readonly got: number;
+      readonly allowed: number;
+    };
+  };
+  /**
+   * The case decides nothing: no element differs, and some element has no claim. The case's claim is the conjunction
+   * of its elements' (Kleene): `differ` absorbs, `agree` needs every element, and an element with no bound is
+   * `unknown`. A shape difference is left to `compare` (a case that is not the same tensor is not undecided).
+   */
+  readonly undecided: boolean;
+}
+/** One element's verdicts of `got` against the bounded reference `ref`, and the case's own verdict (`Judged`). */
+function judged(ref: BufferValue, got: BufferValue): Judged {
+  const bound = ref.bound!;
+  let agree = 0,
+    inconclusive = 0,
+    differ = 0;
+  let first: { at: number; expected: number; got: number; allowed: number } | undefined;
+  for (let i = 0; i < ref.data.length; i++) {
+    const verdict = runningVerdict(ref.data[i], bound[i], got.data[i]);
+    if (verdict === 'agree') agree++;
+    else if (verdict === 'inconclusive') inconclusive++;
+    else {
+      differ++;
+      first ??= { at: i, expected: ref.data[i], got: got.data[i], allowed: bound[i] };
+    }
+  }
+  const sameShape = JSON.stringify(ref.shape) === JSON.stringify(got.shape);
+  return {
+    shape: got.shape,
+    data: got.data,
+    judged: { agree, inconclusive, differ, ...(first ? { first } : {}) },
+    undecided: sameShape && differ === 0 && inconclusive > 0,
+  };
 }
 export const seed = 20;
 const half = [1, 0, 0, 0, 2 ** -24, 2 ** -24, 2 ** -24];
@@ -140,12 +189,16 @@ function compare(ref: BufferValue, got: BufferValue, relation: Relation) {
   const a = relation === 'exact' ? words(ref) : ref.data,
     b = relation === 'exact' ? words(got) : got.data;
   if (relation === 'tolerance' && ref.bound) {
-    for (let i = 0; i < a.length; i++)
-      if (runningVerdict(a[i], ref.bound[i], b[i]) === 'differ')
-        return {
-          ok: false,
-          reason: `at [${coordinate(ref.shape, i)}] expected ${a[i]}, got ${b[i]}, allowed ${ref.bound[i]}`,
-        };
+    // `running`: the element verdicts were taken when the candidate was evaluated (`judged`), and a case with an
+    // inconclusive element never reaches here as a comparison. What is left is the first element that differs.
+    const elements = (got as Partial<Judged>).judged;
+    if (!elements) throw new Error('A running comparison needs the candidate to be judged');
+    const first = elements.first;
+    if (first)
+      return {
+        ok: false,
+        reason: `at [${coordinate(ref.shape, first.at)}] expected ${first.expected}, got ${first.got}, allowed ${first.allowed}`,
+      };
     return { ok: true };
   }
   for (let i = 0; i < a.length; i++) {
@@ -163,12 +216,35 @@ function compare(ref: BufferValue, got: BufferValue, relation: Relation) {
 function signature(m: Module) {
   return JSON.stringify(m.functions.map(({ name, params, shape }) => ({ name, params, shape })));
 }
+/** A verdict the gate reaches before running the differential: its cases do not reach, or cannot decide, `f`. */
+const covered = (claim: string, verdict: 'fails' | 'unknown', reason: string): CheckResult =>
+  toCheckResult({ claim, verdict, strength: 'sampled', method: 'sampled', premises: [], reason });
+/**
+ * The gate's evidence for one application, as the obligation every Tix pass carries (F27; `tixMeaning` in
+ * passes.ts). Its verdict is the framework's three-valued one (IRWB-090-B, IRWB-083 lane 1C):
+ *   - `holds` when a case agreed and none differed, `fails` when one differed, `unknown` when no case decided;
+ *   - under `running`, a case whose elements include one with no finite bound decides nothing (D5), so an element
+ *     the bound cannot speak about is never counted as agreeing;
+ *   - a program whose every case is inconclusive under `running` is `unknown`, never a rejection: nothing was
+ *     refuted (`No conclusive case for f`). Under `fixed` a function with no case with every extent nonempty is
+ *     still refused (`No comparable case for f`): the checking setup does not reach it.
+ * The result's `evidence` is the differential's tally, unchanged in shape, so a caller reads `counterexamples` and
+ * the counts as before, and its reason is the first counterexample's coordinate.
+ */
 export function meaningGate(origin: Artifact<Module>, relation: Relation, options: GateOptions = {}) {
   const rule = options.rule ?? 'fixed';
   const running = relation === 'tolerance' && rule === 'running';
+  const claim = 'tensor.meaning.' + relation + (running ? '.running' : '');
   return (before: Artifact<Module>, candidate: Artifact<Module>): CheckResult => {
     if (signature(origin.value) !== signature(candidate.value))
-      return { ok: false, reason: 'Function signatures differ' };
+      return toCheckResult({
+        claim,
+        verdict: 'fails',
+        strength: 'proved',
+        method: 'signature',
+        premises: [],
+        reason: 'Function signatures differ',
+      });
     const baseline = relation === 'exact' ? before : origin;
     const samples: Sample[] = [];
     const random = seededRandom(seed);
@@ -176,14 +252,14 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation, option
       const group = cases(fn, baseline.value.functions[i], relation, random, false, rule);
       // empty-extent cases are compared, but only a case with every extent nonempty counts as coverage
       if (!group.some(c => c.shapeValues.every(v => v > 0)))
-        return { ok: false, reason: 'No comparable case for ' + fn.name };
+        return covered(claim, 'fails', 'No comparable case for ' + fn.name);
       if (running && !group.some(c => c.shapeValues.every(v => v > 0) && conclusive(c.reference)))
-        return { ok: false, reason: 'No conclusive case for ' + fn.name };
+        return covered(claim, 'unknown', 'No conclusive case for ' + fn.name);
       samples.push(...group);
     }
     const ports = { baseline: TixIR, subject: TixIR };
     const invariant = differential<typeof ports, Sample, BufferValue>({
-      id: 'tensor.meaning.' + relation + (running ? '.running' : ''),
+      id: claim,
       version: '1',
       description: 'Compare returned tensor on origin-derived cases',
       inputs: ports,
@@ -192,14 +268,22 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation, option
       seed,
       count: samples.length,
       cases: () => samples,
-      run: (side, artifact, s) =>
-        side === 'baseline'
-          ? s.reference
-          : evaluate(artifact.value.functions.find(f => f.name === s.fn)!, s.inputs, 'f32'),
+      run: (side, artifact, s) => {
+        if (side === 'baseline') return s.reference;
+        const got = evaluate(artifact.value.functions.find(f => f.name === s.fn)!, s.inputs, 'f32');
+        // the element verdicts are taken where the candidate is evaluated, since the sample holds the bound
+        return running ? judged(s.reference, got) : got;
+      },
       compare: (a, b) => compare(a, b, relation),
+      // D5: a case with an inconclusive element decides nothing, so the tally counts it inconclusive, never agreed
+      inconclusive: outcome => running && (outcome as Partial<Judged>).undecided === true,
       describeCase: ({ fn, shapeValues, stream }) => ({ fn, shapeValues, stream, seed }),
     });
-    const evidence = runDifferential(differentialSpec(invariant), { baseline, subject: candidate });
-    return { ok: evidence.status === 'agree', reason: evidence.counterexamples[0]?.reason, evidence };
+    const tally = runDifferential(differentialSpec(invariant), { baseline, subject: candidate });
+    const evidence: Evidence = {
+      ...tally,
+      ...(tally.counterexamples[0] ? { reason: tally.counterexamples[0].reason } : {}),
+    };
+    return toCheckResult(evidence);
   };
 }

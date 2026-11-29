@@ -8,7 +8,11 @@ import { cases, meaningGate, runningVerdict, seed } from '../../dist/tensor/cont
 import { evaluate, evaluateBounded } from '../../dist/tensor/evaluate.js';
 import { constantBound, opBound, sumBound, U } from '../../dist/tensor/error-bound.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyNativePassSync, applyTransformationSync } from '../../dist/framework/passes/index.js';
+import {
+  applyNativePassSync,
+  applyOutcomeSync,
+  applyTransformationSync,
+} from '../../dist/framework/passes/index.js';
 import { createIRArtifact } from '../../dist/framework/ir/index.js';
 import { seededRandom } from '../../dist/framework/contracts/index.js';
 import { adapter, TixIR } from '../../dist/tensor/ir.js';
@@ -133,11 +137,19 @@ test('non-finite references: a case the fixed rule does not sample is compared, 
   // the signed stream makes some sums negative: log is NaN there in f64 and in f32
   const p = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=log(sum(k)x[i,k]);return y;}');
   assert.equal(checked(p, splitPass, 'tolerance', 'running').changed, true);
-  // a function with no conclusive case has no coverage
+  // a function with no conclusive case establishes nothing: `unknown` (D5, IRWB-090-B), not a rejection
   const never = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=(sum(k)x[i,k])/(x[i,0]-x[i,0]);return y;}');
+  const outcome = applyOutcomeSync(splitPass, never.current, {
+    inputs: { origin: never.origin, toleranceRule: 'running' },
+  });
+  assert.equal(outcome.status, 'undecided');
+  assert.equal(outcome.evidence.verdict, 'unknown');
+  assert.match(outcome.evidence.reason, /No conclusive case for f/);
+  // unpublished, as when it was a rejection: nothing reaches the program, and a throwing caller still throws
+  assert.equal('result' in outcome, false);
   assert.throws(
     () => checked(never, splitPass, 'tolerance', 'running'),
-    e => /No conclusive case for f/.test(e.message + JSON.stringify(e.evidence ?? '')),
+    e => e.code === 'contractRejected' && /No conclusive case for f/.test(e.message),
   );
 });
 

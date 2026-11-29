@@ -11,6 +11,7 @@ import {
   type DifferentialEvidence,
 } from '../framework/contracts/index.js';
 import type { Artifact } from '../framework/core/types.js';
+import type { Evidence } from '../framework/check/index.js';
 import {
   composeCorrespondence,
   createIRArtifact,
@@ -20,12 +21,7 @@ import {
   type CorrespondenceEntry,
   type IREntity,
 } from '../framework/ir/index.js';
-import {
-  applyTransformation,
-  PassError,
-  transformation,
-  type CrossResult,
-} from '../framework/passes/index.js';
+import { applyOutcome, transformation, type CrossResult, type Outcome } from '../framework/passes/index.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
@@ -244,6 +240,22 @@ function modesOf(kernels: readonly CudaKernel[]): Mode[] {
 }
 type CudaSample = ReturnType<typeof cudaCases>[number] & Mode;
 
+/** One checked lowering's answer (IRWB-090-B). */
+export type CudaCheck =
+  | { readonly accepted: true; readonly relation: 'exact' | 'tolerance' }
+  | {
+      readonly accepted: false;
+      readonly relation: 'exact' | 'tolerance';
+      readonly reason: string;
+      /**
+       * `rejected`: the GPU refuted the unit, and the reason is its first disagreement; `undecided`: the check could
+       * not run, so nothing about the unit was established (IRWB-090-B, IRWB-083 lane 1C).
+       */
+      readonly status: 'rejected' | 'undecided';
+      /** The contract's evidence for the unit, when there is one. */
+      readonly evidence?: Evidence;
+    };
+
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
   const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse };
   const outputs = { subject: CudaIR };
@@ -376,31 +388,57 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     fn: string,
     candidate?: Artifact<CudaUnit>,
     options?: { fuse?: boolean; manager?: AnalysisManager },
-  ) => {
+  ): Promise<CudaCheck> => {
     const relation = 'exact' as const;
     const manager = options?.manager ?? new AnalysisManager();
     const fuse = options?.fuse !== false;
+    let outcome: Outcome<Module, CudaUnit>;
     try {
-      await applyTransformation(candidate ? supplied(candidate) : lowering, baseline, {
+      outcome = await applyOutcome(candidate ? supplied(candidate) : lowering, baseline, {
         manager,
         params: { fn, fuse },
       });
-      return { accepted: true, relation };
     } catch (thrown) {
-      // the runner wraps the manager's rejection; its own error says whether the check answered or was unavailable
-      const error = thrown instanceof PassError && thrown.code === 'contractRejected' ? thrown.cause : thrown;
-      const message = error instanceof Error ? error.message : String(error);
-      if (error instanceof ContractError && error.code === 'postcondition') {
-        const checks = manager.snapshot().executions.at(-1)?.checks;
-        const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
-          | DifferentialEvidence
-          | undefined;
-        const first = evidence?.counterexamples[0];
-        const reason = first ? `${JSON.stringify(first.case)}: ${first.reason}` : message;
-        return { accepted: false, relation, reason };
-      }
-      return { accepted: false, relation, reason: 'CUDA evidence unavailable: ' + message };
+      // a fault before verification began (no CUDA device, a runner that failed): the check could not run
+      const message = thrown instanceof Error ? thrown.message : String(thrown);
+      return {
+        accepted: false,
+        relation,
+        status: 'undecided',
+        reason: 'CUDA evidence unavailable: ' + message,
+      };
     }
+    if (outcome.status === 'accepted' || outcome.status === 'unchanged') return { accepted: true, relation };
+    if (!('error' in outcome))
+      // obligations left owed (`pending`): nothing was checked, so nothing about the unit was established
+      return {
+        accepted: false,
+        relation,
+        status: 'undecided',
+        reason: 'CUDA evidence unavailable: check owed',
+        evidence: outcome.evidence,
+      };
+    // the unit was not published. Its own error says whether the GPU refuted the unit or the check could not run:
+    // the runner wraps a contract the manager rejected and keeps the manager's error as the cause
+    const error = outcome.error.cause ?? outcome.error;
+    const message = error instanceof Error ? error.message : String(error);
+    if (outcome.status === 'rejected' && error instanceof ContractError && error.code === 'postcondition') {
+      const checks = manager.snapshot().executions.at(-1)?.checks;
+      const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
+        | DifferentialEvidence
+        | undefined;
+      const first = evidence?.counterexamples[0];
+      const reason = first ? `${JSON.stringify(first.case)}: ${first.reason}` : message;
+      return { accepted: false, relation, status: 'rejected', reason, evidence: outcome.evidence };
+    }
+    // nothing was refuted: no CUDA evidence was obtained (IRWB-090-B: undecided, not a rejection)
+    return {
+      accepted: false,
+      relation,
+      status: 'undecided',
+      reason: 'CUDA evidence unavailable: ' + message,
+      evidence: outcome.evidence,
+    };
   };
   return Object.assign(check, { lowering });
 }

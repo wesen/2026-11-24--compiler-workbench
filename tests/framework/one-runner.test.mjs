@@ -290,6 +290,10 @@ function passByPass(program, names) {
   });
   return { revision: current.revision, steps };
 }
+// IRWB-090-B: a step also carries the meaning gate's evidence (tests/tensor/evidence.test.mjs). This comparison is
+// about the pass-by-pass revisions and the three fields every step has always had, so those are what it compares.
+const stepFields = ({ pass, accepted, changed, reason }) =>
+  reason === undefined ? { pass, accepted, changed } : { pass, accepted, changed, reason };
 test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program', () => {
   const dir = new URL('../../corpus/tensor/', import.meta.url);
   const lists = [
@@ -309,7 +313,7 @@ test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass r
       assert.equal(typeof got.then, 'undefined');
       const want = passByPass(p, list);
       assert.equal(got.program.current.revision, want.revision, `${name} ${list}`);
-      assert.deepEqual(got.steps, want.steps, `${name} ${list}`);
+      assert.deepEqual(got.steps.map(stepFields), want.steps, `${name} ${list}`);
       assert.equal(got.program.origin, p.origin);
       changed += got.steps.filter(s => s.changed).length;
     }
@@ -319,7 +323,7 @@ test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass r
   const cancel = T.compileTix('fn f(x:f32[1,K]):f32[1]{y[i]=sum(k)((16777216+x[i,k])-16777216);return y;}');
   const kept = T.optimizeTix(cancel, ['split-sum', 'inline']);
   assert.equal(kept.program.current, cancel.current);
-  assert.deepEqual(kept.steps, passByPass(cancel, ['split-sum', 'inline']).steps);
+  assert.deepEqual(kept.steps.map(stepFields), passByPass(cancel, ['split-sum', 'inline']).steps);
   assert.equal(kept.steps[0].accepted, false);
   assert.match(kept.steps[0].reason, /expected .* got /);
   assert.throws(() => T.optimizeTix(cancel, ['no-such-pass']), /Unknown pass/);

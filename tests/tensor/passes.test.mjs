@@ -18,10 +18,19 @@ const rejected = e => e.code === 'contractRejected' && e.evidence.disagree > 0;
 test('one genuine split candidate fails exact and passes the source-f64 tolerance', () => {
   assert.throws(() => checked(sum, splitPass, 'exact'), rejected);
   const result = optimizeTix(sum, ['split-sum', 'split-sum']);
-  assert.deepEqual(result.steps, [
-    { pass: 'split-sum', accepted: true, changed: true },
-    { pass: 'split-sum', accepted: true, changed: false },
-  ]);
+  // IRWB-090-B: a step also carries the meaning gate's evidence (tests/tensor/evidence.test.mjs); the fields it always
+  // had are pinned here, and the shape says that `evidence` is the only addition
+  assert.deepEqual(
+    result.steps.map(({ pass, accepted, changed }) => ({ pass, accepted, changed })),
+    [
+      { pass: 'split-sum', accepted: true, changed: true },
+      { pass: 'split-sum', accepted: true, changed: false },
+    ],
+  );
+  assert.deepEqual(
+    result.steps.map(s => Object.keys(s).sort()),
+    Array(2).fill(['accepted', 'changed', 'evidence', 'pass']),
+  );
   assert.notEqual(result.program.current.revision, sum.origin.revision);
   for (const k of [0, 1, 3, 4, 7, 8]) {
     const data = Float32Array.from({ length: k }, (_, i) => [1, 0, 0, 0, 2 ** -24, 2 ** -24, 2 ** -24, 1][i]);
@@ -49,7 +58,10 @@ test('passes compose across calls and preserve the source baseline', () => {
   const p = compileTix('fn f(x:f32[1,K]):f32[1]{a[i,k]=x[i,k]*1;y[i]=sum(k)a[i,k];return y;}');
   const split = optimizeTix(p, ['split-sum']).program;
   const later = optimizeTix(split, ['inline']);
-  assert.deepEqual(later.steps, [{ pass: 'inline', accepted: true, changed: true }]);
+  assert.deepEqual(
+    later.steps.map(({ pass, accepted, changed }) => ({ pass, accepted, changed })),
+    [{ pass: 'inline', accepted: true, changed: true }],
+  );
   assert.equal(later.program.origin, p.origin);
   assert.notEqual(later.program.current.revision, split.current.revision);
 });
@@ -61,14 +73,18 @@ test('a rejected optimization step reports the first counterexample and leaves t
     () => checked(p, splitPass, 'tolerance'),
     error => {
       assert.ok(rejected(error));
-      assert.deepEqual(result.steps, [
-        {
-          pass: 'split-sum',
-          accepted: false,
-          changed: false,
-          reason: error.evidence.counterexamples[0].reason,
-        },
-      ]);
+      assert.deepEqual(
+        result.steps.map(({ pass, accepted, changed, reason }) => ({ pass, accepted, changed, reason })),
+        [
+          {
+            pass: 'split-sum',
+            accepted: false,
+            changed: false,
+            reason: error.evidence.counterexamples[0].reason,
+          },
+        ],
+      );
+      assert.deepEqual(Object.keys(result.steps[0]).sort(), ['accepted', 'changed', 'evidence', 'pass', 'reason']);
       return true;
     },
   );
