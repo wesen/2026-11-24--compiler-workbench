@@ -22,9 +22,6 @@ const { projectSource, ingestProject } = await import('../../dist/typed/project.
 const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 
-// todo until the implementation commit
-const TODO = { todo: 'IRWB-116-A: before the implementation' };
-
 // ---- a toy differential: n -> f(n) on both sides; `wrong` makes the subject disagree on multiples of 3 ----
 const Num = C.defineType({
   id: 'c5.num',
@@ -49,7 +46,7 @@ const toySpec = (id, extra = {}) => ({
   ...extra,
 });
 
-test('a differential check decides as its invariant on the same ports (a toy)', TODO, async () => {
+test('a differential check decides as its invariant on the same ports (a toy)', async () => {
   for (const wrong of [0, 1]) {
     const inv = C.differential(toySpec(`c5.toy-${wrong}`));
     const check = C.differentialCheck(inv, ctx => ({ a: ctx.a, b: ctx.b }));
@@ -79,41 +76,37 @@ const meaningCheck = params =>
     claim: 'typed.optimization',
   });
 
-test(
-  'a differential check decides as its invariant on the same ports (Typed meaning, against optimizationContract)',
-  TODO,
-  async () => {
-    for (const [id, pass] of [
-      ['blend', 'cfg'],
-      ['wrong-shift', 'div-to-shift'],
-    ]) {
-      const p = project(id),
-        r0 = ingestProject(p),
-        params = { inputs: p.meta.inputs };
-      const apply = ensures =>
-        T.applyOutcome(P.PASSES[pass], r0, {
-          manager: new C.AnalysisManager(),
-          inputs: { origin: r0 },
-          ensures,
-        });
-      const viaContract = await apply([P.optimizationContract(params)]);
-      const viaCheck = await apply([meaningCheck(params)]);
-      assert.equal(viaCheck.status, viaContract.status, `${id}: the same decision`);
-      assert.equal(viaCheck.status, pass === 'div-to-shift' ? 'rejected' : 'accepted');
-      const want = K.tallyOf(viaContract.evidence),
-        got = K.tallyOf(viaCheck.evidence);
-      assert.ok(want && typeof want.agree === 'number', `${id}: the contract's tally`);
-      assert.deepEqual(got, want, `${id}: the same tally`);
-      // the tally is also what the invariant gives on the ports the check bound
-      const candidate = viaCheck.status === 'accepted' ? viaCheck.result.artifact : viaCheck.candidate;
-      const direct = (await meaningKept(params).check(null, { origin: r0, candidate })).evidence;
-      assert.deepEqual(got, direct, `${id}: the invariant on the same ports`);
-      const ensures = viaCheck.obligations.find(o => o.phase === 'ensures').check;
-      assert.equal(ensures.claim, 'typed.optimization', 'the claim readers key on (5E-4)');
-      assert.equal(ensures.verdict, viaContract.obligations.find(o => o.phase === 'ensures').check.verdict);
-    }
-  },
-);
+test('a differential check decides as its invariant on the same ports (Typed meaning, against optimizationContract)', async () => {
+  for (const [id, pass] of [
+    ['blend', 'cfg'],
+    ['wrong-shift', 'div-to-shift'],
+  ]) {
+    const p = project(id),
+      r0 = ingestProject(p),
+      params = { inputs: p.meta.inputs };
+    const apply = ensures =>
+      T.applyOutcome(P.PASSES[pass], r0, {
+        manager: new C.AnalysisManager(),
+        inputs: { origin: r0 },
+        ensures,
+      });
+    const viaContract = await apply([P.optimizationContract(params)]);
+    const viaCheck = await apply([meaningCheck(params)]);
+    assert.equal(viaCheck.status, viaContract.status, `${id}: the same decision`);
+    assert.equal(viaCheck.status, pass === 'div-to-shift' ? 'rejected' : 'accepted');
+    const want = K.tallyOf(viaContract.evidence),
+      got = K.tallyOf(viaCheck.evidence);
+    assert.ok(want && typeof want.agree === 'number', `${id}: the contract's tally`);
+    assert.deepEqual(got, want, `${id}: the same tally`);
+    // the tally is also what the invariant gives on the ports the check bound
+    const candidate = viaCheck.status === 'accepted' ? viaCheck.result.artifact : viaCheck.candidate;
+    const direct = (await meaningKept(params).check(null, { origin: r0, candidate })).evidence;
+    assert.deepEqual(got, direct, `${id}: the invariant on the same ports`);
+    const ensures = viaCheck.obligations.find(o => o.phase === 'ensures').check;
+    assert.equal(ensures.claim, 'typed.optimization', 'the claim readers key on (5E-4)');
+    assert.equal(ensures.verdict, viaContract.obligations.find(o => o.phase === 'ensures').check.verdict);
+  }
+});
 
 // ---- a cross-IR toy for coverage (expression -> stack code), as cross-transformation.test.mjs builds it ----
 const validateStack = value => {
@@ -199,74 +192,83 @@ const coverageContract = coverage =>
     ensures: [],
   });
 
-test(
-  "a coverage check refuses an empty mapping under nonempty, accepts it under partial, with the manager's record",
-  TODO,
-  async () => {
-    for (const coverage of ['nonempty', 'partial', 'source', 'target', 'both'])
-      for (const empty of [false, true]) {
-        const manager = new C.AnalysisManager();
-        const viaContract = await T.applyOutcome(
-          lowering({ empty, ensures: [coverageContract(coverage)] }),
-          r0(),
-          {
-            manager,
-          },
-        );
-        const check = K.coverage({
-          id: 'compiled',
-          relation: 'compiled-to',
-          coverage,
-          from: L.ExpressionIR,
-          to: StackIR,
-        });
-        const viaCheck = await T.applyOutcome(lowering({ empty, ensures: [check] }), r0(), {
-          manager: new C.AnalysisManager(),
-        });
-        const label = `${coverage}, ${empty ? 'empty' : 'full'} mapping`;
-        assert.equal(viaCheck.status, viaContract.status, `${label}: the same decision`);
-        const contractEvidence = viaContract.obligations[0].check,
-          checkEvidence = viaCheck.obligations[0].check;
-        assert.equal(checkEvidence.claim, 'compiled');
-        assert.equal(checkEvidence.method, 'coverage');
-        assert.equal(checkEvidence.strength, 'proved');
-        if (viaContract.status === 'accepted') {
-          const record = manager
-            .snapshot()
-            .executions.at(-1)
-            .checks.find(c => c.phase === 'correspondence').evidence;
-          assert.deepEqual(checkEvidence.detail, record, `${label}: the record the manager validated`);
-          assert.equal(checkEvidence.verdict, 'holds');
-        } else {
-          assert.equal(checkEvidence.verdict, 'fails');
-          assert.equal(checkEvidence.reason, contractEvidence.reason, `${label}: the manager's message`);
-        }
-      }
-    // the brief's two cases, by name
-    const under = async coverage =>
-      (
-        await T.applyOutcome(
-          lowering({
-            empty: true,
-            ensures: [
-              K.coverage({
-                id: 'compiled',
-                relation: 'compiled-to',
-                coverage,
-                from: L.ExpressionIR,
-                to: StackIR,
-              }),
-            ],
-          }),
-          r0(),
-        )
-      ).status;
-    assert.equal(await under('nonempty'), 'rejected');
-    assert.equal(await under('partial'), 'accepted');
-  },
-);
+// A mapping with no entry at all. The runner completes a producer's correspondence over both entity lists (every
+// unmapped entity becomes a removed or inserted entry), so a runner-built record is never empty in `checkCoverage`'s
+// sense; an empty one reaches a requirement only through a supplied correspondence (the option both forms take,
+// which the spanning check uses).
+const emptied = app => ({ ...app.correspondence, entries: [] });
 
-test('correspondenceFailure answers what the manager throws, as a reason', TODO, () => {
+test("a coverage check refuses an empty mapping under nonempty, accepts it under partial, with the manager's record", async () => {
+  for (const coverage of ['nonempty', 'partial', 'source', 'target', 'both'])
+    for (const mapping of ['full', 'empty', 'empty producer list']) {
+      const option = mapping === 'empty' ? { correspondence: emptied } : {};
+      const t = ensures => lowering({ empty: mapping === 'empty producer list', ensures });
+      const manager = new C.AnalysisManager();
+      const viaContract = await T.applyOutcome(
+        t([K.contractCheck(coverageContract(coverage), option)]),
+        r0(),
+        { manager },
+      );
+      const check = K.coverage({
+        id: 'compiled',
+        relation: 'compiled-to',
+        coverage,
+        from: L.ExpressionIR,
+        to: StackIR,
+        ...option,
+      });
+      const viaCheck = await T.applyOutcome(t([check]), r0());
+      const label = `${coverage}, ${mapping}`;
+      assert.equal(viaCheck.status, viaContract.status, `${label}: the same decision`);
+      const contractEvidence = viaContract.obligations[0].check,
+        checkEvidence = viaCheck.obligations[0].check;
+      assert.equal(checkEvidence.claim, 'compiled');
+      assert.equal(checkEvidence.method, 'coverage');
+      assert.equal(checkEvidence.strength, 'proved');
+      if (viaContract.status === 'accepted') {
+        const record = manager
+          .snapshot()
+          .executions.at(-1)
+          .checks.find(c => c.phase === 'correspondence').evidence;
+        assert.deepEqual(checkEvidence.detail, record, `${label}: the record the manager validated`);
+        assert.equal(checkEvidence.verdict, 'holds');
+      } else {
+        assert.equal(checkEvidence.verdict, 'fails');
+        assert.equal(checkEvidence.reason, contractEvidence.reason, `${label}: the manager's message`);
+      }
+    }
+  // the brief's two cases, by name
+  const under = async coverage =>
+    (
+      await T.applyOutcome(
+        lowering({
+          ensures: [
+            K.coverage({
+              id: 'compiled',
+              relation: 'compiled-to',
+              coverage,
+              from: L.ExpressionIR,
+              to: StackIR,
+              correspondence: emptied,
+            }),
+          ],
+        }),
+        r0(),
+      )
+    ).status;
+  assert.equal(await under('nonempty'), 'rejected');
+  assert.equal(await under('partial'), 'accepted');
+  // the manager's message is the check's reason
+  const o = await T.applyOutcome(
+    lowering({
+      ensures: [K.coverage({ id: 'compiled', from: L.ExpressionIR, to: StackIR, correspondence: emptied })],
+    }),
+    r0(),
+  );
+  assert.equal(o.obligations[0].check.reason, 'Correspondence mapping is empty', 'nonempty by default');
+});
+
+test('correspondenceFailure answers what the manager throws, as a reason', () => {
   assert.equal(typeof IR.correspondenceFailure, 'function');
   const from = r0(),
     to = C.createArtifact(StackIR, 'stack:e', lower(from.value).output);
@@ -276,7 +278,8 @@ test('correspondenceFailure answers what the manager throws, as a reason', TODO,
     relation: 'compiled-to',
     from: { artifact: from.id, revision: from.revision },
     to: { artifact: to.id, revision: to.revision },
-    sourceEntities: L.ExpressionIR.entities(from.value),
+    // ExpressionIR declares no entities, so only the target side is compared with its type's
+    sourceEntities: ['x', 'y'],
     targetEntities: StackIR.entities(to.value),
     entities: [],
     evidence: null,
@@ -300,80 +303,74 @@ test('correspondenceFailure answers what the manager throws, as a reason', TODO,
 const keyed = (id, decide, extra = {}) =>
   toySpec(id, { baselineKey: () => 'base', subjectKey: (v, n) => `${v}:${n}`, decide, ...extra });
 
-test(
-  'an executor that rejects: the check is unknown, the application undecided, nothing memoized',
-  TODO,
-  async () => {
-    const noGpu = () => Promise.reject(new Error('no GPU: host unreachable'));
-    const inv = C.differential(keyed('c5.unavailable', noGpu));
-    const check = C.differentialCheck(inv, ctx => ({ a: ctx.a, b: ctx.b }));
-    C.differentialStats(true);
-    const e = await check.run({ a: 0, b: 0 });
-    assert.equal(e.verdict, 'unknown');
-    assert.equal(e.reason, 'no GPU: host unreachable');
-    assert.equal(e.detail.undecided, 12);
-    assert.equal(e.detail.agree + e.detail.disagree + e.detail.inconclusive, 0);
-    assert.deepEqual(e.counts, { unit: 'case', holds: 0, fails: 0, unknown: 12 });
-    assert.equal(C.differentialStats(true).delegated, 0, 'nothing delegated');
-    // nothing memoized: the next run hands every case to its executor again
-    const seen = [];
-    const later = C.differential(
-      keyed('c5.unavailable', (_inputs, cases, todo) => {
-        seen.push(...todo);
-        return Promise.resolve(todo.map(() => ({ v: 'agree' })));
+test('an executor that rejects: the check is unknown, the application undecided, nothing memoized', async () => {
+  const noGpu = () => Promise.reject(new Error('no GPU: host unreachable'));
+  const inv = C.differential(keyed('c5.unavailable', noGpu));
+  const check = C.differentialCheck(inv, ctx => ({ a: ctx.a, b: ctx.b }));
+  C.differentialStats(true);
+  const e = await check.run({ a: 0, b: 0 });
+  assert.equal(e.verdict, 'unknown');
+  assert.equal(e.reason, 'no GPU: host unreachable');
+  assert.equal(e.detail.undecided, 12);
+  assert.equal(e.detail.agree + e.detail.disagree + e.detail.inconclusive, 0);
+  assert.deepEqual(e.counts, { unit: 'case', holds: 0, fails: 0, unknown: 12 });
+  assert.equal(C.differentialStats(true).delegated, 0, 'nothing delegated');
+  // nothing memoized: the next run hands every case to its executor again
+  const seen = [];
+  const later = C.differential(
+    keyed('c5.unavailable', (_inputs, cases, todo) => {
+      seen.push(...todo);
+      return Promise.resolve(todo.map(() => ({ v: 'agree' })));
+    }),
+  );
+  const again = await C.differentialCheck(later, ctx => ctx).run({ a: 0, b: 0 });
+  assert.deepEqual(
+    seen,
+    Array.from({ length: 12 }, (_, i) => i),
+  );
+  assert.equal(again.verdict, 'holds');
+  assert.equal(again.detail.undecided, undefined, "a tally without undecided cases is today's");
+  // the invariant path keeps today's behaviour: the rejection propagates (a fresh spec: the one above now has
+  // every verdict memoized)
+  const invariant = C.differential(keyed('c5.unavailable-invariant', noGpu));
+  await assert.rejects(Promise.resolve(invariant.check(null, { a: 0, b: 0 })), /no GPU/);
+  // through the runner: the application is undecided, and the tally is found in its evidence
+  const t = lowering({
+    ensures: [
+      C.differentialCheck(C.differential(keyed('c5.unavailable-app', noGpu)), () => ({ a: 0, b: 0 }), {
+        claim: 'c5.gpu',
       }),
-    );
-    const again = await C.differentialCheck(later, ctx => ctx).run({ a: 0, b: 0 });
-    assert.deepEqual(
-      seen,
-      Array.from({ length: 12 }, (_, i) => i),
-    );
-    assert.equal(again.verdict, 'holds');
-    assert.equal(again.detail.undecided, undefined, "a tally without undecided cases is today's");
-    // the invariant path keeps today's behaviour: the rejection propagates
-    await assert.rejects(Promise.resolve(inv.check(null, { a: 0, b: 0 })), /no GPU/);
-    // through the runner: the application is undecided, and the tally is found in its evidence
-    const t = lowering({
-      ensures: [
-        C.differentialCheck(C.differential(keyed('c5.unavailable-app', noGpu)), () => ({ a: 0, b: 0 }), {
-          claim: 'c5.gpu',
-        }),
-      ],
-    });
-    const o = await T.applyOutcome(t, r0());
-    assert.equal(o.status, 'undecided');
-    assert.equal(o.evidence.verdict, 'unknown');
-    assert.equal(o.obligations[0].check.reason, 'no GPU: host unreachable');
-    assert.equal(K.tallyOf(o.evidence).undecided, 12);
-  },
-);
+    ],
+  });
+  const o = await T.applyOutcome(t, r0());
+  assert.equal(o.status, 'undecided');
+  assert.equal(o.evidence.verdict, 'unknown');
+  assert.equal(o.obligations[0].check.reason, 'no GPU: host unreachable');
+  assert.equal(K.tallyOf(o.evidence).undecided, 12);
+});
 
-test(
-  'an executor that rejects after a replayed disagreement: the check fails on the decided case',
-  TODO,
-  async () => {
-    // first run: case 0 disagrees, decided by the executor and memoized under a subject key shared by both runs
-    const subjectKey = (v, n) => (n === 0 ? 'shared' : `${v}:${n}`);
-    const first = C.differential(
-      keyed(
-        'c5.replayed',
-        (_i, _c, todo) =>
-          Promise.resolve(todo.map(i => (i === 0 ? { v: 'disagree', reason: 'case 0' } : { v: 'agree' }))),
-        { subjectKey },
-      ),
-    );
-    assert.equal((await C.differentialCheck(first, ctx => ctx).run({ a: 0, b: 0 })).verdict, 'fails');
-    const second = C.differential(
-      keyed('c5.replayed', () => Promise.reject(new Error('gone')), { subjectKey }),
-    );
-    const e = await C.differentialCheck(second, ctx => ctx).run({ a: 0, b: 2 });
-    assert.equal(e.verdict, 'fails', 'a counterexample decided before is a proof of failure');
-    assert.equal(e.detail.disagree, 1);
-    assert.equal(e.detail.undecided, 11);
-  },
-);
+test('an executor that rejects after a replayed disagreement: the check fails on the decided case', async () => {
+  // first run: case 0 disagrees, decided by the executor and memoized under a subject key shared by both runs
+  const subjectKey = (v, n) => (n === 0 ? 'shared' : `${v}:${n}`);
+  const first = C.differential(
+    keyed(
+      'c5.replayed',
+      (_i, _c, todo) =>
+        Promise.resolve(todo.map(i => (i === 0 ? { v: 'disagree', reason: 'case 0' } : { v: 'agree' }))),
+      { subjectKey },
+    ),
+  );
+  assert.equal((await C.differentialCheck(first, ctx => ctx).run({ a: 0, b: 0 })).verdict, 'fails');
+  const second = C.differential(
+    keyed('c5.replayed', () => Promise.reject(new Error('gone')), { subjectKey }),
+  );
+  const e = await C.differentialCheck(second, ctx => ctx).run({ a: 0, b: 2 });
+  assert.equal(e.verdict, 'fails', 'a counterexample decided before is a proof of failure');
+  assert.equal(e.detail.disagree, 1);
+  assert.equal(e.detail.undecided, 11);
+});
 
-test('a fault in cases, run or compare still throws under the check', TODO, async () => {
+test('a fault in cases, run or compare still throws under the check', async () => {
   const boom = what => () => {
     throw new Error(`${what} fault`);
   };
@@ -392,7 +389,7 @@ test('a fault in cases, run or compare still throws under the check', TODO, asyn
   await assert.rejects(Promise.resolve(short.run({ a: 0, b: 0 })), /decide returned 1 of 12/);
 });
 
-test('tallyOf finds a tally at depth', TODO, () => {
+test('tallyOf finds a tally at depth', () => {
   const tally = C.runDifferential(toySpec('c5.tally'), { a: 0, b: 0 });
   const leaf = {
     claim: 'x',
@@ -420,7 +417,7 @@ test('tallyOf finds a tally at depth', TODO, () => {
   assert.equal(K.tallyOf(undefined), undefined);
 });
 
-test("5E-7: a malformed candidate is refused without a contract's port validation", TODO, async () => {
+test("5E-7: a malformed candidate is refused without a contract's port validation", async () => {
   let ran = 0;
   const counting = { id: 'c5.counting', check: () => (ran++, { ok: true }) };
   const bad = () => lowering({ output: { code: [{ id: 7, op: 'add' }] }, ensures: [counting] });
