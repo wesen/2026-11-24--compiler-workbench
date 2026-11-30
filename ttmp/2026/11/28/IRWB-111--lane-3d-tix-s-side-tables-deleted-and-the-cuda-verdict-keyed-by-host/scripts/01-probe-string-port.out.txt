@@ -1,0 +1,10 @@
+OK   the manager accepts a string input port bound to an invariant port
+OK   subjectKey sees the host: ["gpu-a","gpu-a","gpu-a","gpu-b","gpu-b","gpu-b"]
+OK   decide sees the host in its inputs: ["gpu-a","gpu-b"]
+OK   decide sees exactly the declared ports: ["candidate","host","origin"]
+OK   a third check on a known host replays instead of deciding again: 0 new decides
+OK   runDifferential (the direct path) hands the port to subjectKey too: [["9c1ae7fcf4f17da7a73f8bc62082f55f43f3e688d3ae580f224766326f414a8a","gpu-c"],["9c1ae7fcf4f17da7a73f8bc62082f55f43f3e688d3ae580f224766326f414a8a","gpu-c"],["9c1ae7fcf4f17da7a73f8bc62082f55f43f3e688d3ae580f224766326f414a8a","gpu-c"]]
+OK   an undefined port value is refused before the check: refused: IR data cannot contain undefined
+OK   an empty string port value is accepted: accepted
+OK   a missing port is refused: refused: Port names do not match contract
+stats { baselineRuns: 3, subjectRuns: 3, replayed: 3, delegated: 9 }
