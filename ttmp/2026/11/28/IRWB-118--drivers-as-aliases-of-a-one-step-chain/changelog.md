@@ -3,3 +3,7 @@
 ## 2026-11-30
 
 - Initial workspace created
+
+## 2026-11-30
+
+Committed the design and driver equivalence law. Recorded the pre-move acceptance checkpoint and saved the source move pending the three caller edits.
