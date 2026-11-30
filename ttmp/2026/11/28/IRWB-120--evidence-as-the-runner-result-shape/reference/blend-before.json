@@ -1,0 +1,223 @@
+{
+  "pipeline": "O2",
+  "r0": {
+    "blocks": 4,
+    "stmts": 10,
+    "values": 28,
+    "locals": 8
+  },
+  "head": {
+    "blocks": 4,
+    "stmts": 9,
+    "values": 24,
+    "locals": 9
+  },
+  "rev": 6,
+  "steps": [
+    {
+      "pass": "cfg",
+      "changed": false,
+      "rev": 0,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "fold",
+      "changed": true,
+      "rev": 1,
+      "edits": 1,
+      "kinds": {
+        "replace": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "simplify",
+      "changed": true,
+      "rev": 2,
+      "edits": 1,
+      "kinds": {
+        "replace": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "constprop",
+      "changed": true,
+      "rev": 3,
+      "edits": 1,
+      "kinds": {
+        "replace": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "fold",
+      "changed": false,
+      "rev": 3,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "simplify",
+      "changed": false,
+      "rev": 3,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "dce",
+      "changed": true,
+      "rev": 4,
+      "edits": 1,
+      "kinds": {
+        "remove": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        10,
+        9
+      ]
+    },
+    {
+      "pass": "cfg",
+      "changed": false,
+      "rev": 4,
+      "edits": 0,
+      "stmts": [
+        9,
+        9
+      ]
+    },
+    {
+      "pass": "licm",
+      "changed": true,
+      "rev": 5,
+      "edits": 3,
+      "kinds": {
+        "local": 1,
+        "insert": 1,
+        "replace": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        9,
+        10
+      ]
+    },
+    {
+      "pass": "lvn",
+      "changed": false,
+      "rev": 5,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "strength",
+      "changed": false,
+      "rev": 5,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "bce",
+      "changed": false,
+      "rev": 5,
+      "edits": 0,
+      "stmts": [
+        10,
+        10
+      ]
+    },
+    {
+      "pass": "subst",
+      "changed": true,
+      "rev": 6,
+      "edits": 2,
+      "kinds": {
+        "replace": 1,
+        "remove": 1
+      },
+      "fns": 1,
+      "check": "agree",
+      "stmts": [
+        10,
+        9
+      ]
+    },
+    {
+      "pass": "subst",
+      "changed": false,
+      "rev": 6,
+      "edits": 0,
+      "stmts": [
+        9,
+        9
+      ]
+    },
+    {
+      "pass": "dce",
+      "changed": false,
+      "rev": 6,
+      "edits": 0,
+      "stmts": [
+        9,
+        9
+      ]
+    },
+    {
+      "pass": "cfg",
+      "changed": false,
+      "rev": 6,
+      "edits": 0,
+      "stmts": [
+        9,
+        9
+      ]
+    }
+  ],
+  "final": {
+    "total": 100,
+    "agree": 100,
+    "disagree": 0,
+    "inconclusive": 0,
+    "counterexamples": []
+  },
+  "ms": {
+    "pipeline": 60,
+    "final": 5,
+    "total": 74
+  }
+}
