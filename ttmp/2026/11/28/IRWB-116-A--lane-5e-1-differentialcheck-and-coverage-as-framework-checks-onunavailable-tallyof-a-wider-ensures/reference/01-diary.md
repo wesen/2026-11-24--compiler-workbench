@@ -103,3 +103,121 @@ The three items of the design note's section 6.
 
 Read the design note; run `node <ticket>/scripts/01-measures.mjs` and `node <ticket>/scripts/02-malformed-candidate.mjs`
 from the worktree root after `npm run build`.
+
+## Step 2: the tests, as `todo`
+
+I wrote `tests/framework/c5-obligations.test.mjs` before the implementation, every test with a `todo` option, and
+committed it (`4d7b481`). It reaches the new names through namespace imports (`C.differentialCheck`, `K.coverage`,
+`K.tallyOf`, `IR.correspondenceFailure`), so the file loads while they are missing and each test fails as a `todo`.
+
+### What I did
+
+Nine tests: the differential check against its invariant on a toy (agreeing, disagreeing, a chosen claim); Typed's
+`meaningKept` as a check against `optimizationContract` on the same pass application (`blend`/`cfg` accepted,
+`wrong-shift`/`div-to-shift` rejected), comparing statuses and tallies; coverage against a contract with only a
+correspondence requirement, under all five coverage values; `correspondenceFailure`'s messages; an executor that
+rejects (the check `unknown`, nothing delegated or memoized, the invariant still rejecting, an application
+`undecided`); a replayed disagreement under a rejecting executor; faults; `tallyOf` at depth; and 5E-7.
+
+### Why
+
+The brief asks for the tests first, as `todo`.
+
+### What worked
+
+`node --test tests/framework/c5-obligations.test.mjs` at this commit: `todo 9`, `pass 0`, `fail 0`. Eight fail inside
+(`TypeError: C.differentialCheck is not a function`, `K.coverage is not a function`, `K.tallyOf is not a function`);
+the 5E-7 test passes already, as it should, since it pins existing behaviour (probe 02).
+
+### What didn't work
+
+Nothing at this step.
+
+### What I learned
+
+Named imports of a missing export fail the whole module at link time; namespace imports let `todo` tests fail one by
+one.
+
+### What was tricky
+
+Nothing.
+
+### What warrants a second pair of eyes
+
+Whether comparing with `optimizationContract` on one application is the right "same ports" test: the contract binds
+`origin` from `inputs.origin` and the check from `app.origin`, which the runner sets from the same `inputs.origin`.
+
+### Code review instructions
+
+`git show 4d7b481`.
+
+## Step 3: the implementation; three test fixes; probe 03 (an empty producer list is not an empty mapping)
+
+### What I did
+
+- `ir/correspondence.ts`: `correspondenceFailure`, the manager's `validateCorrespondence` body moved verbatim, each
+  `throw new ContractError('correspondence', m)` now `return m`, in the same order; `canonical`, an IR type's
+  `entities` and `diffGraphs` still throw. Parameter types structural (`CorrespondenceRecord`, `EntityType`).
+- `contracts/analysis-manager.ts`: the private method keeps its signature and calls it, throwing the reason as the
+  same `ContractError`; its two callers are untouched; the now unused `diffGraphs` and `checkCoverage` imports go.
+- `contracts/differential.ts`: `differentialSteps` takes `{ onUnavailable }`; the tally counts undefined verdicts as
+  `undecided` (a field present only when non-zero); `differentialCheck` and `DifferentialCheck`.
+- `check/application.ts`: `coverage` and `tallyOf`.
+- `passes/transformation.ts`: `Ensures` admits `Check<Application<any, any>>` (one type, prettier split it over
+  four lines).
+- `npm run check` clean; `npm run build`; the tests with `todo` removed.
+
+### Why
+
+Design note sections 2.1-2.6.
+
+### What worked
+
+Six of nine passed at once, including the Typed comparison (same status and same tally as `optimizationContract`
+for `blend`/`cfg` and `wrong-shift`/`div-to-shift`) and the replayed-disagreement case.
+
+### What didn't work
+
+Three failures, all in the tests:
+
+1. `a coverage check refuses an empty mapping under nonempty...`: `AssertionError: ... actual: 'accepted', expected:
+   'rejected'`. Probe `scripts/03-empty-mapping.mjs` shows why: when a cross-IR `prepare` returns `correspondence:
+   []`, the runner completes the correspondence over both entity lists, so every source entity gets a `removed`
+   entry and every target entity an `inserted` one. `checkCoverage`'s `empty` means "no entry names any entity", so
+   a completed record is never empty, and both the manager and the coverage check accept it under `nonempty`. The
+   equivalence loop had passed (both forms agreed); only my expectation was wrong. Fix: the "empty mapping" is now a
+   supplied correspondence with no entries (`correspondence: app => ({ ...app.correspondence, entries: [] })`),
+   given to both `coverage` and `contractCheck` (which takes the same option); the producer's empty list is kept as a
+   third mapping case, where both accept.
+2. `correspondenceFailure answers...`: `TypeError: L.ExpressionIR.entities is not a function`. The labs expression
+   IR declares no entities. Fixed the test's record (a source list the check does not compare).
+3. `an executor that rejects...`: `Missing expected rejection` on `inv.check(...)`. The test's second run had
+   memoized every verdict under the same spec id, so the invariant replayed them and never called `decide`. Fixed
+   with a fresh spec id for the invariant's case.
+
+### What I learned
+
+The `nonempty` coverage of a requirement is vacuous on records the runner completes: it can refuse only a supplied
+correspondence. This is a finding for 5E-2 (guide 2.8 and finding 13 count `nonempty` among the substantive parts).
+
+### What was tricky
+
+Telling a wrong expectation from a wrong implementation in failure 1: the equivalence loop passing with both forms
+accepting is what showed the implementation agreed with the manager.
+
+### What warrants a second pair of eyes
+
+The finding above: whether any path builds an incomplete record (a derivation is checked against its own coverage
+by `correspondenceFromDerivation`, `tests/framework/derivation.test.mjs:141`).
+
+### Code review instructions
+
+`git show 83fda14`; `node <ticket>/scripts/03-empty-mapping.mjs`.
+
+## Step 4: three parameter types unexported
+
+The lane's first measurement gave 381 framework declarations (373 + 8), three more than the guide's +5: the
+structural types `CorrespondenceRecord`, `EntityType` and `CoverageRequirement` were exported. Nothing outside their
+module names them (callers pass object literals), and TypeScript's declaration emit keeps a module-local interface
+used in an exported signature (as `differential.ts`'s `CaseComparison` already shows), so I unexported them:
+378 declarations, 383 by the old rule. `npm run check` clean; c5-obligations 9/9. Commit `82fe4f5`.
