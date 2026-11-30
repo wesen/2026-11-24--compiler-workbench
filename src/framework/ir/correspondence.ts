@@ -41,7 +41,7 @@ export function checkCoverage(
  * IRWB-116-A: a correspondence record as a contract states it (the v6 `Correspondence` is one), and the part of an IR
  * type its validation reads. Structural, so that `ir/` needs nothing from `contracts/`.
  */
-export interface CorrespondenceRecord {
+interface CorrespondenceRecord {
   readonly id: string;
   readonly relation: string;
   readonly from: RevisionRef;
@@ -50,7 +50,7 @@ export interface CorrespondenceRecord {
   readonly targetEntities?: readonly string[];
   readonly entities?: readonly { readonly from: readonly string[]; readonly to: readonly string[] }[];
 }
-export interface EntityType {
+interface EntityType {
   readonly id: string;
   readonly version: string;
   entities?(value: any): readonly string[];

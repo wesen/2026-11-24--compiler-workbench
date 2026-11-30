@@ -293,7 +293,7 @@ export function contractCheck(
 }
 
 /** IRWB-116-A: a correspondence requirement, as a v6 contract states one, between an application's two artifacts. */
-export interface CoverageRequirement {
+interface CoverageRequirement {
   /** The claim, and the record's id (a contract's requirement id: `covers`, `kernels`). */
   readonly id: string;
   /** The record's relation (default `semanticCorrespondence`'s). */
