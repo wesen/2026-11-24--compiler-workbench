@@ -534,12 +534,12 @@ const FACTS = { liveness: livenessAnalysis, ranges: rangesAnalysis };
 type Lowering<N extends {} | typeof FACTS> = CrossTransformation<TypedBlocks, Rv32Image, N, LoweringParams>;
 /**
  * IRWB-061: the lowering as a transformation, `typed.lower-rv32`, from `typed.blocks` to `rv32.image`. Its relation
- * is exact; its `ensures` is `loweringContract(check)`, whose condition is `rv32.image-agrees`; its correspondence
+ * is exact; its `ensures` is `loweringContract(check)`, the check `rv32.image-agrees`; its correspondence
  * is the image's `covers` (`coverEntries`), completed by the runner. With `facts: 'needs'` liveness and ranges are
  * declared analyses, computed and cached by the application's analysis manager; with `'own'` (an application
  * without a manager) `compileImage` solves them itself, or takes them from the parameters. Built per call
- * (IRWB-112-B): the facts mode is in `needs` and the check in the contract, so two calls with equal parameters
- * have equal descriptors, which the registry accepts for the contract it registers.
+ * (IRWB-112-B): the facts mode is in `needs` and the check's parameters in its version, so two calls with equal
+ * parameters have equal descriptors.
  */
 export function imageLowering(check?: ImageCheckParams, facts?: 'own'): Lowering<{}>;
 export function imageLowering(check: ImageCheckParams | undefined, facts: 'needs'): Lowering<typeof FACTS>;
@@ -547,7 +547,6 @@ export function imageLowering(
   check: ImageCheckParams = {},
   facts: 'own' | 'needs' = 'own',
 ): Lowering<{}> | Lowering<typeof FACTS> {
-  const contract = loweringContract(check);
   return transformation<TypedBlocks, Rv32Image, {} | typeof FACTS, LoweringParams>({
     id: 'typed.lower-rv32',
     version: '1',
@@ -565,8 +564,7 @@ export function imageLowering(
         edits: output.insns.length,
       };
     },
-    bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
-    obligations: { ensures: [contract] },
+    obligations: { ensures: [loweringContract(check)] },
   });
 }
 

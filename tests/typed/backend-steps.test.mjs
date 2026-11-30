@@ -60,10 +60,10 @@ test('the four steps are cross-IR transformations, each with its own ensures', (
     ],
   );
   assert.deepEqual(Object.keys(s.select.needs), ['liveness', 'ranges']);
-  assert.deepEqual(
-    B.selectionContract().ensures.map(c => c.invariant.id),
-    ['rv32.mach-agrees'],
-  );
+  // IRWB-117: selection's obligation is the differential check of `rv32.mach-agrees`, claimed as `rv32.select`
+  const selection = B.selectionContract();
+  assert.deepEqual([selection.id, selection.invariant.id], ['rv32.select', 'rv32.mach-agrees']);
+  assert.equal(selection.version, selection.invariant.version);
 });
 
 test('on the whole corpus at r0 the stepped lowering gives the image and the correspondence of the direct one', async () => {
@@ -104,8 +104,10 @@ test('after O2, with the default 40 cases, and published to a store', async () =
   assert.equal(allocation.obligations[0].evidence.validator, 'equations');
   assert.equal(assuranceOf(allocation.obligations[0].evidence), 'checked-exact');
   assert.equal(assuranceOf(got.steps.at(-1).result.obligations[0].evidence), 'checked-exact');
-  const agreed = got.steps[0].result.obligations[0].evidence.find(c => c.phase === 'ensures');
-  assert.equal(agreed.definition.id, 'rv32.mach-agrees');
+  // IRWB-117: selection's obligation is a differential check; its record is the tally
+  const agreed = got.steps[0].result.obligations[0];
+  assert.equal(agreed.id, 'rv32.select');
+  assert.equal(agreed.evidence.invariant, 'rv32.mach-agrees');
   assert.equal(assuranceOf(agreed.evidence), 'checked-sampled');
 });
 

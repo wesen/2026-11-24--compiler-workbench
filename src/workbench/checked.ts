@@ -9,9 +9,9 @@
  * with the outcome instead of a `Lowered`; a test plants one by applying a bugged transformation with `applyOutcome`.
  */
 import type { Artifact } from '../framework/core/types.js';
-import { AnalysisManager, assuranceOf, type DifferentialEvidence } from '../framework/contracts/index.js';
+import { AnalysisManager, assuranceOf } from '../framework/contracts/index.js';
 import { applyOutcome } from '../framework/passes/index.js';
-import type { Evidence } from '../framework/check/evidence.js';
+import { tallyOf } from '../framework/check/application.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import {
   imageLowering,
@@ -32,18 +32,6 @@ export type CheckedLowering = (
 /** The checking path itself: the application `lowerImageChecked` runs, answering its outcome. */
 const checkedLowering: CheckedLowering = (blocks, options, { manager, check, id }) =>
   applyOutcome(imageLowering(check, 'needs'), blocks, { manager, params: { options }, outputId: id });
-
-/**
- * The differential tally behind an outcome's `rv32.image-agrees` evidence: the ensures obligation's check is the
- * contract's evidence, and the tally is the manager check record (`detail`) its one counted part carries — the
- * same `DifferentialEvidence` today's manager-record dig found, so its counts and assurance are unchanged.
- */
-const tallyOf = (outcome: Outcome<TypedBlocks, Rv32Image>): DifferentialEvidence | undefined => {
-  const check = outcome.obligations.find(o => o.phase === 'ensures')?.check as Evidence | undefined;
-  return check?.parts
-    ?.map(p => p.detail as DifferentialEvidence | undefined)
-    .find(d => d && typeof d.agree === 'number');
-};
 
 /** The outcome of one checked lowering, with the evidence of `rv32.image-agrees`. */
 export interface ImageVerdict {
@@ -82,7 +70,9 @@ export async function checkedImage(
     lower = opts.lower ?? checkedLowering,
     t0 = performance.now();
   const outcome = await lower(blocks, options, { manager, check: opts.check, id: opts.id });
-  const tally = tallyOf(outcome);
+  // the tally of `rv32.image-agrees` in the outcome's evidence (IRWB-117: the framework's `tallyOf`); none for an
+  // owed check
+  const tally = tallyOf(outcome.evidence);
   // a result-carrying outcome (accepted, unchanged, or owed — a pending lowering) is today's returning lower
   let lowered: Lowered | null = null;
   if ('result' in outcome)

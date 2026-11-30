@@ -1,14 +1,12 @@
 import {
   AnalysisManager,
-  ContractError,
   createArtifact,
   defineIR,
-  defineTransformation,
   defineType,
   differential,
+  differentialCheck,
   type Correspondence,
   type Decided,
-  type DifferentialEvidence,
 } from '../framework/contracts/index.js';
 import type { Artifact } from '../framework/core/types.js';
 import {
@@ -22,7 +20,7 @@ import {
 } from '../framework/ir/index.js';
 import { transformation, type CrossResult } from '../framework/passes/index.js';
 import type { Outcome } from '../framework/passes/outcome.js';
-import type { Evidence } from '../framework/check/evidence.js';
+import { tallyOf } from '../framework/check/application.js';
 import { composeCertificate, run, step, type RunContext } from '../framework/strategy/chain.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
@@ -92,24 +90,6 @@ const FunctionName = defineType<string>({
   description: 'Name of the Tix function to lower',
   validate(name) {
     if (typeof name !== 'string' || !name) throw Error('Invalid Tix function name');
-  },
-});
-
-const Fuse = defineType<boolean>({
-  id: 'tensor.fuse',
-  version: '1',
-  description: 'Whether the lowering fuses statements into fewer kernels',
-  validate(fuse) {
-    if (typeof fuse !== 'boolean') throw Error('Invalid fuse flag');
-  },
-});
-
-const Split = defineType<boolean>({
-  id: 'tensor.split',
-  version: '1',
-  description: 'Whether the lowering uses the split-aware schedule',
-  validate(split) {
-    if (typeof split !== 'boolean') throw Error('Invalid split flag');
   },
 });
 
@@ -295,31 +275,23 @@ const cudaUndecided = (reason: string): CudaCheckResult => ({
 });
 
 /**
- * The differential tally behind a refused application's `tensor.cuda-meaning` evidence: the ensures obligation's
- * check is the contract's evidence, and the tally is the manager check record (`detail`) its counted part carries —
- * today's manager-record dig, read off the outcome instead. Absent when the check did not record itself.
+ * A refused application's answer, by its status (IRWB-117). `undecided`: the GPU check could not decide (no GPU, a
+ * transport failure: `differentialCheck`'s `onUnavailable: 'unknown'`), and the reason is the tally's (the
+ * executor's error). `rejected`: it decided against the unit, and the reason is its first counterexample (the case,
+ * then what differed), else the tally's reason. Both read the tally in the outcome's evidence; without one, the
+ * refusal's own message. `ineligible` is undecided with the refusal's message, as before.
  */
-const tallyOf = (o: Outcome<Module, CudaUnit>): DifferentialEvidence | undefined => {
-  const check = o.obligations.find(x => x.phase === 'ensures')?.check as Evidence | undefined;
-  return check?.parts
-    ?.map(p => p.detail as DifferentialEvidence | undefined)
-    .find(d => d && typeof d.agree === 'number');
-};
-
-/**
- * What the error behind a refused application says, as today's catch did: a `ContractError` is the manager
- * deciding against the unit (a GPU counterexample is the reason — read from the outcome's evidence; the manager's
- * own message otherwise), anything else is evidence that could not be produced, and the answer is undecided.
- */
-const byCause = (error: unknown, tally: DifferentialEvidence | undefined): CudaCheckResult => {
-  if (!(error instanceof ContractError))
-    return cudaUndecided(error instanceof Error ? error.message : String(error));
+const refusal = (o: Exclude<Outcome<Module, CudaUnit>, { readonly result: unknown }>): CudaCheckResult => {
+  if (o.status === 'ineligible') return cudaUndecided(o.error.message);
+  const tally = tallyOf(o.evidence);
+  const reason = tally?.reason ?? o.error.message;
+  if (o.status === 'undecided') return cudaUndecided(reason);
   const first = tally?.counterexamples[0];
   return {
     accepted: false,
     relation: 'exact',
     status: 'rejected',
-    reason: first ? `${JSON.stringify(first.case)}: ${first.reason}` : error.message,
+    reason: first ? `${JSON.stringify(first.case)}: ${first.reason}` : reason,
   };
 };
 
@@ -328,9 +300,7 @@ export function cudaLoweringStep(lowering: Parameters<typeof step>[0]) {
 }
 
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
-  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse, split: Split, host: CudaHost };
-  const outputs = { subject: CudaIR };
-  const ports = { baseline: TixIR, fn: FunctionName, host: CudaHost, ...outputs };
+  const ports = { baseline: TixIR, fn: FunctionName, host: CudaHost, subject: CudaIR };
   const invariant = differential<typeof ports, CudaSample, BufferValue>({
     id: 'tensor.cuda-meaning',
     version: '3',
@@ -397,36 +367,18 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
       });
     },
   });
-  // The contract: its ports, the correspondence it requires and the GPU check. The lowering itself is the
-  // transformation below; the runner prepares the unit and verifies it against this (IRWB-061).
-  const contract = defineTransformation({
-    id: 'tensor.lower-cuda',
-    version: '5',
-    description: 'A CUDA unit computes the current Tix f32 meaning of its function, checked on the GPU',
-    inputs,
-    outputs,
-    cache: 'never',
-    correspondence: [
-      {
-        id: 'kernels',
-        from: 'baseline',
-        to: 'subject',
-        relation: 'statements-to-kernels',
-        coverage: 'partial',
-      },
-    ],
-    ensures: [
-      {
-        invariant,
-        bindings: {
-          baseline: { from: 'inputs', port: 'baseline' },
-          fn: { from: 'inputs', port: 'fn' },
-          host: { from: 'inputs', port: 'host' },
-          subject: { from: 'outputs', port: 'subject' },
-        },
-      },
-    ],
-  });
+  // The GPU check, as the lowering's obligation (IRWB-117: a `differentialCheck` in place of the v6 contract
+  // `tensor.lower-cuda`, whose id is its claim; the contract's `kernels` requirement is dropped, since a
+  // runner-built correspondence always satisfies it). Its ports: the input, the function and host of the
+  // application's parameters, and the candidate unit.
+  const gpuCheck = differentialCheck(
+    invariant,
+    app => {
+      const params = app.params as CudaLoweringParams;
+      return { baseline: app.before, fn: params.fn, host: params.host ?? '', subject: app.candidate };
+    },
+    { claim: 'tensor.lower-cuda' },
+  );
   /**
    * `tensor.lower-cuda` as a transformation from `tensor.tix` to `tensor.cuda-source`. Its `ensures` answers from
    * the GPU, so a checked application runs under the asynchronous driver; a pending one (`cudaSource`, index.ts)
@@ -440,17 +392,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     to: { ir: CudaIR, adapter: cudaAdapter },
     relation: 'exact',
     prepare: ({ before, view, params }) => lowerTix(before, view.graph().entities, params),
-    bind: ({ before, candidate, params }) => ({
-      inputs: {
-        baseline: before,
-        fn: params.fn,
-        fuse: params.fuse,
-        split: params.split ?? false,
-        host: params.host ?? '',
-      },
-      outputs: { subject: candidate },
-    }),
-    obligations: { ensures: [contract] },
+    obligations: { ensures: [gpuCheck] },
   });
   /** The same transformation for a unit the caller supplies: the candidate is that unit, as its manifest says. */
   const supplied = (candidate: Artifact<CudaUnit>): typeof lowering => ({
@@ -479,15 +421,11 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
         manager: ctx.manager ?? new AnalysisManager(),
         params: { fn, fuse, split, host },
       });
-      const verdict: CudaCheckResult =
-        'result' in o
-          ? { accepted: true, relation: 'exact' }
-          : o.status === 'ineligible'
-            ? cudaUndecided(o.error.message)
-            : byCause(o.error.cause, tallyOf(o));
+      const verdict: CudaCheckResult = 'result' in o ? { accepted: true, relation: 'exact' } : refusal(o);
       return { verdict, certificate: o.certificate };
     } catch (thrown) {
-      return { verdict: byCause(thrown, undefined) };
+      // a fault (in the cases, the comparison, the lowering): no evidence was produced
+      return { verdict: cudaUndecided(thrown instanceof Error ? thrown.message : String(thrown)) };
     }
   };
   const check = async (

@@ -14,14 +14,9 @@
  * is rejected in either mode. A refusal is `StepRejected`, read off the outcome and its certificate.
  */
 import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
-import { contractCheck } from '../../framework/check/application.js';
+import { tallyOf } from '../../framework/check/application.js';
 import type { Artifact } from '../../framework/core/types.js';
-import {
-  makeCorrespondence,
-  traceBack,
-  type EntityCorrespondence,
-  type IRStore,
-} from '../../framework/ir/index.js';
+import { traceBack, type EntityCorrespondence, type IRStore } from '../../framework/ir/index.js';
 import type { Outcome } from '../../framework/passes/outcome.js';
 import type { TransformationResult } from '../../framework/passes/transformation.js';
 import { exact } from '../../framework/relation.js';
@@ -37,7 +32,7 @@ import {
 import { storeOf } from '../ir.js';
 import type { TypedBlocks } from '../model.js';
 import type { Lowered } from './compile.js';
-import { coverEntries, imageCorrespondence, type Rv32Image } from './image.js';
+import { imageCorrespondence, type Rv32Image } from './image.js';
 import type { Rv32Mach } from './mach.js';
 import type { BackendOptionsInput } from './options.js';
 import { loweringContract, type ImageCheckParams } from './run.js';
@@ -85,27 +80,8 @@ export function backendTerm(o: BackendTermOptions = {}): SeqTerm {
     step(steps.allocate, { relation, params }),
     step(steps.encode, { relation, params, outputId: o.id }),
   );
-  return o.endToEnd
-    ? spanning(term, {
-        establishes: relation,
-        ...contractCheck(loweringContract(o.check), {
-          bind: app => ({ inputs: { program: app.before }, outputs: { image: app.candidate } }),
-          // the image's `covers`, over the entity lists the first and last steps' correspondences already hold
-          correspondence: app => {
-            const blocks = app.before as Artifact<TypedBlocks>,
-              image = app.candidate as Artifact<Rv32Image>,
-              chain = app.chain!;
-            return makeCorrespondence(
-              { artifact: blocks.id, revision: blocks.revision },
-              { artifact: image.id, revision: image.revision },
-              chain[0].sourceEntities,
-              chain[chain.length - 1].targetEntities,
-              coverEntries(blocks, image.value, image.id),
-            );
-          },
-        }),
-      })
-    : term;
+  // the lowering's own check, `rv32.image-agrees` on the chain's input and result (IRWB-117: a differential check)
+  return o.endToEnd ? spanning(term, { establishes: relation, ...loweringContract(o.check) }) : term;
 }
 
 /** A blamed instruction traced to the typed.blocks revision. */
@@ -140,8 +116,8 @@ type Refused = Extract<Outcome<any, any>, { readonly error: unknown }> & {
 
 /**
  * A refused run as `StepRejected` (an ineligible step's error is rethrown). The step is the refused step, or
- * `spanned` when the spanning check refused; the check is the refusing obligation (a v6 contract by its failing
- * check); the problems are that obligation's, or, when selection is blamed without any, its first disagreeing case
+ * `spanned` when the spanning check refused; the check is the differential the refusing obligation ran (its tally's
+ * invariant: `rv32.mach-agrees`, `rv32.image-agrees`), else the refusing obligation; the problems are that obligation's, or, when selection is blamed without any, its first disagreeing case
  * located on the selected stage the outcome holds. Each problem is traced back through the correspondences of the
  * steps before the refused one (the certificate's chain; none before selection).
  */
@@ -156,10 +132,7 @@ function rejection(
   const refused = cert.steps.find(s => s.status === 'rejected' || s.status === 'undecided');
   const stepId = refused?.id ?? spanned;
   const evidence = o.obligations.findLast(x => x.phase === 'ensures' && x.id === o.refused?.id)?.check;
-  const checkId =
-    evidence?.method === 'contract'
-      ? (evidence.parts?.find(p => p.verdict !== 'holds')?.claim ?? evidence.claim)
-      : (o.refused?.id ?? stepId);
+  const checkId = tallyOf(evidence)?.invariant ?? o.refused?.id ?? stepId;
   let problems = (evidence?.detail as { problems?: StepProblem[] } | undefined)?.problems ?? [];
   if (!problems.length && stepId === 'rv32.select') {
     const made = cert.steps[0].outcome;

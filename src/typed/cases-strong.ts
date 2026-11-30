@@ -18,12 +18,14 @@
  * greedy statement coverage of the origin: a candidate is kept if it executes a statement no earlier case did.
  *
  * `meaningKeptStrong` is `typed.meaning-kept` version `2+<hash>` with these cases and the default verdict rules
- * (evaluate.ts `agrees`, a step limit on either side is inconclusive); `strongOptimizationContract` wraps it as
+ * (evaluate.ts `agrees`, a step limit on either side is inconclusive); `strongOptimizationContract` checks it as
  * `typed.optimization` of the same version. Nothing calls them by default.
  */
-import { defineTransformation } from '../framework/contracts/definitions.js';
-import { differential, type DifferentialInvariant } from '../framework/contracts/differential.js';
-import type { TransformationDefinition } from '../framework/contracts/types.js';
+import {
+  differential,
+  differentialCheck,
+  type DifferentialInvariant,
+} from '../framework/contracts/differential.js';
 import type { Artifact } from '../framework/core/types.js';
 import {
   agrees,
@@ -457,23 +459,14 @@ export function meaningKeptStrong(
   });
 }
 
-/** The optimization contract with the version-2 meaning check; give it to an application as an `ensures` obligation to opt in. */
-export function strongOptimizationContract(params: StrongParams = {}): TransformationDefinition<any, any> {
-  const check = meaningKeptStrong(params);
-  return defineTransformation({
-    id: 'typed.optimization',
-    version: check.version,
-    description: 'an optimization keeps the meaning of the original program (boundary cases added)',
-    inputs: { input: BlocksIR, origin: BlocksIR },
-    outputs: { output: BlocksIR },
-    ensures: [
-      {
-        invariant: check,
-        bindings: {
-          origin: { from: 'inputs', port: 'origin' },
-          candidate: { from: 'outputs', port: 'output' },
-        },
-      },
-    ],
-  });
+/**
+ * The optimization gate with the version-2 meaning check; give it to an application as an `ensures` obligation to
+ * opt in. IRWB-117: a `differentialCheck` with claim `typed.optimization`, as `optimizationContract` (passes.ts).
+ */
+export function strongOptimizationContract(params: StrongParams = {}) {
+  return differentialCheck(
+    meaningKeptStrong(params),
+    app => ({ origin: app.origin as Artifact<TypedBlocks>, candidate: app.candidate }),
+    { claim: 'typed.optimization' },
+  );
 }

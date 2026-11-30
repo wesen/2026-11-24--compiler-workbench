@@ -1,0 +1,2 @@
+cold check: { baselineRuns: 13, subjectRuns: 13, replayed: 0, delegated: 0 } total 13
+second check: { baselineRuns: 0, subjectRuns: 0, replayed: 13, delegated: 0 } total 13

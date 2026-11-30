@@ -31,15 +31,14 @@ import {
   type Evidence,
 } from '../../framework/check/evidence.js';
 import { fromDifferential } from '../../framework/check/application.js';
-import { defineTransformation } from '../../framework/contracts/definitions.js';
 import {
   differential,
+  differentialCheck,
   differentialSpec,
   runDifferential,
-  type DifferentialInvariant,
   type DifferentialSpec,
 } from '../../framework/contracts/differential.js';
-import type { CheckResult, TransformationDefinition } from '../../framework/contracts/types.js';
+import type { CheckResult } from '../../framework/contracts/types.js';
 import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
 import type { CorrespondenceEntry } from '../../framework/ir/index.js';
@@ -574,11 +573,15 @@ const programSig = (st: Store, fn: string): CallSignature => {
 const describeOutcome = (r: RunResult | MachRun): string =>
   r.fault ? `fault: ${r.trap}` : String(outcome(r as RunResult));
 /**
- * The contract of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
+ * The obligation of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
  * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled. Built per
  * call (IRWB-112-B): equal parameters give an equal version and descriptor, which the registry accepts.
+ *
+ * IRWB-117 (lane 5E-2): a `differentialCheck` whose claim is `rv32.select`, the id of the v6 contract it replaces,
+ * on the program (the application's input) and the selected code (its candidate); `invariant` is the differential.
+ * The contract's `covers` requirement is dropped (a runner-built correspondence always satisfies it).
  */
-export function selectionContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
+export function selectionContract(params: ImageCheckParams = {}) {
   const count = params.count ?? 40,
     seed = params.seed ?? 7,
     inputs = params.inputs ?? {},
@@ -621,21 +624,8 @@ export function selectionContract(params: ImageCheckParams = {}): Transformation
     describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
     maxCounterexamples: 5,
   });
-  return defineTransformation({
-    id: 'rv32.select',
-    version: check.version,
-    description: 'the selected machine code computes what the typed.blocks revision computes',
-    inputs: { program: BlocksIR },
-    outputs: { mach: MachIR },
-    correspondence: [
-      { id: 'covers', from: 'program', to: 'mach', relation: 'covered-by', coverage: 'nonempty' },
-    ],
-    ensures: [
-      {
-        invariant: check,
-        bindings: { program: { from: 'inputs', port: 'program' }, mach: { from: 'outputs', port: 'mach' } },
-      },
-    ],
+  return differentialCheck(check, app => ({ program: app.before, mach: app.candidate }), {
+    claim: 'rv32.select',
   });
 }
 
@@ -748,9 +738,7 @@ function machAgrees(
   check: ImageCheckParams = {},
   fn?: string,
 ): { readonly evidence: Evidence; readonly located?: StepProblem } {
-  const spec = differentialSpec(
-    (selectionContract(check).ensures[0] as unknown as { invariant: DifferentialInvariant<any> }).invariant,
-  ) as DifferentialSpec<any, Case, unknown>;
+  const spec = differentialSpec(selectionContract(check).invariant) as DifferentialSpec<any, Case, unknown>;
   const st = storeOf(blocks.value),
     count = check.count ?? 40,
     seed = check.seed ?? 7;
@@ -928,7 +916,6 @@ export function backendSteps(
         const out = selectMach(before, params?.options ?? {}, facts, fns);
         return { ...out, outputId: `mach:${before.value.program}:selected`, edits: edits(out) };
       },
-      bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { mach: candidate } }),
       obligations: {
         ensures:
           selection === 'symbolic'

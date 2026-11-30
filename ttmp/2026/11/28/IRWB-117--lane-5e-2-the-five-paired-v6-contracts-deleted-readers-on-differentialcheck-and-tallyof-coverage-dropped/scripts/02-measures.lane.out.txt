@@ -1,0 +1,7 @@
+✔ framework declarations and public barrel size are reported (2.693814ms)
+ℹ framework declarations: 379
+ℹ public barrel names: 187
+src/framework 12922
+src/typed 24295
+src/tensor 5274
+total 42491

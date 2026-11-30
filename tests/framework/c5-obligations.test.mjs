@@ -1,6 +1,8 @@
 // IRWB-116-A (IRWB-113 lane 5E-1): obligations as framework `Check`s, beside the paired v6 contracts.
 //   - `differentialCheck(invariant, bind, { claim })` decides as its invariant on the same ports: the same tally,
-//     on a toy and on Typed's meaning check (against `optimizationContract` on the same application);
+//     on a toy and on Typed's meaning check (against the paired v6 contract `typed.optimization` was before IRWB-117
+//     deleted it, rebuilt here, and against `optimizationContract`, which is the check since then);
+//   - a check replays the verdicts its invariant memoized on the same ports (IRWB-117, from the 5E-1 review);
 //   - `coverage(req)` refuses and accepts as the manager's correspondence requirement does, with the same record;
 //   - `onUnavailable`: an executor whose promise rejects leaves its cases undecided, memoizes nothing, and makes the
 //     check `unknown` and the application `undecided`; the invariant path still rejects; faults still throw;
@@ -21,6 +23,7 @@ const L = await import('../../dist/labs/expressions.js');
 const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
 const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
+const { BlocksIR } = await import('../../dist/typed/ir.js');
 
 // ---- a toy differential: n -> f(n) on both sides; `wrong` makes the subject disagree on multiples of 3 ----
 const Num = C.defineType({
@@ -75,8 +78,28 @@ const meaningCheck = params =>
   C.differentialCheck(meaningKept(params), app => ({ origin: app.origin, candidate: app.candidate }), {
     claim: 'typed.optimization',
   });
+/** The paired v6 contract `optimizationContract` built before IRWB-117 (typed/passes.ts at p5w2-base): the reference. */
+const pairedContract = params => {
+  const check = meaningKept(params);
+  return C.defineTransformation({
+    id: 'typed.optimization',
+    version: check.version,
+    description: 'an optimization keeps the meaning of the original program',
+    inputs: { input: BlocksIR, origin: BlocksIR },
+    outputs: { output: BlocksIR },
+    ensures: [
+      {
+        invariant: check,
+        bindings: {
+          origin: { from: 'inputs', port: 'origin' },
+          candidate: { from: 'outputs', port: 'output' },
+        },
+      },
+    ],
+  });
+};
 
-test('a differential check decides as its invariant on the same ports (Typed meaning, against optimizationContract)', async () => {
+test('a differential check decides as its invariant on the same ports (Typed meaning, against the paired contract)', async () => {
   for (const [id, pass] of [
     ['blend', 'cfg'],
     ['wrong-shift', 'div-to-shift'],
@@ -90,8 +113,12 @@ test('a differential check decides as its invariant on the same ports (Typed mea
         inputs: { origin: r0 },
         ensures,
       });
-    const viaContract = await apply([P.optimizationContract(params)]);
+    const viaContract = await apply([pairedContract(params)]);
     const viaCheck = await apply([meaningCheck(params)]);
+    // IRWB-117: the factory is that check
+    const viaFactory = await apply([P.optimizationContract(params)]);
+    assert.equal(viaFactory.status, viaCheck.status, `${id}: the factory decides as the check`);
+    assert.deepEqual(K.tallyOf(viaFactory.evidence), K.tallyOf(viaCheck.evidence), `${id}: the factory's tally`);
     assert.equal(viaCheck.status, viaContract.status, `${id}: the same decision`);
     assert.equal(viaCheck.status, pass === 'div-to-shift' ? 'rejected' : 'accepted');
     const want = K.tallyOf(viaContract.evidence),
@@ -106,6 +133,27 @@ test('a differential check decides as its invariant on the same ports (Typed mea
     assert.equal(ensures.claim, 'typed.optimization', 'the claim readers key on (5E-4)');
     assert.equal(ensures.verdict, viaContract.obligations.find(o => o.phase === 'ensures').check.verdict);
   }
+});
+
+// IRWB-117 (the 5E-1 blind review's test, ported): the check and its invariant share the verdict memo, so a check
+// on ports the invariant has already decided replays every case and runs no side again.
+test("a check replays its invariant's memoized verdicts on the same ports", async () => {
+  C.setDifferentialReuse(true);
+  const p = project('blend'),
+    r0 = ingestProject(p),
+    params = { inputs: p.meta.inputs, count: 13, seed: 101 }; // cases no other test here decides
+  const candidate = (await T.applyTransformation(P.PASSES.cfg, r0, { manager: new C.AnalysisManager() })).artifact;
+  assert.notEqual(candidate.revision, r0.revision);
+  const manager = new C.AnalysisManager();
+  const first = await manager.checkInvariant(meaningKept(params), { origin: r0, candidate });
+  const total = first.evidence.total;
+  assert.ok(first.ok && total > 0);
+  C.differentialStats(true);
+  const e = await meaningCheck(params).run({ origin: r0, candidate });
+  const stats = C.differentialStats(true);
+  assert.equal(stats.replayed, total, 'every case replayed from the memo');
+  assert.equal(stats.baselineRuns + stats.subjectRuns, 0, 'no side run again');
+  assert.deepEqual(e.detail, first.evidence, 'the same tally');
 });
 
 // ---- a cross-IR toy for coverage (expression -> stack code), as cross-transformation.test.mjs builds it ----

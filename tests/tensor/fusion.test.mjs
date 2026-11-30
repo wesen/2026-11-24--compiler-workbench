@@ -3,11 +3,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AnalysisManager } from '../../dist/framework/contracts/index.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { tallyOf } from '../../dist/framework/check/index.js';
+import { applyTransformationSync, semanticCorrespondence } from '../../dist/framework/passes/index.js';
+import { run } from '../../dist/framework/strategy/index.js';
 import { contractPass } from '../../dist/tensor/passes.js';
 import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
 import { emitCuda } from '../../dist/tensor/cuda-source.js';
-import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
+import { createCudaLowering, CudaIR, cudaLoweringStep } from '../../dist/tensor/cuda-contract.js';
+import { TixIR } from '../../dist/tensor/ir.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import { gate, planFusion } from '../../dist/tensor/fusion.js';
 
@@ -155,22 +158,28 @@ test('the lowering records which statements each kernel computes, and fused and 
   const check = createCudaLowering('tensor-test-fusion', engine);
   const program = corpus('softmax');
   for (const fuse of [true, false]) {
-    const manager = new AnalysisManager();
-    assert.deepEqual(await check(program.current, 'softmax', undefined, { fuse, manager }), {
-      accepted: true,
-      relation: 'exact',
+    // IRWB-117: the checked application `check` runs (a one-step chain of the lowering), read as its outcome: the
+    // GPU check is a differential check now, and the manager keeps no execution record of it
+    const o = await run(cudaLoweringStep(check.lowering), program.current, {
+      manager: new AnalysisManager(),
+      params: { fn: 'softmax', fuse },
     });
-    const execution = manager.snapshot().executions.at(-1),
-      checks = execution.checks;
-    totals.push(checks.find(c => c.phase === 'ensures').evidence.total);
-    const correspondence = checks.find(c => c.phase === 'correspondence');
-    assert.equal(correspondence.ok, true);
-    assert.equal(correspondence.evidence.relation, 'statements-to-kernels');
+    assert.equal(o.status, 'accepted');
+    totals.push(tallyOf(o.evidence).total);
+    // the statement-to-kernel record the contract's `kernels` requirement built, rebuilt from the outcome's
+    // correspondence over the two IR types' entities
+    const unit = o.result.artifact;
+    const correspondence = {
+      evidence: semanticCorrespondence(o.result.correspondence, 'kernels', 'statements-to-kernels', {
+        source: TixIR.entities(program.current.value),
+        target: CudaIR.entities(unit.value),
+      }),
+    };
     // IRWB-030-E: the record says which kernels the host may also run statement by statement. IRWB-061: the
     // lowering runs on the pass runner, whose correspondence record has the runner's evidence, so the flag is read
-    // from the kernels of the recorded output (the unit's manifest)
+    // from the kernels of the output (the unit's manifest)
     assert.deepEqual(
-      execution.outputs.subject.value.kernels.map(k => k.gated === true),
+      unit.value.kernels.map(k => k.gated === true),
       fuse ? [true] : [false, false, false, false],
     );
     // IRWB-061: the runner's correspondence is in canonical order (entries and their ids sorted), so the same

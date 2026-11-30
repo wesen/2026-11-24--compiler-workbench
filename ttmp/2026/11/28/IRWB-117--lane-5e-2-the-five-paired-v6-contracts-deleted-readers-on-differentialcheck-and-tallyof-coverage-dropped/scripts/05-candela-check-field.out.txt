@@ -1,0 +1,16 @@
+cfg        changed   new: agree  old: agree
+fold       changed   new: agree  old: agree
+simplify   changed   new: agree  old: agree
+constprop  changed   new: agree  old: agree
+fold       unchanged new: undefined  old: undefined
+simplify   unchanged new: undefined  old: undefined
+dce        changed   new: agree  old: agree
+cfg        unchanged new: undefined  old: undefined
+licm       changed   new: agree  old: agree
+lvn        unchanged new: undefined  old: undefined
+strength   unchanged new: undefined  old: undefined
+bce        unchanged new: undefined  old: undefined
+subst      unchanged new: undefined  old: undefined
+subst      unchanged new: undefined  old: undefined
+dce        unchanged new: undefined  old: undefined
+cfg        unchanged new: undefined  old: undefined

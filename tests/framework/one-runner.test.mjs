@@ -258,11 +258,14 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
     async_ = await run(applyTransformation);
   assert.equal(sync.result.changed, true);
   assert.equal(sync.result.artifact.revision, async_.result.artifact.revision);
-  const [execution] = sync.snapshot.executions;
-  assert.equal(execution.status, 'accepted');
-  const ensures = execution.checks.find(c => c.phase === 'ensures');
+  // IRWB-117: the optimization gate is a differential check, recorded in the result's obligations (the manager
+  // keeps no execution of it): the same record under both drivers
+  const ensures = sync.result.obligations.find(o => o.phase === 'ensures' && o.id === 'typed.optimization');
+  assert.equal(ensures.check.verdict, 'holds');
   assert.equal(ensures.evidence.method, 'sampled');
   assert.equal(ensures.evidence.status, 'agree');
+  assert.deepEqual(sync.result.obligations, async_.result.obligations);
+  assert.deepEqual(sync.snapshot.executions, []);
   assert.deepEqual(sync.snapshot.executions, async_.snapshot.executions);
   assert.deepEqual(sync.snapshot.facts, async_.snapshot.facts);
 });
