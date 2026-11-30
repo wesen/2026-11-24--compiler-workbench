@@ -221,3 +221,45 @@ structural types `CorrespondenceRecord`, `EntityType` and `CoverageRequirement` 
 module names them (callers pass object literals), and TypeScript's declaration emit keeps a module-local interface
 used in an exported signature (as `differential.ts`'s `CaseComparison` already shows), so I unexported them:
 378 declarations, 383 by the old rule. `npm run check` clean; c5-obligations 9/9. Commit `82fe4f5`.
+
+## Step 5: acceptance, probe 03 widened, the report
+
+### What I did
+
+- Ran the baselines on `82fe4f5` (`scripts/00-baselines-lane.out.txt`): `no differences`, 2 min wall.
+- Ran the suites file by file with `scripts/04-suites.sh` (`scripts/04-suites.out.txt`, 8 min 17 s): typed 273/0,
+  framework 260/0 (1 todo, the dropped 269), workbench 35/0, stdlib 93/0, tensor 109/0.
+- `node tools/build-site.mjs`: built. `npm run check`: clean.
+- Widened probe 03 to every coverage value: with the producer's empty list all five accept; with a supplied empty
+  correspondence `partial` accepts and the others refuse with the manager's messages. I corrected the design note's
+  addendum: not only `nonempty` but every coverage value is vacuous on runner-built (completed) records (step 3's
+  "What I learned" said `nonempty` only).
+- Wrote the report (`reference/02-report.md`).
+
+### Why
+
+The brief's acceptance list.
+
+### What worked
+
+Everything passed at the first run.
+
+### What didn't work
+
+Nothing. A process-list check found no process of mine still running after I stopped my monitor.
+
+### What I learned
+
+The suites take about 8 minutes, and the baselines between 2 and 8, depending on the machine's load.
+
+### What was tricky
+
+Nothing.
+
+### What warrants a second pair of eyes
+
+The report's section 4.
+
+### Code review instructions
+
+`git diff p5-base -- src tests`; `node --test tests/framework/c5-obligations.test.mjs`; the three probes.

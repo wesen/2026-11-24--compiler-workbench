@@ -1,0 +1,6 @@
+typed: pass 273 fail 0 todo 0 
+framework: pass 260 fail 0 todo 1 
+workbench: pass 35 fail 0 todo 0 
+stdlib: pass 93 fail 0 todo 0 
+tensor: pass 109 fail 0 todo 0 
+$T/scripts/04-suites.sh  613.75s user 25.51s system 128% cpu 8:16.95 total
