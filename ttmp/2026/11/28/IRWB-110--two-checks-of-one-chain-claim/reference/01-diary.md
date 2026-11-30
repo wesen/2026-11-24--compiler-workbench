@@ -180,3 +180,163 @@ Check that the first-steps fixture proves selection fully under symbolic mode an
 ### Code review instructions
 
 Run the focused command above on the TODO commit. The TODO failures should reproduce the missing implementation.
+
+## Step 4 · Commit the TODO regressions
+
+The red tests landed at `eb52329` after the design and before compiler code changed.
+
+### Prompt Context
+
+See step 1. The requested order is design, TODO tests, then implementation.
+
+### What I did
+
+Staged only the three test files and the diary, then committed them with `git commit -m 'IRWB-110: pin evidence alternatives with TODO regressions'`.
+
+### Why
+
+The chapter of history before implementation records the behavior gap independently of the fix.
+
+### What worked
+
+The escalated commit succeeded and reported four changed files.
+
+### What didn't work
+
+No failures in this step.
+
+### What I learned
+
+The TODO mechanism exercises the real failing assertions while keeping the test command successful.
+
+### What was tricky
+
+The law tests import the combinator inside the TODO body so an absent export is a test failure at the right boundary.
+
+### What warrants a second pair of eyes
+
+Verify that the implementation commit changes the TODO registrations without weakening the test bodies.
+
+### Code review instructions
+
+Inspect `git show eb52329` and compare it with the implementation commit.
+
+## Step 5 · Implement the evidence algebra
+
+The join takes the maximum by verdict priority and then strength, keeps both sources in its parts, and unions their premises.
+
+### Prompt Context
+
+See step 1, item 1.
+
+### What I did
+
+Added `either` to `src/framework/check/evidence.ts` and enabled the two law tests.
+
+### Why
+
+A single pass can choose the deciding part, and the existing premise-union helper retains assumptions from every part.
+
+### What worked
+
+The focused test run passed the algebra laws across all nine verdict/strength values and the graded-order counterexample.
+
+### What didn't work
+
+No failures in this step.
+
+### What I learned
+
+Choosing the strongest unknown when all parts are open keeps literal core idempotence. The graded order itself treats the strengths of all unknowns as equivalent.
+
+### What was tricky
+
+The laws describe verdict, strength and premise sets. The evidence tree intentionally retains input order and nesting.
+
+### What warrants a second pair of eyes
+
+Verify that the winner's reason and the retained parts give enough diagnostic context even when multiple parts tie.
+
+### Code review instructions
+
+Read `either` and the two final tests in `c0-laws.test.mjs`.
+
+## Step 6 · Match spanning claims and declare the Typed check
+
+The strategy now certifies two sources as alternatives only when their relations match. Spanning discharge still determines refusal and publication.
+
+### Prompt Context
+
+See step 1, items 2 and 3.
+
+### What I did
+
+Added the optional declaration to spanning checks. Kept the spanning aggregate separate from the step parts and joined the two at certificate construction on a match. Attached the existing input-anchored exact `typed.run` relation to Typed's existing image check.
+
+### Why
+
+The strategy already knows the composed relation and the check path already owns the transaction. Changing only the evidence combination avoids adding a second checker.
+
+### What worked
+
+`npm run build` passed. The three edited test files gave 34 passes, zero failures and the existing round census TODO. Both chain modes preserved the refusal and kept the certificate result absent in the failure and unknown cases.
+
+### What didn't work
+
+No failures in this step.
+
+### What I learned
+
+A required check can leave the candidate unpublished even when the steps supply deciding evidence for its semantic claim.
+
+### What was tricky
+
+Literal anchor equality must be paired with an input revision check for origin-anchored relations. Input-anchored relations still qualify when a separate origin is supplied.
+
+### What warrants a second pair of eyes
+
+Examine the unknown-span refusal test and confirm that consumers use the outcome status for publication.
+
+### Code review instructions
+
+Read `runChain`'s finish function and spanning block, then `backendTerm` and the final tests in `c2-chain`.
+
+## Step 7 · Measure the new certificate and framework surface
+
+The read-only guide probes showed precisely the two expected strength changes, with one new framework export.
+
+### Prompt Context
+
+See step 1. Compare with the starting probe and census.
+
+### What I did
+
+Reran IRWB-108 probes 03 and 04, read the surface diagnostic from the focused test run, and ran `npm run check` and `node tools/build-site.mjs`.
+
+### Why
+
+The corpus oracle checks produced artifacts and edit records. The probes and direct tests separately check certificate evidence.
+
+### What worked
+
+Probe 03 measured elimination holds/sampled from steps holds/declared and spanning holds/sampled. Symbolic selection measured holds/proved from steps holds/proved and spanning holds/sampled. Probe 04 and the test reported 378 exports. Source lines total 42,160 (framework 12,440, Typed 24,396, Tix 5,324). TypeScript checking and the site build passed. The site build reported 50 projects and 17 chapters.
+
+### What didn't work
+
+No failures in this step. The site build used escalation for esbuild.
+
+### What I learned
+
+The existing manager record and premise tests still pass, and the standing round-wide export target remains an expected TODO.
+
+### What was tricky
+
+The phase's line metric counts only TypeScript. Counting every tracked source asset includes tables and yields a different number.
+
+### What warrants a second pair of eyes
+
+Compare the reported strengths with the two underlying groups and verify that no existing expected strength needed editing.
+
+### Code review instructions
+
+Build and rerun guide probes 03 and 04 and the focused test files.

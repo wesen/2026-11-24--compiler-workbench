@@ -483,47 +483,43 @@ const spanCheck = (establishes, verdict = 'holds') => ({
   }),
 });
 
-test(
-  'spanning evidence is an alternative only when every check establishes the composed input relation',
-  { todo: 'IRWB-110' },
-  () => {
-    const t = cse({});
-    const exact = t.claimed;
-    const bounded = within(exact.observe, 'bound');
-    const distinctOrigin = createArtifact(ExpressionIR, 'different-origin', exampleExpression());
-    const variants = [
-      [exact, [spanCheck({ ...exact })], undefined, 'either'],
-      [exact, [spanCheck()], undefined, 'all'],
-      [exact, [spanCheck(exact), spanCheck({ ...exact, observe: 'other' })], undefined, 'all'],
-      [exact, [spanCheck({ ...exact, anchor: 'origin' })], undefined, 'all'],
-      [exact, [spanCheck(exact)], distinctOrigin, 'either'],
-      [exact, [spanCheck(bounded)], undefined, 'all'],
-      [bounded, [spanCheck({ ...bounded })], undefined, 'either'],
-      [bounded, [spanCheck(bounded)], distinctOrigin, 'all'],
-      [bounded, [spanCheck(within(exact.observe, 'other-bound'))], undefined, 'all'],
-    ];
-    for (const mode of MODES)
-      for (const [relation, checks, origin, method] of variants) {
-        const o = runSync(S.spanning(seq(step(t, { relation })), ...checks), r0(), { mode, origin });
-        assert.equal(o.status, 'accepted', mode);
-        const e = o.certificate.evidence;
-        assert.equal(e.method, method, JSON.stringify({ relation, checks, origin }));
-        assert.deepEqual(core(e), {
-          verdict: 'holds',
-          strength: method === 'either' ? 'sampled' : 'declared',
-        });
-        assert.deepEqual(claims(e), [method === 'either' ? 'steps' : t.id, 'spanning']);
-        assert.deepEqual(
-          claims(e.parts[1]),
-          checks.map(c => c.id),
-        );
-        if (method === 'either') assert.deepEqual(claims(e.parts[0]), [t.id]);
-        assert.ok(e.premises.includes('direct check premise'));
-      }
-  },
-);
+test('spanning evidence is an alternative only when every check establishes the composed input relation', () => {
+  const t = cse({});
+  const exact = t.claimed;
+  const bounded = within(exact.observe, 'bound');
+  const distinctOrigin = createArtifact(ExpressionIR, 'different-origin', exampleExpression());
+  const variants = [
+    [exact, [spanCheck({ ...exact })], undefined, 'either'],
+    [exact, [spanCheck()], undefined, 'all'],
+    [exact, [spanCheck(exact), spanCheck({ ...exact, observe: 'other' })], undefined, 'all'],
+    [exact, [spanCheck({ ...exact, anchor: 'origin' })], undefined, 'all'],
+    [exact, [spanCheck(exact)], distinctOrigin, 'either'],
+    [exact, [spanCheck(bounded)], undefined, 'all'],
+    [bounded, [spanCheck({ ...bounded })], undefined, 'either'],
+    [bounded, [spanCheck(bounded)], distinctOrigin, 'all'],
+    [bounded, [spanCheck(within(exact.observe, 'other-bound'))], undefined, 'all'],
+  ];
+  for (const mode of MODES)
+    for (const [relation, checks, origin, method] of variants) {
+      const o = runSync(S.spanning(seq(step(t, { relation })), ...checks), r0(), { mode, origin });
+      assert.equal(o.status, 'accepted', mode);
+      const e = o.certificate.evidence;
+      assert.equal(e.method, method, JSON.stringify({ relation, checks, origin }));
+      assert.deepEqual(core(e), {
+        verdict: 'holds',
+        strength: method === 'either' ? 'sampled' : 'declared',
+      });
+      assert.deepEqual(claims(e), [method === 'either' ? 'steps' : t.id, 'spanning']);
+      assert.deepEqual(
+        claims(e.parts[1]),
+        checks.map(c => c.id),
+      );
+      if (method === 'either') assert.deepEqual(claims(e.parts[0]), [t.id]);
+      assert.ok(e.premises.includes('direct check premise'));
+    }
+});
 
-test('matching spanning evidence does not bypass a refusal', { todo: 'IRWB-110' }, () => {
+test('matching spanning evidence does not bypass a refusal', () => {
   const t = cse({});
   for (const mode of MODES)
     for (const [verdict, status] of [

@@ -1,11 +1,12 @@
 /**
- * IRWB-081-A (IRWB-079 lane 0C, a prototype): evidence, the one record every check returns, and the three ways to
+ * IRWB-081-A (IRWB-079 lane 0C, a prototype): evidence, the one record every check returns, and ways to
  * combine it. Design doc IRWB-079 section 4.3.
  *
  *   - `Verdict` is Kleene's strong three-valued logic: `unknown` is "not decided" (a step limit, an expression
  *     outside a decision procedure, an obligation owed), ordered below both decisions.
  *   - `Strength` is how the verdict was reached: `proved` > `sampled` > `declared`.
  *   - `all` is Kleene conjunction (associative, commutative, idempotent; unit holds/proved; fails absorbs).
+ *   - `either` joins alternative evidence for one claim, keeping any failure.
  *   - `firstDecided` runs checks of one claim in order and stops at the first that decides.
  *   - `byParts` checks one claim per part and conjoins the parts, with the decided share as `counts`.
  *
@@ -56,6 +57,7 @@ export interface Check<Ctx> {
 }
 
 const RANK: Record<Strength, number> = { declared: 0, sampled: 1, proved: 2 };
+const PRIORITY: Record<Verdict, number> = { unknown: 0, holds: 1, fails: 2 };
 const strongest = (a: Strength, b: Strength): Strength => (RANK[a] >= RANK[b] ? a : b);
 const weakest = (a: Strength, b: Strength): Strength => (RANK[a] <= RANK[b] ? a : b);
 
@@ -107,6 +109,35 @@ export function all(claim: string, ...parts: readonly Evidence[]): Evidence {
     premises: union(parts.map(p => p.premises)),
     parts,
     ...(reason !== undefined ? { reason } : {}),
+  };
+}
+
+/**
+ * Alternative evidence for one claim. Prefer fails over holds over unknown, then the strongest part of that
+ * verdict. The verdict, strength and premise set are commutative, associative and idempotent. The empty value
+ * is unknown/declared, the unit. Any unknown is neutral against a decision.
+ *
+ * In the graded order below this is not monotone: adding information by improving an unknown to fails/sampled
+ * can lower the result from holds/proved to fails/sampled.
+ */
+export function either(claim: string, ...parts: readonly Evidence[]): Evidence {
+  let best: Evidence | undefined;
+  for (const part of parts) {
+    if (
+      !best ||
+      PRIORITY[part.verdict] > PRIORITY[best.verdict] ||
+      (part.verdict === best.verdict && RANK[part.strength] > RANK[best.strength])
+    )
+      best = part;
+  }
+  return {
+    claim,
+    verdict: best?.verdict ?? 'unknown',
+    strength: best?.strength ?? 'declared',
+    method: 'either',
+    premises: union(parts.map(p => p.premises)),
+    parts,
+    ...(best?.reason !== undefined ? { reason: best.reason } : {}),
   };
 }
 
