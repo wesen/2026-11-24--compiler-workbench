@@ -1,0 +1,3 @@
+chess-search after O2: snapshot 6.5 ms; analyses 15, facts 0, executions 10, events 47; query runtime: runs 14, invocations 714, artifacts 345
+chess-search after speed: snapshot 1.5 ms; analyses 39, facts 0, executions 31, events 138; query runtime: runs 35, invocations 1785, artifacts 692
+chess-search after O2: snapshot 2.3 ms; analyses 52, facts 0, executions 39, events 185; query runtime: runs 47, invocations 2397, artifacts 844
