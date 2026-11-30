@@ -1,0 +1,98 @@
+---
+Title: Diary
+Ticket: IRWB-110
+Status: active
+Topics:
+    - framework
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-11-29T20:43:31.508396503-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# IRWB-110 diary
+
+## Step 1 · Reproduce the certificate and choose the design
+
+The starting build reproduced both strength readings on `first-steps`. I chose a declaration on the existing spanning check and used the existing chain runner to decide when the evidence refers to the same claim.
+
+### Prompt Context
+
+```text
+You are working in a git worktree of the IR Workbench repository (TypeScript, Node 24). It compiles two languages on one IR framework (`src/framework/`: `core`, `ir`, `contracts`, `passes`, `dataflow`, `strategy`):
+- **Typed,** a small statically typed language compiled to 32-bit RISC-V (`src/typed/`; the corpus in `corpus/projects/`);
+- **Tix,** an index-notation tensor language compiled to CUDA (`src/tensor/`; its corpus in `corpus/tensor/`).
+
+Every optimization is a checked pass: a meaning contract compares a pass's output with its input on generated cases, and every edit carries a correspondence back to the IR before it. The framework is being refactored in small steps (ticket `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/`, design doc `design-doc/01-...md`; this round is ticket IRWB-108). Your step is one of them.
+
+Your ticket is IRWB-110. This is a **framework design lane**, in one session of up to three hours. Create your ticket with docmgr under `ttmp/2026/11/28/`. **Read the intern guide first:** `ttmp/2026/11/29/IRWB-108--consolidation-phase-3-queries-3b-the-differential-s-cases-as-queries-3c-definitions-by-content-and-the-memo-maps-3d-tix-memos-as-queries-s2-analysis-manager-split/design-doc/01-phase-3-intern-guide-caches-as-queries-on-the-runtime.md` is phase 3's intern guide: read sections 1-3, section 10 (file ownership), section 11 (findings) and your lane's section in full. **Phase 3 is lean by the user's choice:** deletions first; lanes 3R, 3B, 3D's queries and S2 are deferred, so where the guide assigns something to them, it is out of scope unless your brief says otherwise; its probes are in `ttmp/2026/11/29/IRWB-108--consolidation-phase-3-queries-3b-the-differential-s-cases-as-queries-3c-definitions-by-content-and-the-memo-maps-3d-tix-memos-as-queries-s2-analysis-manager-split/scripts/`; the round's design is `ttmp/2026/11/28/IRWB-079--consolidation-round-a-core-composable-framework-verdict-strength-relation-chains-caches-on-the-runtime-general-machinery-into-the-standard-library/design-doc/01-design-consolidating-around-a-core-composable-framework.md` (sections 4 and 13.1). Keep a **detailed diary** in your ticket (`reference/01-diary.md`) as you work, one step per significant action (a design decision, a change, a failure and its fix, a measurement, a commit), more often than you commit. Each step has: a short prose summary; Prompt Context (the task, quoted once in step 1); What I did; Why; What worked; What didn't work (exact commands and error text); What I learned; What was tricky; What warrants a second pair of eyes; Code review instructions. Write a short design note before you change code, and end with a report in the ticket. **Write your design note before you change code** and commit it first. **Temporary programs, probes and analysis scripts go in your ticket's `scripts/`,** numbered (`01-...`). **Never kill processes by name or pattern** (`pkill -f`, `killall`): other agents share this machine; kill only the exact PIDs you started, and leave no background process running when you finish. Never `git stash`. Do not run `tools/cuda-remote.mjs` or any `*-gpu.test.mjs` file: the coordinator runs the GPU suites at merge. **Read-only for you:** the IRWB-039 baselines script and `various/baselines/`, and the IRWB-108 ticket (the guide and its probes; you may run the probes).
+
+## Your task: lane 3E, two checks of one claim (guide section 9.1)
+Under selection by elimination, `lowerImageValidated`'s certificate reads `holds/declared` although its spanning end-to-end check established the chain's claim at `sampled` (guide probe 03, item 2): the chain combines step parts and spanning evidence with `all`, whose strength is the weakest part's. Evidence for one claim from the composed steps and from a direct check of that claim are alternatives, not conjuncts.
+1. **`either(claim, ...parts)`** in `src/framework/check/evidence.ts`: fails if any part fails (at the strongest failing strength); else holds at the strongest holding strength; else unknown. State and test its laws (commutative, associative, idempotent; how `unknown` behaves); show or refute monotonicity in the graded order used by `firstDecided` (`evidence.ts:121-131`) and say which.
+2. **The chain** (`src/framework/strategy/chain.ts`): a spanning check may declare the relation it establishes (`spanning(term, ...)` with an `establishes` relation, or a field on the check; your design, stated in your note). When every spanning check establishes the chain's composed relation (same kind, observation, anchor at the chain's input, and bound for `within`), the certificate's evidence is `either('chain', all('steps', ...stepParts), all('spanning', ...spanParts))`; otherwise today's `all`. Keep the parts visible for premises.
+3. **Typed's backend** (`src/typed/backend/chain.ts`): the end-to-end spanning check declares that it establishes `exact(typed.run)` at the input.
+**The coordinator accepts the consequence the guide names:** with symbolic selection on a fully decided program, the certificate rises from `holds/sampled` to `holds/proved`. Say in your report which tests, if any, saw a strength change, and why it is correct.
+
+## Acceptance (all of these, checked on your last commit)
+- **Your tests:** `either`'s laws in `tests/framework/c0-laws.test.mjs` (or a new `c3-either.test.mjs`); in `tests/framework/c2-chain.test.mjs`, a spanning check that establishes the composed relation gives `either`, one that does not (or a different observation) gives today's `all`; in `tests/typed/backend-chain.test.mjs`, the elimination certificate reads `holds/sampled`. Write them as `todo` first, in a commit before the implementation, then pass them.
+- **Your numbers:** exported names in `src/framework` before and after (`node --test tests/framework/c0-laws.test.mjs` prints it; 377 at `p3-base`), and lines of `src/framework` + `src/typed` + `src/tensor` before and after (42,109 at `p3-base`). Every changed test listed with what changed and why. Phase 3 is a deletion phase: delete what your change makes unused.
+- **The baselines:** `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` (after `npm run build`) prints `no differences`. It compares RV32 image hashes, instruction counts and edit records for every corpus project under r0, O2 and `speed`, and the CUDA source and `optimizeTix` revisions for every Tix program. This lane should not change them (no baselined path reads a certificate); run the check anyway.
+- **The suites:** `tests/typed/*.test.mjs`, `tests/framework/*.test.mjs`, `tests/workbench/*.test.mjs`, `tests/stdlib/*.test.mjs`, and `tests/tensor/*.test.mjs` except the `*-gpu.test.mjs` files, all pass.
+- `npm run check` (tsc) is clean, and `node tools/build-site.mjs` builds if you changed `src/framework/`, `src/stdlib/` or `src/workbench/`.
+
+## Repository facts
+- **Build and test:** build with `npm run build` (`tsc`, into `dist/`). Tests are `node --test tests/<dir>/<name>.test.mjs` and import from `../../dist/...`; on Node 24, pass files, not a bare directory. Do not run the full suite (`npm test`) and do not run the `*-gpu.test.mjs` files: other agents share this machine, and the coordinator runs the GPU suite at merge. Prettier: 110 columns, single quotes; `npm run format:check` covers `src/**/*.ts`; run Prettier on the files you create or change that were formatted before.
+- **Existing tests:** do not weaken an assertion to make your change pass. If an existing test asserts behaviour your step is meant to change, update it and say which test and why in your report.
+- **The coordinator's files are read-only:** never modify anything under `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/` (its baselines and scripts are the oracle). If the baselines differ, report the differences; do not re-record them.
+- **Scope:** `src/framework/check/evidence.ts`, `src/framework/strategy/chain.ts`, `src/typed/backend/chain.ts` (the spanning check's declaration only); the tests named above. Not `passes/`, `contracts/`, other Typed files.
+- **Scripts:** put every probe and temporary program you write in your ticket's `scripts/` directory, numbered (`01-name.mjs`), and commit them.
+- **Sandboxed sessions:** a test that spawns `node` can fail with EPERM. Request escalation for that command.
+- **Commits:** commit on your current branch with messages starting `IRWB-110:`, as you go, so that your last commit always holds working code. Do not push.
+- **Never use `git stash`:** every worktree of this repository shares one stash stack with other agents' worktrees. To set work aside, make a temporary commit.
+- **Outside your worktree,** use nothing.
+
+## Final message
+- the ticket and report paths;
+- what you changed, file by file, in one line each;
+- the acceptance results: your tests, the baselines check output, the suites' pass/fail counts;
+- anything you left out or believe is wrong in the brief;
+- the last commit hash.
+```
+
+### What I did
+
+Read the requested guide and design sections, traced the runner and relation definitions, created the dated docmgr ticket, and ran the existing probes 03 and 04 against the starting build.
+
+### Why
+
+The evidence join needs its own algebra. The runner already knows the contributing steps, anchor and spanning obligations.
+
+### What worked
+
+Node v24.18.0 built the current checkout. Probe 03 reproduced holds/declared under elimination and holds/sampled under symbolic selection. Probe 04 measured 377 names and 42,109 TypeScript lines. The repository's current `export *` check barrel exposes additions from `evidence.ts` without its own edit.
+
+### What didn't work
+
+`npm ci` initially failed with `Error: spawnSync .../node_modules/esbuild/bin/esbuild EPERM` from the esbuild postinstall version check. Repeating `npm ci` with sandbox escalation succeeded. The sandboxed `node --test tests/framework/c0-laws.test.mjs` printed one file-level pass without its inner diagnostics. Probe 04 independently verified the initial census. A run with escalation is needed for test counts.
+
+### What I learned
+
+A `within` relation uses the origin anchor, which can name the input's revision. The existing discharge stops at the first refusal and its error identifies the failed obligation.
+
+### What was tricky
+
+The graded order ranks strength ahead of verdict. The requested join ranks failure ahead of a hold, so improving one input can lower the output in the graded order.
+
+### What warrants a second pair of eyes
+
+Check the anchor guard and the distinction between the candidate's semantic evidence and refusal to publish it.
+
+### Code review instructions
+
+Read the design note, then read `Relation`, the evidence order documented on `firstDecided`, and the spanning block in `runChain`.
