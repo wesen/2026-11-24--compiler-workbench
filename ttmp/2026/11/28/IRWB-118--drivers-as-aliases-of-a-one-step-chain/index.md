@@ -19,7 +19,7 @@ WhenToUse: ""
 
 ## Overview
 
-Lane 5B-2 moves the four transformation drivers onto the chain's bare-step runner. The regression tests are committed. The source move awaits a decision about three call sites outside the brief's file list.
+Lane 5B-2 routes the four transformation drivers and the plan bridge through the chain's bare-step runner. The passes barrel still exposes the four driver names. The report records the verification and before-and-after counts.
 
 - [Design](./design-doc/01-one-runner-behind-the-transformation-drivers.md)
 - [Detailed diary](./reference/01-diary.md)
@@ -32,7 +32,7 @@ Lane 5B-2 moves the four transformation drivers onto the chain's bare-step runne
 
 ## Status
 
-Current status: **active**
+Implementation and local acceptance are complete. The lane is awaiting coordinator merge.
 
 ## Topics
 

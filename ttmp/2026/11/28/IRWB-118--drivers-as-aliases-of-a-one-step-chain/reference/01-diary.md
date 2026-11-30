@@ -508,3 +508,123 @@ Check that the public barrel lists just the three driver names already needed by
 ### Code review instructions
 
 Use the existing c0 counting test and compare its diagnostics with Step 3. Inspect the only changed test file, `tests/framework/c2-chain.test.mjs`, for the four driver assertions and the two extra regressions.
+
+## Step 12 — Commit and compare the moved runner with the corpus
+
+The implementation commit is `be7b07d`. The first post-move oracle run found no differences in the Typed and Tix corpora.
+
+### Prompt Context
+
+See Step 1 for the oracle command and the rule that its files are read-only.
+
+### What I did
+
+Committed the seven source files and the update to the diary and tasks. Ran the unchanged `node ttmp/2026/11/27/IRWB-039*/scripts/02-baselines.mjs check` on the moved build, then started a separate final build and oracle run on the implementation commit.
+
+### Why
+
+The oracle covers the RV32 images, instruction counts and project edits under three pipelines, plus generated CUDA and Tix optimization revisions. Its timing gate also uses the original passes barrel and a callback that answers `CheckResult`.
+
+### What worked
+
+The first post-move run printed `no differences`. It reported 0.562 → 0.874 ms per inline application as an informational timing. The six isolated driver files passed 66 cases.
+
+### What didn't work
+
+The post-move oracle and the isolated driver run completed without errors.
+
+### What I learned
+
+Both the corpus paths and the oracle's own call through the passes barrel work with the drivers in their new module.
+
+### What was tricky
+
+The timing varies between runs and is excluded from the oracle comparison. I recorded it as output without treating it as a speed guarantee.
+
+### What warrants a second pair of eyes
+
+Confirm the final oracle output agrees after rebuilding and that no oracle files appear in the lane diff.
+
+### Code review instructions
+
+Inspect `be7b07d` for production source changes and `1a6d6f4` for the test expansion. The implementation commit leaves the historical draft patch intact.
+
+## Step 13 — Finish the non-GPU suites
+
+The dedicated suite session completed all five groups, with 793 passes and zero failures.
+
+### Prompt Context
+
+See Step 1 for the five test groups and the GPU exclusion.
+
+### What I did
+
+Read the pass, fail, skip and todo summaries from the dedicated session's output. Checked that the suite script exited zero. Recorded the counts in the report.
+
+### Why
+
+The suite groups cover both chain callers and plan clients beyond the targeted driver tests.
+
+### What worked
+
+Typed passed 273 cases with two skips, framework passed 283 with two todos, workbench passed 35 with one skip, stdlib passed 93 and Tix passed 109. The framework group printed 378 declarations and 186 public names.
+
+### What didn't work
+
+No test failed or was cancelled. The three skips and two todos match the pre-move checkpoint.
+
+### What I learned
+
+The plan bridge's route through the chain works in the Typed strategies, the framework interpreter and Tix scheduling tests as exercised by these suites.
+
+### What was tricky
+
+The suite count distinguishes passed cases from skips and todos and excludes the GPU test files at collection.
+
+### What warrants a second pair of eyes
+
+Compare the group totals with Step 8 and inspect the bridge's `contractRejected` handling alongside the existing plan tests.
+
+### Code review instructions
+
+Run `node ttmp/2026/11/28/IRWB-118*/scripts/02-non-gpu-suites.mjs` from the repo root after a build.
+
+## Step 14 — Verify the final build and file the report
+
+The fresh build on `be7b07d` produced the same oracle result as the first post-move check. The final commit records the acceptance without further source or test changes.
+
+### Prompt Context
+
+See Step 1 for the final oracle run, report and commit requirements.
+
+### What I did
+
+Ran `npm run build` followed by the oracle check in the final tmux session. Updated the ticket index, report, tasks and changelog. Compared the files tested at the implementation commit with the files staged for the report commit.
+
+### Why
+
+This verifies the moved runner from a fresh build and gives the coordinator one report covering the code, test counts, API measurements and merge follow-up.
+
+### What worked
+
+The final oracle printed `no differences` and an informational timing of 0.562 → 0.819 ms per inline application. The report includes all five suite totals and the changed-test inventory.
+
+### What didn't work
+
+No failure in the final build or oracle check.
+
+### What I learned
+
+The two post-move checks matched the same read-only oracle. The worktree's source and tests stayed at the verified implementation between the checks.
+
+### What was tricky
+
+The guide and oracle directories are read-only for this lane. The report records measurements from their existing commands.
+
+### What warrants a second pair of eyes
+
+Review the bridge change and the still-pending wave 3 move. The coordinator runs the GPU suites at merge.
+
+### Code review instructions
+
+Read `analysis/01-5b-2-report.md` for acceptance and compare the implementation with the pre-move checkpoint `f0fbc7c`. The documentation commit contains only ticket files.

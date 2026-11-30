@@ -7,7 +7,15 @@ Topics:
 DocType: analysis
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/passes/bridge.ts
+      Note: Plan adapter on the shared generator
+    - Path: repo://src/framework/passes/transformation.ts
+      Note: Shared application phases and Ensures
+    - Path: repo://src/framework/strategy/chain.ts
+      Note: Four driver aliases over runSteps
+    - Path: repo://tests/framework/c2-chain.test.mjs
+      Note: Nine equivalence fixtures and option regressions
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-30T18:05:06.287718788-05:00
@@ -15,39 +23,50 @@ WhatFor: ""
 WhenToUse: ""
 ---
 
-# IRWB-118 checkpoint
+# IRWB-118 · one runner for the transformation drivers
 
-The design and expanded equivalence tests are committed. The framework move is saved as a draft patch while the call-site scope decision is pending. The checkout uses the original drivers.
+The asynchronous and synchronous drivers now run bare steps through `runSteps`. The two outcome aliases return the step's outcome with the certificate removed. The throwing aliases apply `orThrow`. The plan bridge yields the same generator under the plan interpreter's driver.
 
-## Scope conflict
+## Implementation
 
-Deleting the old exports exposes five unresolved imports across three files. `src/typed/program.ts` and `src/typed/backend/compile.ts` import the drivers directly from `passes/transformation.ts`. `src/framework/passes/bridge.ts` imports the generator `runTransformation` and uses it under the plan interpreter's synchronous and asynchronous drivers.
+| File | Change |
+| --- | --- |
+| `src/framework/strategy/chain.ts` | Defines the four aliases with their existing same-IR and cross-IR overloads. Forwards per-application obligations and the remaining options, including explicit null parameters, and retains the pending-store error text. |
+| `src/framework/passes/transformation.ts` | Removes `runApplication` and `runTransformation`, uses `Ensures` in place of the redundant `ApplicationCheck`, and keeps the application phases. |
+| `src/framework/passes/index.ts` | Re-exports all four drivers from the chain module. The oracle continues to load its driver from this barrel and its check still answers `CheckResult`. |
+| `src/framework/index.ts` | Repoints the three existing public driver names to the chain. The removed generator and duplicate type were already absent here, and this lane introduces no public names. |
+| `src/framework/passes/bridge.ts` | Uses `orThrow` over `runSteps` and retains its contract substitution, pass record, result callback and error mapping. |
+| `src/typed/program.ts` | Moves the two driver imports to their defining module and combines them with the existing chain import. |
+| `src/typed/backend/compile.ts` | Moves the two driver imports to their defining module. The 5E-2-owned `ensures` is untouched. |
+| `tests/framework/c2-chain.test.mjs` | Extends the nine-case table to check the throwing aliases and exact outcome keys. Adds explicit null forwarding and the exact pending-store diagnostic. This is the only changed test file. |
 
-A complete move requires two import edits and one bridge call to `runSteps` wrapped in `orThrow`. These are outside the listed files. Keeping a re-export in the original implementation file would reverse the required dependency and keeping the deleted generator would retain an entry the brief removes. The compiler confirmed the three files account for all draft type errors.
+The two Typed import lines use the chain directly, as approved in the continuation. The design note's tentative public barrel import would have started the domain import migration in this lane. The code move is in `be7b07d`.
 
-## Changes
+[Design](../design-doc/01-one-runner-behind-the-transformation-drivers.md) · [Diary](../reference/01-diary.md) · [Saved draft](../scripts/01-framework-driver-move.patch)
 
-- `tests/framework/c2-chain.test.mjs` extends the existing nine cases to check the throwing aliases under both drivers and checks the exact pending-store diagnostic and null parameter forwarding.
-- `scripts/01-framework-driver-move.patch` contains the draft for the four framework files. It moves the drivers and preserves overloads, removes both old generators, folds the duplicate check type into `Ensures`, and repoints the two barrels.
-- `scripts/02-non-gpu-suites.mjs` runs the five requested groups and excludes GPU test files.
+## Measurements
 
-[Design](../design-doc/01-one-runner-behind-the-transformation-drivers.md) · [Diary](../reference/01-diary.md) · [Draft patch](../scripts/01-framework-driver-move.patch)
+| Measure | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Framework declarations | 379 | 378 | −1 |
+| Public barrel names | 186 | 186 | 0 |
+| Framework lines | 13,404 | 13,391 | −13 |
+| Typed lines | 27,886 | 27,881 | −5 |
+| Tix lines | 5,336 | 5,336 | 0 |
+| Total lines | 46,626 | 46,608 | −18 |
+| Total excluding the public barrel | 46,341 | 46,323 | −18 |
+| TypeScript lines across the three trees | 42,620 | 42,602 | −18 |
 
-## Verification on the current source
+The lines count tracked files. The TypeScript subtotal is 12,908 framework, 24,358 Typed, and 5,336 Tix lines after the move. The public barrel is 285 lines at both revisions. The existing `c0-laws` test reports the declaration and barrel counts and passed all 12 tests.
 
-The six driver files passed 66 tests with zero failures. The unchanged oracle printed `no differences` on the pre-move build. The post-move oracle and site checks remain pending because the draft cannot compile within the file scope.
+## Verification
 
-| Measure | Before | Current source |
-| --- | ---: | ---: |
-| Framework declarations | 379 | 379 |
-| Public barrel names | 186 | 186 |
-| Framework lines | 13,404 | 13,404 |
-| Typed lines | 27,886 | 27,886 |
-| Tix lines | 5,336 | 5,336 |
-| Total | 46,626 | 46,626 |
-| TypeScript lines across the same trees | 42,620 | 42,620 |
+- `npm run build`, `npm run check` and `node tools/build-site.mjs` passed. The site build included 50 projects and 17 chapters.
+- The six requested driver test files passed 66 cases with zero failures, skips or todos. No existing assertion was weakened. The read-only guide probe matched all nine cases on the summarized fields, all manager records it compared, and the synchronous error text.
+- Both the first post-move check and the final check after a fresh build printed `no differences` from the read-only IRWB-039 baseline. The informational timings were 0.562 → 0.874 and 0.562 → 0.819 ms per application.
+- All changed source and test files passed Prettier. The repo-wide check reports five unchanged files with formatting warnings, listed in the diary.
 
-The line totals count every file under the three roots. The TypeScript subtotal counts 12,921 framework, 24,363 Typed, and 5,336 Tix lines. The declaration and barrel sizes come from the existing `c0-laws` test.
+The suite wrapper exited zero. It ran 121 files across the five groups.
 
 | Suite | Pass | Fail | Skip | Todo |
 | --- | ---: | ---: | ---: | ---: |
@@ -55,11 +74,11 @@ The line totals count every file under the three roots. The TypeScript subtotal 
 | Framework | 283 | 0 | 0 | 2 |
 | Workbench | 35 | 0 | 1 | 0 |
 | Stdlib | 93 | 0 | 0 | 0 |
-| Tensor without GPU files | 109 | 0 | 0 | 0 |
-
-`npm run build`, `npm run check`, and `node tools/build-site.mjs` passed for the original source. The site build reported 50 projects and 17 chapters. The original six driver test files and extended table used the same compiled modules as these suites. The GPU files and remote CUDA command were excluded.
+| Tensor excluding GPU files | 109 | 0 | 0 | 0 |
+| Total | 793 | 0 | 3 | 2 |
 
 ## Later
 
-- Resolve the three caller edits, apply the draft and run the full acceptance on the moved runner.
-- 5B-3 relocates the existing bridge and replaces the remaining outcome-driver callers.
+- 5B-3 relocates the bridge and replaces the remaining outcome-driver callers. Two comments in `passes/outcome.ts` still name the deleted runners. That file was outside this lane's scope.
+- 5P-2 migrates domain imports to the public barrel.
+- The coordinator runs the GPU suites at merge.
