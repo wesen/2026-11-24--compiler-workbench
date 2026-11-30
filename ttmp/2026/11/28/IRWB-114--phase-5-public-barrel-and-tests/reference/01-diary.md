@@ -106,3 +106,34 @@ See Step 1.
 
 ### Code review instructions
 - See the report for final gate results and compare the three implementation files against the guide.
+
+## Step 4: Finish acceptance and report
+
+The baseline and complete non-GPU suites finished on implementation commit 927d2f6; the report records their results and remaining scope.
+
+### Prompt Context
+See Step 1.
+
+### What I did
+- Ran the baseline oracle and requested suites, then wrote the report.
+
+### Why
+- Verify this generated surface does not alter compiler output or existing behavior.
+
+### What worked
+- Baseline printed `no differences`. Suites: 768 total, 763 pass, 0 fail, 3 skipped, 2 todo. Focused checks: 17 pass, 0 fail, 2 todo.
+
+### What didn't work
+- Repository-wide formatting check has the five pre-existing failures listed in Step 3 and the report.
+
+### What I learned
+- Concurrent corpus checks on this shared machine took roughly nine minutes; the baseline still matched.
+
+### What was tricky
+- The test runner prints diagnostics for the expected todo failures even though its exit status and failure count are clean.
+
+### What warrants a second pair of eyes
+- 5P-2 must review and activate the two intentionally deferred import tests.
+
+### Code review instructions
+- Read the report and review commit 927d2f6, then run the focused tests and baseline as needed.
