@@ -1,0 +1,44 @@
+(1) versions and descriptors on chess-search's inputs (2 input groups)
+
+factory                      equal params           descriptor  varies
+meaningKept                  same version           equal  count seed inputs limit roots
+optimizationContract         same version           equal  count seed inputs limit
+meaningKeptStrong            same version           equal  count seed inputs limit coverage divergence layout roots
+strongOptimizationContract   same version           equal  count seed inputs limit coverage divergence
+imageAgrees                  same version           equal  count seed inputs limit imageLimit
+loweringContract             same version           equal  count seed inputs limit imageLimit
+selectionContract            same version           equal  count seed inputs limit imageLimit
+imageLowering(own)           version 1 vs 1: same; descriptor equal
+imageLowering(needs)         version 1 vs 1: same; descriptor equal
+loweringContract+count       version 1+2a5f8845 vs 1+2a5f8845: same; descriptor equal
+
+(2) the registry
+  rv32.image-agrees@1+96bb24de: first register -> a;
+  second register -> the first (kept)
+  a different parameter set (@1+969f4e61) registers: yes
+  imageLowering: both are category cross with version 1; descriptors differ
+  register(own) -> threw: this.dependencies is not a function or its return value is not iterable
+  register(needs) -> threw: this.dependencies is not a function or its return value is not iterable
+
+(3) what two lowerImageChecked calls with equal parameters register on one manager
+  call 1
+  ir             typed.blocks@1                 new            returned it
+  type           typed.liveness.result@1        new            returned it
+  analysis       typed.liveness@1               new            returned it
+  ir             typed.blocks@1                 kept the first returned it
+  type           typed.ranges.result@2          new            returned it
+  analysis       typed.ranges@2                 new            returned it
+  ir             typed.blocks@1                 kept the first returned it
+  ir             rv32.image@1                   new            returned it
+  ir             typed.blocks@1                 kept the first returned it
+  ir             rv32.image@1                   kept the first returned it
+  invariant      rv32.image-agrees@1+24702802   new            returned it
+  transformation typed.lower-rv32@1+24702802    new            returned it
+  invariant      rv32.image-agrees@1+24702802   kept the first returned it
+  call 2
+  analysis       typed.liveness@1               kept the first returned it
+  analysis       typed.ranges@2                 kept the first returned it
+  transformation typed.lower-rv32@1+24702802    kept the first returned it
+  invariant      rv32.image-agrees@1+24702802   kept the first returned it
+  categories registered: ir, type, analysis, invariant, transformation
+  the cross transformation (category 'cross') appears: false
