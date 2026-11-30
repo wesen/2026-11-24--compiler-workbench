@@ -29,9 +29,9 @@ await installVendor();
 const { AnalysisManager, createArtifact, defineAnalysis, FiniteNumber } = await import(
   '../../dist/framework/contracts/index.js'
 );
-const { applyOutcome, applyOutcomeSync, transformation } = await import(
-  '../../dist/framework/passes/index.js'
-);
+const { applyOutcome, applyOutcomeSync, applyTransformation, applyTransformationSync, transformation } =
+  await import('../../dist/framework/passes/index.js');
+const { IRStore } = await import('../../dist/framework/ir/index.js');
 const { within } = await import('../../dist/framework/relation.js');
 const S = await import('../../dist/framework/strategy/index.js');
 const { run, runSync, seq, step, attemptStep } = S;
@@ -657,14 +657,20 @@ const comparableResult = result => {
 };
 
 for (const [name, status, fixture] of unitCases) {
-  for (const [driver, apply, runStep] of [
-    ['async', applyOutcome, run],
-    ['sync', applyOutcomeSync, runSync],
+  for (const [driver, apply, applyThrowing, runStep] of [
+    ['async', applyOutcome, applyTransformation, run],
+    ['sync', applyOutcomeSync, applyTransformationSync, runSync],
   ]) {
     test(`bare-step unit law (${driver}): ${name}`, async () => {
       const { pass, input, options, also, params } = fixture();
-      const applyOne = () =>
-        apply(pass, input, { ...options, params, ensures: also, manager: new AnalysisManager() });
+      const applicationOptions = () => ({
+        ...options,
+        params,
+        ensures: also,
+        manager: new AnalysisManager(),
+      });
+      const applyOne = () => apply(pass, input, applicationOptions());
+      const throwOne = () => applyThrowing(pass, input, applicationOptions());
       const runOne = () =>
         runStep(step(pass, { also, params }), input, { ...options, manager: new AnalysisManager() });
       if (driver === 'sync' && name === 'a check returning a promise') {
@@ -674,12 +680,14 @@ for (const [name, status, fixture] of unitCases) {
           message: 'Pass tensor.inline: a step answered asynchronously; use the asynchronous driver',
         });
         assert.deepEqual(thrownFields(runOne), expected);
+        assert.deepEqual(thrownFields(throwOne), expected);
         return;
       }
       const expected = await applyOne();
       const { certificate, ...actual } = await runOne();
       assert.equal(expected.status, status);
       assert.equal(actual.status, expected.status);
+      assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());
       assert.deepEqual(comparableResult(actual.result), comparableResult(expected.result), 'result');
       assert.deepEqual(actual.evidence, expected.evidence, 'evidence');
       assert.deepEqual(actual.obligations, expected.obligations, 'obligations');
@@ -693,9 +701,37 @@ for (const [name, status, fixture] of unitCases) {
       assert.deepEqual(actual.reason, expected.reason, 'reason');
       assert.equal(certificate.steps.length, 1);
       assert.equal(certificate.steps[0].status, status);
+      if ('result' in actual) {
+        assert.deepEqual(comparableResult(await throwOne()), comparableResult(actual.result));
+      } else {
+        await assert.rejects(async () => throwOne(), errorFields(actual.error));
+      }
     });
   }
 }
+
+test('application drivers pass null parameters to ensures', () => {
+  const pass = cse({
+    obligations: {
+      ensures: [{ id: 'c2.null-params', check: ({ params }) => ({ ok: params === null }) }],
+    },
+  });
+  const outcome = applyOutcomeSync(pass, r0(), { params: null });
+  assert.equal(outcome.status, 'accepted');
+});
+
+test('application drivers identify the transformation when pending is combined with a store', async () => {
+  const pass = cse();
+  const options = { pending: { reason: 'owed' }, store: new IRStore() };
+  const expected = {
+    code: 'badResult',
+    message: `[badResult] Pass ${pass.id}: a pending application publishes nothing; give it no store`,
+  };
+  await assert.rejects(() => applyOutcome(pass, r0(), options), expected);
+  await assert.rejects(() => applyTransformation(pass, r0(), options), expected);
+  assert.throws(() => applyOutcomeSync(pass, r0(), options), expected);
+  assert.throws(() => applyTransformationSync(pass, r0(), options), expected);
+});
 
 test('a chain step reads both origin channels and receives the supplied inputs', () => {
   const input = r0();
