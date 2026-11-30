@@ -5,8 +5,8 @@ import test from 'node:test';
 import { AnalysisManager } from '../../dist/framework/contracts/index.js';
 import { applyTransformationSync } from '../../dist/framework/passes/index.js';
 import { contractPass } from '../../dist/tensor/passes.js';
-import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
-import { emitCuda, emittedKernels } from '../../dist/tensor/cuda-source.js';
+import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
+import { emitCuda } from '../../dist/tensor/cuda-source.js';
 import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import { gate, planFusion } from '../../dist/tensor/fusion.js';
@@ -306,6 +306,9 @@ test('after split-sum the outer block reduction is staged and each term is a tai
 test('a block-mode kernel is one definition that also holds its statements in stage 2 form, behind a gate', () => {
   const program = corpus('softmax');
   const source = cudaSource(program, 'softmax');
+  // IRWB-111: the lowering carries the source and its manifest together (there is no table from text to manifest)
+  const unit = lowerTixCuda(program, 'softmax').artifact.value;
+  assert.equal(unit.source, source);
   assert.equal(kernels(source), 1);
   assert.match(source, /template <int Mode>\n__global__ void k0\(/);
   // one instantiation per member with stage 2's mapping, launched in order when the gate says no
@@ -319,7 +322,7 @@ test('a block-mode kernel is one definition that also holds its statements in st
   assert.match(source, /const bool fused_k0 = gate_mode \? gate_mode == 1 : /);
   assert.match(source, /"--gate=fused"/);
   // The manifest retains the same gate and now records the policy and both launch arms.
-  assert.deepEqual(emittedKernels(source), [
+  assert.deepEqual(unit.kernels, [
     {
       name: 'k0',
       mapping: 'block',
@@ -330,8 +333,14 @@ test('a block-mode kernel is one definition that also holds its statements in st
   ]);
   // thread-mode fusion and the unfused lowering have no gate and keep stage 2's main
   const chain = compileTix('fn f(x:f32[N]):f32[N] { y[i]=exp(x[i]); z[i]=y[i]*x[i]; return z; }');
-  for (const plain of [cudaSource(chain, 'f'), cudaSource(program, 'softmax', { fuse: false })]) {
-    assert.ok(emittedKernels(plain).every(k => !k.gated));
+  for (const [p, name, options] of [
+    [chain, 'f', {}],
+    [program, 'softmax', { fuse: false }],
+  ]) {
+    const plain = cudaSource(p, name, options);
+    const { source: lowered, kernels: manifest } = lowerTixCuda(p, name, options).artifact.value;
+    assert.equal(lowered, plain);
+    assert.ok(manifest.every(k => !k.gated));
     assert.doesNotMatch(plain, /gate/);
   }
 });

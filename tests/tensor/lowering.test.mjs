@@ -60,9 +60,11 @@ test('tensor.lower-cuda is a cross-IR transformation with the GPU contract as it
     contract.ensures.map(c => c.invariant.id),
     ['tensor.cuda-meaning'],
   );
-  assert.equal(contract.version, '4');
+  assert.equal(contract.version, '5');
   assert.equal(cudaLowering.version, contract.version);
   assert.equal(contract.inputs.split.id, 'tensor.split');
+  // IRWB-111: the host is a declared input, so the check is told which GPU it decides for
+  assert.equal(contract.inputs.host.id, 'tensor.cuda-host');
   assert.equal(contract.run, undefined); // the runner prepares the unit; the contract only states the check
 });
 

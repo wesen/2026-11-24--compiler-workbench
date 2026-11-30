@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { emittedKernels, type CudaKernel } from './cuda-source.js';
+import { type CudaKernel } from './cuda-source.js';
 import { plain, value, type Fn } from './model.js';
 
 export type CudaInputs = Record<string, { shape: number[]; data: Float32Array }>;
@@ -111,30 +111,34 @@ export async function runCudaBatch(
   /**
    * `gate` forces every gated kernel of the source to one side, and `variant` every contraction kernel to that
    * variant (IRWB-033-D); only for programs whose manifest has such kernels. `kernels` is the program's manifest
-   * (cuda-source.ts), which names the gate choices the program reports; by default the manifest printed with
-   * `source` in this process.
+   * (cuda-source.ts) — what `emitScheduleProgram` returns with the source — which names the gate choices the program
+   * reports. It is required: nothing looks a manifest up from the source text (IRWB-111).
    */
-  options?: {
+  options: {
     host?: string;
     benchmark?: boolean;
     gate?: 'fused' | 'unfused';
     variant?: number;
-    kernels?: readonly CudaKernel[];
+    kernels: readonly CudaKernel[];
   },
 ): Promise<CudaResult[]> {
-  const kernels = options?.kernels ?? emittedKernels(source);
-  if (!kernels) throw Error('No manifest for this CUDA source: pass its kernels');
+  // a JavaScript caller may pass no options at all (a TypeScript one cannot: `kernels` is required)
+  const kernels = (options as { kernels?: readonly CudaKernel[] } | undefined)?.kernels;
+  if (!kernels)
+    throw Error(
+      "runCudaBatch needs the CUDA program's manifest: pass the kernels emitScheduleProgram returns",
+    );
   const request = encodeCudaCases(fn, cases);
   const dir = await mkdtemp(join(tmpdir(), 'irwb-tix-cuda-'));
   try {
     await Promise.all([writeFile(join(dir, 'main.cu'), source), writeFile(join(dir, 'inputs.bin'), request)]);
     const args = [runner, dir, '--runtime-input', 'inputs.bin'];
-    if (options?.host !== undefined) args.push('--host', options.host);
-    if (options?.benchmark) args.push('--timed');
+    if (options.host !== undefined) args.push('--host', options.host);
+    if (options.benchmark) args.push('--timed');
     const program = [
-      ...(options?.benchmark ? ['--benchmark'] : []),
-      ...(options?.gate ? ['--gate=' + options.gate] : []),
-      ...(options?.variant !== undefined ? ['--variant=' + options.variant] : []),
+      ...(options.benchmark ? ['--benchmark'] : []),
+      ...(options.gate ? ['--gate=' + options.gate] : []),
+      ...(options.variant !== undefined ? ['--variant=' + options.variant] : []),
     ];
     if (program.length) args.push('--', ...program);
     try {
