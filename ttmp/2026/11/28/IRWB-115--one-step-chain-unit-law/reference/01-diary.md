@@ -40,3 +40,37 @@ The guide identifies three observable outcome differences and a fourth differenc
 - **What was tricky.** The certificate and the step outcome have independent evidence. Existing certificate composition depends on the certificate summary.
 - **What warrants a second pair of eyes.** Check where `finish` is called to confirm every bare-step return has a report.
 - **Code review instructions.** Compare the design to guide §6.2. Follow `runChain` through an unchanged result, a refusal and fused publication.
+
+## Step 2 — Reproduce the law and commit its tests
+
+Design commit `6bef5a8` precedes the test additions. I reran probe 03 on a fresh build and converted its fixtures into a test table driven by both Node entry points.
+
+### Prompt Context
+
+See step 1 for the quoted lane requirements.
+
+- **What I did.** Ran `npm run build`, then the unmodified guide probe `03-runner-equivalence.mjs`. Added the nine-case table with two drivers and a separate test for origin passed through either channel.
+- **Why.** The probe's summaries can hide missing fields or changes inside evidence. The tests compare whole evidence and obligation records, all result keys, and correspondence by pairs.
+- **What worked.** Probe 03 matched its archive, including the planted rejection on blend. The escalated targeted run executed 19 expected-failing todo tests with zero unexpected failures. This verified Node's todo callback behavior before using the staged test commit.
+- **What didn't work.** In the escalated `node --test --test-name-pattern='bare-step unit law|both origin channels' tests/framework/c2-chain.test.mjs` run, assertions reported `AssertionError [ERR_ASSERTION]: result` with `claim: 'chain'` versus `claim: 'typed.cfg'`, `run: a step answered asynchronously; use the asynchronous driver` versus `Pass tensor.inline: a step answered asynchronously; use the asynchronous driver`, and an injected origin where the inputs should be empty. The same sandboxed command exited at file level without running the test cases.
+- **What I learned.** All nine fixtures can also run through the other driver. The promise fixture is accepted asynchronously and throws synchronously. The prepared contract embeds closures, so comparisons include the closure fields and their kinds alongside all execution data.
+- **What was tricky.** Fresh managers give comparable records without reusing a previous application. The old origin channel is exercised in a contract case and separately with an origin whose artifact id differs from the input.
+- **What warrants a second pair of eyes.** Check that the prepared-contract comparison accounts for every field, and that every fixture asserts the intended driver outcome before comparing it to the chain.
+- **Code review instructions.** Run the named tests on this commit and confirm the todo bodies fail, then rerun them on the implementation commit.
+
+## Step 3 — Measure the starting checkout
+
+The counting script uses the declaration and export-list rules from the guide and the existing census in `c0-laws.test.mjs`.
+
+### Prompt Context
+
+The acceptance criteria require before and after declarations, the old count, barrel size and source lines.
+
+- **What I did.** Ran `node ttmp/2026/11/28/IRWB-115--one-step-chain-unit-law/scripts/01-count-framework.mjs` before editing framework source.
+- **Why.** A committed script makes the new and old counts reproducible from the same files.
+- **What worked.** It reported 373 framework declarations and 378 exports by the old rule. The barrel was absent. Framework had 12,443 lines, Typed 24,363 and Tix 5,336, totaling 42,142.
+- **What didn't work.** No failures.
+- **What I learned.** The guide's predicted new count is correct on this checkout.
+- **What was tricky.** The old rule counts listed re-exports per file, and the new rule excludes index files from the declaration tally.
+- **What warrants a second pair of eyes.** Check that generator declarations such as `export function*` count under both rules.
+- **Code review instructions.** Compare the script regexes with `c0-laws.test.mjs` and rerun the script before and after the source change.

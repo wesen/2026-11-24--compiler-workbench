@@ -542,3 +542,181 @@ test('matching spanning evidence does not bypass a refusal', () => {
       assert.equal(e.parts[1].verdict, verdict);
     }
 });
+
+const { inlinePass } = await import('../../dist/tensor/passes.js');
+const attention = () =>
+  compileTix(readFileSync(new URL('../../corpus/tensor/attention/main.tix', import.meta.url), 'utf8'));
+const inlineWith = check => ({
+  ...inlinePass,
+  obligations: { ...inlinePass.obligations, ensures: [{ id: 'c2.gate', check }] },
+});
+const blendOptimization = (pass, count) => {
+  const p = program('blend');
+  return {
+    pass,
+    input: p.head,
+    options: { inputs: { origin: p.origin } },
+    also: [P.optimizationContract({ inputs: p.inputs, count, seed: 7 })],
+  };
+};
+
+// The nine applications in IRWB-113 probe 03. The two sample counts and seed reproduce its fixtures.
+const unitCases = [
+  ['Typed cfg with the optimization contract', 'accepted', () => blendOptimization(P.PASSES.cfg, 8)],
+  [
+    'Typed cfg on its own output',
+    'unchanged',
+    () => ({
+      pass: P.PASSES.cfg,
+      input: applyOutcomeSync(P.PASSES.cfg, program('blend').head).result.artifact,
+    }),
+  ],
+  [
+    'Typed div-to-shift with the optimization contract',
+    'rejected',
+    () => blendOptimization(P.PASSES['div-to-shift'], 40),
+  ],
+  [
+    'pending Typed image lowering',
+    'undecided',
+    () => ({
+      pass: B.imageLowering(),
+      input: program('blend').artifact(),
+      options: { pending: { reason: 'probe' } },
+      params: { options: {}, facts: {} },
+    }),
+  ],
+  [
+    'checked Typed image lowering',
+    'accepted',
+    () => ({
+      pass: B.imageLowering({ count: 8 }, 'needs'),
+      input: program('blend').artifact(),
+      params: { options: {} },
+    }),
+  ],
+  [
+    'Tix inline with the meaning gate',
+    'accepted',
+    () => {
+      const p = attention();
+      return { pass: inlinePass, input: p.current, options: { origin: p.origin } };
+    },
+  ],
+  [
+    'an ineligible application',
+    'ineligible',
+    () => ({
+      pass: { ...P.PASSES.cfg, eligible: () => ({ ok: false, reason: 'probe: never' }) },
+      input: program('blend').head,
+    }),
+  ],
+  [
+    'a check returning a promise',
+    'accepted',
+    () => ({ pass: inlineWith(async () => ({ ok: true })), input: attention().current }),
+  ],
+  [
+    'the baselines timing gate returning CheckResult',
+    'accepted',
+    () => ({ pass: inlineWith(() => ({ ok: true })), input: attention().current }),
+  ],
+];
+
+const errorFields = ({ code, message }) => ({ code, message });
+const thrownFields = invoke => {
+  try {
+    invoke();
+  } catch (error) {
+    return errorFields(error);
+  }
+  assert.fail('expected the synchronous driver to refuse the promise');
+};
+
+const comparableResult = result => {
+  if (!result) return result;
+  return Object.fromEntries(
+    Object.entries(result).map(([key, value]) => {
+      if (key === 'correspondence' && value) return [key, pairs(value)];
+      // Prepared contracts carry transaction closures. Compare their presence and all record data.
+      if (key === 'contract' && value?.execution)
+        return [
+          key,
+          Object.fromEntries(
+            Object.entries(value).map(([name, field]) => [
+              name,
+              typeof field === 'function' ? typeof field : field,
+            ]),
+          ),
+        ];
+      return [key, value];
+    }),
+  );
+};
+
+for (const [name, status, fixture] of unitCases) {
+  for (const [driver, apply, runStep] of [
+    ['async', applyOutcome, run],
+    ['sync', applyOutcomeSync, runSync],
+  ]) {
+    test(`bare-step unit law (${driver}): ${name}`, { todo: 'IRWB-115 bare-step outcome' }, async () => {
+      const { pass, input, options, also, params } = fixture();
+      const applyOne = () =>
+        apply(pass, input, { ...options, params, ensures: also, manager: new AnalysisManager() });
+      const runOne = () =>
+        runStep(step(pass, { also, params }), input, { ...options, manager: new AnalysisManager() });
+      if (driver === 'sync' && name === 'a check returning a promise') {
+        const expected = thrownFields(applyOne);
+        assert.deepEqual(expected, {
+          code: undefined,
+          message: 'Pass tensor.inline: a step answered asynchronously; use the asynchronous driver',
+        });
+        assert.deepEqual(thrownFields(runOne), expected);
+        return;
+      }
+      const expected = await applyOne();
+      const { certificate, ...actual } = await runOne();
+      assert.equal(expected.status, status);
+      assert.equal(actual.status, expected.status);
+      assert.deepEqual(comparableResult(actual.result), comparableResult(expected.result), 'result');
+      assert.deepEqual(actual.evidence, expected.evidence, 'evidence');
+      assert.deepEqual(actual.obligations, expected.obligations, 'obligations');
+      assert.deepEqual(actual.refused, expected.refused, 'refused');
+      assert.deepEqual(
+        actual.error && errorFields(actual.error),
+        expected.error && errorFields(expected.error),
+        'error',
+      );
+      assert.deepEqual(actual.candidate, expected.candidate, 'candidate');
+      assert.deepEqual(actual.reason, expected.reason, 'reason');
+      assert.equal(certificate.steps.length, 1);
+      assert.equal(certificate.steps[0].status, status);
+    });
+  }
+}
+
+test(
+  'a chain step reads both origin channels and receives the supplied inputs',
+  { todo: 'IRWB-115 origin' },
+  () => {
+    const input = r0();
+    const origin = createArtifact(ExpressionIR, 'origin', exampleExpression());
+    let seen;
+    const pass = cse({
+      obligations: { ensures: [{ id: 'c2.sees-origin', check: ctx => ((seen = ctx), { ok: true }) }] },
+    });
+    for (const [options, inputs] of [
+      [{ origin }, {}],
+      [{ inputs: { origin } }, { origin }],
+    ]) {
+      // Exercise both bare and composed terms, since both prepare applications in the chain.
+      for (const term of [step(pass), seq(attemptStep(pass))]) {
+        const outcome = runSync(term, input, options);
+        assert.equal(outcome.status, 'accepted');
+        assert.equal(seen.origin, origin);
+        assert.deepEqual(seen.inputs, inputs);
+        assert.deepEqual(outcome.certificate.origin, { artifact: origin.id, revision: origin.revision });
+      }
+    }
+  },
+);
