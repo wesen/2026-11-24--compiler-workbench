@@ -9,12 +9,14 @@ Topics:
 DocType: design-doc
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/tensor/cuda-contract.ts
+      Note: the host as an input port
 ExternalSources: []
-Summary: "Lane 3D' (the deletion half of phase 3's lane 3D). Deletes Tix's manifest side table (`manifests`, `emittedKernels`) and makes `runCudaBatch`'s `kernels` required; deletes `checkerFor`/`checkers` by making the GPU host an input port of `tensor.lower-cuda` and of `tensor.cuda-meaning`, so the host enters `subjectKey` and the batch command from the ports the check is given. Records one probe: a string input port reaches a differential's `subjectKey` and `decide` through the manager, `undefined` port values are refused, so the absent host is encoded as the empty string. Estimates: 377 framework names unchanged, Tix lines about +10; the CUDA source hashes and `optimizeTix` revisions must not move."
+Summary: 'Lane 3D'' (the deletion half of phase 3''s lane 3D). Deletes Tix''s manifest side table (`manifests`, `emittedKernels`) and makes `runCudaBatch`''s `kernels` required; deletes `checkerFor`/`checkers` by making the GPU host an input port of `tensor.lower-cuda` and of `tensor.cuda-meaning`, so the host enters `subjectKey` and the batch command from the ports the check is given. Records one probe: a string input port reaches a differential''s `subjectKey` and `decide` through the manager, `undefined` port values are refused, so the absent host is encoded as the empty string. Estimates: 377 framework names unchanged, Tix lines about +10; the CUDA source hashes and `optimizeTix` revisions must not move.'
 LastUpdated: 2026-11-30T00:00:00-05:00
-WhatFor: "Reviewing what lane 3D' changes and why, before the code; and reading the alternatives that were rejected (a checker per host, a `profile` that names the host, an optional port)."
-WhenToUse: "Before reviewing the IRWB-111 diff, or when a later lane needs the CUDA check to know something about where it runs."
+WhatFor: Reviewing what lane 3D' changes and why, before the code; and reading the alternatives that were rejected (a checker per host, a `profile` that names the host, an optional port).
+WhenToUse: Before reviewing the IRWB-111 diff, or when a later lane needs the CUDA check to know something about where it runs.
 ---
 
 # Design note: Tix's side tables deleted, and the CUDA verdict keyed by host
