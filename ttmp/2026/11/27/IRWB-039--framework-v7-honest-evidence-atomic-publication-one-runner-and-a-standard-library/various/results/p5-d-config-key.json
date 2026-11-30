@@ -1,0 +1,10 @@
+{
+ "IRWB-120": {
+  "task": "p5-d",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "p5-d-am",
+  "harness": "codex"
+ }
+}

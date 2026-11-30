@@ -129,3 +129,33 @@ The three files are the move's own callers, so the scope extends to them, narrow
 - Relaunched with `41-launch-p5w2.sh 5400 p5-b2`; the launcher reuses the existing worktree and branch (`[ -d "$w" ] ||` in the round script), so the cell continues from `f0fbc7c`.
 
 5E-2 (Opus) is still running. Merge order: 5E-2 first, then 5B-2, resolving `compile.ts`'s import block by hand if both touched it.
+
+## Step 5: wave 2 merged (5E-2 Opus, 5B-2 Sol run 2); validated; wave 3 briefed
+
+5B-2's second run applied its patch with the extended scope and finished; the out-of-scope edits stayed at two import blocks and a three-line change in the bridge (`orThrow(yield* runSteps(t, ...))`). 5E-2 (Opus, IRWB-117) finished in 28 minutes. Both scored clean against `p5w2-base` (`IRWB-039/various/kit/p5w2-score.log`): build, `tsc`, no new format issues, no assertion lines removed, baselines no differences, oracle files untouched. They share two files, `typed/backend/compile.ts` and the barrel, in different hunks, so I cherry-picked 5E-2 then 5B-2 without conflicts and validated with the GPU suites (`various/09-validate-wave2.txt`):
+
+| Check | Result |
+|---|---|
+| build, `tsc`, site | ok |
+| suites | typed 274, framework 284 (2 todo), workbench 35, tensor 110, stdlib 93, labs 73; no failures |
+| baselines | no differences |
+| GPU | 31/31 |
+| timing (inline on attention) | 0.562 → 0.639 ms, within the noise measured in IRWB-099 |
+
+### What 5E-2 found that the guide had wrong
+- **The Typed half of the projection test checks nothing:** `typed.blocks`, `rv32.mach` and `rv32.image` declare no `entities`, and `correspondenceFailure` skips a type without them, so the dropped `covers` requirements never checked a Typed entity; only Tix's `kernels` did. The cell pinned this with one test per domain.
+- **Finding 20 is narrower:** `result.contract` is still a truthy view after 5E-2, so the old candela line still printed; it fails only when 5D removes the field. Fixed in advance.
+- **The bridge's `contract` option** is typed `TransformationDefinition`, so `typed/strategies.ts` passes the check `as never`; 5B-3's `also: Ensures[]` removes the cast.
+- **Behaviour changes, intended:** an unreachable GPU makes the lowering `undecided`, not `rejected` (5E-5); a refusal's `PassError` has no `ContractError` cause; counterexample keys keep `describeCase`'s order; the CUDA lowering no longer needs a manager.
+- **Not done:** the `Pass` import in `typed/passes.ts:14` (the guide gave it to 5E-2); moved to 5D.
+
+### Measures after wave 2
+Framework declarations 378 (379), public barrel 187 (186: `contractCheck` out, `differentialCheck` and `tallyOf` in), lines 42,473 (42,620).
+
+### Wave 3 (generator `IRWB-039/scripts/42-write-briefs-p5w3.py`, launcher `43-launch-p5w3.sh`, base `p5w3-base`)
+| Lane | Ticket | Cell |
+|---|---|---|
+| 5B-3, the bridge into `strategy/leaves.ts`; `also`, `origin`; `PassResult` importers; `applyOutcome` callers in `program.ts` and the tool | IRWB-119 | Pi DeepSeek Flash xhigh |
+| 5D, evidence only (option (b)): `evidenceOf`, the compatibility views deleted, `Pass` alias, `ImageVerdict.strength` | IRWB-120 | Codex Astra medium |
+
+Two changes from the guide's ownership table, to keep the two lanes off each other's files: **`applyOutcome*` are not deleted in wave 3** (their nine test files overlap 5D's tests; wave 4 rewrites them with the imports and deletes the aliases), and **`PassResult` is deleted by the coordinator** after 5B-3 moves its importers, unless 5D's branch already has none.
