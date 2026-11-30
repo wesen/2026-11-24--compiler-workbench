@@ -1,0 +1,15 @@
+imported names: 184; barrel names (by source name): 184
+imported, not in the barrel: []
+in the barrel, imported by no domain: []
+contractCheck: src/typed/backend/chain.ts
+defineTransformation: src/typed/backend/run.ts, src/typed/backend/steps.ts, src/typed/cases-strong.ts, src/typed/passes.ts, src/tensor/cuda-contract.ts, src/labs/contracts.ts, src/labs/effects.ts, src/labs/lab.ts
+ContractError: src/tensor/cuda-contract.ts, src/labs/effects.ts, src/labs/objectives.ts
+differentialCheck: -
+tallyOf: -
+DifferentialCheck: -
+TransformationDefinition: src/typed/backend/run.ts, src/typed/backend/steps.ts, src/typed/cases-strong.ts, src/typed/passes.ts, src/labs/effects.ts, src/labs/lab.ts
+fromDifferential: src/typed/backend/steps.ts
+differentialSpec: src/typed/backend/steps.ts, src/typed/parallel/meaning-worker.ts, src/tensor/contract.ts
+Application: -
+makeCorrespondence: src/typed/backend/chain.ts, src/typed/backend/image.ts, src/tensor/cuda-contract.ts, src/labs/lab.ts
+semanticCorrespondence: -
