@@ -1,0 +1,16 @@
+run 3: O2 16 steps, 10 changed, 3853.5 ms
+
+chess-search, 3 runs of one Program each:
+  pipeline('O2') with the meaning check   4056.3 ms (n=3, min 3853.5)
+  lowerToImage (pending, no check)       378.8 ms (n=3, min 357.5)
+  lowerImageChecked (mean of a pair)     662.5 ms (n=3, min 585.4)
+  RV32 instructions                      3269, 3269, 3269
+
+  one construction (median of 200):
+  meaningKept                    1.1006 ms
+  optimizationContract           1.1320 ms
+  imageAgrees                    1.8584 ms
+  loweringContract               1.6995 ms
+  selectionContract              1.6493 ms
+  imageLowering                  1.5984 ms
+  registry: canonical(descriptor) 0.0139 ms

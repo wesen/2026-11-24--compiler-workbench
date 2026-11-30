@@ -274,31 +274,28 @@ export function typedPass(spec: TypedPassSpec): TypedPass {
   return Object.freeze({ ...pass, typed: spec }) as TypedPass;
 }
 
-const contracts = new Map<string, TransformationDefinition<any, any>>();
-/** The gate every optimization passes: the output still agrees with the origin (r0) on generated cases. */
+/**
+ * The gate every optimization passes: the output still agrees with the origin (r0) on generated cases. Built per
+ * call (IRWB-112-B): equal parameters give an equal version and descriptor, which the registry accepts.
+ */
 export function optimizationContract(params: MeaningParams = {}): TransformationDefinition<any, any> {
   const check = meaningKept(params);
-  let c = contracts.get(check.version);
-  if (!c) {
-    c = defineTransformation({
-      id: 'typed.optimization',
-      version: check.version,
-      description: 'an optimization keeps the meaning of the original program',
-      inputs: { input: BlocksIR, origin: BlocksIR },
-      outputs: { output: BlocksIR },
-      ensures: [
-        {
-          invariant: check,
-          bindings: {
-            origin: { from: 'inputs', port: 'origin' },
-            candidate: { from: 'outputs', port: 'output' },
-          },
+  return defineTransformation({
+    id: 'typed.optimization',
+    version: check.version,
+    description: 'an optimization keeps the meaning of the original program',
+    inputs: { input: BlocksIR, origin: BlocksIR },
+    outputs: { output: BlocksIR },
+    ensures: [
+      {
+        invariant: check,
+        bindings: {
+          origin: { from: 'inputs', port: 'origin' },
+          candidate: { from: 'outputs', port: 'output' },
         },
-      ],
-    });
-    contracts.set(check.version, c);
-  }
-  return c;
+      },
+    ],
+  });
 }
 
 // ---------- the passes ----------

@@ -358,13 +358,14 @@ const canonicalJson = (x: unknown): string =>
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
       : v,
   );
-const strongChecks = new Map<string, DifferentialInvariant<any>>();
-/** Cases per origin revision and parameter key: generation (and coverage selection) runs once per program. */
+/** Cases per origin revision and parameter key: generation (and coverage selection) runs once per program. Kept
+ * (IRWB-112-B): a result cache, not a definition memo — version 2's only reuse, since it declares no parts. */
 const caseCache = new Map<string, Case[]>();
 
 /**
  * `typed.meaning-kept` version 2: every function (or every root) of `candidate` agrees with `origin` on the default
- * cases plus `extra` boundary cases per function. The verdict rules are version 1's.
+ * cases plus `extra` boundary cases per function. The verdict rules are version 1's. Built per call (IRWB-112-B):
+ * equal parameters give an equal version and descriptor, which the registry accepts.
  */
 export function meaningKeptStrong(
   params: StrongParams = {},
@@ -390,102 +391,89 @@ export function meaningKeptStrong(
     limit,
     ...(roots ? { roots } : {}),
   });
-  let check = strongChecks.get(key);
-  if (!check) {
-    /** Per case: did the origin finish within the limit (set when the baseline runs, read by the subject's run). */
-    const originFinished = new WeakMap<Case, boolean>();
-    check = differential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, Case, RunResult>({
-      id: 'typed.meaning-kept',
-      version: `2+${hash(key)}`,
-      description: `${roots ? `the entries ${roots.join(', ')} agree` : 'every function agrees'} with the origin on ${count} generated and ${extra} ${coverage ? 'coverage-chosen' : 'boundary'} cases (seed ${seed})${divergence ? `; a candidate still running at ${divergence}x the step limit where the origin finished disagrees` : ''}`,
-      inputs: { origin: BlocksIR, candidate: BlocksIR },
-      baseline: 'origin',
-      subject: 'candidate',
-      count: count + extra,
-      seed,
-      random: rng,
-      cases: ({ origin }) => {
-        const art = origin as Artifact<TypedBlocks>,
-          ck = `${art.revision}|${key}`;
-        let cases = caseCache.get(ck);
-        if (!cases) {
-          const st = storeOf(art.value);
-          cases = (roots ?? [...st.fns.keys()]).flatMap(fn =>
-            strongCasesFrom(st, fn, { count, extra, seed, inputs: inputs[fn] ?? {}, coverage, layout }),
-          );
-          if (caseCache.size > 64) caseCache.clear();
-          caseCache.set(ck, cases);
-        }
-        return cases;
-      },
-      run: (side, art, c, ports): Diverged => {
-        const st = storeOf((art as Artifact<TypedBlocks>).value),
-          r = evaluate(st, c.fn, c.args, c.memory, { limit });
-        if (side === 'baseline') {
-          originFinished.set(c, !r.limit);
-          return r;
-        }
-        // re-run only where the origin finished: elsewhere the case is no verdict whatever the candidate does.
-        // runDifferential runs a case's baseline before its subject, so this is usually known; where the baseline's
-        // outcome was replayed instead (a memo, a worker), the origin is run here
-        if (!r.limit || !divergence) return r;
-        let finished = originFinished.get(c);
-        if (finished === undefined) {
-          const origin = (ports as { origin?: Artifact<TypedBlocks> } | undefined)?.origin;
-          finished = origin
-            ? !evaluate(storeOf(origin.value), c.fn, c.args, c.memory, { limit }).limit
-            : false;
-          originFinished.set(c, finished);
-        }
-        if (!finished) return r;
-        const again = evaluate(st, c.fn, c.args, c.memory, { limit: limit * divergence });
-        // not inconclusive: if the origin finished, compare reports the divergence; if not, the case is skipped
-        return again.limit ? { ...again, limit: false, diverged: true } : again;
-      },
-      inconclusive: r => r.limit,
-      compare: (expected, got: Diverged, c) =>
-        got.diverged
-          ? {
+  /** Per case: did the origin finish within the limit (set when the baseline runs, read by the subject's run). */
+  const originFinished = new WeakMap<Case, boolean>();
+  return differential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, Case, RunResult>({
+    id: 'typed.meaning-kept',
+    version: `2+${hash(key)}`,
+    description: `${roots ? `the entries ${roots.join(', ')} agree` : 'every function agrees'} with the origin on ${count} generated and ${extra} ${coverage ? 'coverage-chosen' : 'boundary'} cases (seed ${seed})${divergence ? `; a candidate still running at ${divergence}x the step limit where the origin finished disagrees` : ''}`,
+    inputs: { origin: BlocksIR, candidate: BlocksIR },
+    baseline: 'origin',
+    subject: 'candidate',
+    count: count + extra,
+    seed,
+    random: rng,
+    cases: ({ origin }) => {
+      const art = origin as Artifact<TypedBlocks>,
+        ck = `${art.revision}|${key}`;
+      let cases = caseCache.get(ck);
+      if (!cases) {
+        const st = storeOf(art.value);
+        cases = (roots ?? [...st.fns.keys()]).flatMap(fn =>
+          strongCasesFrom(st, fn, { count, extra, seed, inputs: inputs[fn] ?? {}, coverage, layout }),
+        );
+        if (caseCache.size > 64) caseCache.clear();
+        caseCache.set(ck, cases);
+      }
+      return cases;
+    },
+    run: (side, art, c, ports): Diverged => {
+      const st = storeOf((art as Artifact<TypedBlocks>).value),
+        r = evaluate(st, c.fn, c.args, c.memory, { limit });
+      if (side === 'baseline') {
+        originFinished.set(c, !r.limit);
+        return r;
+      }
+      // re-run only where the origin finished: elsewhere the case is no verdict whatever the candidate does.
+      // runDifferential runs a case's baseline before its subject, so this is usually known; where the baseline's
+      // outcome was replayed instead (a memo, a worker), the origin is run here
+      if (!r.limit || !divergence) return r;
+      let finished = originFinished.get(c);
+      if (finished === undefined) {
+        const origin = (ports as { origin?: Artifact<TypedBlocks> } | undefined)?.origin;
+        finished = origin ? !evaluate(storeOf(origin.value), c.fn, c.args, c.memory, { limit }).limit : false;
+        originFinished.set(c, finished);
+      }
+      if (!finished) return r;
+      const again = evaluate(st, c.fn, c.args, c.memory, { limit: limit * divergence });
+      // not inconclusive: if the origin finished, compare reports the divergence; if not, the case is skipped
+      return again.limit ? { ...again, limit: false, diverged: true } : again;
+    },
+    inconclusive: r => r.limit,
+    compare: (expected, got: Diverged, c) =>
+      got.diverged
+        ? {
+            ok: false,
+            reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got no result within ${divergence}x the step limit`,
+          }
+        : agrees(expected, got)
+          ? true
+          : {
               ok: false,
-              reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got no result within ${divergence}x the step limit`,
-            }
-          : agrees(expected, got)
-            ? true
-            : {
-                ok: false,
-                reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got ${String(outcome(got))}`,
-              },
-      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
-      maxCounterexamples: 5,
-    });
-    strongChecks.set(key, check);
-  }
-  return check;
+              reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got ${String(outcome(got))}`,
+            },
+    describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+    maxCounterexamples: 5,
+  });
 }
 
-const contracts = new Map<string, TransformationDefinition<any, any>>();
 /** The optimization contract with the version-2 meaning check; give it to an application as an `ensures` obligation to opt in. */
 export function strongOptimizationContract(params: StrongParams = {}): TransformationDefinition<any, any> {
   const check = meaningKeptStrong(params);
-  let c = contracts.get(check.version);
-  if (!c) {
-    c = defineTransformation({
-      id: 'typed.optimization',
-      version: check.version,
-      description: 'an optimization keeps the meaning of the original program (boundary cases added)',
-      inputs: { input: BlocksIR, origin: BlocksIR },
-      outputs: { output: BlocksIR },
-      ensures: [
-        {
-          invariant: check,
-          bindings: {
-            origin: { from: 'inputs', port: 'origin' },
-            candidate: { from: 'outputs', port: 'output' },
-          },
+  return defineTransformation({
+    id: 'typed.optimization',
+    version: check.version,
+    description: 'an optimization keeps the meaning of the original program (boundary cases added)',
+    inputs: { input: BlocksIR, origin: BlocksIR },
+    outputs: { output: BlocksIR },
+    ensures: [
+      {
+        invariant: check,
+        bindings: {
+          origin: { from: 'inputs', port: 'origin' },
+          candidate: { from: 'outputs', port: 'output' },
         },
-      ],
-    });
-    contracts.set(check.version, c);
-  }
-  return c;
+      },
+    ],
+  });
 }
