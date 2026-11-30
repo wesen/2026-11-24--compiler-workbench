@@ -96,3 +96,87 @@ Check the anchor guard and the distinction between the candidate's semantic evid
 ### Code review instructions
 
 Read the design note, then read `Relation`, the evidence order documented on `firstDecided`, and the spanning block in `runChain`.
+
+## Step 2 · Commit the design
+
+The design landed at `60bbcf4` before any source or test edits.
+
+### Prompt Context
+
+See step 1. The design note must be committed first.
+
+### What I did
+
+Staged the docmgr index, tasks, changelog, early diary and design note on the current branch.
+
+### Why
+
+A separate design commit makes it possible to compare the intended semantics with the implementation.
+
+### What worked
+
+The escalated `git add` and `git commit -m 'IRWB-110: design evidence alternatives for one chain claim'` succeeded.
+
+### What didn't work
+
+The same command in the sandbox failed at staging with `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/p3-e-sm-irwb-110/index.lock': Read-only file system`.
+
+### What I learned
+
+Git mutations need sandbox escalation in this worktree.
+
+### What was tricky
+
+The working files were writable, while the linked Git index was outside the worktree directory.
+
+### What warrants a second pair of eyes
+
+Verify the design commit's ancestry relative to the test and implementation commits.
+
+### Code review instructions
+
+Inspect `git show 60bbcf4 --stat` and the design note.
+
+## Step 3 · Capture the pre-implementation failures
+
+Five new tests run as TODO. They exercise the evidence algebra, both chain modes and both validated backend strengths.
+
+### Prompt Context
+
+See step 1. TODO tests precede implementation.
+
+### What I did
+
+Added two law tests in `c0-laws`, two chain tests in `c2-chain`, and one validated-backend test in `backend-chain`. Ran:
+
+```sh
+node --test --test-reporter=tap --test-name-pattern='either|spanning evidence|validated backend|surface is reported' tests/framework/c0-laws.test.mjs tests/framework/c2-chain.test.mjs tests/typed/backend-chain.test.mjs
+```
+
+### Why
+
+The nine verdict/strength pairs exhaust the finite algebra. The relation cases distinguish a declaration from a structural match and exercise every field. The backend regression measures the observable certificate.
+
+### What worked
+
+The escalated rerun printed 377 exports, one pass, zero failures and five expected TODO failures.
+
+### What didn't work
+
+An initial formatting cleanup omitted the opening `test(` from the appended law test. The command above reported `SyntaxError: Unexpected token ')'` at `c0-laws.test.mjs:280`. Restoring the opener passed `node --check tests/framework/c0-laws.test.mjs`. The corrected TODO run showed `either is not a function`, `'all' !== 'either'`, and elimination's actual `declared` versus expected `sampled`.
+
+### What I learned
+
+The test source has pre-existing formatting drift in `c0-laws`. The new blocks use Prettier formatting and the prior tests keep their original text.
+
+### What was tricky
+
+The old runner already rejects a failing or unknown spanning check, so the new refusal test must distinguish the outcome evidence from the semantic certificate.
+
+### What warrants a second pair of eyes
+
+Check that the first-steps fixture proves selection fully under symbolic mode and that the algebra assertions compare premise sets.
+
+### Code review instructions
+
+Run the focused command above on the TODO commit. The TODO failures should reproduce the missing implementation.

@@ -253,3 +253,47 @@ test(
     assert.ok(exportedNames() <= 269);
   },
 );
+
+test(
+  'either joins evidence for one claim by verdict priority and strength',
+  { todo: 'IRWB-110' },
+  async () => {
+    const { either } = await check();
+    const identity = ev('unknown', 'declared');
+    const summary = e => ({ ...core(e), premises: new Set(e.premises) });
+    const priority = { unknown: 0, holds: 1, fails: 2 };
+    assert.deepEqual(core(either('c')), core(identity));
+    for (const a of every()) {
+      assert.deepEqual(summary(either('c', a, a)), summary(a));
+      assert.deepEqual(summary(either('c', a, identity)), summary(a));
+      for (const b of every()) {
+        const ab = either('c', a, b);
+        const order = priority[a.verdict] - priority[b.verdict] || RANK[a.strength] - RANK[b.strength];
+        assert.deepEqual(core(ab), core(order >= 0 ? a : b));
+        assert.deepEqual(summary(ab), summary(either('c', b, a)));
+        assert.deepEqual(ab.parts, [a, b]);
+        assert.deepEqual(new Set(ab.premises), new Set([...a.premises, ...b.premises]));
+        for (const c of every())
+          assert.deepEqual(summary(either('c', ab, c)), summary(either('c', a, either('c', b, c))));
+      }
+    }
+  },
+);
+
+test('either can decrease in the firstDecided graded order', { todo: 'IRWB-110' }, async () => {
+  const { either } = await check();
+  const le = (a, b) =>
+    a.verdict === 'unknown' ||
+    (b.verdict !== 'unknown' &&
+      (RANK[a.strength] < RANK[b.strength] || (a.strength === b.strength && a.verdict === b.verdict)));
+  const proof = ev('holds', 'proved');
+  const before = ev('unknown', 'sampled');
+  const after = ev('fails', 'sampled');
+  assert.ok(le(before, after));
+  const oldResult = either('c', proof, before);
+  const newResult = either('c', proof, after);
+  assert.deepEqual(core(oldResult), core(proof));
+  assert.deepEqual(core(newResult), core(after));
+  assert.ok(le(newResult, oldResult));
+  assert.ok(!le(oldResult, newResult));
+});

@@ -303,3 +303,36 @@ test("IRWB-105: lowerImageValidated's certificate lists J1's range-fact premises
   );
   assert.deepEqual([...stepped.certificate.evidence.premises].sort(), [...premises].sort());
 });
+
+test(
+  'validated backend uses the stronger evidence for exact typed.run on first-steps',
+  { todo: 'IRWB-110' },
+  async () => {
+    const src = source('first-steps');
+    const blocks = Program.fromProject(src).artifact();
+    for (const [selection, stepStrength, strength] of [
+      [undefined, 'declared', 'sampled'],
+      ['symbolic', 'proved', 'proved'],
+    ]) {
+      const validated = await B.lowerImageValidated(
+        blocks,
+        {},
+        {
+          manager: new AnalysisManager(),
+          check: { inputs: src.meta?.inputs },
+          selection,
+        },
+      );
+      const { evidence, relation } = validated.certificate;
+      assert.deepEqual(core(evidence), { verdict: 'holds', strength });
+      assert.deepEqual(relation, { kind: 'exact', observe: 'typed.run', anchor: 'input' });
+      assert.deepEqual(
+        evidence.parts.map(p => [p.claim, p.verdict, p.strength]),
+        [
+          ['steps', 'holds', stepStrength],
+          ['spanning', 'holds', 'sampled'],
+        ],
+      );
+    }
+  },
+);
