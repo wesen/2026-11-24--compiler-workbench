@@ -129,3 +129,16 @@ I appended a run of IRWB-099's census script to the validation command; that scr
 Both measures are slightly up: wave 1 added `either` (+1 name), the host port and its tests' support (+12 lines in Tix) and the registry rule; wave 2 deleted the memo maps (−33). The lean phase removed real duplication (eight memo maps, a side table, a per-host memo) and fixed a real bug (CUDA verdicts replayed across hosts), but its new concepts cost about what its deletions saved.
 
 **Stop rule (design §8, applied again as the guide recommended): both numbers did not go down, so stop and review before phase 5.** The review question is the round's target: 378 names against ≤ 269, after phases that each moved the count by a few names. Phase 5 needs a census-based estimate before cells are committed.
+
+## Step 5: vault report 21; corrections
+
+An Opus agent wrote the phase 3 vault report (report 21, 12,898 words) from the cells' reports and the git trees; I scanned it and committed and pushed it to the go-go-parc vault. Its recount of names and lines at the three tags matches step 4.
+
+### Corrections (earlier steps left as written)
+- **3C-1's lines are +3, not +7** (step 3's table): +7 is the scorer's insertions-only field; the cell's report gives 42,109 → 42,112, and the wave totals confirm it (3 + 51 + 12 = 66).
+- **3C-2's identity tests** (step 4, "five tests"): four test cases changed, holding six object-equality assertions between them (three in `lowering.test.mjs`); the cell's report says "five identity assertions in four files".
+- **The two types `tsc` would not let me unexport** (step 4): `Separation` and `StepTerm`.
+
+### What the report adds
+- The two 3C-2 cells' pacing from their session files: GLM 90 turns in 180 minutes, 170 of them in gaps over a minute (waiting on its provider); DeepSeek 132 turns in 26 minutes.
+- The census's framework rows by importer, the starting point for a phase 5 estimate: 153 used only inside the framework, 37 by labs only, 35 by tests only, 24 by labs and tests, 124 by a domain, the workbench or tools.
