@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { applyTransformationSync } from '../../dist/framework/passes/index.js';
-import { compileTix } from '../../dist/tensor/index.js';
+import { checkLowering, compileTix } from '../../dist/tensor/index.js';
 import { checkCudaLowering, cudaArtifact } from '../../dist/tensor/cuda-contract.js';
 import { splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';
 import { checkSplitLowering, lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
@@ -29,6 +29,12 @@ test('split units are exact against the split program (width 3: several chunks a
     for (const f of q.current.value.functions)
       assert.deepEqual(await checkSplitLowering(q, f.name), { accepted: true, relation: 'exact' }, f.name);
   }
+});
+
+test('checkLowering with split checks the split unit, as checkSplitLowering does', async () => {
+  const q = split(corpus('matmul'), 3);
+  assert.deepEqual(await checkLowering(q, 'matmul', { split: true }), await checkSplitLowering(q, 'matmul'));
+  assert.deepEqual(await checkLowering(q, 'matmul', { split: true }), { accepted: true, relation: 'exact' });
 });
 
 test('a fold in another chunk order is rejected; swapping the first two chunks is the same sum and is not', async () => {

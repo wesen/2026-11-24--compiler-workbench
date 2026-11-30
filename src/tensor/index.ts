@@ -205,5 +205,8 @@ export function checkLowering(
   fn: string,
   options?: LoweringOptions,
 ): Promise<CudaCheckResult> {
-  return checkCudaLowering(program.current, fn, undefined, { fuse: options?.fuse !== false });
+  return checkCudaLowering(program.current, fn, undefined, {
+    fuse: options?.fuse !== false,
+    split: options?.split,
+  });
 }
