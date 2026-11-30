@@ -84,3 +84,32 @@ The guide (Opus, 20,676 words, five probes) inventoried the barrel (186 framewor
 | 4 | 5P-2, the import rewrite; census and cleanup | — | DeepSeek xhigh; coordinator |
 
 Generator `IRWB-039/scripts/38-write-briefs-p5w1.py`; launcher `39-launch-p5w1.sh`; base `p5-base` on the commit holding these briefs; the Opus cell's worktree made by me at the tag.
+
+## Step 3: wave 1 merged (5P-1 Terra, 5B-1 Sol, 5E-1 Opus by blind review); coverage dropped; wave 2 briefed
+
+All four wave 1 cells scored clean against `p5-base`. I merged 5P-1 and 5B-1 (disjoint files), had the two 5E-1 cells compared blind (X = Opus IRWB-116-A, Y = Astra IRWB-116-B), merged X, and validated with the GPU suites (`various/07-validate-wave1.txt`): every suite, GPU 31/31, baselines no differences.
+
+| Cell | Result |
+|---|---|
+| 5P-1, IRWB-114 Terra low | `src/framework/index.ts` with 186 names (values and types separately; `diff` as `diffPlans`, the contracts' `Check` aliased); `c0-laws` counts framework declarations and the barrel separately; the 269 `todo` deleted; `public-api.test.mjs` with two `todo: 5P-2` |
+| 5B-1, IRWB-115 Sol medium | a bare step returns its own outcome plus the certificate; `runSteps` exported; `Pass <id>` for a sync promise error; origin no longer added to `inputs` (still read); the nine-case table under both drivers |
+| 5E-1, IRWB-116-A Opus (merged) | `differentialCheck` (named `DifferentialCheck`, `.invariant`), `onUnavailable: 'unknown'` with a separate `undecided` count, `coverage`, `tallyOf`, `correspondenceFailure` moved verbatim, `Ensures` widened |
+
+### The blind review (probes in `scripts/review-5e1/`)
+- **Decisive:** with a memoized disagreeing case and an unreachable executor, Y answers `unknown` while its own evidence carries `counts.fails: 1` and a witness (`differential.ts:441-449` overrides the verdict unconditionally); X answers `fails`. In 5E-2, Y would report a refuted CUDA unit as undecided.
+- Y's 7 tests pass on X's build; X's 9 tests fail 3 on Y's. Manager refusals byte-identical to `p5-base` on both (17 cases). The 5E-2 shape of `typed.lower-rv32` agrees with `loweringContract` on four projects, 8/8, on both.
+- **Coverage:** every `EntityCorrespondence` the framework builds goes through `makeCorrespondence`, which requires every source and target entity accounted for, so no coverage value can refuse it; confirmed with a producer returning `correspondence: []` on four projects. The substance left is that each IR type's entities appear in its adapter's projection.
+
+### Decision: coverage dropped in 5E-2
+Not ported: a check that cannot fail is not evidence. 5E-2 adds one domain test that each IR type's entities appear in its adapter's projection (BlocksIR→ImageIR, →Mach, Tix→CUDA), and the Tix lowering test rebuilds the record from the outcome's correspondence. `coverage()` in the framework then has no domain caller; the census decides it at the end.
+
+### Measures after wave 1
+Framework declarations 379 (373 at `p5-base`; +5 from 5E-1's checks, +1 `runSteps`), public barrel 186, lines 42,620 (42,142 at `p5-base`; +285 of them the barrel and its tests' support in `src/framework`). The validation script now prints the declarations and the barrel instead of the old count.
+
+### Wave 2
+| Lane | Ticket | Cell |
+|---|---|---|
+| 5E-2, the five paired contracts deleted, coverage dropped, eight readers moved | IRWB-117 | Opus (worktree made by me at the tag) |
+| 5B-2, the four drivers as aliases of a one-step chain; `runApplication`, `runTransformation` deleted | IRWB-118 | Codex Sol medium |
+
+Generator `IRWB-039/scripts/40-write-briefs-p5w2.py`, launcher `41-launch-p5w2.sh`, base `p5w2-base` on this commit.

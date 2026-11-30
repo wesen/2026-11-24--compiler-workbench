@@ -1,0 +1,72 @@
+✔ a differential check decides as its invariant on the same ports (a toy) (2.026526ms)
+✔ a differential check decides as its invariant on the same ports (Typed meaning, against optimizationContract) (63.21011ms)
+✖ a coverage check refuses an empty mapping under nonempty, accepts it under partial, with the manager's record (34.32851ms)
+✔ correspondenceFailure answers what the manager throws, as a reason (0.443027ms)
+✖ an executor that rejects: the check is unknown, the application undecided, nothing memoized (0.679485ms)
+✖ an executor that rejects after a replayed disagreement: the check fails on the decided case (0.682206ms)
+✔ a fault in cases, run or compare still throws under the check (0.711313ms)
+✔ tallyOf finds a tally at depth (0.263409ms)
+✔ 5E-7: a malformed candidate is refused without a contract's port validation (2.238207ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 208.988386
+
+✖ failing tests:
+
+test at cross/xtests-on-y.test.mjs:201:1
+✖ a coverage check refuses an empty mapping under nonempty, accepts it under partial, with the manager's record (34.32851ms)
+  AssertionError [ERR_ASSERTION]: nonempty by default
+  + actual - expected
+  
+  + undefined
+  - 'Correspondence mapping is empty'
+  
+      at TestContext.<anonymous> (file:///tmp/claude-1000/-home-manuel-code-wesen-2026-11-24--compiler-workbench/6d4ded76-01c1-42ed-bd4c-3f506f14dfc9/scratchpad/cross/xtests-on-y.test.mjs:268:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'Correspondence mapping is empty',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at cross/xtests-on-y.test.mjs:306:1
+✖ an executor that rejects: the check is unknown, the application undecided, nothing memoized (0.679485ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 12
+  
+      at TestContext.<anonymous> (file:///tmp/claude-1000/-home-manuel-code-wesen-2026-11-24--compiler-workbench/6d4ded76-01c1-42ed-bd4c-3f506f14dfc9/scratchpad/cross/xtests-on-y.test.mjs:314:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 12,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at cross/xtests-on-y.test.mjs:352:1
+✖ an executor that rejects after a replayed disagreement: the check fails on the decided case (0.682206ms)
+  AssertionError [ERR_ASSERTION]: a counterexample decided before is a proof of failure
+  
+  'unknown' !== 'fails'
+  
+      at TestContext.<anonymous> (file:///tmp/claude-1000/-home-manuel-code-wesen-2026-11-24--compiler-workbench/6d4ded76-01c1-42ed-bd4c-3f506f14dfc9/scratchpad/cross/xtests-on-y.test.mjs:368:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unknown',
+    expected: 'fails',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

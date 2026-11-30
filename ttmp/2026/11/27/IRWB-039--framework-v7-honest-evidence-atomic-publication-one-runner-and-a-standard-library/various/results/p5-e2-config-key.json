@@ -1,0 +1,12 @@
+{
+ "IRWB-117": {
+  "task": "p5-e2",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "p5-e2-op",
+  "harness": "claude-code-subagent",
+  "branch": "p5-e2-op/irwb-117",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p5-e2-op-irwb-117"
+ }
+}

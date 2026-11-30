@@ -14,7 +14,7 @@ for d in typed framework workbench tensor stdlib labs; do
 done
 node $O/scripts/02-baselines.mjs check || rc=1
 node tools/build-site.mjs >/dev/null 2>&1 && echo "site ok" || { echo "site FAILED"; rc=1; }
-node --test tests/framework/c0-laws.test.mjs 2>&1 | grep -o 'exported names in src/framework: [0-9]*'
+node --test tests/framework/c0-laws.test.mjs 2>&1 | grep -oE '(framework declarations|public barrel names|exported names in src/framework): [0-9]+'
 if [ "${1:-}" = --gpu ]; then
   for f in tests/tensor/*-gpu.test.mjs; do
     out=$(node --test "$f" 2>&1); echo "gpu $(basename "$f" .test.mjs): pass=$(grep -E '^ℹ pass' <<<"$out" | awk '{print $3}') fail=$(grep -E '^ℹ fail' <<<"$out" | awk '{print $3}')"

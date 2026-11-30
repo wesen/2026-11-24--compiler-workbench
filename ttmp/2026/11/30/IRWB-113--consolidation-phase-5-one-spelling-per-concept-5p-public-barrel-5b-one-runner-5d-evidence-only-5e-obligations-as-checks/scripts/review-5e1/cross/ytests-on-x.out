@@ -1,0 +1,15 @@
+✔ a synchronous toy check replays its invariant’s counterexamples under the default claim (2.857623ms)
+✔ a Typed meaning obligation preserves the original tally under a contract claim (27.651239ms)
+✔ coverage applies the same cross-IR projection and refusal as the manager (8.729388ms)
+✔ a rejected executor leaves the application undecided and its cases available for retry (8.180977ms)
+✔ generation, execution, comparison and executor protocol faults propagate (0.605071ms)
+✔ tallyOf searches detail first and parts in depth-first order (0.300888ms)
+✔ Typed and CUDA candidate construction refuse malformed values at the adapter (0.247051ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165.691156
