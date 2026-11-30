@@ -10,9 +10,9 @@ import { differentialSpec, setDifferentialReuse } from '../../dist/framework/con
 import { evaluate } from '../../dist/tensor/evaluate.js';
 
 const p = compileTix('fn f(x:f32[N]):f32[N] { y[i] = x[i] * 2; return y; }');
-// `tensor.lower-cuda`'s ensures is the contract whose own ensures is `tensor.cuda-meaning`
-const [contract] = checkCudaLowering.lowering.obligations.ensures;
-const invariant = contract.ensures[0].invariant;
+// `tensor.lower-cuda`'s ensures is the differential check of `tensor.cuda-meaning` (IRWB-117: no longer a contract)
+const [check] = checkCudaLowering.lowering.obligations.ensures;
+const invariant = check.invariant;
 
 test('a CUDA verdict key names the host it was decided on', () => {
   setDifferentialReuse(true);

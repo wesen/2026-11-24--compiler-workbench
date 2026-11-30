@@ -23,7 +23,14 @@ test('P2.6: O2 on Blend makes the book\'s six revisions, each checked against r0
   const run = await runPipeline(r0, 'O2', { manager, inputs: p.meta.inputs });
   const revs = run.steps.filter(s => s.changed);
   assert.deepEqual(revs.map(s => `r${s.rev} ${s.pass}`), ['r1 cfg', 'r2 fold', 'r3 simplify', 'r4 constprop', 'r5 dce', 'r6 licm']);
-  for (const s of revs) assert.equal(s.result.contract.status ?? 'ok', 'ok');
+  // IRWB-117 (finding 19: this read a field a prepared contract execution does not have, so it asserted nothing):
+  // each revision's meaning check against r0 ran and held, on every case
+  for (const s of revs) {
+    const meaning = s.result.evidence.parts.find(e => e.claim === 'typed.optimization');
+    assert.equal(meaning?.verdict, 'holds', s.pass);
+    assert.equal(meaning.counts.fails, 0, s.pass);
+    assert.ok(meaning.counts.holds > 0, s.pass);
+  }
   const head = run.artifact.value;
   // licm's preheader statement, as the book's Lineage example describes it
   const s15 = head.stmts['s:blend.15'];

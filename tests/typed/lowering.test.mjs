@@ -4,7 +4,9 @@
 //     transformation applied with its check pending;
 //   - the correspondence composes with the passes' (r0 -> rN -> image) and traces a source entity to instructions;
 //   - a planted backend bug (one spill reload dropped) is rejected by `ensures` (`rv32.image-agrees`), with the
-//     failing function in the evidence, and nothing is published; the unplanted image is accepted and published.
+//     failing function in the evidence, and nothing is published; the unplanted image is accepted and published;
+//   - each IR type's entities are in its adapter's projection, for the lowering and for selection (IRWB-117: what
+//     the dropped `covers` requirements still checked).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installVendor } from '../../tools/node-vendor.mjs';
@@ -15,13 +17,15 @@ const { canonical } = await import('../../dist/framework/core/data.js');
 const { AnalysisManager, assuranceOf, describeDefinition } = await import(
   '../../dist/framework/contracts/index.js'
 );
-const { composeCorrespondence, createIRArtifact, IRStore, traceEntity } = await import(
+const { composeCorrespondence, createIRArtifact, IRStore, openIR, traceEntity } = await import(
   '../../dist/framework/ir/index.js'
 );
+const { tallyOf } = await import('../../dist/framework/check/index.js');
 const { applyTransformation, applyTransformationSync, isCross, PassError } = await import(
   '../../dist/framework/passes/index.js'
 );
 const { projectSource } = await import('../../dist/typed/project.js');
+const { BlocksIR, blocksAdapter } = await import('../../dist/typed/ir.js');
 const { Program } = await import('../../dist/typed/program.js');
 const B = await import('../../dist/typed/backend/index.js');
 
@@ -39,19 +43,22 @@ test('typed.lower-rv32 is a cross-IR transformation with rv32.image-agrees as it
   assert.equal(t.id, 'typed.lower-rv32');
   assert.equal(t.relation, 'exact');
   assert.deepEqual([t.from.ir.id, t.to.ir.id], ['typed.blocks', 'rv32.image']);
+  // IRWB-117: the one obligation is the differential check of `rv32.image-agrees`, claimed as `typed.lower-rv32`
+  // (the id of the v6 contract it replaced)
   const [contract] = t.obligations.ensures;
+  assert.equal(t.obligations.ensures.length, 1);
+  assert.deepEqual([contract.id, contract.invariant.id], ['typed.lower-rv32', 'rv32.image-agrees']);
   // IRWB-112-B deleted the definition memo maps, so a factory builds its definition on every call. What a memo
   // used to witness (old object, equal parameters) is now the definition's content: an equal version and an equal
-  // descriptor, which is what the contract registry compares before it accepts a second construction.
+  // descriptor of the differential, which is what the registry compares before it accepts a second construction.
   const again = B.loweringContract();
-  assert.notEqual(contract, again, 'each call builds its own contract');
+  assert.notEqual(contract, again, 'each call builds its own check');
   assert.equal(contract.version, again.version);
-  assert.equal(canonical(describeDefinition(contract)), canonical(describeDefinition(again)));
-  assert.deepEqual(
-    contract.ensures.map(c => c.invariant.id),
-    ['rv32.image-agrees'],
+  assert.equal(
+    canonical(describeDefinition(contract.invariant)),
+    canonical(describeDefinition(again.invariant)),
   );
-  const check = contract.ensures[0].invariant;
+  const check = contract.invariant;
   assert.notEqual(check, B.imageAgrees());
   assert.equal(check.version, B.imageAgrees().version);
   assert.deepEqual(Object.keys(B.imageLowering(undefined, 'needs').needs), ['liveness', 'ranges']);
@@ -155,14 +162,13 @@ test('a planted wrong image (one spill reload dropped) is rejected by the loweri
   assert.equal(good.image.revision, direct(art, options).image.revision);
   assert.equal(store.head(good.image.id).revision, good.image.revision);
   assert.equal(store.head(art.id).revision, art.revision);
-  const accepted = manager.snapshot().executions.at(-1);
-  assert.equal(accepted.status, 'accepted');
-  assert.equal(accepted.transformation.id, 'typed.lower-rv32');
-  const agreed = accepted.checks.find(c => c.phase === 'ensures');
-  assert.equal(agreed.definition.id, 'rv32.image-agrees');
-  assert.equal(agreed.ok, true);
-  assert.equal(assuranceOf(agreed.evidence), 'checked-sampled');
-  assert.ok(accepted.checks.some(c => c.phase === 'correspondence' && c.ok));
+  // IRWB-117: the outcome records the check (the manager keeps no execution of it any more)
+  const agreed = good.result.obligations.find(o => o.phase === 'ensures');
+  assert.equal(agreed.id, 'typed.lower-rv32');
+  assert.equal(agreed.check.verdict, 'holds');
+  assert.equal(tallyOf(agreed.check).invariant, 'rv32.image-agrees');
+  assert.equal(assuranceOf(tallyOf(good.result.evidence)), 'checked-sampled');
+  assert.deepEqual(manager.snapshot().executions, []);
   assert.equal(good.result.pending, undefined);
   // the facts were computed through the manager (declared needs)
   assert.ok(manager.snapshot().analyses.some(a => /liveness/.test(a.analysis.id)));
@@ -187,13 +193,13 @@ test('a planted wrong image (one spill reload dropped) is rejected by the loweri
   );
   assert.ok(error instanceof PassError, String(error));
   assert.equal(error.code, 'contractRejected');
-  assert.match(error.message, /typed\.lower-rv32 output rejected/);
-  assert.equal(error.cause.code, 'postcondition');
-  // nothing was published and the execution is not accepted
+  // IRWB-117: the refusal's message is the check's reason (a disagreeing case), not the manager's; its evidence is
+  // the tally, and there is no `ContractError` cause
+  assert.match(error.message, /sampled cases disagree/);
+  // nothing was published
   assert.deepEqual(s2.revisions(good.image.id), []);
-  const rejected = m2.snapshot().executions.at(-1);
-  assert.notEqual(rejected.status, 'accepted');
-  const evidence = rejected.checks.find(c => c.phase === 'ensures').evidence;
+  const evidence = error.evidence;
+  assert.equal(evidence.invariant, 'rv32.image-agrees');
   assert.ok(evidence.disagree > 0);
   // the failing function is in the evidence
   assert.ok(
@@ -219,21 +225,61 @@ test('IRWB-112-B: definitions built twice with equal parameters are accepted by 
     ports = { input: art, origin: art },
     outputs = { output: art };
 
+  // IRWB-117: the factories build checks now; the definitions the registry sees are their differentials
   const contracts = [P.optimizationContract(params), P.optimizationContract(params)];
-  assert.notEqual(contracts[0], contracts[1], 'each call builds its own definition');
+  assert.notEqual(contracts[0], contracts[1], 'each call builds its own check');
+  assert.notEqual(contracts[0].invariant, contracts[1].invariant, 'and its own differential');
   for (const contract of contracts) {
-    const prepared = await manager.verifyTransformation(ports, outputs, contract);
     assert.equal(contract.id, 'typed.optimization');
-    assert.ok(prepared, 'both contracts verified on the one manager');
+    const r = await manager.checkInvariant(contract.invariant, { origin: art, candidate: art });
+    assert.ok(r.ok, 'both differentials checked on the one manager');
   }
 
   const check = { count: 4 };
+  const lowering = B.loweringContract(check);
   const a = await B.lowerImageChecked(art, {}, { manager, check }),
     b = await B.lowerImageChecked(art, {}, { manager, check });
   assert.equal(a.image.revision, b.image.revision);
   assert.equal(a.image.revision, direct(art).image.revision);
-  assert.ok(
-    manager.snapshot().executions.filter(e => e.transformation.id === 'typed.lower-rv32').length >= 2,
-    'both lowerings verified typed.lower-rv32 on the one manager',
+  for (const r of [a, b]) assert.equal(r.result.obligations[0].check.verdict, 'holds');
+  for (const r of [
+    await manager.checkInvariant(lowering.invariant, { program: art, image: a.image }),
+    await manager.checkInvariant(B.loweringContract(check).invariant, { program: art, image: b.image }),
+  ])
+    assert.ok(r.ok, 'both lowerings\' differentials checked on the one manager');
+});
+
+// IRWB-117: what the dropped `covers` requirements (`typed.lower-rv32`: program -> image; `rv32.select`: program ->
+// mach) could still check with substance in the manager's correspondence validation: every entity an IR type
+// declares is one its adapter projects. None of the three Typed IR types declares an entity list, and the
+// validation skips a type without one (`correspondenceFailure`, ir/correspondence.ts), so on Typed the requirement
+// checked no entity at all. The test pins that, and checks the projection for any type that declares entities, so
+// it becomes a real check when one does.
+test("each IR type's entities are in its adapter's projection: typed.blocks -> rv32.image and -> rv32.mach", async () => {
+  const types = [BlocksIR, B.MachIR, B.ImageIR];
+  assert.deepEqual(
+    types.map(t => [t.id, typeof t.entities]),
+    [
+      ['typed.blocks', 'undefined'],
+      ['rv32.mach', 'undefined'],
+      ['rv32.image', 'undefined'],
+    ],
   );
+  const projected = (artifact, adapter) => new Set(openIR(artifact, adapter).graph().entities.map(e => e.id));
+  for (const id of ['first-steps', 'regalloc-lab', 'f32-dsp']) {
+    const art = program(id).artifact();
+    // the stages of the stepped lowering, every step pending: the mach code selection made, and the image
+    const stepped = await B.lowerImageStepped(art, {}, { manager: new AnalysisManager(), validate: false });
+    const mach = stepped.steps.find(s => s.id === 'rv32.select').result.artifact;
+    for (const [type, artifact, adapter] of [
+      [BlocksIR, art, blocksAdapter],
+      [B.MachIR, mach, B.machAdapter],
+      [B.ImageIR, stepped.image, B.imageAdapter],
+    ]) {
+      const projection = projected(artifact, adapter);
+      assert.ok(projection.size > 0, `${id}: ${type.id}'s adapter projects entities`);
+      const missing = (type.entities?.(artifact.value) ?? []).filter(e => !projection.has(e));
+      assert.deepEqual(missing, [], `${id}: ${type.id} entities outside the adapter's projection`);
+    }
+  }
 });

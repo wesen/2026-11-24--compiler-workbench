@@ -5,6 +5,7 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor({ reference: true });
 const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+const { tallyOf } = await import('../../dist/framework/check/index.js');
 const { benchCase, casesFrom, evaluate, readBuffer } = await import('../../dist/typed/evaluate.js');
 const { storeOf } = await import('../../dist/typed/ir.js');
 const { imageFromCode, lowerToImage, runImage } = await import('../../dist/typed/backend/index.js');
@@ -48,9 +49,8 @@ test('Thompson NFA agrees with RegExp in the evaluator and both RV32 backends', 
   const changed = run.steps.filter(step => step.changed);
   assert.ok(changed.some(step => step.pass === 'inline'));
   for (const step of changed) {
-    const check = step.result.contract.execution.checks.find(
-      c => c.phase === 'ensures' && c.evidence?.method === 'sampled',
-    );
+    // IRWB-117: the meaning check is a differential check; its tally is in the result's evidence
+    const check = { evidence: tallyOf(step.result.evidence) };
     assert.equal(check?.evidence.total, 40, step.pass);
     assert.equal(check.evidence.agree, 40, step.pass);
     assert.equal(check.evidence.inconclusive, 0, step.pass);

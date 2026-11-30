@@ -2,9 +2,9 @@
 // core's `run` in both modes (src/framework/strategy/chain.ts); since IRWB-105 the two lowerings are its two modes:
 //   - stepwise and fused give the image and pairs of `lowerToImage`, the same evidence (holds, sampled), relation
 //     exact on typed.run;
-//   - question 3: the manager records the same executions, checks and correspondence requirements in both modes
-//     (selection's contract, and the end-to-end one); a rejected chain leaves no execution prepared or accepted that
-//     it should not;
+//   - question 3: the outcome records the same differential checks in both modes (selection's, and the end-to-end
+//     one; IRWB-117: checks, no longer v6 contracts the manager records); a rejected chain leaves no manager
+//     execution at all;
 //   - J1's check as byParts(firstDecided(symbolic, sampled)): the block counts and strength agree with
 //     `checkSelectionSymbolic`, and the image with today's symbolic stepped lowering;
 //   - every planted bug is rejected by the step that made it, in both modes (fused names selection by its own
@@ -33,14 +33,28 @@ const SAMPLE = ['first-steps', 'regalloc-lab', 'div-magic', 'f32-dsp', 'strings'
 // projects with a block the symbolic check leaves open (probe 02 of the ticket: lz-roundtrip, regex-nfa, sha-chacha)
 const OPEN = ['first-steps', 'regex-nfa'];
 
-/** What the manager records of each contract execution, without the ids the serial numbers give. */
-const records = manager =>
-  manager.snapshot().executions.map(x => ({
-    contract: `${x.transformation.id}@${x.transformation.version}`,
-    status: x.status,
-    checks: x.checks.map(c => [c.phase, c.definition.id, c.ok, c.assurance]),
-    correspondence: x.correspondence.map(c => [c.id, c.relation, c.entities.length]),
-  }));
+/**
+ * IRWB-117: the differential checks a run's certificate holds, depth first, as the outcome records them: the claim,
+ * verdict and strength of each, and its tally's invariant and counts (the manager recorded these as contract
+ * executions before the paired contracts were deleted).
+ */
+const records = certificate => {
+  const out = [];
+  const walk = e => {
+    const t = e.detail;
+    if (t && typeof t.agree === 'number')
+      out.push({
+        claim: `${e.claim}`,
+        verdict: e.verdict,
+        strength: e.strength,
+        invariant: t.invariant,
+        counts: [t.total, t.agree, t.disagree, t.inconclusive],
+      });
+    else for (const p of e.parts ?? []) walk(p);
+  };
+  walk(certificate.evidence);
+  return out;
+};
 
 test("stepwise and fused give lowerToImage's image and pairs, and the same evidence", async () => {
   for (const id of SAMPLE) {
@@ -92,35 +106,38 @@ test("stepwise and fused give lowerToImage's image and pairs, and the same evide
   }
 });
 
-test('question 3: the manager records the same contracts in both modes', async () => {
+test('question 3: the outcome records the same differential checks in both modes', async () => {
   for (const id of ['first-steps', 'regalloc-lab']) {
     const blocks = blocksOf(id);
     for (const endToEnd of [false, true]) {
-      const today = new AnalysisManager();
-      await B.lowerImageStepped(blocks, {}, { manager: today, endToEnd });
-      const want = records(today);
-      assert.ok(want.length >= 1 && want.every(r => r.status === 'accepted'));
-      assert.ok(
-        want.every(r => r.checks.some(c => c[0] === 'correspondence')),
-        'the correspondence requirement is checked',
-      );
-      // lowerImageStepped is the term stepwise: selection's contract, then the end-to-end one
+      const today = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager(), endToEnd });
+      const want = records(today.certificate);
+      assert.ok(want.length >= 1 && want.every(r => r.verdict === 'holds' && r.strength === 'sampled'));
+      // lowerImageStepped is the term stepwise: selection's check, then the end-to-end one, each claimed as the v6
+      // contract it replaced, with its differential's tally
       assert.deepEqual(
-        want.map(r => r.contract.split('@')[0]),
-        ['rv32.select', ...(endToEnd ? ['typed.lower-rv32'] : [])],
+        want.map(r => [r.claim, r.invariant]),
+        [
+          ['rv32.select', 'rv32.mach-agrees'],
+          ...(endToEnd ? [['typed.lower-rv32', 'rv32.image-agrees']] : []),
+        ],
       );
       for (const mode of ['stepwise', 'fused']) {
-        const manager = new AnalysisManager();
-        await run(B.backendTerm({ endToEnd }), blocks, { manager, mode });
-        assert.deepEqual(records(manager), want, `${id} ${mode} endToEnd=${endToEnd}`);
+        const o = await run(B.backendTerm({ endToEnd }), blocks, { manager: new AnalysisManager(), mode });
+        assert.deepEqual(records(o.certificate), want, `${id} ${mode} endToEnd=${endToEnd}`);
       }
     }
-    // lowerImageValidated records only its end-to-end contract; fused records it the same, beside selection's
-    const validated = new AnalysisManager();
-    await B.lowerImageValidated(blocks, {}, { manager: validated });
-    const fused = new AnalysisManager();
-    await run(B.backendTerm({ endToEnd: true }), blocks, { manager: fused, mode: 'fused' });
-    assert.deepEqual(records(fused).at(-1), records(validated).at(-1));
+    // lowerImageValidated holds only its end-to-end check; fused holds it the same, beside selection's
+    const validated = await B.lowerImageValidated(blocks, {}, { manager: new AnalysisManager() });
+    const fused = await run(B.backendTerm({ endToEnd: true }), blocks, {
+      manager: new AnalysisManager(),
+      mode: 'fused',
+    });
+    assert.deepEqual(records(fused.certificate).at(-1), records(validated.certificate).at(-1));
+    assert.deepEqual(
+      records(validated.certificate).map(r => r.claim),
+      ['typed.lower-rv32'],
+    );
   }
 });
 
@@ -186,11 +203,9 @@ test('each planted bug is rejected by the step that made it, in both modes', asy
       );
       assert.ok(rejected[0].evidence.reason, `${plant.id}: a reason`);
       assert.equal(o.evidence.verdict, 'fails');
-      const statuses = manager.snapshot().executions.map(x => x.status);
-      assert.ok(!statuses.includes('prepared'), `${plant.id} ${mode}: nothing left prepared`);
-      // fused publishes nothing, so nothing it checked is accepted; stepwise kept selection's when it published it
-      if (mode === 'fused' || plant.step === 'rv32.select')
-        assert.ok(!statuses.includes('accepted'), plant.id);
+      // IRWB-117: no step's check is a v6 contract any more, so the manager holds no execution to leave prepared
+      // or accepted (the publication test below shows what each mode publishes)
+      assert.deepEqual(manager.snapshot().executions, [], `${plant.id} ${mode}: no manager execution`);
     }
   }
 });

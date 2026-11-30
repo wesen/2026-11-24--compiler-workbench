@@ -1,8 +1,8 @@
 // Public framework surface, grouped by defining module.
 
 // ./check/application.js
-export { contractCheck } from './check/application.js';
 export { fromDifferential } from './check/application.js';
+export { tallyOf } from './check/application.js';
 
 // ./check/evidence.js
 export { all } from './check/evidence.js';
@@ -44,6 +44,7 @@ export { validateArtifact } from './contracts/definitions.js';
 export { assuranceOf } from './contracts/differential.js';
 export { decideCase } from './contracts/differential.js';
 export { differential } from './contracts/differential.js';
+export { differentialCheck } from './contracts/differential.js';
 export { differentialSpec } from './contracts/differential.js';
 export { runDifferential } from './contracts/differential.js';
 export { seededRandom } from './contracts/differential.js';

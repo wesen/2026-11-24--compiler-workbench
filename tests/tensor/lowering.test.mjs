@@ -3,27 +3,36 @@
 //   - `cudaSource()` is a pending application of it, and its text is byte-identical to the earlier construction
 //     (`emitSchedule(lowerSchedule(f, fuse).value)`) on the whole corpus;
 //   - its correspondence, composed from statements -> initial kernels, the schedule passes and the emission, is
-//     today's `kernelCorrespondence` on the whole corpus, in the runner's result and in the manager's record;
+//     today's `kernelCorrespondence` on the whole corpus, in the runner's result and in the record rebuilt from the
+//     checked application's outcome (IRWB-117: the manager keeps no record of the GPU check any more);
+//   - each IR type's entities are in its adapter's projection (what the dropped `kernels` requirement checked);
 //   - the checked application runs under the asynchronous driver, publishes the unit in its own lineage when the
 //     check accepts, and publishes nothing when it rejects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { AnalysisManager } from '../../dist/framework/contracts/index.js';
-import { IRStore } from '../../dist/framework/ir/index.js';
+import { tallyOf } from '../../dist/framework/check/index.js';
+import { IRStore, openIR } from '../../dist/framework/ir/index.js';
 import {
   applyTransformation,
   applyTransformationSync,
   isCross,
   PassError,
+  semanticCorrespondence,
 } from '../../dist/framework/passes/index.js';
+import { run } from '../../dist/framework/strategy/index.js';
 import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
 import {
   createCudaLowering,
+  cudaAdapter,
   cudaArtifact,
+  CudaIR,
   cudaLowering,
+  cudaLoweringStep,
   kernelCorrespondence,
 } from '../../dist/tensor/cuda-contract.js';
+import { adapter as tixAdapter, TixIR } from '../../dist/tensor/ir.js';
 import { emitSchedule } from '../../dist/tensor/cuda-source.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import { lowerSplitCuda } from '../../dist/tensor/split-lowering.js';
@@ -50,22 +59,21 @@ const sorted = ids => [...ids].sort();
 const engine = async (_source, f, cases) =>
   cases.map(inputs => ({ ...evaluate(f, inputs, 'f32'), gpuMs: 0 }));
 
-test('tensor.lower-cuda is a cross-IR transformation with the GPU contract as its ensures', () => {
+test('tensor.lower-cuda is a cross-IR transformation with the GPU check as its ensures', () => {
   assert.equal(isCross(cudaLowering), true);
   assert.equal(cudaLowering.id, 'tensor.lower-cuda');
   assert.equal(cudaLowering.relation, 'exact');
   assert.deepEqual([cudaLowering.from.ir.id, cudaLowering.to.ir.id], ['tensor.tix', 'tensor.cuda-source']);
-  const [contract] = cudaLowering.obligations.ensures;
-  assert.deepEqual(
-    contract.ensures.map(c => c.invariant.id),
-    ['tensor.cuda-meaning'],
-  );
-  assert.equal(contract.version, '5');
-  assert.equal(cudaLowering.version, contract.version);
-  assert.equal(contract.inputs.split.id, 'tensor.split');
-  // IRWB-111: the host is a declared input, so the check is told which GPU it decides for
-  assert.equal(contract.inputs.host.id, 'tensor.cuda-host');
-  assert.equal(contract.run, undefined); // the runner prepares the unit; the contract only states the check
+  assert.equal(cudaLowering.version, '5');
+  // IRWB-117: the one obligation is the differential check of `tensor.cuda-meaning`, claimed as the lowering's
+  // (the id of the v6 contract it replaced); its version is the differential's
+  const [check] = cudaLowering.obligations.ensures;
+  assert.equal(cudaLowering.obligations.ensures.length, 1);
+  assert.equal(check.id, 'tensor.lower-cuda');
+  assert.equal(check.invariant.id, 'tensor.cuda-meaning');
+  assert.equal(check.version, check.invariant.version);
+  // IRWB-111: the host is a declared input of the differential, so the check is told which GPU it decides for
+  assert.equal(check.invariant.inputs.host.id, 'tensor.cuda-host');
 });
 
 test('cudaSource() is a pending application: byte-identical source on the whole corpus, with the check recorded as owed', () => {
@@ -125,16 +133,17 @@ test("the composed correspondence equals today's kernelCorrespondence on the who
     // every mapped entry went through the chain: scheduled, then the passes, then emitted
     for (const e of c.entries.filter(e => e.from.length && e.to.length))
       assert.match(e.relation, /^scheduled > .*emitted$/, what);
-    // the record the manager validated and kept for the checked application: today's, entity for entity
-    const manager = new AnalysisManager();
-    assert.deepEqual(
-      await check(program.current, f.name, undefined, { fuse, manager }),
-      { accepted: true, relation: 'exact' },
-      what,
-    );
-    const execution = manager.snapshot().executions.at(-1);
-    assert.equal(execution.status, 'accepted');
-    const record = execution.checks.find(x => x.phase === 'correspondence').evidence;
+    // the record the contract's `kernels` requirement built for the checked application, rebuilt from its outcome's
+    // correspondence over the two IR types' entities (IRWB-117): today's, entity for entity
+    const checked = await run(cudaLoweringStep(check.lowering), program.current, {
+      manager: new AnalysisManager(),
+      params: { fn: f.name, fuse },
+    });
+    assert.equal(checked.status, 'accepted', what);
+    const record = semanticCorrespondence(checked.result.correspondence, today.id, today.relation, {
+      source: TixIR.entities(program.current.value),
+      target: CudaIR.entities(checked.result.artifact.value),
+    });
     assert.equal(record.id, today.id);
     assert.equal(record.relation, today.relation);
     assert.deepEqual(record.from, today.from, what);
@@ -145,6 +154,29 @@ test("the composed correspondence equals today's kernelCorrespondence on the who
     // one entry per kernel, as today's
     assert.equal(record.entities.filter(e => e.to.length).length, today.entities.length, what);
   }
+});
+
+// IRWB-117: what the dropped `kernels` requirement still checked with substance (the manager's correspondence
+// validation): every entity an IR type declares is one its adapter projects, on both sides of the lowering. The
+// requirement checked it per application; this checks it once per corpus lowering.
+test("each IR type's entities are in its adapter's projection: tensor.tix -> tensor.cuda-source", () => {
+  const projected = (artifact, adapter) => new Set(openIR(artifact, adapter).graph().entities.map(e => e.id));
+  let n = 0;
+  for (const { program, f, fuse, what } of lowerings()) {
+    const unit = lowerTixCuda(program, f.name, { fuse }).artifact;
+    for (const [type, artifact, adapter] of [
+      [TixIR, program.current, tixAdapter],
+      [CudaIR, unit, cudaAdapter],
+    ]) {
+      const declared = type.entities(artifact.value),
+        projection = projected(artifact, adapter);
+      assert.ok(declared.length > 0, `${what}: ${type.id} declares entities`);
+      const missing = declared.filter(id => !projection.has(id));
+      assert.deepEqual(missing, [], `${what}: ${type.id} entities outside the adapter's projection`);
+    }
+    n++;
+  }
+  assert.ok(n > 10, `${n} lowerings`);
 });
 
 test('the checked lowering runs on the runner: asynchronous driver, published when accepted, nothing when rejected', async () => {
@@ -158,7 +190,8 @@ test('the checked lowering runs on the runner: asynchronous driver, published wh
     () => applyTransformationSync(lowering, p.current, { manager: new AnalysisManager(), params }),
     /asynchronous|promise/i,
   );
-  assert.throws(() => applyTransformationSync(lowering, p.current, { params }), /analysis manager/);
+  // IRWB-117: the check needs no analysis manager (the v6 contract did), so without one it reaches the GPU too
+  assert.throws(() => applyTransformationSync(lowering, p.current, { params }), /asynchronous|promise/i);
   const manager = new AnalysisManager(),
     store = new IRStore();
   store.retain(p.current);
@@ -167,11 +200,11 @@ test('the checked lowering runs on the runner: asynchronous driver, published wh
   assert.equal(result.artifact.value.source, cudaSource(p, 'f'));
   assert.equal(store.head('tix-cuda/f').revision, result.artifact.revision);
   assert.equal(store.head(p.current.id).revision, p.current.revision);
-  assert.equal(manager.snapshot().executions.at(-1).status, 'accepted');
   assert.deepEqual(
-    result.obligations.map(o => [o.phase, o.id, o.status]),
-    [['ensures', 'tensor.lower-cuda', undefined]],
+    result.obligations.map(o => [o.phase, o.id, o.status, o.check.verdict]),
+    [['ensures', 'tensor.lower-cuda', undefined, 'holds']],
   );
+  assert.ok(tallyOf(result.evidence).agree > 0);
   // a wrong GPU answer: rejected by the same transformation, and the store holds no unit
   const wrong = async (_source, f, cases) =>
     cases.map(inputs => {
@@ -188,10 +221,10 @@ test('the checked lowering runs on the runner: asynchronous driver, published wh
       store: s2,
       params,
     }),
-    e => e instanceof PassError && e.code === 'contractRejected' && e.cause.code === 'postcondition',
+    // IRWB-117: refused by the check, whose tally is the error's evidence (no manager `ContractError` cause)
+    e => e instanceof PassError && e.code === 'contractRejected' && e.evidence.disagree > 0,
   );
   assert.deepEqual(s2.revisions('tix-cuda/f'), []);
-  assert.notEqual(m2.snapshot().executions.at(-1).status, 'accepted');
 });
 
 test('schedule memo retains pass results and separates changed functions and fusion choices', async () => {

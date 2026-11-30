@@ -166,7 +166,11 @@ test('tools/candela-render.mjs --engine image checks the image before rendering,
     assert.equal(unchecked.check.status, 'pending');
     await assert.rejects(
       engineFor('image', { head, lower: plantedAt(m => m.op === 'mul') }),
-      /rv32\.image-agrees rejected the image: \{"args":.*"fn":"mixer".*expected .*, got /,
+      // IRWB-117: the case is the check's own record, in `describeCase`'s key order; the manager's record of the
+      // v6 contract had it in canonical (sorted) order
+      e =>
+        /rv32\.image-agrees rejected the image: \{.*"fn":"mixer".*expected .*, got /.test(e.message) &&
+        /rejected the image: \{[^}]*"args":/.test(e.message),
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -231,10 +231,11 @@ test('the validators are proofs: a pass, a planted fault, an early refusal, and 
     strength: 'proved',
     method: 'exhaustive',
   });
+  // IRWB-117: selection's obligation is a differential check (the tally's method), no longer a v6 contract
   assert.deepEqual(core(checks['rv32.select']), {
     verdict: 'holds',
     strength: 'sampled',
-    method: 'contract',
+    method: 'sampled',
   });
 });
 

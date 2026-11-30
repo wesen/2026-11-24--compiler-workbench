@@ -136,7 +136,9 @@ export function strategyRegistry(
     register(
       passAlgorithm(pass, {
         manager: p.manager,
-        contract,
+        // IRWB-117: the gate is a check now; the bridge's `contract` option is typed for a v6 contract
+        // (passes/bridge.ts, 5B-3's), and puts it among `ensures`, which take a check
+        contract: contract as never,
         contractInputs: () => ({ origin: p.origin }),
         onResult: opts.onResult as never,
       }),

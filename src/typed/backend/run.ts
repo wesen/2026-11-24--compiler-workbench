@@ -7,9 +7,11 @@
  * The emulator checks at every call and return that sp is 16-byte aligned, that ra matches the call, and that
  * s0-s11 hold what they held at the call. A violation is a fault, reported apart from a trap, and never agrees.
  */
-import { defineTransformation } from '../../framework/contracts/definitions.js';
-import { differential, type DifferentialInvariant } from '../../framework/contracts/differential.js';
-import type { TransformationDefinition } from '../../framework/contracts/types.js';
+import {
+  differential,
+  differentialCheck,
+  type DifferentialInvariant,
+} from '../../framework/contracts/differential.js';
 import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
 import { BlocksIR, storeOf } from '../ir.js';
@@ -410,29 +412,14 @@ export function imageAgrees(params: ImageCheckParams = {}): DifferentialInvarian
 }
 
 /**
- * IRWB-061: the contract of the lowering `typed.lower-rv32` (compile.ts). Its ports are `program` (typed.blocks)
- * and `image`; its one condition is `rv32.image-agrees` with these parameters, and it requires the `covers`
- * correspondence from the program to the image. Built per call, as `imageAgrees`.
+ * IRWB-061: the obligation of the lowering `typed.lower-rv32` (compile.ts): `rv32.image-agrees` with these parameters
+ * on the program (the application's input) and the image (its candidate). Built per call, as `imageAgrees`.
+ *
+ * IRWB-117 (lane 5E-2): a `differentialCheck` whose claim is `typed.lower-rv32`, the id of the v6 contract it
+ * replaces; the contract's `covers` requirement is dropped (a runner-built correspondence always satisfies it).
  */
-export function loweringContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
-  const check = imageAgrees(params);
-  return defineTransformation({
-    id: 'typed.lower-rv32',
-    version: check.version,
-    description: 'the image computes what the typed.blocks revision it was lowered from computes',
-    inputs: { program: BlocksIR },
-    outputs: { image: ImageIR },
-    correspondence: [
-      { id: 'covers', from: 'program', to: 'image', relation: 'covered-by', coverage: 'nonempty' },
-    ],
-    ensures: [
-      {
-        invariant: check,
-        bindings: {
-          program: { from: 'inputs', port: 'program' },
-          image: { from: 'outputs', port: 'image' },
-        },
-      },
-    ],
+export function loweringContract(params: ImageCheckParams = {}) {
+  return differentialCheck(imageAgrees(params), app => ({ program: app.before, image: app.candidate }), {
+    claim: 'typed.lower-rv32',
   });
 }
