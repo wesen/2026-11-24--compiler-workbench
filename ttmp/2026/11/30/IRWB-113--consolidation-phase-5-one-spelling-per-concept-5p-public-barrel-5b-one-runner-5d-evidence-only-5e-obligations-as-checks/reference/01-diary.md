@@ -113,3 +113,19 @@ Framework declarations 379 (373 at `p5-base`; +5 from 5E-1's checks, +1 `runStep
 | 5B-2, the four drivers as aliases of a one-step chain; `runApplication`, `runTransformation` deleted | IRWB-118 | Codex Sol medium |
 
 Generator `IRWB-039/scripts/40-write-briefs-p5w2.py`, launcher `41-launch-p5w2.sh`, base `p5w2-base` on this commit.
+
+## Step 4: 5B-2 stopped on scope; the extension approved and the cell relaunched
+
+The Sol cell (IRWB-118) exited 0 without the move. Deleting `runApplication` and `runTransformation` and moving the four drivers into `strategy/chain.ts` leaves unresolved imports in three files the brief did not name: `src/typed/program.ts`, `src/typed/backend/compile.ts` (both import `applyTransformation`/`applyTransformationSync`) and `src/framework/passes/bridge.ts` (imports `runTransformation`). It stopped and asked, as the brief told it to, and left the move as an unapplied patch (`IRWB-118/scripts/01-framework-driver-move.patch`, 4 files, +129 −146). Its checkpoint before the move: 66 targeted tests, baselines no differences, Typed 273/0, framework 283/0, workbench 35/0, stdlib 93/0, non-GPU Tensor 109/0. Branch diff against `p5w2-base` so far: one test file (`c2-chain.test.mjs`, +44 −8).
+
+### Decision
+The three files are the move's own callers, so the scope extends to them, narrowly:
+- the two Typed files change only their import lines (5E-2 owns the `ensures` line in `compile.ts`, so anything more would collide at merge);
+- the bridge is routed through `runSteps` with the smallest change that keeps its tests; 5B-3 moves it onto the chain in wave 3.
+
+### What I did
+- Wrote the continuation note into the empty item file `IRWB-039/various/prompts/p5-b2/IRWB-118.md` (the launcher appends it to the prompt).
+- Kept run 1's logs as `various/kit/p5-b2-sm-run1`.
+- Relaunched with `41-launch-p5w2.sh 5400 p5-b2`; the launcher reuses the existing worktree and branch (`[ -d "$w" ] ||` in the round script), so the cell continues from `f0fbc7c`.
+
+5E-2 (Opus) is still running. Merge order: 5E-2 first, then 5B-2, resolving `compile.ts`'s import block by hand if both touched it.
