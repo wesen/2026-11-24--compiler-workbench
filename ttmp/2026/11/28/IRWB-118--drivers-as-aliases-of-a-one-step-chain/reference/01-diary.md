@@ -1,0 +1,138 @@
+---
+Title: Diary
+Ticket: IRWB-118
+Status: active
+Topics:
+    - framework
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-11-30T17:59:19.825140242-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1 — Read the guide and create the ticket
+
+The guide and current sources establish the unit law and identify the module boundary for the move. I created the dated ticket with docmgr.
+
+### Prompt Context
+
+> You are working in a git worktree of the IR Workbench repository (TypeScript, Node 24). It compiles two languages on one IR framework (`src/framework/`: `core`, `ir`, `contracts`, `passes`, `dataflow`, `strategy`):
+> - **Typed,** a small statically typed language compiled to 32-bit RISC-V (`src/typed/`; the corpus in `corpus/projects/`);
+> - **Tix,** an index-notation tensor language compiled to CUDA (`src/tensor/`; its corpus in `corpus/tensor/`).
+>
+> Every optimization is a checked pass: a meaning contract compares a pass's output with its input on generated cases, and every edit carries a correspondence back to the IR before it. The framework is being refactored in small steps (ticket `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/`, design doc `design-doc/01-...md`; this round is ticket IRWB-113). Your step is one of them.
+>
+> Your ticket is IRWB-118. This is a **framework refactor lane**, in one session of up to three hours. Create your ticket with docmgr under `ttmp/2026/11/28/`. **Read the intern guide first:** `ttmp/2026/11/30/IRWB-113--consolidation-phase-5-one-spelling-per-concept-5p-public-barrel-5b-one-runner-5d-evidence-only-5e-obligations-as-checks/design-doc/01-phase-5-intern-guide-one-spelling-per-concept.md` is phase 5's intern guide: read sections 1-2, section 9 (file ownership and waves), section 10 (findings) and your lane's section in full; the round's design section 14 says what phase 5 is (one spelling per concept; the exported-name target is dropped); its probes are in `ttmp/2026/11/30/IRWB-113--consolidation-phase-5-one-spelling-per-concept-5p-public-barrel-5b-one-runner-5d-evidence-only-5e-obligations-as-checks/scripts/`; the round's design is `ttmp/2026/11/28/IRWB-079--consolidation-round-a-core-composable-framework-verdict-strength-relation-chains-caches-on-the-runtime-general-machinery-into-the-standard-library/design-doc/01-design-consolidating-around-a-core-composable-framework.md` (sections 4 and 13.1). Keep a **detailed diary** in your ticket (`reference/01-diary.md`) as you work, one step per significant action (a design decision, a change, a failure and its fix, a measurement, a commit), more often than you commit. Each step has: a short prose summary; Prompt Context (the task, quoted once in step 1); What I did; Why; What worked; What didn't work (exact commands and error text); What I learned; What was tricky; What warrants a second pair of eyes; Code review instructions. Write a short design note before you change code, and end with a report in the ticket. **Write your design note before you change code** and commit it first. **Temporary programs, probes and analysis scripts go in your ticket's `scripts/`,** numbered (`01-...`). **Never kill processes by name or pattern** (`pkill -f`, `killall`): other agents share this machine; kill only the exact PIDs you started, and leave no background process running when you finish. Never `git stash`. Do not run `tools/cuda-remote.mjs` or any `*-gpu.test.mjs` file: the coordinator runs the GPU suites at merge. **Read-only for you:** the IRWB-039 baselines script and `various/baselines/`, and the IRWB-113 ticket (the guide and its probes; you may run the probes). **The baselines script imports `applyTransformationSync` from `dist/framework/passes/index.js` and passes an `ensures` answering a `CheckResult`: neither may disappear in this phase**.
+>
+> ## Your task: lane 5B-2, the drivers as aliases of a one-step chain (guide section 6.3)
+> Wave 1 merged 5B-1 (IRWB-115): a bare `step` returns its own outcome plus the certificate, and `runSteps(term, input, ctx)` is exported from `src/framework/strategy/chain.ts`. Now make one runner loop:
+> - `applyOutcome`, `applyOutcomeSync`, `applyTransformation`, `applyTransformationSync` become thin aliases in `strategy/chain.ts` over `runSteps(step(t, { params, also: o.ensures, outputId }), before, { manager, store, origin, inputs, pending, auditPreservation })`, returning exactly today's `Outcome` (no certificate) or, for the throwing pair, `orThrow` of it; the same-IR and cross-IR overloads keep their signatures;
+> - `runApplication` and `runTransformation` (`passes/transformation.ts`) are deleted; `passes/index.ts` re-exports the four drivers from `chain.ts`, so `dist/framework/passes/index.js` keeps them (**the baselines script imports `applyTransformationSync` from there: it must keep working unchanged**);
+> - keep the runner's error text for a pending application given a store (check it in the alias), or update the one test that matches it, saying which;
+> - `ApplicationCheck` in `transformation.ts` is now identical to `Ensures` (IRWB-116-A's report): fold it into `Ensures`;
+> - decision 5B-2 (b): `applyTransformation*` stay as the throwing aliases; `applyOutcome*` stay for now as aliases (5B-3 replaces their three callers in wave 3).
+> The import direction stays one way (`strategy/chain.ts` imports `passes/transformation.ts`, never back).
+>
+> ## Acceptance (all of these, checked on your last commit)
+> - **Your tests:** the drivers' tests pass unchanged (`one-runner`, `transformation-drivers`, `cross-transformation`, `native-pass-sync`, `c1-evidence`, `c2-chain`); a test that the four drivers and `run(step(t))` agree on the nine cases of 5B-1's table.
+> - **Your numbers:** framework declarations and the public barrel's size (`node --test tests/framework/c0-laws.test.mjs` prints both, by the rule wave 1 added), and lines of `src/framework` + `src/typed` + `src/tensor`, before and after. Every changed test listed with what changed and why. **Remove from `src/framework/index.ts` every name your lane makes unused, and add the ones domains now need** (one name per line; the barrel must keep compiling).
+> - **The baselines:** `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` (after `npm run build`) prints `no differences`. It compares RV32 image hashes, instruction counts and edit records for every corpus project under r0, O2 and `speed`, and the CUDA source and `optimizeTix` revisions for every Tix program. This lane must not change them: every baselined pass application goes through the drivers. Run the check after the move and at the end.
+> - **The suites:** `tests/typed/*.test.mjs`, `tests/framework/*.test.mjs`, `tests/workbench/*.test.mjs`, `tests/stdlib/*.test.mjs`, and `tests/tensor/*.test.mjs` except the `*-gpu.test.mjs` files, all pass.
+> - `npm run check` (tsc) is clean, and `node tools/build-site.mjs` builds if you changed `src/framework/`, `src/stdlib/` or `src/workbench/`.
+>
+> ## Repository facts
+> - **Build and test:** build with `npm run build` (`tsc`, into `dist/`). Tests are `node --test tests/<dir>/<name>.test.mjs` and import from `../../dist/...`; on Node 24, pass files, not a bare directory. Do not run the full suite (`npm test`) and do not run the `*-gpu.test.mjs` files: other agents share this machine, and the coordinator runs the GPU suite at merge. Prettier: 110 columns, single quotes; `npm run format:check` covers `src/**/*.ts`; run Prettier on the files you create or change that were formatted before.
+> - **Existing tests:** do not weaken an assertion to make your change pass. If an existing test asserts behaviour your step is meant to change, update it and say which test and why in your report.
+> - **The coordinator's files are read-only:** never modify anything under `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/` (its baselines and scripts are the oracle). If the baselines differ, report the differences; do not re-record them.
+> - **Scope:** `src/framework/passes/transformation.ts` (the two runners deleted, the drivers moved, `ApplicationCheck`), `src/framework/strategy/chain.ts` (the aliases), `src/framework/passes/index.ts`, `src/framework/index.ts` (names only); framework tests. Not `check/`, `contracts/`, any domain file.
+> - **Scripts:** put every probe and temporary program you write in your ticket's `scripts/` directory, numbered (`01-name.mjs`), and commit them.
+> - **Sandboxed sessions:** a test that spawns `node` can fail with EPERM. Request escalation for that command.
+> - **Commits:** commit on your current branch with messages starting `IRWB-118:`, as you go, so that your last commit always holds working code. Do not push.
+> - **Never use `git stash`:** every worktree of this repository shares one stash stack with other agents' worktrees. To set work aside, make a temporary commit.
+> - **Outside your worktree,** use nothing.
+>
+> ## Final message
+> - the ticket and report paths;
+> - what you changed, file by file, in one line each;
+> - the acceptance results: your tests, the baselines check output, the suites' pass/fail counts;
+> - anything you left out or believe is wrong in the brief;
+> - the last commit hash.
+
+### What I did
+
+Read the intern guide and round design, inspected driver call sites, and created IRWB-118 with `docmgr ticket create-ticket --ticket IRWB-118 --title "Drivers as aliases of a one-step chain" --topics framework --path-template '2026/11/28/{{TICKET}}--{{SLUG}}'`.
+
+### Why
+
+The dated path and the unit law define the documentation and implementation boundaries.
+
+### What worked
+
+Docmgr created the ticket and both documents. The Node and npm version probes reported 24.18.0 and 11.16.0.
+
+### What didn't work
+
+`node --test tests/framework/c0-laws.test.mjs` reached `'test failed'` before the initial build. `npm ci --offline --no-audit --no-fund` reached `Error: spawnSync .../node_modules/esbuild/bin/esbuild EPERM` in the esbuild postinstall. The same install with escalation completed and added six locked packages.
+
+### What I learned
+
+The unit-law table already covers the outcome drivers. Two Typed modules reach the drivers through their defining module and one bridge call reaches the generator slated for deletion.
+
+### What was tricky
+
+The explicit file boundary conflicts with those three dependencies once the old exports disappear. I requested approval for the three minimal edits.
+
+### What warrants a second pair of eyes
+
+Check the strategy-to-transformation import direction and preserve synchronous strategy execution.
+
+### Code review instructions
+
+Start with the guide's §6.3 and compare the actual call sites in `passes/bridge.ts`, `typed/program.ts`, and `typed/backend/compile.ts`.
+
+## Step 2 — Write the design before code
+
+The design keeps the existing generic overloads and the baseline import while choosing the chain's publication path for every driver.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Wrote the design note and compared the argument flow and the generator lifecycle. Counted all files under the three source directories with `find` and `wc -l`.
+
+### Why
+
+The chain already implements the framework's application and transaction protocol. Sharing that protocol removes duplicated sequencing.
+
+### What worked
+
+The starting line counts are 13,404 framework, 27,886 Typed, and 5,336 Tix, for 46,626 total.
+
+### What didn't work
+
+No further failures at this step.
+
+### What I learned
+
+A bare step has the legacy outcome, and the chain still accepts both origin channels. The step's nullish parameter fallback needs attention because alias callers can supply null.
+
+### What was tricky
+
+The plan bridge must stay a generator. Delegating into the asynchronous application driver would force it to yield a promise under synchronous plan execution.
+
+### What warrants a second pair of eyes
+
+Check the pending-store diagnostic, null params, and the option mapping in general.
+
+### Code review instructions
+
+Read the design note beside this diary and inspect `runSteps`, `prepareApplication`, and the current four overload sets.
