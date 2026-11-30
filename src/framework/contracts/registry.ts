@@ -1,14 +1,17 @@
 import type { AnyDefinition, DefinitionDescriptor, VersionRef, Ports } from './types.js';
 import { describeDefinition } from './definitions.js';
+import { canonical } from '../core/data.js';
 export class ContractRegistry {
   private readonly definitions = new Map<string, AnyDefinition>();
   register<T extends AnyDefinition>(definition: T): T {
     const key = this.key(definition),
       existing = this.definitions.get(key);
     if (existing) {
-      if (existing !== definition)
+      if (existing === definition) return definition;
+      if (canonical(describeDefinition(existing)) !== canonical(describeDefinition(definition)))
         throw new Error(`Definition ${definition.id}@${definition.version} cannot be redefined`);
-      return definition;
+      for (const dependency of this.dependencies(definition)) this.register(dependency);
+      return existing as T;
     }
     this.definitions.set(key, definition);
     try {

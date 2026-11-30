@@ -15,11 +15,16 @@ const relation=(a,b,id='vertices')=>({id,from:{artifact:a.id,revision:a.revision
 test('typed definitions, exact registry versions, immutable manifests and artifacts are reusable',()=>{
  const {ir,sum,positive,a}=fixture(),registry=new C.ContractRegistry();registry.register(positive);assert.equal(registry.get({id:'nonnegative.check',version:'1'}).category,'analysis');
  assert.ok(registry.list().some(d=>d.category==='ir'));assert.equal(typeof registry.list().find(d=>d.id==='nonnegative.check').schema.run,'string');
- assert.throws(()=>registry.register({...positive}),/redefined/);assert.throws(()=>registry.get({id:'nonnegative',version:'2'}),/registered/);
+ assert.throws(()=>registry.register({...positive,description:'Different description'}),/redefined/);assert.throws(()=>registry.get({id:'nonnegative',version:'2'}),/registered/);
  assert.ok(Object.isFrozen(a.value));assert.throws(()=>C.validateArtifact(ir,{...a,value:[9]}),/hash|revision/);
  assert.throws(()=>C.defineTransformation({id:'bad',version:'1',description:'Bad input',inputs:{x:{}},outputs:{}}),/type|validator/i);
  assert.throws(()=>C.defineAnalysis({id:'bad',version:'1',description:'Bad analysis',input:ir,output:C.Integer}),/run/);
  assert.throws(()=>C.defineTransformation({id:'badselector',version:'1',description:'Bad selector',inputs:{a:ir},outputs:{a:ir},requires:[{property:positive,subject:{from:'elsewhere',port:'a'}}]}),/selector/);
+});
+
+test('registry accepts equal descriptors and returns the first definition',()=>{
+ const {positive}=fixture(),registry=new C.ContractRegistry();registry.register(positive);
+ assert.equal(registry.register({...positive}),positive);assert.equal(registry.get(positive),positive);
 });
 
 test('analyses reuse exact revision+params and explicit invalidation reaches dependent analyses and properties',async()=>{
