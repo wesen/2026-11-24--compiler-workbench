@@ -862,3 +862,46 @@ The vault report for phase 0 (report 17) traced every number to the cells' own r
    
    The BACKLOG is corrected.
 6. **The project count.** IRWB-081-A's diary step 1 says its probe 01 ran on "all 40 projects". The corpus has 50 (`projectIds()`), and its cost tables list 50.
+
+## 14. Phases 2–4 as run, and phase 5 revised (coordinator, 2026-11-30)
+
+### 14.1 Where the round stands
+
+| Phase | Ticket | Outcome | Exported names | Lines (framework + Typed + Tix) |
+|---|---|---|---:|---:|
+| cleanup before phase 2 | IRWB-093 | the old pass spelling, the labs-only contract surface, the interpreter as a handler table, dead exports and shims; 5A and 5C done early | 459 → 384 | — → 42,220 |
+| 2, relations and composition | IRWB-099 | the chain on the runner's phases; certificates; Typed's backend, its pipelines and `optimizeTix` on the chain; `decision` | 384 → 377 | 42,220 → 42,106 |
+| 3, queries (lean, the user's choice) | IRWB-108 | registry identity by content; `either` for two checks of one claim; Tix side tables deleted, CUDA verdicts keyed by host; the eight memo maps deleted. 3R, 3B, 3D's queries and S2 deferred | 377 → 378 | 42,109 → 42,142 |
+| 4, library moves | IRWB-083 (in phase 1) | 4A, 4B, 4C done; 4D dropped (F51, its premise did not hold); 4E stays in Typed (D3) | — | — |
+
+Phase 3 ended with both measures slightly up, so the stop rule of section 8 applied, and the user and the coordinator reviewed the round's target before phase 5.
+
+### 14.2 The measure, revised
+
+**The target of 269 exported names is dropped** (the user, 2026-11-30: "the 269 was whatever, just an arbitrary target from a while ago"). The count of exported names in `src/framework` was a proxy for the API's size, and phase 3 showed where it fails: unexporting fourteen public vocabulary types would have lowered it without narrowing the API, and 153 of the 378 names are used only between framework modules, which TypeScript requires to be exported. Two measures replace it:
+
+1. **The public barrel.** `src/framework/index.ts` exports exactly the domain-facing API: what `src/typed`, `src/tensor`, `src/workbench`, `src/labs` and `tools/` use. Domains import only from it (a test checks that no file outside `src/framework` imports a framework module by any other path). The measure is the barrel's size, and a change to it is a change to the API, visible in review.
+2. **Duplicate paths.** For each concept, the number of spellings that still exist. Three concepts have two each at `p3-done`:
+
+| Concept | The spelling that stays | The spelling that goes |
+|---|---|---|
+| running a transformation | the chain's `run` / `runSync` over the runner's phases (§4.6, phase 2) | the bridge (`passes/bridge.ts`, the domain registries) and `applyTransformation*` / `execute*` as separate entry points |
+| a check's result | `Evidence` (`check/evidence.ts`) | `CheckResult`, `Assurance`, `assuranceOf` and phase 1's compatibility views |
+| an obligation | a `Check` | a paired v6 contract wrapping one differential (`typed.optimization` and its version 2, `typed.lower-rv32`, `rv32.select`, `tensor.lower-cuda`) |
+
+Lines of `src/framework` + `src/typed` + `src/tensor` stay as the second number, as before.
+
+### 14.3 Phase 5, revised: one spelling per concept
+
+| Lane | What | Finish line | Character |
+|---|---|---|---|
+| 5P | the public barrel and the import test | every domain imports from `src/framework/index.ts` only; the barrel lists what they use | mechanical, first |
+| 5B | one runner: the bridge and the domain registries onto `run` / `runSync`; `applyTransformation*` and `execute*` folded in or kept as thin, documented aliases of the chain with one step | the bridge deleted; one runner entry per driver | design-bearing |
+| 5D | evidence is the only result shape | `CheckResult`, `Assurance`, `assuranceOf` and the compatibility views deleted, or `CheckResult` kept only as the input shape a check function may return, converted at one place | design-bearing |
+| 5E | obligations are `Check`s: the five paired v6 contracts deleted | no `defineTransformation` in the domains that only wraps a differential; the coverage requirements (`covers`, `kernels`) and the execution records that tests read are carried by the runner or by a coverage check | design-bearing; moved here from phase 3 (IRWB-108 finding 13) |
+
+Each lane's acceptance is the round's: the baselines show no differences, every suite passes, the GPU suites at merge. The phase ends when each concept in §14.2's table has one spelling, followed by the census and cleanup (now a fixed last step of every phase).
+
+### 14.4 After phase 5: stop consolidating
+
+The core was designed for three round 7 clients (§7.4): T7 (autotuning: `decision` with a measured cost), T12 (tensor cores: a `within` relation with another format's bound) and B2 (Candela specialization: premises and per-closure caches). Building them is the test of the core. The deferred work is pulled in by them, not pushed in ahead: 3R and 3B (caches as queries) with B2; fused tolerance when a fused caller tolerates a refusal; S2, S5 and S6 when a lane needs the split.
