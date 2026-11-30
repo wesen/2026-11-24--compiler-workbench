@@ -7,7 +7,13 @@ Topics:
 DocType: design-doc
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/passes/transformation.ts
+      Note: Existing application phases
+    - Path: repo://src/framework/strategy/chain.ts
+      Note: Chain and driver implementation
+    - Path: repo://tests/framework/c2-chain.test.mjs
+      Note: Nine fixtures exercise both drivers
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-30T17:59:19.178325367-05:00

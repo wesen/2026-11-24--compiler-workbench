@@ -216,3 +216,171 @@ Check both result-bearing and refusal rows through the throwing aliases.
 ### Code review instructions
 
 Review the table loop and the two focused cases near the end of `tests/framework/c2-chain.test.mjs`.
+
+## Step 5 — Draft the framework move and check its dependencies
+
+I drafted the alias move in the four named framework files. The working test checkpoint is `1a6d6f4`.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Moved the four overload sets next to `runSteps`, removed both previous generators, folded the check union into `Ensures`, and repointed the barrels. Ran `npm run check` and the file-specific Prettier check.
+
+### Why
+
+This tests the requested file boundary before editing any out-of-scope files.
+
+### What worked
+
+The compiler reported five missing-export diagnostics, all in the three identified callers. The four edited framework files passed Prettier.
+
+### What didn't work
+
+`npm run check` reported:
+
+```text
+src/framework/passes/bridge.ts(20,10): error TS2724: '"./transformation.js"' has no exported member named 'runTransformation'. Did you mean 'Transformation'?
+src/typed/backend/compile.ts(12,3): error TS2724: '"../../framework/passes/transformation.js"' has no exported member named 'applyTransformation'. Did you mean 'Transformation'?
+src/typed/backend/compile.ts(13,3): error TS2724: '"../../framework/passes/transformation.js"' has no exported member named 'applyTransformationSync'. Did you mean 'TransformationSpec'?
+src/typed/program.ts(18,3): error TS2305: Module '"../framework/passes/transformation.js"' has no exported member 'applyOutcome'.
+src/typed/program.ts(19,3): error TS2724: '"../framework/passes/transformation.js"' has no exported member named 'applyTransformation'. Did you mean 'Transformation'?
+```
+
+### What I learned
+
+Moving the declarations requires changing the three direct call sites. Re-exporting the drivers from the transformation module would reverse the dependency. Keeping a replacement export for the deleted generator would extend the old API.
+
+### What was tricky
+
+An explicit null parameter used to reach a driver's check intact. The draft forwards parameters in the step and the context because the chain falls back to the context for nullish step params.
+
+### What warrants a second pair of eyes
+
+Review the option mapping and trace both ESM edges, from the chain to the application phases and from the plan bridge to the chain.
+
+### Code review instructions
+
+Compare the draft's `applySteps` with §6.3 and check the compiler diagnostics against the callers.
+
+## Step 6 — Verify the pre-move oracle and drivers
+
+The starting build agrees with the baseline oracle and the expanded driver law.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Ran the read-only oracle in check mode against the original `dist`, ran the guide's probe 03, and ran the six targeted driver files with `node --test tests/framework/{one-runner,transformation-drivers,cross-transformation,native-pass-sync,c1-evidence,c2-chain}.test.mjs`.
+
+### Why
+
+These checks establish the reference behavior while approval for the three caller edits is pending.
+
+### What worked
+
+The oracle printed `no differences` with the expected baseline path. Its informational inline timing was 0.562 → 0.8 ms per application. The probe agreed on its summarized fields and manager records and reported the same synchronous fault text. The six targeted test files passed 66 cases with zero failures.
+
+### What didn't work
+
+No failures on the pre-move build. The post-move checks depend on the caller updates in Step 5.
+
+### What I learned
+
+The read-only oracle can load and use the passes barrel and the `CheckResult` function check in this worktree.
+
+### What was tricky
+
+The worktree source contains the draft, while `dist` still comes from the original source. The results above describe that original build.
+
+### What warrants a second pair of eyes
+
+Rebuild after resolving the three imports before running the oracle again.
+
+### Code review instructions
+
+For the oracle, use the exact `check` command in Step 1. The pre-move output is recorded in this entry.
+
+## Step 7 — Preserve the draft and restore the working source
+
+The refactor requires a scope decision. I saved the in-scope source edits as a patch so the checkout and the last commit can both keep working.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Saved the diff of the four framework files to `scripts/01-framework-driver-move.patch`, checked its reverse, applied the reverse to the worktree, and ran `git apply --check` again to verify that the draft can be restored.
+
+### Why
+
+An uncompiled source move would leave the worktree unusable while waiting for a decision about the three callers.
+
+### What worked
+
+The patch applies cleanly to the current files. The source diff is empty.
+
+### What didn't work
+
+The same five draft diagnostics from Step 5 still prevent qualifying the move until the caller files can change.
+
+### What I learned
+
+The requested behavioral refactor is compatible with the current driver API at the passes barrel, but two Typed files bypass that barrel.
+
+### What was tricky
+
+Only the four draft paths were reversed. The tests and ticket edits stayed in place.
+
+### What warrants a second pair of eyes
+
+Authorize only the missing import and bridge changes needed for this lane. The 5B-3 bridge move remains separate.
+
+### Code review instructions
+
+See the report for the exact scope conflict. Use `git apply --check` with the ticket's draft patch to confirm the checkpoint.
+
+## Step 8 — Verify and record the working checkpoint
+
+The five requested suite groups passed on the restored source with the new tests. The report records which checks need to be repeated once the scope is resolved.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Ran `npm run check`, `node tools/build-site.mjs`, and `node $T/scripts/02-non-gpu-suites.mjs` from the repo root. The suite script ran inside the lane's tmux session. Recorded the results and prepared the report commit.
+
+### Why
+
+This establishes that the committed regression coverage and the restored source work across the requested consumers.
+
+### What worked
+
+TypeScript and the site build passed. Typed passed 273 tests with two skips, framework passed 283 with two todos, workbench passed 35 with one skip, stdlib passed 93, and Tix passed 109. All five groups had zero failures. The framework suite reproduced 379 declarations and 186 barrel names.
+
+### What didn't work
+
+`prettier --check "$T/scripts/02-non-gpu-suites.mjs"` initially printed `Code style issues found in the above file. Run Prettier with --write to fix.` Running `prettier --write` on that script alone resolved the formatting check. The post-move checks are pending for the source dependency reason in Step 5.
+
+### What I learned
+
+The suite filter yields 19 Tensor files and excludes every `*-gpu.test.mjs` file in that directory.
+
+### What was tricky
+
+Node's totals include the two 5P-2 todos and the three skips. The report separates those from passes.
+
+### What warrants a second pair of eyes
+
+Use the report's counts as a checkpoint, then verify the final counts on a clean build after the move.
+
+### Code review instructions
+
+See the report for counts and the exact scope blocker. Review the suite filter in `scripts/02-non-gpu-suites.mjs`.
