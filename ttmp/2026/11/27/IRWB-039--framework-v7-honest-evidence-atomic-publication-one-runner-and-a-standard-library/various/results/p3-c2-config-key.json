@@ -1,0 +1,20 @@
+{
+ "IRWB-112-A": {
+  "task": "p3-c2",
+  "config": "g-h",
+  "model": "lunaroute/glm-5.3",
+  "effort": "high",
+  "round": "p3-c2-g-h",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ },
+ "IRWB-112-B": {
+  "task": "p3-c2",
+  "config": "ds-x",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "xhigh",
+  "round": "p3-c2-ds-x",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

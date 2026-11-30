@@ -84,3 +84,22 @@ The guide (Opus, 15,637 words, five probes) found that phase 3's main premise is
 Deferred: 3R, 3B, 3D's queries (until a client needs honest caches, such as Candela specialization, B2) and S2 (it unblocks nothing now: design §12.2 "split where it unblocks lanes"; also finding 28, a full split adds about 30 names). Moved to phase 5: deleting the five paired v6 contracts (finding 13). Not built: F1, the `structuredClone` fix (finding 19). Accepted: under 3E, symbolic selection's certificate rises from `sampled` to `proved` (finding 20).
 
 Generator `IRWB-039/scripts/34-write-briefs-p3w1.py`; launcher `35-launch-p3w1.sh` (all three cells are Codex or Pi). Base `p3-base`, tagged on the commit that holds these briefs.
+
+## Step 3: wave 1 merged (3C-1 Terra, 3E Sol, 3D′ DeepSeek); wave 2 briefed
+
+All three cells finished and scored clean against `p3-base`; I merged all three (no conflicts) and validated with the GPU suites (`various/01-validate-wave1.txt`): every suite, GPU 31/31 (split-k-gpu now has the `checkLowering` test), baselines no differences, 378 names, 42,175 lines.
+
+| Cell | What | Names | Lines |
+|---|---|---:|---:|
+| 3C-1, IRWB-109 Terra low | registry accepts an equal-descriptor copy and returns the first; the reuse-miss digest computed only when a hit can read it | 0 | +7 |
+| 3E, IRWB-110 Sol medium | `either` (join by verdict priority, then strength); a spanning check that declares the chain's relation makes the certificate `either(all(steps), all(spanning))`. Elimination now `holds/sampled`, symbolic `holds/proved` | +1 | +51 |
+| 3D′, IRWB-111 DeepSeek xhigh | manifest side table and `emittedKernels` deleted, `runCudaBatch` requires `kernels`; per-host checkers deleted; host an input port of both CUDA contracts and in `subjectKey` (versions bumped) | 0 | +12 |
+
+**3E's law finding:** `either` is commutative, associative and idempotent, but not monotone in `firstDecided`'s graded order: with `holds/proved` fixed, improving a part from `unknown/sampled` to `fails/sampled` takes the join from `holds/proved` to `fails/sampled`. A conflict between two checks of one claim resolves to `fails`, the conservative choice for a checker; the counterexample is a test in `c0-laws.test.mjs`.
+
+**Measures:** names 377 → 378, lines 42,109 → 42,175. Wave 1 was the framework's two concepts and a bug fix; the deletions are wave 2 (3C-2) and the census (wave 3).
+
+**The timing line** read 0.894 ms; interleaved against `p2-base` (`IRWB-099/scripts/07-inline-timing.mjs`) it is 0.933 and 1.003: load, not overhead.
+
+### Wave 2
+3C-2 (IRWB-112-A Pi GLM 5.3 high, -B Pi DeepSeek Flash xhigh): the seven definition memo maps the guide lists, plus `meaningChecks` in `typed/evaluate.ts` (the guide gave that file to the deferred 3B); keep `caseCache`; justify or change `meaning-memo.test.mjs:190`'s identity pin; check that each factory's version names what its closures capture. Generator `IRWB-039/scripts/36-write-briefs-p3w2.py`, launcher `37-launch-p3w2.sh`, base `p3w2-base` on this commit.
