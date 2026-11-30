@@ -103,3 +103,123 @@ Check the runner sees the obligation through ensures, including its claim and un
 ### Code review instructions
 
 Read tests/framework/c5-obligations.test.mjs. The executor retry must send both original indices again.
+
+## Step 3. Reuse the differential and correspondence validators
+
+Implemented the two application checks and exposed tally discovery through the check directory barrel. The runner already had the required discharge path.
+
+### Prompt Context
+
+See step 1 and the todo checkpoint 8c9983c.
+
+### What I did
+
+Added an application binding beside differentialSpec; used the same differentialSteps, drive and fromDifferential. Extracted semantic validation with type-only imports into correspondence.ts. Added depth-first tally discovery and widened only the Ensures declaration.
+
+### Why
+
+Reusing the existing verdict memo preserves worker batching. Using the same semantic validator preserves the manager’s error messages for transfer and contract verification.
+
+### What worked
+
+The initial implementation built. Six of seven assertions groups passed on the first run against fresh dist. The new coverage and manager records agreed, and the Typed check refused the planted wrong shift.
+
+### What didn't work
+
+`node --test --test-isolation=none --test-reporter=tap tests/framework/c5-obligations.test.mjs` overlapped an unfinished build once, reporting `C.differentialCheck is not a function` and `checks.coverage is not a function` against old dist. After build completion the executor test reported `[badResult] Pass typed.div-to-shift needs an analysis manager`. Supplied a manager for the pass's own requirements; the targeted run passed all seven.
+
+### What I learned
+
+The contract-record test can observe the real manager via contractCheck and its held publication. Both APIs thus exercise the actual projection and validation.
+
+### What was tricky
+
+The catch encloses only the yielded promise. The wrong result count and a synchronously throwing executor are implementation faults.
+
+### What warrants a second pair of eyes
+
+Review the early return before the verdict write, and confirm the finally releases the same in-flight promise.
+
+### Code review instructions
+
+Compare analysis-manager.ts’s removed method body with correspondenceFailure and inspect its remaining call wrapper.
+
+## Step 4. Measure a partially cached, shared rejection
+
+Exercised the case where an invariant and a check await one outstanding index. A retry delegated only that index.
+
+### Prompt Context
+
+See step 1, executor unavailability and memoization.
+
+### What I did
+
+Added scripts/03-shared-batch.mjs. Warmed two verdicts, changed only the second key, started both consumers, rejected their shared executor promise, then recovered. Kept the original invariant’s construction-time defaults in its execution path.
+
+### Why
+
+A cold-cache retry alone cannot show whether an unavailable check loses the count of previously known cases or silently changes a concurrent invariant's behavior.
+
+### What worked
+
+The probe observed counts of one hold and one unknown, overall unknown, invariant rejection and batches [[0,1],[1],[1]]. The new entry points require four exported declarations. scripts/01-measures.mjs gives 377 new-rule and 382 old-rule names.
+
+### What didn't work
+
+`tmux -L irwb116b new-session -d -s probe 'true'` gave `error connecting to /tmp/tmux-1000/irwb116b (Operation not permitted)`. Escalated the scoped tmux commands for the suites and the oracle.
+
+### What I learned
+
+The shared promise can stay raw. Each generator applies the availability policy at its own yield.
+
+### What was tricky
+
+Retaining the legacy seed and counterexample capture avoids moving the time at which the original invariant reads those parameters.
+
+### What warrants a second pair of eyes
+
+A warm case remains part of the tally even though this run's batch is unavailable.
+
+### Code review instructions
+
+Run scripts/03-shared-batch.mjs against the built tree. The final assertion checks all three dispatched batches.
+
+## Step 5. Verify the declaration surface and commit the implementation
+
+Compiled a consumer of the public directory declarations. A Typed meaning check retains the Typed invariant ports and fits the widened Ensures union alongside coverage.
+
+### Prompt Context
+
+See step 1, Ensures and the upcoming domain adoption.
+
+### What I did
+
+Added a compile-only consumer using the generated declarations and wrapped the final CPU acceptance commands in scripts/05-acceptance.sh. Formatted the five source files and new test.
+
+### Why
+
+An mjs test cannot catch loss of port types or rejection of a Check by the TypeScript signature. Application.origin has type Artifact<unknown>, so a Typed binding must supply its same-IR knowledge.
+
+### What worked
+
+The consumer type-checked with strict NodeNext settings. The site built, all edited files passed Prettier and npm run check was clean. The initial corpus run printed no differences.
+
+### What didn't work
+
+The first type probe used `import { BlocksIR, type TypedBlocks } from '../../../../../../dist/typed/ir.js'`. `./node_modules/.bin/tsc --strict --noEmit --skipLibCheck --module nodenext <ticket>/scripts/04-check-types.ts` reported `TS2459: Module '"../../../../../../dist/typed/ir.js"' declares 'TypedBlocks' locally, but it is not exported.` Corrected the import to typed/model.js. A targeted test invocation before tsc finished also read the old dist and reported `checks.coverage is not a function`; the run after the build resolved the stale output.
+
+### What I learned
+
+The invariant intersection in the return type preserves P without adding a separately named public interface.
+
+### What was tricky
+
+Prettier wraps the one changed Ensures declaration onto four lines. All other lines in transformation.ts match the starting file.
+
+### What warrants a second pair of eyes
+
+The assertion in the consumer concerns the origin's domain type. The generic Application itself allows a cross-IR origin.
+
+### Code review instructions
+
+Build, then compile scripts/04-check-types.ts using the command above. The final acceptance script runs the same command and leaves a TAP file per CPU test file.

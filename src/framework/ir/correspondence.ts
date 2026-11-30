@@ -1,3 +1,6 @@
+import type { Artifact } from '../core/types.js';
+import type { Correspondence, IRType } from '../contracts/types.js';
+import { diffGraphs } from './diff.js';
 import { canonical, immutable } from '../core/data.js';
 import type {
   CorrespondenceEntry,
@@ -8,7 +11,16 @@ import type {
   RevisionRef,
   TraceStep,
 } from './types.js';
-import { compareText, IRError, IRBudgetError, limit, refKey, requireText, sameRevision } from './common.js';
+import {
+  compareText,
+  IRError,
+  IRBudgetError,
+  limit,
+  refKey,
+  requireText,
+  revisionRef,
+  sameRevision,
+} from './common.js';
 /** Coverage demanded of a correspondence's mapped entities. */
 export type Coverage = 'partial' | 'nonempty' | 'source' | 'target' | 'both';
 
@@ -33,6 +45,88 @@ export function checkCoverage(
   if ((coverage === 'target' || coverage === 'both') && targetEntities.some(id => !target.has(id)))
     return 'target';
   return undefined;
+}
+/** The manager and application checks validate the same semantic correspondence record. */
+export function correspondenceFailure(
+  c: Correspondence,
+  from: Artifact,
+  to: Artifact,
+  { source: sourceType, target: targetType }: { source: IRType<any>; target: IRType<any> },
+  coverage?: Coverage,
+): string | undefined {
+  canonical(c);
+  if (
+    !c.id ||
+    !c.relation ||
+    !sameRevision(c.from, revisionRef(from)) ||
+    !sameRevision(c.to, revisionRef(to))
+  )
+    return 'Correspondence must identify exact input/output artifact revisions';
+  if (
+    c.entities?.some(
+      e =>
+        !Array.isArray(e.from) ||
+        !Array.isArray(e.to) ||
+        e.from.some(x => typeof x !== 'string') ||
+        e.to.some(x => typeof x !== 'string'),
+    )
+  )
+    return 'Correspondence entities must be string lists';
+  for (const [label, type, artifact, declared] of [
+    ['source', sourceType, from, c.sourceEntities],
+    ['target', targetType, to, c.targetEntities],
+  ] as const) {
+    if (!type.entities) continue;
+    const actual = new Set(type.entities(artifact.value));
+    const listed = new Set(declared ?? []);
+    const mismatch = [...actual]
+      .filter(id => !listed.has(id))
+      .concat([...listed].filter(id => !actual.has(id)));
+    if (mismatch.length) return `Correspondence ${label} entity mismatch: ${mismatch.join(', ')}`;
+    for (const entry of c.entities ?? [])
+      for (const id of label === 'source' ? entry.from : entry.to)
+        if (!actual.has(id)) return `Unknown ${label} entity ${id}`;
+  }
+  if (coverage !== undefined) {
+    const failure = checkCoverage(
+      {
+        sourceEntities: c.sourceEntities ?? [],
+        targetEntities: c.targetEntities ?? [],
+        entries: c.entities ?? [],
+      },
+      coverage,
+    );
+    if (failure === 'empty') return 'Correspondence mapping is empty';
+    if (failure === 'source') return 'Correspondence does not cover every source entity';
+    if (failure === 'target') return 'Correspondence does not cover every target entity';
+  }
+  if (
+    sourceType.id === targetType.id &&
+    sourceType.version === targetType.version &&
+    sourceType.entities &&
+    targetType.entities
+  ) {
+    // The entity universe is a projection sufficient to detect survival, insertion and removal.
+    const graph = (ids: readonly string[]) => ({
+      entities: ids.map(id => ({ id, kind: 'entity', attributes: {} })),
+      relations: [],
+      roots: [],
+    });
+    const changes = diffGraphs(
+      graph(sourceType.entities(from.value)),
+      graph(targetType.entities(to.value)),
+      c.from,
+      c.to,
+    );
+    const removed = new Set(changes.entities.filter(e => e.kind === 'removed').map(e => e.entity));
+    const inserted = new Set(changes.entities.filter(e => e.kind === 'inserted').map(e => e.entity));
+    for (const entry of c.entities ?? []) {
+      if (!entry.to.length && entry.from.some(id => !removed.has(id)))
+        return 'Correspondence deletes a surviving entity';
+      if (!entry.from.length && entry.to.some(id => !inserted.has(id)))
+        return 'Correspondence inserts a surviving entity';
+    }
+  }
 }
 function revision(value: RevisionRef): void {
   requireText(value.artifact, 'Correspondence artifact');

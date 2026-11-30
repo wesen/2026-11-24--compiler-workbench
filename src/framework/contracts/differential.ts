@@ -19,7 +19,8 @@ import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';
 import type { CheckResult, InvariantDefinition, PortValue, PortValues, Ports } from './types.js';
-import { toCheckResult, type Evidence } from '../check/evidence.js';
+import { fromDifferential, type Application } from '../check/application.js';
+import { toCheckResult, type Check, type Evidence } from '../check/evidence.js';
 
 /** A small deterministic generator (mulberry32), so a reported counterexample can be run again from its seed. */
 export function seededRandom(seed: number): () => number {
@@ -150,6 +151,27 @@ export function differentialSpec<P extends Ports>(
   const spec = SPECS.get(inv);
   if (!spec) throw new Error(`${inv.id} is not a differential invariant of this realm`);
   return spec;
+}
+
+/** Bind an invariant's named ports to a prepared application and retain its worker specification. */
+export function differentialCheck<P extends Ports, A = Application<any, any>>(
+  invariant: DifferentialInvariant<P>,
+  bind: (app: A) => PortValues<P>,
+  { claim = invariant.id }: { readonly claim?: string } = {},
+): Check<A> & { readonly invariant: DifferentialInvariant<P> } {
+  const spec = differentialSpec(invariant);
+  const seed = spec.seed ?? 1,
+    maxCx = spec.maxCounterexamples ?? 5;
+  const asEvidence = (tally: DifferentialEvidence) => fromDifferential(claim, tally);
+  return {
+    id: claim,
+    version: invariant.version,
+    invariant,
+    run(app) {
+      const result = drive(differentialSteps(spec, bind(app), seed, maxCx, { onUnavailable: 'unknown' }));
+      return result instanceof Promise ? result.then(asEvidence) : asEvidence(result);
+    },
+  };
 }
 
 /**
@@ -392,6 +414,7 @@ function* differentialSteps<P extends Ports, Case, Outcome>(
   inputs: PortValues<P>,
   seed: number,
   maxCounterexamples: number,
+  { onUnavailable }: { readonly onUnavailable?: 'unknown' } = {},
 ): Steps<DifferentialEvidence> {
   const { cases, reuse } = prepare(spec, inputs, seed);
   const keys = memoKeys(spec, inputs, cases, reuse);
@@ -412,16 +435,26 @@ function* differentialSteps<P extends Ports, Case, Outcome>(
   const elsewhere = pending ?? (todo.length ? spec.decide?.(inputs, cases, todo) : undefined);
   if (elsewhere) {
     if (batchKey !== undefined && !pending) IN_FLIGHT.set(batchKey, elsewhere);
+    let decided: readonly Decided[];
     try {
-      const decided = yield* wait(elsewhere);
-      if (decided.length !== todo.length)
-        throw new Error(`${spec.id}: decide returned ${decided.length} of ${todo.length}`);
-      todo.forEach((i, k) => (verdicts[i] = decided[k]));
-      if (pending) STATS.replayed += todo.length;
-      else STATS.delegated += todo.length;
+      decided = yield* wait(elsewhere);
+    } catch (error) {
+      if (onUnavailable !== 'unknown') throw error;
+      for (const i of todo) verdicts[i] = INCONCLUSIVE;
+      return {
+        ...tally(spec, seed, cases, verdicts, maxCounterexamples),
+        status: 'inconclusive',
+        verdict: 'unknown',
+        reason: error instanceof Error ? error.message : String(error),
+      };
     } finally {
       if (batchKey !== undefined && IN_FLIGHT.get(batchKey) === elsewhere) IN_FLIGHT.delete(batchKey);
     }
+    if (decided.length !== todo.length)
+      throw new Error(`${spec.id}: decide returned ${decided.length} of ${todo.length}`);
+    todo.forEach((i, k) => (verdicts[i] = decided[k]));
+    if (pending) STATS.replayed += todo.length;
+    else STATS.delegated += todo.length;
   } else for (const i of todo) verdicts[i] = decideCase(spec, inputs, cases[i], i, reuse?.outcomes);
   for (const i of todo) if (keys[i] !== undefined) reuse!.verdicts.set(keys[i]!, verdicts[i]);
   return tally(spec, seed, cases, verdicts, maxCounterexamples);

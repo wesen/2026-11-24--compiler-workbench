@@ -125,7 +125,10 @@ export interface EnsuresCheck<S, P, Out = S> {
   check(ctx: EnsuresContext<S, P, Out>): CheckResult | Evidence | Promise<CheckResult | Evidence>;
 }
 /** A check on the candidate, or a v6 contract verified by the analysis manager and recorded there. */
-export type Ensures<S, P, Out = S> = EnsuresCheck<S, P, Out> | TransformationDefinition<any, any>;
+export type Ensures<S, P, Out = S> =
+  | EnsuresCheck<S, P, Out>
+  | TransformationDefinition<any, any>
+  | Check<Application<S, Out>>;
 
 export interface Obligations<S, N extends Needs, P> {
   readonly requires?: readonly Requires<S, N, P>[];

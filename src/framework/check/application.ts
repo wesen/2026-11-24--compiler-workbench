@@ -10,6 +10,7 @@ import type {
 } from '../contracts/types.js';
 import { drive, wait, type Steps } from '../core/steps.js';
 import type { Artifact } from '../core/types.js';
+import { correspondenceFailure, type Coverage } from '../ir/correspondence.js';
 import type { EntityCorrespondence } from '../ir/index.js';
 import { discardEvidence, semanticCorrespondence } from '../passes/define-pass.js';
 import type {
@@ -123,6 +124,57 @@ export function fromDifferential(claim: string, e: DifferentialEvidence): Eviden
     ...(e.witness !== undefined ? { witness: e.witness } : {}),
     ...(e.verdict !== 'holds' && e.reason !== undefined ? { reason: e.reason } : {}),
     detail: e,
+  };
+}
+
+/** The first differential tally in an evidence tree, in part order. */
+export function tallyOf(evidence: Evidence | undefined): DifferentialEvidence | undefined {
+  const detail = evidence?.detail as DifferentialEvidence | undefined;
+  if (detail?.method === 'sampled' && typeof detail.agree === 'number') return detail;
+  for (const part of evidence?.parts ?? []) {
+    const found = tallyOf(part);
+    if (found) return found;
+  }
+}
+
+/** Check the application's semantic mapping against the coverage required of these two IRs. */
+export function coverage(req: {
+  readonly id: string;
+  readonly relation: string;
+  readonly coverage: Coverage;
+  readonly from: IRType<any>;
+  readonly to: IRType<any>;
+  readonly correspondence?: (app: Application) => EntityCorrespondence;
+}): Check<Application> {
+  return {
+    id: req.id,
+    version: '1',
+    run(app) {
+      const record = semanticCorrespondence(
+        req.correspondence?.(app) ?? app.correspondence,
+        req.id,
+        req.relation,
+        app.cross
+          ? { source: req.from.entities?.(app.before.value), target: req.to.entities?.(app.candidate.value) }
+          : undefined,
+      );
+      const reason = correspondenceFailure(
+        record,
+        app.before,
+        app.candidate,
+        { source: req.from, target: req.to },
+        req.coverage,
+      );
+      return {
+        claim: req.id,
+        method: 'coverage',
+        verdict: reason ? 'fails' : 'holds',
+        strength: 'proved',
+        premises: [],
+        ...(reason ? { reason } : {}),
+        detail: record,
+      };
+    },
   };
 }
 
