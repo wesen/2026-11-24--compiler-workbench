@@ -118,7 +118,11 @@ test('a differential check decides as its invariant on the same ports (Typed mea
     // IRWB-117: the factory is that check
     const viaFactory = await apply([P.optimizationContract(params)]);
     assert.equal(viaFactory.status, viaCheck.status, `${id}: the factory decides as the check`);
-    assert.deepEqual(K.tallyOf(viaFactory.evidence), K.tallyOf(viaCheck.evidence), `${id}: the factory's tally`);
+    assert.deepEqual(
+      K.tallyOf(viaFactory.evidence),
+      K.tallyOf(viaCheck.evidence),
+      `${id}: the factory's tally`,
+    );
     assert.equal(viaCheck.status, viaContract.status, `${id}: the same decision`);
     assert.equal(viaCheck.status, pass === 'div-to-shift' ? 'rejected' : 'accepted');
     const want = K.tallyOf(viaContract.evidence),
@@ -142,7 +146,8 @@ test("a check replays its invariant's memoized verdicts on the same ports", asyn
   const p = project('blend'),
     r0 = ingestProject(p),
     params = { inputs: p.meta.inputs, count: 13, seed: 101 }; // cases no other test here decides
-  const candidate = (await T.applyTransformation(P.PASSES.cfg, r0, { manager: new C.AnalysisManager() })).artifact;
+  const candidate = (await T.applyTransformation(P.PASSES.cfg, r0, { manager: new C.AnalysisManager() }))
+    .artifact;
   assert.notEqual(candidate.revision, r0.revision);
   const manager = new C.AnalysisManager();
   const first = await manager.checkInvariant(meaningKept(params), { origin: r0, candidate });

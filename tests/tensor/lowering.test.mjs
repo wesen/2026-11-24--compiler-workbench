@@ -160,7 +160,12 @@ test("the composed correspondence equals today's kernelCorrespondence on the who
 // validation): every entity an IR type declares is one its adapter projects, on both sides of the lowering. The
 // requirement checked it per application; this checks it once per corpus lowering.
 test("each IR type's entities are in its adapter's projection: tensor.tix -> tensor.cuda-source", () => {
-  const projected = (artifact, adapter) => new Set(openIR(artifact, adapter).graph().entities.map(e => e.id));
+  const projected = (artifact, adapter) =>
+    new Set(
+      openIR(artifact, adapter)
+        .graph()
+        .entities.map(e => e.id),
+    );
   let n = 0;
   for (const { program, f, fuse, what } of lowerings()) {
     const unit = lowerTixCuda(program, f.name, { fuse }).artifact;

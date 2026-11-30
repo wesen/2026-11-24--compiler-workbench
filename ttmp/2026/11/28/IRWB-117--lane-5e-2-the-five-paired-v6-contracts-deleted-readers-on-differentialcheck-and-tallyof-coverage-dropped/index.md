@@ -11,7 +11,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Lane 5E-2 of IRWB-113 phase 5: the five paired v6 contracts replaced by differentialChecks, readers on the framework tallyOf and the outcome status, coverage dropped."
 LastUpdated: 2026-11-30T17:59:12.51298506-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -21,7 +21,7 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Lane 5E-2 of IRWB-113 phase 5. Design note: [design/01-design-note-the-five-paired-contracts-deleted.md](./design/01-design-note-the-five-paired-contracts-deleted.md). Diary: [reference/01-diary.md](./reference/01-diary.md). Report: [reference/02-report.md](./reference/02-report.md).
 
 ## Key Links
 

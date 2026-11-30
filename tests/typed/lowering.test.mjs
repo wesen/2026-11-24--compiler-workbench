@@ -246,7 +246,7 @@ test('IRWB-112-B: definitions built twice with equal parameters are accepted by 
     await manager.checkInvariant(lowering.invariant, { program: art, image: a.image }),
     await manager.checkInvariant(B.loweringContract(check).invariant, { program: art, image: b.image }),
   ])
-    assert.ok(r.ok, 'both lowerings\' differentials checked on the one manager');
+    assert.ok(r.ok, "both lowerings' differentials checked on the one manager");
 });
 
 // IRWB-117: what the dropped `covers` requirements (`typed.lower-rv32`: program -> image; `rv32.select`: program ->
@@ -265,7 +265,12 @@ test("each IR type's entities are in its adapter's projection: typed.blocks -> r
       ['rv32.image', 'undefined'],
     ],
   );
-  const projected = (artifact, adapter) => new Set(openIR(artifact, adapter).graph().entities.map(e => e.id));
+  const projected = (artifact, adapter) =>
+    new Set(
+      openIR(artifact, adapter)
+        .graph()
+        .entities.map(e => e.id),
+    );
   for (const id of ['first-steps', 'regalloc-lab', 'f32-dsp']) {
     const art = program(id).artifact();
     // the stages of the stepped lowering, every step pending: the mach code selection made, and the image

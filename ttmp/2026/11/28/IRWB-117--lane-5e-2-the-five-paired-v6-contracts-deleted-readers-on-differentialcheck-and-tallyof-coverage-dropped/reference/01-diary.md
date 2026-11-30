@@ -238,3 +238,44 @@ The backend-chain question 3 rewrite: whether certificate records are an adequat
 ### Code review instructions
 
 `git diff p5w2-base -- tests`.
+
+## Step 4: acceptance, numbers, report
+
+### What I did
+
+- Barrel: probe 03 after the change listed `differentialCheck` and `tallyOf` as imported and missing, `contractCheck`
+  as listed and unimported; I edited those three lines of `src/framework/index.ts`; the probe then shows no drift.
+- `scripts/02-measures.sh`: declarations 379 → 379, barrel 186 → 187, lines 42,620 → 42,491 (framework +1, typed
+  −68, tensor −62).
+- Suites (`scripts/01-suites.lane.out.txt`): typed 274/0, framework 282/0 (2 todo), workbench 35/0, stdlib 93/0,
+  tensor 110/0; at the base 273, 281, 35, 93, 109. The three more are the two projection tests and the replay test.
+- Prettier on the three changed tests that were formatted at the base (the others were not); reran them: pass.
+- `node tools/build-site.mjs`: built. `npm run check`: clean. Baselines rerun on the final tree: `no differences`.
+- Probe `scripts/05-candela-check-field.mjs`: on blend's O2 the new `check` expression and the old one agree on
+  every step (finding 20 is only live once 5D removes `result.contract`).
+- The report, `reference/02-report.md`.
+
+### What worked
+
+Every suite passes with no assertion weakened; the pinned strings and CUDA verdict tests are unchanged.
+
+### What didn't work
+
+Nothing new in this step.
+
+### What I learned
+
+The lane lowers lines by 129 while the barrel grows by one.
+
+### What was tricky
+
+Waiting for the suites without editing test files or `dist/` under them: I formatted the tests afterwards and
+reran the three files.
+
+### What warrants a second pair of eyes
+
+Report section 5, findings 1-3.
+
+### Code review instructions
+
+`git diff p5w2-base`; `bash <ticket>/scripts/01-suites.sh`; the baselines script.
