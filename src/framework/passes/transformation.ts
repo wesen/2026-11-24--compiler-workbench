@@ -11,11 +11,8 @@
  *   - `obligations`: `requires` (checks on the input), `ensures` (checks on the candidate: a function, or a v6
  *     transformation contract) and `preserves` (analyses whose results it claims survive).
  *
- * `runTransformation` is the runner, written once as a generator of steps (core/steps.ts). It delegates to
- * the analysis manager's own steps for `needs`, `preserves` and a contract, so both drivers use the manager's
- * cache and records. `applyTransformation` drives it asynchronously and `applyTransformationSync` synchronously;
- * the synchronous driver stops only when a step actually answers with a promise (an asynchronous analysis,
- * `prepare` or obligation).
+ * The strategy chain (strategy/chain.ts) runs these application phases under either driver. The analysis
+ * manager's steps for `needs`, `preserves` and contracts share its cache and records under both drivers.
  *
  * The lifecycle: needs, requires, eligible, prepare, unchanged?, writes, ensures, preserves, publish. Nothing is
  * published unless all of it succeeds (F33; the helpers are in define-pass.ts).
@@ -31,10 +28,7 @@
  * An application with `options.pending` runs no `ensures`, records each as pending and publishes nothing: the
  * output exists and its check is still owed (K1's `pending` outcome).
  *
- * IRWB-084 (IRWB-083 lane 1A): evidence in the runner. `runApplication` is the runner; it returns an `Outcome`
- * (outcome.ts) where a refusal used to be thrown, and `runTransformation` is `orThrow` over it, so its callers and
- * both drivers behave exactly as before; `applyOutcome` and `applyOutcomeSync` drive the runner itself. After
- * `prepare` the runner builds one `Application` (check/application.ts) and discharges every `ensures` on it through
+ * After `prepare` the runner builds one `Application` (check/application.ts) and discharges every `ensures` on it through
  * the steps its checks are made of: a v6 contract through `contractSteps` (its prepared execution held by the
  * application's `Publication`, committed at the one publication point, rolled back on any other exit), a function
  * through `functionSteps`. Every obligation's evidence is recorded (`ObligationEvidence.check`), and the result
@@ -61,11 +55,11 @@ import {
   type ContractRun,
 } from '../check/application.js';
 import { relationOf, type Relation as RelationClaim } from '../relation.js';
-import { orThrow, type Outcome } from './outcome.js';
+import type { Outcome } from './outcome.js';
 import type { Derivation } from '../ir/derivation.js';
 import type { ChangeSet, EntityCorrespondence, IRAdapter, IREdit, IRStore, IRView } from '../ir/index.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
-import { wait, driveAsync, driveSync, type Steps } from '../core/steps.js';
+import { wait, type Steps } from '../core/steps.js';
 import type {
   AnalysisDefinition,
   AnalysisRecord,
@@ -314,40 +308,8 @@ export interface TransformationResult<S, Out = S> extends PassResult<S, Out> {
   readonly evidence: Evidence;
 }
 
-type ApplicationCheck = Ensures<any, any, any> | Check<Application<any, any>>;
-
-const isContract = (e: ApplicationCheck): e is TransformationDefinition<any, any> =>
+const isContract = (e: Ensures<any, any, any>): e is TransformationDefinition<any, any> =>
   (e as { category?: string }).category === 'transformation';
-
-/** The runner, as values (outcome.ts). Drive it with `applyOutcome` or `applyOutcomeSync`. */
-function runApplication<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Steps<Outcome<S>>;
-function runApplication<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Steps<Outcome<In, Out>>;
-function* runApplication<S, N extends Needs, P>(
-  t: Transformation<S, N, P> | CrossTransformation<S, any, N, P>,
-  before: Artifact<S>,
-  options: TransformationOptions<S, P, any> = {},
-): Steps<Outcome<S, any>> {
-  const prepared = yield* prepareApplication(t, before, options);
-  if ('status' in prepared) return prepared;
-  try {
-    const outcome = yield* prepared.discharge();
-    if (outcome.status === 'accepted') prepared.publish();
-    return outcome;
-  } catch (error) {
-    prepared.rejected(error);
-    throw error;
-  } finally {
-    prepared.close();
-  }
-}
 
 /** A candidate whose obligations and publication are still under the caller's control. */
 export interface PreparedApplication<S> {
@@ -379,7 +341,7 @@ export function* prepareApplication<S, N extends Needs, P>(
     same = isCross(t) ? undefined : t;
   const pending = options.pending;
   const needs = Object.entries(t.needs ?? {}),
-    ensures: readonly ApplicationCheck[] = [
+    ensures: readonly Ensures<any, any, any>[] = [
       ...(phase.checks ?? t.obligations.ensures),
       ...(options.ensures ?? []),
     ],
@@ -736,7 +698,7 @@ export function* prepareApplication<S, N extends Needs, P>(
 
 /** The obligations of one application, shared by the runner and spanning checks. */
 export function* dischargeChecks(
-  ensures: readonly ApplicationCheck[],
+  ensures: readonly Ensures<any, any, any>[],
   app: Application<any, any>,
   obligations: ObligationEvidence[],
   parts: Evidence[],
@@ -819,99 +781,4 @@ function preservation(
     method: how,
     premises: [],
   };
-}
-
-/** The runner as today's callers know it: `orThrow` over `runApplication`. Drive it with the two drivers below. */
-export function runTransformation<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Steps<TransformationResult<S>>;
-export function runTransformation<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Steps<TransformationResult<In, Out>>;
-export function* runTransformation<S, N extends Needs, P>(
-  t: Transformation<S, N, P> | CrossTransformation<S, any, N, P>,
-  before: Artifact<S>,
-  options: TransformationOptions<S, P, any> = {},
-): Steps<TransformationResult<S, any>> {
-  return orThrow(yield* runApplication(t as Transformation<S, N, P>, before, options));
-}
-
-/** The runner's outcome, driven asynchronously (as `applyTransformation`, without the throw). */
-export function applyOutcome<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Promise<Outcome<S>>;
-export function applyOutcome<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Promise<Outcome<In, Out>>;
-export function applyOutcome(
-  t: Transformation<any, any, any> | CrossTransformation<any, any, any, any>,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): Promise<Outcome<any, any>> {
-  return driveAsync(runApplication(t as Transformation<any, any, any>, before, options));
-}
-
-/** The runner's outcome, driven synchronously (as `applyTransformationSync`, without the throw). */
-export function applyOutcomeSync<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Outcome<S>;
-export function applyOutcomeSync<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Outcome<In, Out>;
-export function applyOutcomeSync(
-  t: Transformation<any, any, any> | CrossTransformation<any, any, any, any>,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): Outcome<any, any> {
-  return driveSync(runApplication(t as Transformation<any, any, any>, before, options), `Pass ${t.id}`);
-}
-
-/** The asynchronous driver: every analysis, `prepare` and obligation may answer with a promise. */
-export function applyTransformation<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Promise<TransformationResult<S>>;
-export function applyTransformation<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Promise<TransformationResult<In, Out>>;
-export function applyTransformation(
-  t: Transformation<any, any, any> | CrossTransformation<any, any, any, any>,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): Promise<TransformationResult<any, any>> {
-  return driveAsync(runTransformation(t as Transformation<any, any, any>, before, options));
-}
-
-/** The synchronous driver: the same runner; it throws when a step answers with a promise. */
-export function applyTransformationSync<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): TransformationResult<S>;
-export function applyTransformationSync<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): TransformationResult<In, Out>;
-export function applyTransformationSync(
-  t: Transformation<any, any, any> | CrossTransformation<any, any, any, any>,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): TransformationResult<any, any> {
-  return driveSync(runTransformation(t as Transformation<any, any, any>, before, options), `Pass ${t.id}`);
 }

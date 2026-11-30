@@ -9,12 +9,11 @@ import type { Artifact } from '../../framework/core/types.js';
 import type { DataflowResult } from '../../framework/dataflow/analysis.js';
 import type { EntityCorrespondence, IRStore } from '../../framework/ir/index.js';
 import {
-  applyTransformation,
-  applyTransformationSync,
   transformation,
   type CrossTransformation,
   type TransformationResult,
 } from '../../framework/passes/transformation.js';
+import { applyTransformation, applyTransformationSync } from '../../framework/strategy/chain.js';
 import { livenessAnalysis, liveView, rangesAnalysis, rangeView } from '../analyses.js';
 import { BlocksIR, blocksAdapter, storeOf } from '../ir.js';
 import { typeClass, type Store, type TypedBlocks, type WorkFn } from '../model.js';
