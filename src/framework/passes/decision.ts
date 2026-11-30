@@ -1,3 +1,4 @@
+import type { Evidence } from '../check/evidence.js';
 import type { CheckResult, IRType } from '../contracts/index.js';
 import type { IRAdapter } from '../ir/index.js';
 import type { NativeResult } from './define-pass.js';
@@ -11,9 +12,9 @@ export function decision<S, P>(spec: {
   ir: IRType<S>;
   adapter: IRAdapter<S>;
   writes: { entities: readonly string[]; relations: readonly string[] };
-  eligible(s: S, plan: P): CheckResult;
+  eligible(s: S, plan: P): CheckResult | Evidence;
   prepare(s: S, plan: P): NativeResult<S>;
-  conforms(candidate: S, plan: P, before: S): CheckResult;
+  conforms(candidate: S, plan: P, before: S): CheckResult | Evidence;
   conformsId?: string;
 }): Transformation<S, {}, P> {
   return transformation<S, {}, P>({

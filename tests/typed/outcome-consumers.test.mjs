@@ -30,6 +30,7 @@ test('applyWithOutcome: a gate rejection carries the outcome, and apply throws t
   assert.equal(o.status, 'rejected');
   assert.ok(o.error instanceof PassError);
   assert.equal(o.error.code, 'contractRejected'); // today's error, byte for byte
+  assert.equal(o.error.cause, undefined);
   assert.match(o.error.message, /disagree/);
   assert.equal(o.evidence.verdict, 'fails');
   assert.ok(

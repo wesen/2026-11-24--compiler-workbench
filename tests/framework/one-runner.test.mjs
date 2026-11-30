@@ -262,8 +262,8 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
   // keeps no execution of it): the same record under both drivers
   const ensures = sync.result.obligations.find(o => o.phase === 'ensures' && o.id === 'typed.optimization');
   assert.equal(ensures.check.verdict, 'holds');
-  assert.equal(ensures.evidence.method, 'sampled');
-  assert.equal(ensures.evidence.status, 'agree');
+  assert.equal(ensures.check.method, 'sampled');
+  assert.equal(ensures.check.detail.status, 'agree');
   assert.deepEqual(sync.result.obligations, async_.result.obligations);
   assert.deepEqual(sync.snapshot.executions, []);
   assert.deepEqual(sync.snapshot.executions, async_.snapshot.executions);

@@ -328,7 +328,6 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       ...(single?.changes ? { changes: single.changes } : {}),
       ...(single?.derivation ? { derivation: single.derivation } : {}),
       ...(single && 'report' in single ? { report: single.report } : {}),
-      ...(single && 'contract' in single ? { contract: single.contract } : {}),
       pass: single?.pass ?? { id: 'chain', version: '1' },
       before: input,
       artifact: current,

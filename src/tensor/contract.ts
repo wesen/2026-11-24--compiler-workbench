@@ -3,9 +3,9 @@ import {
   differentialSpec,
   runDifferential,
   seededRandom,
-  type CheckResult,
 } from '../framework/contracts/index.js';
-import type { Evidence } from '../framework/check/evidence.js';
+import { fromDifferential } from '../framework/check/application.js';
+import { declared, type Evidence } from '../framework/check/evidence.js';
 import type { Artifact } from '../framework/core/types.js';
 import type { Relation } from '../framework/passes/transformation.js';
 import { evaluate, OutsideSample, size, type BufferValue } from './evaluate.js';
@@ -166,8 +166,7 @@ function signature(m: Module) {
 }
 /**
  * D5 (IRWB-090-A): the evidence of a running-rule gate whose no case has a conclusive element. Every case was
- * generated and examined, and none could decide, so the check is `unknown` with the cases as the undecided share
- * (the numbers are repeated as the differential's field names so the framework's `fromCheckResult` lifts them).
+ * generated and examined, and none could decide, so the check is `unknown` with the cases as the undecided share.
  */
 function noConclusiveCase(claim: string, fn: string, cases: number): Evidence {
   return {
@@ -177,11 +176,8 @@ function noConclusiveCase(claim: string, fn: string, cases: number): Evidence {
     method: 'coverage',
     premises: [],
     counts: { unit: 'case', holds: 0, fails: 0, unknown: cases },
-    agree: 0,
-    disagree: 0,
-    inconclusive: cases,
     reason: 'No conclusive case for ' + fn,
-  } as Evidence;
+  };
 }
 /**
  * IRWB-090-A: the evidence of the rule-independent coverage guard: not one case could be generated for the
@@ -201,9 +197,9 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation, option
   const rule = options.rule ?? 'fixed';
   const running = relation === 'tolerance' && rule === 'running';
   const claim = 'tensor.meaning.' + relation + (running ? '.running' : '');
-  return (before: Artifact<Module>, candidate: Artifact<Module>): CheckResult => {
+  return (before: Artifact<Module>, candidate: Artifact<Module>): Evidence => {
     if (signature(origin.value) !== signature(candidate.value))
-      return { ok: false, reason: 'Function signatures differ' };
+      return declared(claim, 'fails', 'Function signatures differ');
     const baseline = relation === 'exact' ? before : origin;
     const samples: Sample[] = [];
     const random = seededRandom(seed);
@@ -211,22 +207,11 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation, option
       const group = cases(fn, baseline.value.functions[i], relation, random, false, rule);
       // empty-extent cases are compared, but only a case with every extent nonempty counts as coverage; the
       // refusal is decided (nothing was sampled at all) and carries its evidence
-      if (!group.some(c => c.shapeValues.every(v => v > 0)))
-        return {
-          ok: false,
-          verdict: 'fails',
-          reason: 'No comparable case for ' + fn.name,
-          evidence: noComparableCase(claim, fn.name),
-        };
+      if (!group.some(c => c.shapeValues.every(v => v > 0))) return noComparableCase(claim, fn.name);
       // D5: a function with no conclusive case does not reject the transformation; the check is `unknown`, so
       // the application is undecided and the candidate is not published (as a rejection also does not publish)
       if (running && !group.some(c => c.shapeValues.every(v => v > 0) && conclusive(c.reference)))
-        return {
-          ok: false,
-          verdict: 'unknown',
-          reason: 'No conclusive case for ' + fn.name,
-          evidence: noConclusiveCase(claim, fn.name, group.length),
-        };
+        return noConclusiveCase(claim, fn.name, group.length);
       samples.push(...group);
     }
     // D5: a case is the conjunction of its element verdicts (Kleene): one `differ` makes it a disagreement, and
@@ -281,13 +266,8 @@ export function meaningGate(origin: Artifact<Module>, relation: Relation, option
       describeCase: ({ fn, shapeValues, stream }) => ({ fn, shapeValues, stream, seed }),
     });
     const evidence = runDifferential(differentialSpec(invariant), { baseline, subject: candidate });
-    // `ok` is the derived view of the tally's verdict (an all-inconclusive tally is `unknown`), and the reason
-    // stays the first counterexample's, which the tools and `optimizeTix`'s step reason read
-    return {
-      ok: evidence.verdict === 'holds',
-      verdict: evidence.verdict,
-      ...(evidence.counterexamples[0] ? { reason: evidence.counterexamples[0].reason } : {}),
-      evidence,
-    };
+    // Keep the first counterexample's diagnostic for tools and optimization step reports.
+    const check = fromDifferential(claim, evidence);
+    return evidence.counterexamples.length ? { ...check, reason: evidence.counterexamples[0].reason } : check;
   };
 }

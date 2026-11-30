@@ -144,13 +144,12 @@ test('a same-IR pass is unchanged: the result, the head it advances and the reje
     store = new IRStore();
   store.retain(before);
   const result = applyTransformationSync(cse, before, { store });
-  // exactly the fields a pass result had before the cross form existed, and IRWB-084's `evidence`
+  // Same-IR application result, including the obligation evidence and correspondence.
   assert.deepEqual(Object.keys(result).sort(), [
     'artifact',
     'before',
     'changed',
     'changes',
-    'contract',
     'correspondence',
     'edits',
     'evidence',
@@ -220,7 +219,6 @@ test('a cross-IR transformation: the output is another kind, with a completed co
     {
       phase: 'ensures',
       id: 'cross-test.agrees',
-      evidence: { env: ENV },
       check: {
         claim: 'cross-test.agrees',
         verdict: 'holds',
@@ -292,8 +290,6 @@ test('a pending application records its ensures as owed, runs none of them and p
     {
       phase: 'ensures',
       id: 'counted',
-      evidence: { pending: 'the code only' },
-      status: 'pending',
       check: {
         claim: 'counted',
         verdict: 'unknown',
@@ -320,7 +316,7 @@ test('a pending application records its ensures as owed, runs none of them and p
   });
   assert.equal(ran, 0);
   assert.equal(pass.pending, 'later');
-  assert.equal(pass.obligations[0].status, 'pending');
+  assert.equal(pass.obligations[0].check.reason, 'owed: later');
 });
 
 test('the cross form is checked: from and to, no writes or preserves, a correspondence from prepare', () => {

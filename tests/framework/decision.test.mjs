@@ -43,3 +43,16 @@ test('decision refuses an ineligible plan and checks candidate conformance', () 
   assert.equal(accepted.status, 'accepted');
   assert.equal(accepted.result.artifact.value.n, 2);
 });
+
+test('decision eligibility and conformance accept equivalent evidence and shorthand', () => {
+  for (const callback of ['eligible', 'conforms']) {
+    const claim = callback === 'eligible' ? spec.id : spec.id + '.conforms';
+    for (const ok of [true, false]) {
+      const check = { claim, verdict: ok ? 'holds' : 'fails', strength: 'sampled', method: 'function', premises: [] };
+      const apply = value => applyOutcomeSync(decision({ ...spec, [callback]: () => value }), before, { params: 2 });
+      const shorthand = apply({ ok });
+      assert.equal(shorthand.status, ok ? 'accepted' : callback === 'eligible' ? 'ineligible' : 'rejected');
+      assert.deepEqual(apply(check), shorthand);
+    }
+  }
+});

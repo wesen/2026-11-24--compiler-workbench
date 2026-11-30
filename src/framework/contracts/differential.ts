@@ -10,9 +10,8 @@
  *
  * IRWB-084 (IRWB-083 lane 1A): the tally is also an `Evidence` (check/evidence.ts): `claim` is the spec's id, the
  * verdict follows `status` (no decided case is `unknown`), the strength is `sampled`, `counts` is the decided share
- * in unit `case`, and `reason` is the reason text the check has always given. The invariant's `CheckResult` is that
- * evidence's derived view (`toCheckResult`): `ok` is `verdict === 'holds'`, and the reason texts are unchanged (a
- * tool matches them).
+ * in unit `case`, and `reason` is the reason text the check has always given. The invariant callback also answers
+ * with a boolean and this tally, including the reason texts used by the tools.
  *
  * IRWB-116-A (IRWB-113 lane 5E-1): `differentialCheck` is the same differential as a `Check` on an application, beside
  * the invariant form: it runs the invariant's own steps on the ports `bind` names, and answers the tally as evidence.
@@ -24,7 +23,7 @@ import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';
 import type { CheckResult, InvariantDefinition, PortValue, PortValues, Ports } from './types.js';
-import { toCheckResult, type Check, type Evidence } from '../check/evidence.js';
+import type { Check, Evidence } from '../check/evidence.js';
 import { fromDifferential, type Application } from '../check/application.js';
 
 /** A small deterministic generator (mulberry32), so a reported counterexample can be run again from its seed. */
@@ -133,7 +132,11 @@ export function differential<P extends Ports, Case, Outcome>(
     throw new Error('Differential check needs distinct baseline and subject ports');
   const seed = spec.seed ?? 1,
     maxCx = spec.maxCounterexamples ?? 5;
-  const result = (evidence: DifferentialEvidence): CheckResult => toCheckResult(evidence);
+  const result = (evidence: DifferentialEvidence): CheckResult => ({
+    ok: evidence.verdict === 'holds',
+    reason: evidence.reason,
+    evidence,
+  });
   const inv = defineInvariant<P>({
     id: spec.id,
     version: spec.version,
@@ -493,12 +496,4 @@ export function differentialCheck<P extends Ports, A = Application<any, any>>(
       return tally instanceof Promise ? tally.then(evidence) : evidence(tally);
     },
   });
-}
-
-/** The assurance a check's evidence supports: sampled differential testing is weaker than an exact checker. */
-export function assuranceOf(evidence: unknown): 'checked' | 'checked-sampled' | 'checked-exact' {
-  const method = (evidence as { method?: string } | null)?.method;
-  if (method === 'sampled') return 'checked-sampled';
-  if (method === 'exhaustive' || method === 'exact') return 'checked-exact';
-  return 'checked';
 }

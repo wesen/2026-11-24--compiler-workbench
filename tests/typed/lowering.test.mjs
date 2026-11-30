@@ -14,7 +14,7 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 
 await installVendor();
 const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager, assuranceOf, describeDefinition } = await import(
+const { AnalysisManager, describeDefinition } = await import(
   '../../dist/framework/contracts/index.js'
 );
 const { composeCorrespondence, createIRArtifact, IRStore, openIR, traceEntity } = await import(
@@ -91,8 +91,8 @@ test('on the whole corpus, at r0 and after O2, the image and the correspondence 
       assert.equal(canonical(lowered.correspondence), canonical(want.correspondence), id);
       assert.equal(result.pending, 'test');
       assert.deepEqual(
-        result.obligations.map(o => [o.id, o.status]),
-        [['typed.lower-rv32', 'pending']],
+        result.obligations.map(o => [o.id, o.check.reason]),
+        [['typed.lower-rv32', 'owed: test']],
       );
       n++;
     }
@@ -167,7 +167,7 @@ test('a planted wrong image (one spill reload dropped) is rejected by the loweri
   assert.equal(agreed.id, 'typed.lower-rv32');
   assert.equal(agreed.check.verdict, 'holds');
   assert.equal(tallyOf(agreed.check).invariant, 'rv32.image-agrees');
-  assert.equal(assuranceOf(tallyOf(good.result.evidence)), 'checked-sampled');
+  assert.equal(tallyOf(good.result.evidence).strength, 'sampled');
   assert.deepEqual(manager.snapshot().executions, []);
   assert.equal(good.result.pending, undefined);
   // the facts were computed through the manager (declared needs)
@@ -209,7 +209,7 @@ test('a planted wrong image (one spill reload dropped) is rejected by the loweri
   assert.match(evidence.counterexamples[0].reason, /expected .*, got /);
   // the same planted image passes when its check is left pending: the record says so
   const owed = applyTransformationSync(planted, art, { manager: m2, params: { options }, ...PENDING });
-  assert.equal(owed.obligations[0].status, 'pending');
+  assert.equal(owed.obligations[0].check.reason, 'owed: ' + PENDING.pending.reason);
 });
 
 test('IRWB-112-B: definitions built twice with equal parameters are accepted by one manager', async () => {

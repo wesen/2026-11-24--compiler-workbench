@@ -45,7 +45,7 @@ test('checkedImage: an owed outcome (a pending application) answers as today’s
     applyOutcome(B.imageLowering(), b, { ...opts, pending: { reason: 'planted: owed' } });
   const { lowered, verdict } = await checkedImage(p.head, {}, { check: { inputs: p.inputs }, lower: owed });
   assert.equal(verdict.status, 'accepted');
-  assert.equal(verdict.assurance, null);
+  assert.equal(verdict.strength, 'declared');
   assert.equal(verdict.total, 0);
   assert.deepEqual(verdict.counterexamples, []);
   assert.ok(lowered.image.revision, 'the owed image is returned, as a pending lowering returned it');

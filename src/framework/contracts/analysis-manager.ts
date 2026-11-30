@@ -2,8 +2,13 @@ import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js
 import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
 import { CompilationRun, CompileError, QueryRuntime } from '../core/runtime.js';
 import { correspondenceFailure } from '../ir/correspondence.js';
-import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
-import { assuranceOf } from './differential.js';
+import {
+  CheckResultType,
+  JsonValue,
+  definitionRef,
+  describeDefinition,
+  validateArtifact,
+} from './definitions.js';
 import { ContractRegistry } from './registry.js';
 import { driveAsync, driveSync, wait, type Steps } from '../core/steps.js';
 import type {
@@ -179,8 +184,16 @@ const subjectKey = (a: Artifact) =>
 const uniquePush = (items: Dependency[], dependency: Dependency) => {
   if (!items.some(d => canonical(d) === canonical(dependency))) items.push(immutable(dependency));
 };
+/** The assurance a check's evidence supports: sampled differential testing is weaker than an exact checker. */
+function assuranceOf(evidence: unknown): 'checked' | 'checked-sampled' | 'checked-exact' {
+  const method = (evidence as { method?: string } | null)?.method;
+  if (method === 'sampled') return 'checked-sampled';
+  if (method === 'exhaustive' || method === 'exact') return 'checked-exact';
+  return 'checked';
+}
+
 const checkResult = (v: unknown): CheckResult => {
-  Check.validate(v);
+  CheckResultType.validate(v);
   return immutable(v);
 };
 /** Revision-specific semantic facts, dependency-aware analyses and transactional verification. */

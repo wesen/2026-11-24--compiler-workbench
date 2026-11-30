@@ -42,14 +42,12 @@ test('the gate agrees on a legal split and differs on a mutant, under both rules
   const good = candidateOf(splitPass, p);
   for (const rule of ['fixed', 'running']) {
     const agree = gate(p, rule)(p.current, good);
-    assert.equal(agree.ok, true);
     assert.equal(agree.verdict, 'holds');
-    assert.equal(agree.evidence.status, 'agree');
-    assert.equal(agree.evidence.inconclusive, 0);
+    assert.equal(agree.detail.status, 'agree');
+    assert.equal(agree.detail.inconclusive, 0);
     const bad = gate(p, rule)(p.current, candidateOf(addsFour, p, rule));
-    assert.equal(bad.ok, false);
     assert.equal(bad.verdict, 'fails');
-    assert.ok(bad.evidence.disagree > 0);
+    assert.ok(bad.detail.disagree > 0);
     assert.match(bad.reason, /at \[0\] expected/);
     // the application statuses the runner derives from those verdicts
     assert.equal(applyOutcomeSync(splitPass, p.current, { inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) } }).status, 'accepted');
@@ -68,21 +66,20 @@ test('D5: an inconclusive element makes its case inconclusive, not agreeing (run
   const origin = compileTix('fn f(x:f32[N]):f32[N]{y[i]=x[i]*(x[i]/x[i]);return y;}');
   const candidate = compileTix('fn f(x:f32[N]):f32[N]{y[i]=x[i];return y;}');
   const running = gate(origin, 'running')(origin.current, candidate.current);
-  assert.equal(running.ok, true);
   assert.equal(running.verdict, 'holds'); // the cases without a zero still agree
-  assert.equal(running.evidence.inconclusive, 3); // today these counted as agree
-  assert.equal(running.evidence.agree, 12);
-  assert.deepEqual(running.evidence.counts, { unit: 'case', holds: 12, fails: 0, unknown: 3 });
+  assert.equal(running.detail.inconclusive, 3); // today these counted as agree
+  assert.equal(running.detail.agree, 12);
+  assert.deepEqual(running.counts, { unit: 'case', holds: 12, fails: 0, unknown: 3 });
   // the fixed rule has no bounds and skips the cases whose reference is not finite: no inconclusive case exists
   const fixed = gate(origin)(origin.current, candidate.current);
   assert.equal(fixed.verdict, 'holds');
-  assert.equal(fixed.evidence.inconclusive, 0);
+  assert.equal(fixed.detail.inconclusive, 0);
   // a differ still absorbs: a candidate that differs on the conclusive elements is a decided rejection even
   // though the same cases carry inconclusive elements
   const plusOne = compileTix('fn f(x:f32[N]):f32[N]{y[i]=x[i]+1;return y;}');
   const differ = gate(origin, 'running')(origin.current, plusOne.current);
   assert.equal(differ.verdict, 'fails');
-  assert.ok(differ.evidence.disagree > 0);
+  assert.ok(differ.detail.disagree > 0);
   assert.match(differ.reason, /at \[0\] expected/);
 });
 
@@ -90,11 +87,10 @@ test('D5: no conclusive case is unknown under the running rule, a decided reject
   const p = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=(sum(k)x[i,k])/(x[i,0]-x[i,0]);return y;}');
   const candidate = candidateOf(splitPass, p, 'running');
   const gateRunning = gate(p, 'running')(p.current, candidate);
-  assert.equal(gateRunning.ok, false);
   assert.equal(gateRunning.verdict, 'unknown');
   assert.equal(gateRunning.reason, 'No conclusive case for f');
-  assert.deepEqual(gateRunning.evidence.counts, { unit: 'case', holds: 0, fails: 0, unknown: 21 });
-  assert.equal(gateRunning.evidence.strength, 'sampled');
+  assert.deepEqual(gateRunning.counts, { unit: 'case', holds: 0, fails: 0, unknown: 21 });
+  assert.equal(gateRunning.strength, 'sampled');
   // the application is undecided and publishes nothing; today's driver still throws the same error
   const outcome = applyOutcomeSync(splitPass, p.current, {
     inputs: { origin: p.origin, toleranceRule: 'running' },

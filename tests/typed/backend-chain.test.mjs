@@ -6,7 +6,7 @@
 //     one; IRWB-117: checks, no longer v6 contracts the manager records); a rejected chain leaves no manager
 //     execution at all;
 //   - J1's check as byParts(firstDecided(symbolic, sampled)): the block counts and strength agree with
-//     `checkSelectionSymbolic`, and the image with today's symbolic stepped lowering;
+//     `symbolicSelection`, and the image with today's symbolic stepped lowering;
 //   - every planted bug is rejected by the step that made it, in both modes (fused names selection by its own
 //     check, not by elimination);
 //   - with a store, stepwise publishes every stage and fused only the image.
@@ -154,8 +154,8 @@ test("J1's check as byParts over blocks with firstDecided(symbolic, sampled)", a
       liveness: livenessAnalysis.solveArtifact(blocks),
       ranges: rangesAnalysis.solveArtifact(blocks),
     };
-    const mach = today.steps[0].result.artifact.value;
-    const v = B.checkSelectionSymbolic(blocks, mach, facts).evidence;
+    const candidate = today.steps[0].result.artifact;
+    const v = B.symbolicSelection().run({ before: blocks, candidate, facts }).detail;
     const chain = B.backendTerm({ selection: 'symbolic' });
     const stepwise = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'stepwise' });
     const fused = await run(chain, blocks, { manager: new AnalysisManager(), mode: 'fused' });

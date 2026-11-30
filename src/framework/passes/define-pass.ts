@@ -108,7 +108,6 @@ export interface PassResult<S, Out = S> {
   readonly derivation?: Derivation;
   readonly edits: number;
   readonly preserved: readonly PreservationOutcome[];
-  readonly contract?: unknown;
   readonly report?: unknown;
 }
 

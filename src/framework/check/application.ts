@@ -20,16 +20,7 @@ import type {
   EnsuresContext,
 } from '../passes/transformation.js';
 import type { Relation } from '../relation.js';
-import {
-  all,
-  strengthOfMethod,
-  toCheckResult,
-  verdictOf,
-  type Check,
-  type Evidence,
-  type Strength,
-  type Verdict,
-} from './evidence.js';
+import { all, strengthOfMethod, type Check, type Evidence, type Verdict } from './evidence.js';
 
 /** Records a check made that become visible only when the candidate is published (a v6 contract's execution). */
 export class Publication {
@@ -89,17 +80,19 @@ const counted = (e: DifferentialEvidence | undefined) =>
     ? { counts: { unit: 'case', holds: e.agree, fails: e.disagree, unknown: e.inconclusive } }
     : {};
 
-/** Today's `CheckResult` as evidence: its verdict by `verdictOf` (`ok` holds; an inconclusive tally is unknown). */
-export function fromCheckResult(claim: string, r: CheckResult, strength?: Strength): Evidence {
+/** Normalize a hand-written callback answer before it enters an application record. */
+export function evidenceOf(claim: string, answer: CheckResult | Evidence | undefined): Evidence {
+  if (answer && 'strength' in answer) return { ...answer, claim: answer.claim ?? claim };
+  const r = answer ?? { ok: false };
   const ev = r.evidence as
     | (Partial<DifferentialEvidence> & { problems?: readonly unknown[]; method?: string })
     | undefined;
-  const verdict: Verdict = verdictOf(r);
+  const verdict: Verdict = r.ok ? 'holds' : ev?.status === 'inconclusive' ? 'unknown' : 'fails';
   const witness = verdict === 'fails' ? (ev?.problems?.[0] ?? ev?.counterexamples?.[0]) : undefined;
   return {
     claim,
     verdict,
-    strength: strength ?? strengthOfMethod(ev?.method),
+    strength: strengthOfMethod(ev?.method),
     method: ev?.method ?? 'function',
     premises: [],
     ...counted(ev as DifferentialEvidence | undefined),
@@ -144,14 +137,15 @@ export function ensuresContext<S, P, Out>(app: Application<S, Out>): EnsuresCont
   };
 }
 
-export function* functionSteps<S, P, Out>(
+/** Lift a function obligation into the same application check the runner already discharges. */
+export function functionCheck<S, P, Out>(
   e: EnsuresCheck<S, P, Out>,
-  app: Application<S, Out>,
-): Steps<{ readonly result: CheckResult; readonly evidence: Evidence }> {
-  const answer = (yield* wait(e.check(ensuresContext(app)))) ?? { ok: false };
-  if ('strength' in answer && 'premises' in answer)
-    return { result: toCheckResult(answer), evidence: answer };
-  return { result: answer, evidence: fromCheckResult(e.id, answer) };
+  version: string,
+): Check<Application<S, Out>> {
+  function* run(app: Application<S, Out>): Steps<Evidence> {
+    return evidenceOf(e.id, yield* wait(e.check(ensuresContext(app))));
+  }
+  return { id: e.id, version, run: app => drive(run(app)) };
 }
 
 /** A check recorded by the manager, as evidence (its assurance names its strength). */

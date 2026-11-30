@@ -5,7 +5,7 @@ import * as C from '../../dist/framework/contracts/index.js';
 function fixture(){
  const ir=C.defineIR({id:'numbers',version:'1',description:'Finite number vector',validate(value){assert.ok(Array.isArray(value));assert.ok(value.every(x=>typeof x==='number'&&Number.isFinite(x)));}});
  const sum=C.defineAnalysis({id:'sum',version:'1',description:'Vector sum',input:ir,output:C.FiniteNumber,run:(_ctx,a)=>a.value.reduce((x,y)=>x+y,0),transfer:{id:'sum.correspondence',version:'1',verify:(_ctx,{from,to,correspondence})=>({ok:correspondence.relation==='permutation'&&[...from.value].sort().join(',')===[...to.value].sort().join(','),evidence:{relation:correspondence.relation}})}});
- const check=C.defineAnalysis({id:'nonnegative.check',version:'1',description:'Every element nonnegative',input:ir,output:C.Check,run:(_ctx,a)=>({ok:a.value.every(x=>x>=0),reason:'All vector entries must be nonnegative',evidence:{negative:a.value.filter(x=>x<0)}}),transfer:{id:'nonnegative.permutation',version:'1',verify:(_ctx,{from,to,correspondence})=>({ok:correspondence.relation==='permutation'&&[...from.value].sort().join(',')===[...to.value].sort().join(',')})}});
+ const check=C.defineAnalysis({id:'nonnegative.check',version:'1',description:'Every element nonnegative',input:ir,output:C.CheckResultType,run:(_ctx,a)=>({ok:a.value.every(x=>x>=0),reason:'All vector entries must be nonnegative',evidence:{negative:a.value.filter(x=>x<0)}}),transfer:{id:'nonnegative.permutation',version:'1',verify:(_ctx,{from,to,correspondence})=>({ok:correspondence.relation==='permutation'&&[...from.value].sort().join(',')===[...to.value].sort().join(',')})}});
  const positive=C.defineProperty({id:'nonnegative',version:'1',description:'Nonnegative values',subject:ir,check});
  const a=C.createArtifact(ir,'a',[1,2,3]),b=C.createArtifact(ir,'b',[3,2,1]);
  return {ir,sum,check,positive,a,b,manager:new C.AnalysisManager()};
@@ -73,7 +73,7 @@ test('unauthorized or stale source results cannot be transferred',async()=>{
 
 test('analysis/property cycles are diagnosed and malformed truthy checker values are rejected',async()=>{
  const {ir,a,manager}=fixture();let property;
- const checker=C.defineAnalysis({id:'cycle-check',version:'1',description:'Cyclic checker',input:ir,output:C.Check,async run(ctx,subject){const fact=await ctx.check(property,subject);return {ok:fact.ok};}});property=C.defineProperty({id:'cycle',version:'1',description:'Cycle',subject:ir,check:checker});
+ const checker=C.defineAnalysis({id:'cycle-check',version:'1',description:'Cyclic checker',input:ir,output:C.CheckResultType,async run(ctx,subject){const fact=await ctx.check(property,subject);return {ok:fact.ok};}});property=C.defineProperty({id:'cycle',version:'1',description:'Cycle',subject:ir,check:checker});
  await assert.rejects(manager.check(property,a),/cycle/);
  const bad=C.defineAnalysis({id:'bad-check',version:'1',description:'Truthy object',input:ir,output:C.JsonValue,run:()=>({ok:'true'})});const prop=C.defineProperty({id:'bad',version:'1',description:'Malformed',subject:ir,check:bad});await assert.rejects(manager.check(prop,a),/boolean/);
 });
@@ -94,7 +94,7 @@ test('late context calls and unawaited nested invariant work cannot escape contr
 
 test('proof assurance requires a property-specific checked certificate and never accepts a free assurance label',async()=>{
  const {ir,a,positive,manager}=fixture();await assert.rejects(manager.recordProof(positive,a,{assurance:'proof'}),/verifier/);
- const verifier=C.defineAnalysis({id:'certificate',version:'1',description:'External verifier boundary',input:ir,output:C.Check,run:(_c,subject,certificate)=>({ok:certificate.revision===subject.revision&&certificate.accepted===true,evidence:{external:true}})});
+ const verifier=C.defineAnalysis({id:'certificate',version:'1',description:'External verifier boundary',input:ir,output:C.CheckResultType,run:(_c,subject,certificate)=>({ok:certificate.revision===subject.revision&&certificate.accepted===true,evidence:{external:true}})});
  const p=C.defineProperty({id:'certified',version:'1',description:'Externally certified',subject:ir,check:positive.check,proofVerifier:verifier});await assert.rejects(manager.recordProof(p,a,{revision:'wrong',accepted:true}),/rejected/);const fact=await manager.recordProof(p,a,{revision:a.revision,accepted:true});assert.equal(fact.assurance,'proof');assert.match(fact.evidence.trust,/not a theorem prover/);
 });
 
@@ -120,14 +120,14 @@ test('standalone invariant queries return evidence for true and false results',a
 
 test('invalidation during an in-flight checker prevents its late result from authorizing a transformation',async()=>{
  const {ir,a,manager}=fixture();let release,started;const gate=new Promise(r=>release=r),begun=new Promise(r=>started=r);
- const checker=C.defineAnalysis({id:'in-flight',version:'1',description:'Delayed check',input:ir,output:C.Check,async run(){started();await gate;return {ok:true};}}),property=C.defineProperty({id:'in-flight-property',version:'1',description:'Must remain current',subject:ir,check:checker});
+ const checker=C.defineAnalysis({id:'in-flight',version:'1',description:'Delayed check',input:ir,output:C.CheckResultType,async run(){started();await gate;return {ok:true};}}),property=C.defineProperty({id:'in-flight-property',version:'1',description:'Must remain current',subject:ir,check:checker});
  const contract=C.defineTransformation({id:'in-flight-transform',version:'1',description:'Reject invalidated check',inputs:{data:ir},outputs:{data:ir},ensures:[{property,subject:{from:'outputs',port:'data'}}]});
  const pending=manager.verifyTransformation({data:a},{data:a},contract);await begun;manager.invalidate(checker,a,'Explicit invalidation while computing');release();await assert.rejects(pending,/invalidated/);assert.equal(manager.hasAnalysis(checker,a),false);assert.equal(manager.snapshot().executions.at(-1).status,'rejected');
 });
 
 test('asynchronous property queries pin the checked artifact and reject forged introspection subjects',async()=>{
  const {ir,a,manager}=fixture(),negative=C.createArtifact(ir,a.id,[-1]);let release,started;const gate=new Promise(r=>release=r),begun=new Promise(r=>started=r);
- const checker=C.defineAnalysis({id:'captured-check',version:'1',description:'Observe a captured revision',input:ir,output:C.Check,async run(_ctx,subject){started();await gate;return {ok:subject.value.every(x=>x>=0),reason:JSON.stringify(subject.value)};}}),property=C.defineProperty({id:'captured-property',version:'1',description:'Immutable query subject',subject:ir,check:checker});
+ const checker=C.defineAnalysis({id:'captured-check',version:'1',description:'Observe a captured revision',input:ir,output:C.CheckResultType,async run(_ctx,subject){started();await gate;return {ok:subject.value.every(x=>x>=0),reason:JSON.stringify(subject.value)};}}),property=C.defineProperty({id:'captured-property',version:'1',description:'Immutable query subject',subject:ir,check:checker});
  const mutable=structuredClone(a),pending=manager.check(property,mutable);await begun;Object.assign(mutable,negative);release();const fact=await pending;
  assert.equal(fact.subject.revision,a.revision);assert.equal(fact.ok,true);assert.equal(fact.reason,JSON.stringify(a.value));assert.equal(manager.properties(negative).length,0);assert.equal(manager.properties(a)[0].valid,true);
  assert.throws(()=>manager.properties({...a,value:[-1]}),/hash|revision/);assert.throws(()=>manager.explainProperty(property,{...a,value:[-1]}),/hash|revision/);
@@ -135,7 +135,7 @@ test('asynchronous property queries pin the checked artifact and reject forged i
 
 test('proof certificate and transfer correspondence evidence equal their captured verifier inputs',async()=>{
  const {ir,a,b,positive,manager}=fixture();let releaseProof,startProof;const proofGate=new Promise(r=>releaseProof=r),proofStarted=new Promise(r=>startProof=r);
- const verifier=C.defineAnalysis({id:'captured-proof',version:'1',description:'Capture proof boundary',input:ir,output:C.Check,async run(_ctx,subject,certificate){startProof();await proofGate;return {ok:subject.revision===certificate.revision&&certificate.accepted};}}),property=C.defineProperty({id:'captured-certificate',version:'1',description:'Proof evidence snapshot',subject:ir,check:positive.check,proofVerifier:verifier});
+ const verifier=C.defineAnalysis({id:'captured-proof',version:'1',description:'Capture proof boundary',input:ir,output:C.CheckResultType,async run(_ctx,subject,certificate){startProof();await proofGate;return {ok:subject.revision===certificate.revision&&certificate.accepted};}}),property=C.defineProperty({id:'captured-certificate',version:'1',description:'Proof evidence snapshot',subject:ir,check:positive.check,proofVerifier:verifier});
  const mutable=structuredClone(a),certificate={revision:a.revision,accepted:true},proof=manager.recordProof(property,mutable,certificate);await proofStarted;Object.assign(mutable,b);certificate.accepted=false;releaseProof();const fact=await proof;
  assert.equal(fact.subject.revision,a.revision);assert.equal(fact.evidence.certificate.accepted,true);assert.equal(fact.evidence.certificate.revision,a.revision);
  let releaseTransfer,startTransfer;const transferGate=new Promise(r=>releaseTransfer=r),transferStarted=new Promise(r=>startTransfer=r);

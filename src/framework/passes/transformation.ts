@@ -31,25 +31,18 @@
  * After `prepare` the runner builds one `Application` (check/application.ts) and discharges every `ensures` on it through
  * the steps its checks are made of: a v6 contract through `contractSteps` (its prepared execution held by the
  * application's `Publication`, committed at the one publication point, rolled back on any other exit), a function
- * through `functionSteps`. Every obligation's evidence is recorded (`ObligationEvidence.check`), and the result
+ * through `functionCheck`. Every obligation's evidence is recorded (`ObligationEvidence.check`), and the result
  * carries `evidence`, the `all` over the ensures and the preservation claims.
  */
 import type { Artifact } from '../core/types.js';
 import { canonical } from '../core/data.js';
 import { openIR } from '../ir/index.js';
-import {
-  all,
-  declared,
-  strengthOfMethod,
-  toCheckResult,
-  type Check,
-  type Evidence,
-} from '../check/evidence.js';
+import { all, declared, strengthOfMethod, type Check, type Evidence } from '../check/evidence.js';
 import {
   Publication,
   contractSteps,
-  fromCheckResult,
-  functionSteps,
+  evidenceOf,
+  functionCheck,
   ensuresContext,
   type Application,
   type ContractRun,
@@ -65,7 +58,6 @@ import type {
   AnalysisRecord,
   CheckResult,
   IRType,
-  PreparedTransformation,
   TransformationDefinition,
 } from '../contracts/types.js';
 import {
@@ -100,7 +92,7 @@ export interface Requires<S, N extends Needs, P> {
   readonly id: string;
   check(
     ctx: EligibleContext<S, N, P> & { readonly inputs: ApplicationInputs },
-  ): CheckResult | Promise<CheckResult>;
+  ): CheckResult | Evidence | Promise<CheckResult | Evidence>;
 }
 /** `Out` is the candidate's IR; it differs from `S` only for a cross-IR transformation. */
 export interface EnsuresContext<S, P, Out = S> {
@@ -139,7 +131,7 @@ export interface TransformationSpec<S, N extends Needs, P = unknown> {
   readonly needs?: N;
   readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
   readonly relation: Relation | RelationClaim;
-  eligible?(ctx: EligibleContext<S, N, P>): CheckResult;
+  eligible?(ctx: EligibleContext<S, N, P>): CheckResult | Evidence;
   prepare(ctx: PassRunContext<S, N, P>): void | NativeResult<S> | Promise<void | NativeResult<S>>;
   readonly obligations?: Obligations<S, N, P>;
 }
@@ -153,8 +145,6 @@ export type Transformation<S, N extends Needs = Needs, P = unknown> = Readonly<
   readonly relation: Relation;
   readonly category: 'pass';
 };
-/** A pass is a transformation; the name is kept for the code that says "pass". */
-export type Pass<S, N extends Needs = Needs, P = unknown> = Transformation<S, N, P>;
 
 /** One side of a cross-IR transformation: the IR kind, and the adapter that presents its values as entities. */
 export interface IRSide<T> {
@@ -179,7 +169,7 @@ export interface CrossSpec<In, Out, N extends Needs, P = unknown> {
   readonly to: IRSide<Out>;
   readonly needs?: N;
   readonly relation: Relation | RelationClaim;
-  eligible?(ctx: EligibleContext<In, N, P>): CheckResult;
+  eligible?(ctx: EligibleContext<In, N, P>): CheckResult | Evidence;
   prepare(ctx: Omit<PassRunContext<In, N, P>, 'edit'>): CrossResult<Out> | Promise<CrossResult<Out>>;
   bind?(ctx: EnsuresContext<In, P, Out>): ContractPorts;
   readonly obligations?: {
@@ -289,10 +279,6 @@ export interface TransformationOptions<S, P, Out = S> {
 export interface ObligationEvidence {
   readonly phase: 'requires' | 'ensures';
   readonly id: string;
-  /** The obligation's own record, as before IRWB-084: a check's `evidence`, a contract's checks. */
-  readonly evidence: unknown;
-  /** Present when the obligation was not run (`TransformationOptions.pending`). */
-  readonly status?: 'pending';
   /** IRWB-084: the obligation's evidence; an owed one is `unknown`, `owed: <reason>`. */
   readonly check: Evidence;
 }
@@ -341,10 +327,9 @@ export function* prepareApplication<S, N extends Needs, P>(
     same = isCross(t) ? undefined : t;
   const pending = options.pending;
   const needs = Object.entries(t.needs ?? {}),
-    ensures: readonly Ensures<any, any, any>[] = [
-      ...(phase.checks ?? t.obligations.ensures),
-      ...(options.ensures ?? []),
-    ],
+    ensures = [...(phase.checks ?? t.obligations.ensures), ...(options.ensures ?? [])].map(e =>
+      isContract(e) || 'run' in e ? e : functionCheck(e, t.version),
+    ),
     preserves = same?.obligations.preserves ?? [];
   const contracts = ensures.filter(isContract);
   if (contracts.length > 1)
@@ -387,15 +372,15 @@ export function* prepareApplication<S, N extends Needs, P>(
   }
 
   // requires, then eligible: a refusal is `ineligible` (today's `illegal`), and nothing was prepared
-  const ineligible = (verdict: CheckResult | undefined, id?: string): Outcome<S, any> => {
-    const reason = `Pass ${t.id}: ${id ? `requires ${id}: ` : ''}${verdict?.reason ?? 'not applicable'}`;
+  const ineligible = (check: Evidence, id?: string): Outcome<S, any> => {
+    const reason = `Pass ${t.id}: ${id ? `requires ${id}: ` : ''}${check.reason ?? 'not applicable'}`;
     return {
       status: 'ineligible',
       refused: id ? { phase: 'requires', id } : { phase: 'eligible', id: t.id },
       reason,
       evidence: declared(t.id, 'unknown', reason),
       obligations,
-      error: new PassError('illegal', reason, verdict?.evidence),
+      error: new PassError('illegal', reason, check.detail),
     };
   };
   const context = {
@@ -407,18 +392,13 @@ export function* prepareApplication<S, N extends Needs, P>(
     params,
   };
   for (const r of t.obligations.requires) {
-    const verdict = yield* wait(r.check({ ...context, inputs }));
-    obligations.push({
-      phase: 'requires',
-      id: r.id,
-      evidence: verdict?.evidence,
-      check: fromCheckResult(r.id, verdict ?? { ok: false }),
-    });
-    if (verdict?.ok !== true) return ineligible(verdict, r.id);
+    const check = evidenceOf(r.id, yield* wait(r.check({ ...context, inputs })));
+    obligations.push({ phase: 'requires', id: r.id, check });
+    if (check.verdict !== 'holds') return ineligible(check, r.id);
   }
   if (t.eligible) {
-    const verdict = t.eligible(context);
-    if (verdict?.ok !== true) return ineligible(verdict);
+    const check = evidenceOf(t.id, t.eligible(context));
+    if (check.verdict !== 'holds') return ineligible(check);
   }
 
   // prepare: a native result, or operations on the edit (opened on its first read: IRWB-019 F13); across IRs,
@@ -518,8 +498,6 @@ export function* prepareApplication<S, N extends Needs, P>(
       obligations.push({
         phase: 'ensures',
         id: e.id,
-        evidence: { pending: pending.reason },
-        status: 'pending',
         check: owed[i],
       }),
     );
@@ -600,7 +578,7 @@ export function* prepareApplication<S, N extends Needs, P>(
     };
   };
   function* discharge(): Steps<Outcome<S, any>> {
-    const { contract, verdict, refusal } = yield* dischargeChecks(ensures, app, obligations, parts);
+    const { refusal } = yield* dischargeChecks(ensures, app, obligations, parts);
     if (refusal) return refused(refusal.error, refusal.evidence, 'ensures', refusal.id);
     claimsChecked = true;
     for (const def of preserves) {
@@ -653,7 +631,6 @@ export function* prepareApplication<S, N extends Needs, P>(
           return getCorrespondence();
         },
         preserved,
-        contract: contract ?? verdict,
         report,
         obligations,
         evidence,
@@ -698,7 +675,7 @@ export function* prepareApplication<S, N extends Needs, P>(
 
 /** The obligations of one application, shared by the runner and spanning checks. */
 export function* dischargeChecks(
-  ensures: readonly Ensures<any, any, any>[],
+  ensures: readonly (Check<Application<any, any>> | TransformationDefinition<any, any>)[],
   app: Application<any, any>,
   obligations: ObligationEvidence[],
   parts: Evidence[],
@@ -717,9 +694,9 @@ export function* dischargeChecks(
     return rejected;
   };
 
-  let contract: PreparedTransformation | undefined;
-  let verdict: CheckResult | undefined;
   for (const e of ensures) {
+    let check: Evidence;
+    let error: PassError | undefined;
     if (isContract(e)) {
       let run: ContractRun;
       try {
@@ -727,38 +704,22 @@ export function* dischargeChecks(
       } catch (error) {
         throw rejectedBy(error);
       }
-      contract = run.prepared;
-      parts.push(run.evidence);
-      obligations.push({
-        phase: 'ensures',
-        id: e.id,
-        evidence: contract ? contract.execution.checks : run.evidence.detail,
-        check: run.evidence,
-      });
-      if (!contract) return { refusal: { id: e.id, evidence: run.evidence, error: rejectedBy(run.error) } };
+      check = run.evidence;
+      if (!run.prepared) error = rejectedBy(run.error);
     } else {
-      const applicationCheck = 'run' in e;
-      const run = applicationCheck
-        ? { evidence: yield* wait(e.run(app)), result: undefined }
-        : yield* functionSteps(e, app);
-      verdict = run.result ?? toCheckResult(run.evidence);
-      parts.push(run.evidence);
-      obligations.push({ phase: 'ensures', id: e.id, evidence: verdict.evidence, check: run.evidence });
-      if (verdict.ok !== true)
-        return {
-          refusal: {
-            id: e.id,
-            evidence: run.evidence,
-            error: new PassError(
-              'contractRejected',
-              verdict.reason ?? 'Candidate rejected',
-              verdict.evidence,
-            ),
-          },
-        };
+      check = yield* wait(e.run(app));
+      if (check.verdict !== 'holds')
+        error = new PassError(
+          'contractRejected',
+          check.reason ?? 'Candidate rejected',
+          check.detail ?? check,
+        );
     }
+    parts.push(check);
+    obligations.push({ phase: 'ensures', id: e.id, check });
+    if (error) return { refusal: { id: e.id, evidence: check, error } };
   }
-  return { contract, verdict };
+  return {};
 }
 
 /**

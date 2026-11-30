@@ -78,7 +78,7 @@ test('Tix inline: the same revisions from both drivers, an explicit gate and opt
         sync.obligations.map(o => [o.phase, o.id]),
         [['ensures', 'tix.meaning-gate']],
       );
-      assert.equal(sync.obligations[0].evidence.status, 'agree');
+      assert.equal(sync.obligations[0].check.detail.status, 'agree');
     }
   }
   assert.equal(changed, 2, 'inline changes attention and mlp today');

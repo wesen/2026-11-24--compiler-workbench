@@ -1,7 +1,7 @@
 /** Semantic contracts remain domain-owned; generic edits are only structural candidates. */
 import { canonical } from '../framework/core/data.js';
 import {
-  Check,
+  CheckResultType,
   FiniteNumber,
   JsonValue,
   defineAnalysis,
@@ -32,7 +32,7 @@ function property<T>(ir: IRType<T>, check: (v: T) => CheckResult) {
     version: '1',
     description: 'Check the semantic preconditions required by this example compiler',
     input: ir,
-    output: Check,
+    output: CheckResultType,
     run(_ctx, a) {
       return check(a.value);
     },
