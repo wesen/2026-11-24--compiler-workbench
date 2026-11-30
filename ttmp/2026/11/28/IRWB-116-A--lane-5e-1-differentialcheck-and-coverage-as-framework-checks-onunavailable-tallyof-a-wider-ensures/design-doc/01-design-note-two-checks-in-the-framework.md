@@ -199,3 +199,16 @@ check may first see an unvalidated value. The five domain adapters' `validate` i
 - The `contracts/differential.ts` → `check/application.ts` runtime import (2.1).
 - The `fails` verdict for a replayed disagreement under `onUnavailable` (2.2).
 - `correspondenceFailure`'s structural types (2.3).
+
+## 7. Addendum after the implementation (not part of the note as first committed)
+
+- The structural types of 2.3 and `CoverageRequirement` of 2.4 are module-local (not exported): callers pass object
+  literals, and the declaration emit keeps a module-local interface. The lane adds five declarations, as the guide
+  estimated: `differentialCheck`, `DifferentialCheck`, `coverage`, `tallyOf`, `correspondenceFailure`.
+- **`nonempty` is vacuous on runner-built records** (probe `scripts/03-empty-mapping.mjs`). The runner completes a
+  producer's correspondence over both entity lists (an unmapped entity gets a `removed` or `inserted` entry), and
+  `checkCoverage`'s `empty` means "no entry names an entity", so a completed record is never empty. The coverage
+  check and the manager agree on this (tested under all five coverage values); `nonempty` refuses only a supplied
+  correspondence with no entries, which the test builds through the option both forms take. This narrows guide 2.8
+  and finding 13: what remains substantive of a requirement on the runner's path is the entity-list comparison
+  (`source`, `target`, `both` coverage, and the type's entities against the projection).
