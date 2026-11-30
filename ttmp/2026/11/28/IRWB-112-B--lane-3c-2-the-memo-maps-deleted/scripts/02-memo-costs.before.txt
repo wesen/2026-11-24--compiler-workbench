@@ -1,0 +1,10 @@
+chess-search; ms per call, median of 50 after a warm-up call
+factory                          miss      hit  hit/miss
+meaningKept                    0.9643   0.6256      0.65
+optimizationContract           0.6549   0.6309      0.96
+meaningKeptStrong              0.7005   0.6177      0.88
+strongOptimizationContract     0.6160   0.6094      0.99
+imageAgrees                    1.2394   1.1265      0.91
+loweringContract               1.1381   1.1368      1.00
+selectionContract              1.2306   1.1063      0.90
+imageLowering                  1.1652   1.1562      0.99
