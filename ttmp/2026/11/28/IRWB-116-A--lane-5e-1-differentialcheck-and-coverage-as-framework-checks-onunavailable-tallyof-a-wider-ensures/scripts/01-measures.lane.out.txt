@@ -1,4 +1,4 @@
-exported names (c0-laws rule today): 386
-framework declarations (guide 5.3 rule): 381
+exported names (c0-laws rule today): 383
+framework declarations (guide 5.3 rule): 378
 public barrel: absent
 lines: framework 12623 + typed 24363 + tensor 5336 = 42322
