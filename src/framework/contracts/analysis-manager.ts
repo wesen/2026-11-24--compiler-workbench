@@ -1,8 +1,7 @@
 import { canonical, fingerprint, immutable, validateOnce } from '../core/data.js';
 import { task, type Artifact, type EntityRef, type Task } from '../core/types.js';
 import { CompilationRun, CompileError, QueryRuntime } from '../core/runtime.js';
-import { diffGraphs } from '../ir/diff.js';
-import { checkCoverage } from '../ir/correspondence.js';
+import { correspondenceFailure } from '../ir/correspondence.js';
 import { Check, JsonValue, definitionRef, describeDefinition, validateArtifact } from './definitions.js';
 import { assuranceOf } from './differential.js';
 import { ContractRegistry } from './registry.js';
@@ -1249,83 +1248,9 @@ export class AnalysisManager {
     targetType: IRType<any>,
     coverage?: CorrespondenceCoverage,
   ) {
-    canonical(c);
-    if (!c.id || !c.relation || !sameRef(c.from, from) || !sameRef(c.to, to))
-      throw new ContractError(
-        'correspondence',
-        'Correspondence must identify exact input/output artifact revisions',
-      );
-    if (
-      c.entities?.some(
-        e =>
-          !Array.isArray(e.from) ||
-          !Array.isArray(e.to) ||
-          e.from.some(x => typeof x !== 'string') ||
-          e.to.some(x => typeof x !== 'string'),
-      )
-    )
-      throw new ContractError('correspondence', 'Correspondence entities must be string lists');
-    for (const [label, type, artifact, declared] of [
-      ['source', sourceType, from, c.sourceEntities],
-      ['target', targetType, to, c.targetEntities],
-    ] as const) {
-      if (!type.entities) continue;
-      const actual = new Set(type.entities(artifact.value));
-      const listed = new Set(declared ?? []);
-      const mismatch = [...actual]
-        .filter(id => !listed.has(id))
-        .concat([...listed].filter(id => !actual.has(id)));
-      if (mismatch.length)
-        throw new ContractError(
-          'correspondence',
-          `Correspondence ${label} entity mismatch: ${mismatch.join(', ')}`,
-        );
-      for (const entry of c.entities ?? [])
-        for (const id of label === 'source' ? entry.from : entry.to)
-          if (!actual.has(id)) throw new ContractError('correspondence', `Unknown ${label} entity ${id}`);
-    }
-    if (coverage !== undefined) {
-      const failure = checkCoverage(
-        {
-          sourceEntities: c.sourceEntities ?? [],
-          targetEntities: c.targetEntities ?? [],
-          entries: c.entities ?? [],
-        },
-        coverage,
-      );
-      if (failure === 'empty') throw new ContractError('correspondence', 'Correspondence mapping is empty');
-      if (failure === 'source')
-        throw new ContractError('correspondence', 'Correspondence does not cover every source entity');
-      if (failure === 'target')
-        throw new ContractError('correspondence', 'Correspondence does not cover every target entity');
-    }
-    if (
-      sourceType.id === targetType.id &&
-      sourceType.version === targetType.version &&
-      sourceType.entities &&
-      targetType.entities
-    ) {
-      // The entity universe is a projection sufficient to detect survival, insertion and removal.
-      const graph = (ids: readonly string[]) => ({
-        entities: ids.map(id => ({ id, kind: 'entity', attributes: {} })),
-        relations: [],
-        roots: [],
-      });
-      const changes = diffGraphs(
-        graph(sourceType.entities(from.value)),
-        graph(targetType.entities(to.value)),
-        c.from,
-        c.to,
-      );
-      const removed = new Set(changes.entities.filter(e => e.kind === 'removed').map(e => e.entity));
-      const inserted = new Set(changes.entities.filter(e => e.kind === 'inserted').map(e => e.entity));
-      for (const entry of c.entities ?? []) {
-        if (!entry.to.length && entry.from.some(id => !removed.has(id)))
-          throw new ContractError('correspondence', 'Correspondence deletes a surviving entity');
-        if (!entry.from.length && entry.to.some(id => !inserted.has(id)))
-          throw new ContractError('correspondence', 'Correspondence inserts a surviving entity');
-      }
-    }
+    // IRWB-116-A: the validation is `correspondenceFailure` (ir/correspondence.ts), which a coverage check shares
+    const failure = correspondenceFailure(c, from, to, { source: sourceType, target: targetType }, coverage);
+    if (failure !== undefined) throw new ContractError('correspondence', failure);
   }
   async checkInvariant<P extends Ports>(
     definition: InvariantDefinition<P>,
