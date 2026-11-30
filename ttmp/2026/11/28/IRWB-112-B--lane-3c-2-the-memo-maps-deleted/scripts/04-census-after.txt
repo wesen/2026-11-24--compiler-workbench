@@ -1,0 +1,5 @@
+(A) chess-search: O2 16 steps, 10 changed, 5856.6 ms; stats { baselineRuns: 80, subjectRuns: 760, replayed: 40, delegated: 0 }
+(A) lowerToImage insns=3269 620.2 ms
+(A) lowerImageChecked 933.3 ms
+src/typed/evaluate.ts:334 hasFrames (WeakMap)                          2840     2829      11     11       
+src/typed/evaluate.ts:334 hasFrames (WeakMap)                          4200     4199       1      1       

@@ -185,7 +185,10 @@ test('a callee edit decides precisely its own and its callers’ regenerated cas
 });
 
 test('distinct f32 inputs select distinct case configurations', () => {
-  const keys = [0, -0, NaN, Infinity, -Infinity].map(x => meaningKept({ inputs: { f: { x } } }));
-  assert.equal(new Set(keys).size, keys.length);
-  assert.equal(meaningKept({ inputs: { f: { x: -0 } } }), keys[1]);
+  // IRWB-112-B: `meaningKept` builds its definition on every call (the memo map is gone), so the definition object
+  // is no longer the witness of a configuration; its version is — the hash of the parameters, which is what the
+  // registry compares. -0 and 0, NaN and the infinities must not collapse into one version (J2's configurationKey).
+  const versions = [0, -0, NaN, Infinity, -Infinity].map(x => meaningKept({ inputs: { f: { x } } }).version);
+  assert.equal(new Set(versions).size, versions.length);
+  assert.equal(meaningKept({ inputs: { f: { x: -0 } } }).version, versions[1]);
 });

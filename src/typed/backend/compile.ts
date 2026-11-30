@@ -532,13 +532,14 @@ export interface LoweringParams {
 }
 const FACTS = { liveness: livenessAnalysis, ranges: rangesAnalysis };
 type Lowering<N extends {} | typeof FACTS> = CrossTransformation<TypedBlocks, Rv32Image, N, LoweringParams>;
-const lowerings = new Map<string, Lowering<{}> | Lowering<typeof FACTS>>();
 /**
  * IRWB-061: the lowering as a transformation, `typed.lower-rv32`, from `typed.blocks` to `rv32.image`. Its relation
  * is exact; its `ensures` is `loweringContract(check)`, whose condition is `rv32.image-agrees`; its correspondence
  * is the image's `covers` (`coverEntries`), completed by the runner. With `facts: 'needs'` liveness and ranges are
  * declared analyses, computed and cached by the application's analysis manager; with `'own'` (an application
- * without a manager) `compileImage` solves them itself, or takes them from the parameters.
+ * without a manager) `compileImage` solves them itself, or takes them from the parameters. Built per call
+ * (IRWB-112-B): the facts mode is in `needs` and the check in the contract, so two calls with equal parameters
+ * have equal descriptors, which the registry accepts for the contract it registers.
  */
 export function imageLowering(check?: ImageCheckParams, facts?: 'own'): Lowering<{}>;
 export function imageLowering(check: ImageCheckParams | undefined, facts: 'needs'): Lowering<typeof FACTS>;
@@ -546,34 +547,27 @@ export function imageLowering(
   check: ImageCheckParams = {},
   facts: 'own' | 'needs' = 'own',
 ): Lowering<{}> | Lowering<typeof FACTS> {
-  const contract = loweringContract(check),
-    key = `${facts} ${contract.version}`;
-  let t = lowerings.get(key);
-  if (!t) {
-    t = transformation<TypedBlocks, Rv32Image, {} | typeof FACTS, LoweringParams>({
-      id: 'typed.lower-rv32',
-      version: '1',
-      description:
-        'Compile a typed.blocks revision to an RV32 image whose instructions record what they cover',
-      from: { ir: BlocksIR, adapter: blocksAdapter },
-      to: { ir: ImageIR, adapter: imageAdapter },
-      needs: facts === 'needs' ? FACTS : {},
-      relation: 'exact',
-      prepare({ before, params, facts: solved }) {
-        const output = compileImage(before, params?.options, { ...params?.facts, ...solved });
-        return {
-          output,
-          outputId: `img:${before.value.program}`,
-          correspondence: coverEntries(before, output),
-          edits: output.insns.length,
-        };
-      },
-      bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
-      obligations: { ensures: [contract] },
-    });
-    lowerings.set(key, t);
-  }
-  return t;
+  const contract = loweringContract(check);
+  return transformation<TypedBlocks, Rv32Image, {} | typeof FACTS, LoweringParams>({
+    id: 'typed.lower-rv32',
+    version: '1',
+    description: 'Compile a typed.blocks revision to an RV32 image whose instructions record what they cover',
+    from: { ir: BlocksIR, adapter: blocksAdapter },
+    to: { ir: ImageIR, adapter: imageAdapter },
+    needs: facts === 'needs' ? FACTS : {},
+    relation: 'exact',
+    prepare({ before, params, facts: solved }) {
+      const output = compileImage(before, params?.options, { ...params?.facts, ...solved });
+      return {
+        output,
+        outputId: `img:${before.value.program}`,
+        correspondence: coverEntries(before, output),
+        edits: output.insns.length,
+      };
+    },
+    bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
+    obligations: { ensures: [contract] },
+  });
 }
 
 const lowered = (r: TransformationResult<TypedBlocks, Rv32Image>): Lowered => ({

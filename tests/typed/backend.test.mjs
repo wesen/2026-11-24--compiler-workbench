@@ -336,12 +336,14 @@ test('P2.4: a calling-convention fault in the emulator counts as disagreement', 
   assert.match(missing.evidence.counterexamples[0].reason, /fault: no entry "id"/);
 });
 
-test('P2.4: imageAgrees is one definition per parameter set; limits make cases inconclusive', async () => {
+test('P2.4: imageAgrees gives one version per parameter set; limits make cases inconclusive', async () => {
   const a = B.imageAgrees({ count: 5 }),
     b = B.imageAgrees({ count: 5 }),
     c = B.imageAgrees({ count: 6 });
-  assert.equal(a, b);
-  assert.notEqual(a, c);
+  // IRWB-112-B: the definition is built on every call (the memo map is gone); equal parameters give an equal
+  // version and descriptor, which the registry accepts in place of the first.
+  assert.notEqual(a, b);
+  assert.equal(a.version, b.version);
   assert.notEqual(a.version, c.version);
   assert.equal(a.id, 'rv32.image-agrees');
   assert.equal(a.method, 'sampled');

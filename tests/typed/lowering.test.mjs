@@ -12,7 +12,9 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 
 await installVendor();
 const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager, assuranceOf } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager, assuranceOf, describeDefinition } = await import(
+  '../../dist/framework/contracts/index.js'
+);
 const { composeCorrespondence, createIRArtifact, IRStore, traceEntity } = await import(
   '../../dist/framework/ir/index.js'
 );
@@ -38,15 +40,29 @@ test('typed.lower-rv32 is a cross-IR transformation with rv32.image-agrees as it
   assert.equal(t.relation, 'exact');
   assert.deepEqual([t.from.ir.id, t.to.ir.id], ['typed.blocks', 'rv32.image']);
   const [contract] = t.obligations.ensures;
-  assert.equal(contract, B.loweringContract());
+  // IRWB-112-B deleted the definition memo maps, so a factory builds its definition on every call. What a memo
+  // used to witness (old object, equal parameters) is now the definition's content: an equal version and an equal
+  // descriptor, which is what the contract registry compares before it accepts a second construction.
+  const again = B.loweringContract();
+  assert.notEqual(contract, again, 'each call builds its own contract');
+  assert.equal(contract.version, again.version);
+  assert.equal(canonical(describeDefinition(contract)), canonical(describeDefinition(again)));
   assert.deepEqual(
     contract.ensures.map(c => c.invariant.id),
     ['rv32.image-agrees'],
   );
-  assert.equal(contract.ensures[0].invariant, B.imageAgrees());
+  const check = contract.ensures[0].invariant;
+  assert.notEqual(check, B.imageAgrees());
+  assert.equal(check.version, B.imageAgrees().version);
   assert.deepEqual(Object.keys(B.imageLowering(undefined, 'needs').needs), ['liveness', 'ranges']);
-  assert.equal(B.imageLowering(), t); // one definition per check and facts mode
-  assert.notEqual(B.imageLowering({ count: 3 }), t);
+  assert.deepEqual(Object.keys(t.needs), []);
+  assert.equal(B.imageLowering().version, t.version); // both are '1'; the facts mode is in `needs`
+  assert.equal(canonical(describeDefinition(B.imageLowering())), canonical(describeDefinition(t)));
+  assert.notEqual(B.loweringContract({ count: 3 }).version, contract.version);
+  assert.notEqual(
+    canonical(describeDefinition(B.imageLowering(undefined, 'needs'))),
+    canonical(describeDefinition(t)),
+  );
 });
 
 test('on the whole corpus, at r0 and after O2, the image and the correspondence equal the direct construction', async () => {
@@ -188,4 +204,36 @@ test('a planted wrong image (one spill reload dropped) is rejected by the loweri
   // the same planted image passes when its check is left pending: the record says so
   const owed = applyTransformationSync(planted, art, { manager: m2, params: { options }, ...PENDING });
   assert.equal(owed.obligations[0].status, 'pending');
+});
+
+test('IRWB-112-B: definitions built twice with equal parameters are accepted by one manager', async () => {
+  // Before this lane each factory kept a module-level Map so that a second call returned the first object, which is
+  // the only thing the registry's old identity rule accepted. The maps are gone: the second call builds a new
+  // definition, and the registry accepts it because its descriptor equals the first's. A redefinition error here
+  // means a memo came back, or a factory's version stopped naming the values its closures capture.
+  const P = await import('../../dist/typed/passes.js');
+  const p = program('blend'),
+    art = p.artifact(),
+    manager = new AnalysisManager();
+  const params = { inputs: p.inputs, count: 4 },
+    ports = { input: art, origin: art },
+    outputs = { output: art };
+
+  const contracts = [P.optimizationContract(params), P.optimizationContract(params)];
+  assert.notEqual(contracts[0], contracts[1], 'each call builds its own definition');
+  for (const contract of contracts) {
+    const prepared = await manager.verifyTransformation(ports, outputs, contract);
+    assert.equal(contract.id, 'typed.optimization');
+    assert.ok(prepared, 'both contracts verified on the one manager');
+  }
+
+  const check = { count: 4 };
+  const a = await B.lowerImageChecked(art, {}, { manager, check }),
+    b = await B.lowerImageChecked(art, {}, { manager, check });
+  assert.equal(a.image.revision, b.image.revision);
+  assert.equal(a.image.revision, direct(art).image.revision);
+  assert.ok(
+    manager.snapshot().executions.filter(e => e.transformation.id === 'typed.lower-rv32').length >= 2,
+    'both lowerings verified typed.lower-rv32 on the one manager',
+  );
 });
