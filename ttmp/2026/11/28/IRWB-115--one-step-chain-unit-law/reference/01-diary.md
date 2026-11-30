@@ -125,3 +125,54 @@ The acceptance criteria require the todo tests to become passing tests and the e
 - **What was tricky.** The framework suite's total includes the historical count-target todo, which is outside this lane's test ownership.
 - **What warrants a second pair of eyes.** Inspect the rejected and pending fixtures to make sure they test distinct outcome variants.
 - **Code review instructions.** Compare the activated test table with probe 03 and inspect `npm run build` output before running tests against `dist/`.
+
+## Step 7 — Isolate the formatting warnings
+
+The implementation commit `e59b914` contains the same source and test files as the acceptance runs. The static check and site build returned zero.
+
+### Prompt Context
+
+The brief requires the site build after changing framework source and Prettier on changed files that were formatted before.
+
+- **What I did.** Read the static check, site build and format logs. Compared each warned file to `5e4df2e`.
+- **Why.** The changed-file Prettier result and the whole-repository result answer different questions.
+- **What worked.** `npm run check` and `node tools/build-site.mjs` succeeded. Local Prettier passed on the changed TypeScript and test files. Comparing the five warned files to the starting commit produced an empty diff.
+- **What didn't work.** `npm run format:check` printed `Code style issues found in 5 files. Run Prettier with --write to fix.` It listed `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/ir.ts` and `src/typed/model.ts`.
+- **What I learned.** The repository-wide warnings predate the lane. Reformatting those files would expand the assigned scope.
+- **What was tricky.** The changed chain file passes formatting even though the package script exits nonzero.
+- **What warrants a second pair of eyes.** Confirm the five paths are outside the lane diff.
+- **Code review instructions.** Run `node_modules/.bin/prettier --check src/framework/strategy/chain.ts tests/framework/c2-chain.test.mjs` and compare the warned paths to `5e4df2e`.
+
+## Step 8 — Compare the corpus with the read-only oracle
+
+The baseline script finished with zero differences on its compared artifacts and records.
+
+### Prompt Context
+
+The brief requires the IRWB-039 check to run after the build against its existing baselines.
+
+- **What I did.** Read the status and baseline output from the isolated `build-checks` session.
+- **Why.** The check exercises the existing application driver and domain chains through the actual corpus rather than only through test fixtures.
+- **What worked.** `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` exited zero and printed `no differences`. It printed `timing: inline on attention 0.562 -> 2.985 ms per application` separately.
+- **What didn't work.** A sandboxed `tmux -L irwb-115 list-panes -a -F '#{session_name} #{pane_pid} #{pane_current_command}'` reported `error connecting to /tmp/tmux-1000/irwb-115 (Operation not permitted)`. Escalated read-only inspection worked.
+- **What I learned.** The baseline timing gate still accepts `CheckResult` through `applyTransformationSync`, and neither the Typed nor Tix compared records moved.
+- **What was tricky.** The one-shot timing compares against an archived sample and uses the untouched application driver. This run does not measure the chain change's performance.
+- **What warrants a second pair of eyes.** Check that the oracle and baseline paths have no changes in the lane diff.
+- **Code review instructions.** Run the baseline command after building and verify the `no differences` line.
+
+## Step 9 — Verify the suite totals and record the handoff
+
+All five requested test groups completed with zero failures. The final ticket commit records the evidence for implementation commit `e59b914`.
+
+### Prompt Context
+
+The brief requires suite counts, unchanged old assertions, a read-only oracle, committed deliverables and no background processes.
+
+- **What I did.** Read the TAP summaries from the verification runner. Checked each skip and todo, confirmed the tmux server exited, and checked the source and test tree against the implementation commit. Verified the two coordinator ticket directories have an empty diff.
+- **Why.** The run's status and skip reasons show which tests ran, and the source-tree check ties the results to the code in the report commit.
+- **What worked.** Framework 270 passes and one existing todo. Typed 273 passes and two existing skips. Workbench 35 passes and one existing skip. Stdlib 93 passes. Tix 109 passes. Every group reported zero failures. The isolated tmux socket has no server running.
+- **What didn't work.** No acceptance failures. The three skipped Candela tests are gated by `IRWB_CANDELA=1` or `IRWB_FULL=1` in the existing suite. The old exported-name target remains the framework todo.
+- **What I learned.** The existing framework, backend and Tix chain assertions can stay intact when the outer outcome adopts the bare step's evidence and the certificate retains the chain evidence.
+- **What was tricky.** Node includes the 19 new tests in the framework total. The focused count measures the same tests separately.
+- **What warrants a second pair of eyes.** Compare the two owned source and test paths with the lane scope and check the report's distinction between the explicit sequence node and bare-step execution.
+- **Code review instructions.** Start with `e59b914`, read the assertions in the table, then consult `reference/02-lane-5b-1-verification-report.md` for the final numbers and the verification commands.
