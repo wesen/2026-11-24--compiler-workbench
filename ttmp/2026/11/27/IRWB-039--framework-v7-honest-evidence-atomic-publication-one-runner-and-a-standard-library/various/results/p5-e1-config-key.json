@@ -1,0 +1,20 @@
+{
+ "IRWB-116-A": {
+  "task": "p5-e1",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "p5-e1-op",
+  "harness": "claude-code-subagent",
+  "branch": "p5-e1-op/irwb-116-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p5-e1-op-irwb-116-a"
+ },
+ "IRWB-116-B": {
+  "task": "p5-e1",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "p5-e1-am",
+  "harness": "codex"
+ }
+}

@@ -56,3 +56,31 @@ Phase 3 ended with both measures slightly up (IRWB-108 step 4), so the stop rule
 ### Why
 - **The guide first,** as in phases 1–3; each guide changed the scope of several lanes.
 - **DeepSeek for specified moves** in the brief's cell matrix: it finished phase 3's 3C-2 in 26 minutes, while GLM timed out on its provider.
+
+## Step 2: the guide's 32 findings; decisions; wave 1 briefed
+
+The guide (Opus, 20,676 words, five probes) inventoried the barrel (186 framework names imported by the domains: 125 by Typed, Tix, the workbench or tools, 61 by labs only; 66 of them through two paths) and the duplicate paths, and found 32 issues, 8 blocking.
+
+### The findings that changed the plan
+- **5B cannot delete the plan registries or fold `execute*` into `run`** (finding 1): plans are data with operators the chain lacks (`fork`/`chooseBest`, `repeatUntilStable`, `require`/`binding`). The plan interpreter stays; only the bridge moves onto the chain (5B-3).
+- **The oracle uses the framework** (finding 2): the baselines script imports `applyTransformationSync` and answers a `CheckResult`. Both stay: `applyTransformation*` become aliases of a one-step chain (5B-2), and `CheckResult` stays as the input shape of a hand-written check (5D, finding 24). Every brief says so.
+- **A one-step chain is not yet its step** (finding 3, probe 03): four fields differ. The unit law (5B-1) comes before the aliases.
+- **5P done first would collide with every lane** (finding 4): split into 5P-1 (barrel and tests, wave 1) and 5P-2 (the import rewrite, wave 4).
+- **The counting rule double-counts re-exports** (finding 8): replaced by framework declarations plus the barrel's size.
+- **5E needs two framework checks first** (findings 11–18): `differentialCheck`, `coverage`, one `tallyOf`, and `byCause` reading the outcome's status (5E-1, then 5E-2).
+- **§14.2 missed six concepts with two spellings** (finding 27) and two entry points (finding 28); the guide lists them for the phase's last census.
+
+### Decisions (the guide's recommendations)
+5P: split (b), tests import by rule R2, counting rule (b), directory barrels kept. 5B-1 (a), the step's own outcome. 5B-2 (b), `applyTransformation*` kept as throwing aliases, `applyOutcome*` replaced. 5B-3 (ii), the bridge to `strategy/leaves.ts` on the chain. 5B-4 (a), `execute*` stays the plan language's entry. 5E-1 (a), `differentialCheck` beside the spec. 5E-2 (a), a `coverage` check. 5E-4 (a), the claim is the paired contract's id. 5E-5 (a), an unreachable executor is `unknown`.
+
+### Waves (guide section 9)
+| Wave | Lane | Ticket | Cell |
+|---|---|---|---|
+| 1 | 5P-1, the barrel, its test, the counting rule | IRWB-114 | Codex Terra low |
+| 1 | 5B-1, the unit law | IRWB-115 | Codex Sol medium |
+| 1 | 5E-1, two `Check`s, `onUnavailable`, `tallyOf`, `Ensures` | IRWB-116-A, -B | Opus; Codex Astra medium; blind review |
+| 2 | 5E-2, the five paired contracts deleted; 5B-2, the drivers as aliases | — | Opus; Sol medium |
+| 3 | 5B-3, the bridge on the chain; 5D, evidence only | — | DeepSeek xhigh; Astra medium |
+| 4 | 5P-2, the import rewrite; census and cleanup | — | DeepSeek xhigh; coordinator |
+
+Generator `IRWB-039/scripts/38-write-briefs-p5w1.py`; launcher `39-launch-p5w1.sh`; base `p5-base` on the commit holding these briefs; the Opus cell's worktree made by me at the tag.

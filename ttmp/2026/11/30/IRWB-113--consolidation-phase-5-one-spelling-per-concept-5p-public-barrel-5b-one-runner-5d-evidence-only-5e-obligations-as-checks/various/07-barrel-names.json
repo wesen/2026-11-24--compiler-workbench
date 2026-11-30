@@ -1,0 +1,2304 @@
+[
+ {
+  "name": "contractCheck",
+  "module": "check/application",
+  "value": true,
+  "through": [
+   "check/application"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "fromDifferential",
+  "module": "check/application",
+  "value": true,
+  "through": [
+   "check/application"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "all",
+  "module": "check/evidence",
+  "value": true,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "byParts",
+  "module": "check/evidence",
+  "value": true,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "Check",
+  "module": "check/evidence",
+  "value": false,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 2
+  }
+ },
+ {
+  "name": "Counts",
+  "module": "check/evidence",
+  "value": false,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "Evidence",
+  "module": "check/evidence",
+  "value": false,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 5,
+   "src/workbench": 1,
+   "src/tensor": 3
+  }
+ },
+ {
+  "name": "firstDecided",
+  "module": "check/evidence",
+  "value": true,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "tests": 1
+  }
+ },
+ {
+  "name": "toCheckResult",
+  "module": "check/evidence",
+  "value": true,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "Verdict",
+  "module": "check/evidence",
+  "value": false,
+  "through": [
+   "check/evidence"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "AnalysisManager",
+  "module": "contracts/analysis-manager",
+  "value": true,
+  "through": [
+   "contracts/analysis-manager",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/workbench": 1,
+   "src/labs": 4,
+   "src/tensor": 1,
+   "tests": 43,
+   "tools": 5
+  }
+ },
+ {
+  "name": "ContractError",
+  "module": "contracts/analysis-manager",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "Partition",
+  "module": "contracts/analysis-manager",
+  "value": false,
+  "through": [
+   "contracts/analysis-manager"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "separable",
+  "module": "contracts/analysis-manager",
+  "value": true,
+  "through": [
+   "contracts/analysis-manager",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "SubjectPart",
+  "module": "contracts/analysis-manager",
+  "value": false,
+  "through": [
+   "contracts/analysis-manager"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "Check",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "createArtifact",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "src/tensor": 1,
+   "tests": 20
+  }
+ },
+ {
+  "name": "defineAnalysis",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/definitions",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/labs": 2,
+   "tests": 10
+  }
+ },
+ {
+  "name": "defineInvariant",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "tests": 7
+  }
+ },
+ {
+  "name": "defineIR",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/definitions",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/labs": 4,
+   "src/tensor": 3,
+   "tests": 10
+  }
+ },
+ {
+  "name": "defineProperty",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "defineTransformation",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/definitions",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/labs": 3,
+   "src/tensor": 1,
+   "tests": 9
+  }
+ },
+ {
+  "name": "defineType",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/definitions",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 7
+  }
+ },
+ {
+  "name": "describeDefinition",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "FiniteNumber",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "tests": 3
+  }
+ },
+ {
+  "name": "Integer",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "JsonValue",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "validateArtifact",
+  "module": "contracts/definitions",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "assuranceOf",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/workbench": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "decideCase",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/differential"
+  ],
+  "areas": {
+   "src/typed": 2
+  }
+ },
+ {
+  "name": "Decided",
+  "module": "contracts/differential",
+  "value": false,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "differential",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 2,
+   "tests": 3
+  }
+ },
+ {
+  "name": "DifferentialEvidence",
+  "module": "contracts/differential",
+  "value": false,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 1,
+   "src/tensor": 2
+  }
+ },
+ {
+  "name": "DifferentialInvariant",
+  "module": "contracts/differential",
+  "value": false,
+  "through": [
+   "contracts/differential"
+  ],
+  "areas": {
+   "src/typed": 4
+  }
+ },
+ {
+  "name": "differentialSpec",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "DifferentialSpec",
+  "module": "contracts/differential",
+  "value": false,
+  "through": [
+   "contracts/differential"
+  ],
+  "areas": {
+   "src/typed": 2
+  }
+ },
+ {
+  "name": "runDifferential",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/differential",
+   "contracts/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 4
+  }
+ },
+ {
+  "name": "seededRandom",
+  "module": "contracts/differential",
+  "value": true,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/tensor": 1,
+   "tests": 6
+  }
+ },
+ {
+  "name": "AnalysisDefinition",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index",
+   "contracts/types"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "AnalysisRecord",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "CheckResult",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index",
+   "contracts/types"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1,
+   "src/tensor": 2
+  }
+ },
+ {
+  "name": "ContractExecution",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "ContractSnapshot",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "Correspondence",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 3,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "ExecutionOptions",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "IRType",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "Ports",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "PortValues",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index",
+   "contracts/types"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "PreparedTransformation",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "PropertyDefinition",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "TransformationDefinition",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index",
+   "contracts/types"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "ValueType",
+  "module": "contracts/types",
+  "value": false,
+  "through": [
+   "contracts/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "canonical",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data",
+   "core/index"
+  ],
+  "areas": {
+   "src/typed": 5,
+   "src/labs": 6,
+   "src/tensor": 1,
+   "tests": 10
+  }
+ },
+ {
+  "name": "deepFreeze",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "fingerprint",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data",
+   "core/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 2,
+   "tests": 3
+  }
+ },
+ {
+  "name": "immutable",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/labs": 5,
+   "tests": 4
+  }
+ },
+ {
+  "name": "isCanonical",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data"
+  ],
+  "areas": {
+   "src/typed": 3
+  }
+ },
+ {
+  "name": "sha256",
+  "module": "core/data",
+  "value": true,
+  "through": [
+   "core/data",
+   "core/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "DatabaseSnapshot",
+  "module": "core/records",
+  "value": false,
+  "through": [
+   "core/records"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "CompilationRun",
+  "module": "core/runtime",
+  "value": true,
+  "through": [
+   "core/runtime"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "QueryRuntime",
+  "module": "core/runtime",
+  "value": true,
+  "through": [
+   "core/runtime"
+  ],
+  "areas": {
+   "src/conformance": 1,
+   "src/labs": 1,
+   "tests": 6
+  }
+ },
+ {
+  "name": "sha256Parts",
+  "module": "core/sha256",
+  "value": true,
+  "through": [
+   "core/sha256"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "Artifact",
+  "module": "core/types",
+  "value": false,
+  "through": [
+   "core/types"
+  ],
+  "areas": {
+   "src/typed": 17,
+   "src/workbench": 3,
+   "src/labs": 5,
+   "src/tensor": 7
+  }
+ },
+ {
+  "name": "assert",
+  "module": "core/types",
+  "value": true,
+  "through": [
+   "core/types"
+  ],
+  "areas": {
+   "src/conformance": 2,
+   "src/labs": 6
+  }
+ },
+ {
+  "name": "PassContext",
+  "module": "core/types",
+  "value": false,
+  "through": [
+   "core/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "task",
+  "module": "core/types",
+  "value": true,
+  "through": [
+   "core/types"
+  ],
+  "areas": {
+   "src/conformance": 1,
+   "src/labs": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "Task",
+  "module": "core/types",
+  "value": false,
+  "through": [
+   "core/types"
+  ],
+  "areas": {
+   "src/conformance": 1,
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "dataflow",
+  "module": "dataflow/analysis",
+  "value": true,
+  "through": [
+   "dataflow/analysis",
+   "dataflow/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "DataflowAnalysis",
+  "module": "dataflow/analysis",
+  "value": false,
+  "through": [
+   "dataflow/analysis"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "DataflowResult",
+  "module": "dataflow/analysis",
+  "value": false,
+  "through": [
+   "dataflow/analysis",
+   "dataflow/index"
+  ],
+  "areas": {
+   "src/typed": 6,
+   "src/workbench": 1
+  }
+ },
+ {
+  "name": "FlowRegion",
+  "module": "dataflow/analysis",
+  "value": false,
+  "through": [
+   "dataflow/analysis"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "ScopedMap",
+  "module": "dataflow/scoped",
+  "value": true,
+  "through": [
+   "dataflow/index",
+   "dataflow/scoped"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "walkDominatorTree",
+  "module": "dataflow/scoped",
+  "value": true,
+  "through": [
+   "dataflow/index",
+   "dataflow/scoped"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "createIRArtifact",
+  "module": "ir/adapters",
+  "value": true,
+  "through": [
+   "ir/adapters",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/workbench": 1,
+   "site-src": 1,
+   "src/conformance": 1,
+   "src/labs": 1,
+   "src/tensor": 3,
+   "tests": 22,
+   "tools": 4
+  }
+ },
+ {
+  "name": "defineAdapter",
+  "module": "ir/adapters",
+  "value": true,
+  "through": [
+   "ir/adapters",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 3,
+   "src/conformance": 1,
+   "src/labs": 4,
+   "src/tensor": 3,
+   "tests": 8
+  }
+ },
+ {
+  "name": "creditLink",
+  "module": "ir/attribution",
+  "value": true,
+  "through": [
+   "ir/attribution"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "NamingRecord",
+  "module": "ir/attribution",
+  "value": false,
+  "through": [
+   "ir/attribution"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "provenanceLabels",
+  "module": "ir/attribution",
+  "value": true,
+  "through": [
+   "ir/attribution"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "ProvenanceLink",
+  "module": "ir/attribution",
+  "value": false,
+  "through": [
+   "ir/attribution"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "compareText",
+  "module": "ir/common",
+  "value": true,
+  "through": [
+   "ir/common"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "syncFunction",
+  "module": "ir/common",
+  "value": true,
+  "through": [
+   "ir/common"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "synchronous",
+  "module": "ir/common",
+  "value": true,
+  "through": [
+   "ir/common"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "checkCoverage",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/correspondence",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "composeCorrespondence",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "correspondencePairs",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "invertCorrespondence",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "makeCorrespondence",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/correspondence",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/labs": 1,
+   "src/tensor": 1,
+   "tests": 6
+  }
+ },
+ {
+  "name": "traceBack",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 2
+  }
+ },
+ {
+  "name": "traceEntity",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 4
+  }
+ },
+ {
+  "name": "whyEntity",
+  "module": "ir/correspondence",
+  "value": true,
+  "through": [
+   "ir/correspondence",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "WhyNode",
+  "module": "ir/correspondence",
+  "value": false,
+  "through": [
+   "ir/correspondence"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "Derivation",
+  "module": "ir/derivation",
+  "value": false,
+  "through": [
+   "ir/derivation",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "DerivationBy",
+  "module": "ir/derivation",
+  "value": false,
+  "through": [
+   "ir/derivation"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "DerivationStep",
+  "module": "ir/derivation",
+  "value": false,
+  "through": [
+   "ir/derivation",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "inPlaceInput",
+  "module": "ir/derivation",
+  "value": true,
+  "through": [
+   "ir/derivation"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "locality",
+  "module": "ir/derivation",
+  "value": true,
+  "through": [
+   "ir/derivation"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "makeDerivation",
+  "module": "ir/derivation",
+  "value": true,
+  "through": [
+   "ir/derivation",
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "affectedEntities",
+  "module": "ir/diff",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "diff",
+  "module": "ir/diff",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "tests": 2
+  }
+ },
+ {
+  "name": "IRReader",
+  "module": "ir/readers",
+  "value": false,
+  "through": [
+   "ir/readers"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "readIR",
+  "module": "ir/readers",
+  "value": true,
+  "through": [
+   "ir/readers"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "IRStore",
+  "module": "ir/store",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/labs": 1,
+   "tests": 13
+  }
+ },
+ {
+  "name": "AdapterDescriptor",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "ChangeSet",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "CorrespondenceEntry",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 2
+  }
+ },
+ {
+  "name": "EditAcceptance",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "EditOptions",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 3
+  }
+ },
+ {
+  "name": "EditResult",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 5
+  }
+ },
+ {
+  "name": "EntityCorrespondence",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/typed": 5,
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "EntityTarget",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "IRAdapter",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "IREdit",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 3
+  }
+ },
+ {
+  "name": "IREntity",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/typed": 3,
+   "src/conformance": 1,
+   "src/labs": 3,
+   "src/tensor": 3
+  }
+ },
+ {
+  "name": "IRGraph",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 6
+  }
+ },
+ {
+  "name": "IRRef",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "IRRelation",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/typed": 3,
+   "src/labs": 1,
+   "src/tensor": 2
+  }
+ },
+ {
+  "name": "IRVersionRef",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "IRView",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 3
+  }
+ },
+ {
+  "name": "RelationCategory",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "RevisionRef",
+  "module": "ir/types",
+  "value": false,
+  "through": [
+   "ir/index",
+   "ir/types"
+  ],
+  "areas": {
+   "src/labs": 3
+  }
+ },
+ {
+  "name": "openIR",
+  "module": "ir/view",
+  "value": true,
+  "through": [
+   "ir/index"
+  ],
+  "areas": {
+   "src/conformance": 1,
+   "src/labs": 3,
+   "src/tensor": 1,
+   "tests": 8
+  }
+ },
+ {
+  "name": "passAlgorithm",
+  "module": "passes/bridge",
+  "value": true,
+  "through": [
+   "passes/bridge",
+   "passes/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/tensor": 2,
+   "tests": 1
+  }
+ },
+ {
+  "name": "decision",
+  "module": "passes/decision",
+  "value": true,
+  "through": [
+   "passes/index"
+  ],
+  "areas": {
+   "src/tensor": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "CrossResult",
+  "module": "passes/define-pass",
+  "value": false,
+  "through": [
+   "passes/index"
+  ],
+  "areas": {
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "PassResult",
+  "module": "passes/define-pass",
+  "value": false,
+  "through": [
+   "passes/define-pass",
+   "passes/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 2
+  }
+ },
+ {
+  "name": "orThrow",
+  "module": "passes/outcome",
+  "value": true,
+  "through": [
+   "passes/index",
+   "passes/outcome"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "Outcome",
+  "module": "passes/outcome",
+  "value": false,
+  "through": [
+   "passes/outcome"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/workbench": 1,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "applyOutcome",
+  "module": "passes/transformation",
+  "value": true,
+  "through": [
+   "passes/index",
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 1,
+   "tests": 4,
+   "tools": 1
+  }
+ },
+ {
+  "name": "applyTransformation",
+  "module": "passes/transformation",
+  "value": true,
+  "through": [
+   "passes/index",
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "tests": 19,
+   "tools": 2
+  }
+ },
+ {
+  "name": "applyTransformationSync",
+  "module": "passes/transformation",
+  "value": true,
+  "through": [
+   "passes/index",
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/tensor": 1,
+   "tests": 20
+  }
+ },
+ {
+  "name": "CrossTransformation",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 2
+  }
+ },
+ {
+  "name": "EnsuresCheck",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/index"
+  ],
+  "areas": {
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "Pass",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "Relation",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "transformation",
+  "module": "passes/transformation",
+  "value": true,
+  "through": [
+   "passes/index",
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 4,
+   "src/tensor": 3,
+   "tests": 10
+  }
+ },
+ {
+  "name": "Transformation",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/index"
+  ],
+  "areas": {
+   "src/tensor": 3
+  }
+ },
+ {
+  "name": "TransformationResult",
+  "module": "passes/transformation",
+  "value": false,
+  "through": [
+   "passes/transformation"
+  ],
+  "areas": {
+   "src/typed": 3
+  }
+ },
+ {
+  "name": "exact",
+  "module": "relation",
+  "value": true,
+  "through": [
+   "relation"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "relationOf",
+  "module": "relation",
+  "value": true,
+  "through": [
+   "relation"
+  ],
+  "areas": {
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "algorithm",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "apply",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "binding",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "chooseBest",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "fork",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "identityAlgorithm",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "literal",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "plan",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 1,
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "ref",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "tests": 1
+  }
+ },
+ {
+  "name": "repeatUntilStable",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "require",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "sequence",
+  "module": "strategy/builders",
+  "value": true,
+  "through": [
+   "strategy/builders",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "attemptStep",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "Certificate",
+  "module": "strategy/chain",
+  "value": false,
+  "through": [
+   "strategy/chain"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "composeCertificate",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/tensor": 2,
+   "tests": 1
+  }
+ },
+ {
+  "name": "run",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 3,
+   "src/tensor": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "RunContext",
+  "module": "strategy/chain",
+  "value": false,
+  "through": [
+   "strategy/chain"
+  ],
+  "areas": {
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "runSync",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "seq",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "SeqTerm",
+  "module": "strategy/chain",
+  "value": false,
+  "through": [
+   "strategy/chain"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "spanning",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "step",
+  "module": "strategy/chain",
+  "value": true,
+  "through": [
+   "strategy/chain",
+   "strategy/index"
+  ],
+  "areas": {
+   "src/typed": 2,
+   "src/tensor": 2,
+   "tests": 1
+  }
+ },
+ {
+  "name": "diff",
+  "module": "strategy/editing",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "find",
+  "module": "strategy/editing",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "insertAfter",
+  "module": "strategy/editing",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "walk",
+  "module": "strategy/editing",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "execute",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index",
+   "strategy/interpreter"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "executeOrThrow",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "executeSync",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/tensor": 1,
+   "tests": 2
+  }
+ },
+ {
+  "name": "registerStrategyLeaf",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "StrategyExecutionError",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/tensor": 1,
+   "tests": 1
+  }
+ },
+ {
+  "name": "StrategyFault",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "StrategyRejected",
+  "module": "strategy/interpreter",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "AlgorithmRef",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "CallOptions",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "NodeBase",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "NodeExecution",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/ir"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "StrategyAlgorithm",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index",
+   "strategy/ir"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "StrategyExecution",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 2,
+   "src/tensor": 1
+  }
+ },
+ {
+  "name": "StrategyNode",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/ir"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 1
+  }
+ },
+ {
+  "name": "StrategyPlan",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index",
+   "strategy/ir"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/workbench": 2,
+   "src/labs": 2
+  }
+ },
+ {
+  "name": "Template",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1
+  }
+ },
+ {
+  "name": "TraceEvent",
+  "module": "strategy/ir",
+  "value": false,
+  "through": [
+   "strategy/ir"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ },
+ {
+  "name": "AlgorithmRegistry",
+  "module": "strategy/registry",
+  "value": true,
+  "through": [
+   "strategy/index",
+   "strategy/registry"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 2,
+   "src/tensor": 1,
+   "tests": 5
+  }
+ },
+ {
+  "name": "deserialize",
+  "module": "strategy/serialization",
+  "value": true,
+  "through": [
+   "strategy/index",
+   "strategy/serialization"
+  ],
+  "areas": {
+   "src/typed": 1,
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "serialize",
+  "module": "strategy/serialization",
+  "value": true,
+  "through": [
+   "strategy/index"
+  ],
+  "areas": {
+   "src/labs": 1,
+   "tests": 3
+  }
+ },
+ {
+  "name": "assertValid",
+  "module": "strategy/validation",
+  "value": true,
+  "through": [
+   "strategy/validation"
+  ],
+  "areas": {
+   "src/typed": 1
+  }
+ }
+]

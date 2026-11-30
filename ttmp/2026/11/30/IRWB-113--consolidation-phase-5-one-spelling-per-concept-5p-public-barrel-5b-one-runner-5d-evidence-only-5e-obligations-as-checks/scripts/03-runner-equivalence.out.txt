@@ -1,0 +1,58 @@
+
+== Typed cfg on blend with typed.optimization (accepted)
+   evidence:
+     driver: "typed.cfg holds/sampled all parts=1"
+     chain:  "chain holds/sampled all parts=1"
+   manager records equal: typed.optimization accepted [ensures]
+
+== Typed cfg on its own output (unchanged)
+   resultKeys:
+     driver: "artifact,before,changed,edits,evidence,obligations,pass,preserved,relation"
+     chain:  "artifact,before,changed,correspondence,edits,evidence,obligations,pass,preserved,relation"
+   pass:
+     driver: "typed.cfg@1"
+     chain:  "chain@1"
+   evidence:
+     driver: "typed.cfg holds/declared declared parts=0"
+     chain:  "chain holds/proved all parts=0"
+
+== Typed div-to-shift on blend (rejected)
+   evidence:
+     driver: "typed.div-to-shift fails/sampled all parts=1"
+     chain:  "chain fails/sampled all parts=1"
+   manager records equal: typed.optimization rejected [ensures]
+   thrown, driver: PassError contractRejected: [contractRejected] Pass typed.div-to-shift output rejected: typed.meaning-kept: 9/40 sampled cases d
+   thrown, chain:  PassError contractRejected: [contractRejected] Pass typed.div-to-shift output rejected: typed.meaning-kept: 9/40 sampled cases d
+
+== typed.lower-rv32 pending (lowerToImage)
+   evidence:
+     driver: "typed.lower-rv32 unknown/declared all parts=1"
+     chain:  "chain unknown/declared all parts=1"
+   lowerToImage's image: 7f751c1cb4b3f11bd13c2404260636630f40790bcbc403b6d6171f3e3a3e25be
+
+== typed.lower-rv32 checked (lowerImageChecked)
+   evidence:
+     driver: "typed.lower-rv32 holds/sampled all parts=1"
+     chain:  "chain holds/sampled all parts=1"
+   manager records equal: typed.lower-rv32 accepted [correspondence,ensures]
+
+== Tix inline on attention (sync)
+   evidence:
+     driver: "tensor.inline holds/sampled all parts=1"
+     chain:  "chain holds/sampled all parts=1"
+
+== an ineligible application
+   evidence:
+     driver: "typed.cfg unknown/declared declared parts=0"
+     chain:  "chain unknown/declared all parts=1"
+   thrown, driver: PassError illegal: [illegal] Pass typed.cfg: probe: never
+   thrown, chain:  PassError illegal: [illegal] Pass typed.cfg: probe: never
+
+== the synchronous driver meets a promise
+   driver: Error : Pass tensor.inline: a step answered asynchronously; use the asynchronous driver
+   chain:  Error : run: a step answered asynchronously; use the asynchronous driver
+
+== the baselines' timing application (ensures returns { ok: true })
+   evidence:
+     driver: "tensor.inline holds/sampled all parts=1"
+     chain:  "chain holds/sampled all parts=1"
