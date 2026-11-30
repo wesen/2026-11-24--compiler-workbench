@@ -58,7 +58,7 @@ under `ttmp/2026/11/27/IRWB-039--…` or the IRWB-108 ticket.
 | Check | Result |
 |---|---|
 | Exported names in `src/framework` (`node --test tests/framework/c0-laws.test.mjs`) | **377 before, 377 after** (this lane touches no framework file; the two deletions are Tix's, and one of them, `emittedKernels`, was an exported `src/tensor` name) |
-| Lines, `src/framework` + `src/typed` + `src/tensor` | **42,109 → 42,120** (+11); by directory 12,389 + 24,396 + **5,324 → 5,335** |
+| Lines, `src/framework` + `src/typed` + `src/tensor` | **42,109 → 42,121** (+12); by directory 12,389 + 24,396 + **5,324 → 5,336** |
 | `02-baselines.mjs check` (after `npm run build`) | `no differences from …/various/baselines/main.json` — the CUDA source hashes and the `optimizeTix` revisions are identical, as the brief requires |
 | `tests/framework/*.test.mjs` (CPU) | pass 246, fail 0 |
 | `tests/typed/*.test.mjs` | pass 271, fail 0 |
@@ -85,9 +85,9 @@ old key (`[subject.revision, profile]`): all three fail (`pass 0 fail 3`); with 
 
 ## 3. The numbers, read
 
-+11 lines with the same name count is what a deletion lane that also declares something looks like: about 21 lines
-deleted (`manifests` 4, `emittedKernels` 2, `checkers`/`checkerFor` 12, three imports) against about 32 added, of
-which roughly 25 are comments (the type's doc, `CudaLoweringParams.host`'s doc, the two `subjectKey`/`decide`
++12 lines with the same name count is what a deletion lane that also declares something looks like: about 21 lines
+deleted (`manifests` 4, `emittedKernels` 2, `checkers`/`checkerFor` 12, three imports) against about 33 added, of
+which roughly 26 are comments (the type's doc, `CudaLoweringParams.host`'s doc, the two `subjectKey`/`decide`
 comments, `runCudaUnit`'s added paragraph). The guide's estimate for 3D was −10 to +20 lines and no framework names;
 this lane is inside both.
 
