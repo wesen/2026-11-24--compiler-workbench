@@ -63,3 +63,43 @@ The coverage sketch always filters the record. The manager filters only for cros
 ### Code review instructions
 
 Inspect contractSteps, differentialSteps and the design note. Reproduce the counts with scripts/01-measures.mjs.
+
+## Step 2. Commit the executable obligations as todos
+
+The seven test bodies are in place before implementation. Two domain adapters already catch the malformed candidates.
+
+### Prompt Context
+
+See step 1, tests first and decision 5E-7.
+
+### What I did
+
+Wrote the new suite against compiled entry points. It exercises real runner, manager and adapter paths, plus synchronous and asynchronous toy checks.
+
+### Why
+
+Testing record equality via the manager exercises its projection independently of the new check.
+
+### What worked
+
+`node --test --test-isolation=none --test-reporter=tap tests/framework/c5-obligations.test.mjs` reported 7 todos. Both adapter assertions already succeeded. Design checkpoint 12f1824.
+
+### What didn't work
+
+Pending bodies reported `C.differentialCheck is not a function`. The default sandbox test invocation summarized one file instead of its seven tests. Per-file runs without test isolation give verifiable counts. `cat tests/framework/differential.test.mjs` gave `No such file or directory` and `ls tests/framework/*diff*` gave `zsh:1: no matches found: tests/framework/*diff*`.
+
+### What I learned
+
+Dropping redundant artifact validation is justified for the exercised Typed and CUDA candidates.
+
+### What was tricky
+
+The empty mapping test filters an adapter metadata entity before comparing records.
+
+### What warrants a second pair of eyes
+
+Check the runner sees the obligation through ensures, including its claim and undecided status.
+
+### Code review instructions
+
+Read tests/framework/c5-obligations.test.mjs. The executor retry must send both original indices again.
