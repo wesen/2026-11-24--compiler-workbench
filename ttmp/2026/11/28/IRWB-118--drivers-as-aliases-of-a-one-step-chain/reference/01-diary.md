@@ -384,3 +384,127 @@ Use the report's counts as a checkpoint, then verify the final counts on a clean
 ### Code review instructions
 
 See the report for counts and the exact scope blocker. Review the suite filter in `scripts/02-non-gpu-suites.mjs`.
+
+## Step 9 — Apply the draft and resolve the three callers
+
+The coordinator approved the caller edits, and the restored patch now compiles. The plan adapter yields the chain's steps under the interpreter's existing driver.
+
+### Prompt Context
+
+See Step 1 and the coordinator's continuation after run 1, which approves the bridge call and the two Typed import edits.
+
+### What I did
+
+Ran `git apply --check` and applied `scripts/01-framework-driver-move.patch`. Changed the Typed driver imports to `strategy/chain.ts`, the defining module named in the continuation. In the bridge, replaced the old generator call with `orThrow(yield* runSteps(...))` and forwarded the same options.
+
+### Why
+
+The aliases and plan adapter can share the chain loop while keeping the existing plan's contract substitution, pass records and error-code mapping. Direct imports limit the Typed dependency changes to the moved drivers and leave the public-barrel import migration to 5P-2.
+
+### What worked
+
+`npm run build`, `npm run check`, Prettier on the seven changed source files, and `git diff --check` passed. The Typed diff touches import lines only. The bridge keeps the plan's generator protocol.
+
+### What didn't work
+
+The revised source built without the five missing-export diagnostics from Step 5.
+
+### What I learned
+
+The existing chain context can take the plan's argument and contract inputs directly. The bridge can keep `orThrow` and its existing `PassError` catch.
+
+### What was tricky
+
+The alias path must preserve both the legacy pending-store diagnostic and explicit null parameters. The bridge has no pending option, and puts its argument in the chain context so null reaches the application.
+
+### What warrants a second pair of eyes
+
+Check the caller diff in `compile.ts` against the wave's ownership boundary. Check any plan refusal against the unchanged `PassError` mapping.
+
+### Code review instructions
+
+Read `applySteps` and the bridge's generator next to the old `runApplication` loop. Trace the passes barrel to the four declarations in the chain.
+
+## Step 10 — Start validation on the moved runner
+
+The site build passed. I launched the oracle and the driver tests on the compiled modules, and recovered from the first tmux socket failure before starting the non-GPU suite groups.
+
+### Prompt Context
+
+See Step 1 for the verification commands and the sandbox escalation instruction.
+
+### What I did
+
+Ran the read-only baseline oracle, the guide's read-only equivalence probe, the targeted tests and a dedicated tmux session for the suite script. Ran `node tools/build-site.mjs` against the updated framework.
+
+### Why
+
+This exercises the existing passes-barrel loader, both drivers, and the bridge under the plan interpreter after moving all applications to the chain.
+
+### What worked
+
+The site built with 50 projects, 17 chapters and 150 source files. The dedicated tmux launch using escalation succeeded.
+
+### What didn't work
+
+`tmux new-session -d -s irwb118-suites 'node ttmp/2026/11/28/IRWB-118*/scripts/02-non-gpu-suites.mjs > /tmp/irwb118-suites.log 2>&1; printf "%s\n" $? > /tmp/irwb118-suites.exit'` returned `error connecting to /tmp/tmux-1000/default (Operation not permitted)`. I retried with a dedicated socket, `tmux -L irwb118-verification new-session -d -s irwb118 ...`, and escalation.
+
+The first targeted command used `node --test ...` with stdout redirected and then searched for TAP markers. Its actual report listed eight top-level files, all passing, using the spec reporter. I reran the six requested driver files and the counting test explicitly with `--test-reporter=tap` to get the individual-case counts and diagnostics.
+
+### What I learned
+
+An explicit reporter makes the verification commands independent of reporter selection in this execution context.
+
+### What was tricky
+
+The suite wrapper uses `spawnSync` for each group. Launching it in the dedicated session keeps its output and exit status available without touching any other process.
+
+### What warrants a second pair of eyes
+
+Check the per-group pass, skip and todo totals and the oracle's final verdict.
+
+### Code review instructions
+
+Use `scripts/02-non-gpu-suites.mjs` for the suite filter. The six-driver command and the oracle appear in Step 1.
+
+## Step 11 — Measure the moved surface and compare the nine cases
+
+The counting test prints 378 framework declarations and 186 public names. The guide's probe agreed in every case, including the legacy timing gate and the synchronous promise diagnostic.
+
+### Prompt Context
+
+See Step 1 for the measures and the bare-step law.
+
+### What I did
+
+Ran `node --test tests/framework/c0-laws.test.mjs` with escalation, and independently ran it with `--test-isolation=none`. Counted tracked lines with `git ls-files -z` and `wc -l`. Ran `node ttmp/2026/11/30/IRWB-113*/scripts/03-runner-equivalence.mjs` without editing the guide's script or its output file.
+
+### Why
+
+The law's declaration and barrel counts distinguish the removed exported generator from the re-exported driver names. The probe also compares manager records on contract-backed applications.
+
+### What worked
+
+Both counting runs passed all 12 cases and reported 378 declarations and 186 barrel names. Line counts changed from 13,404 to 13,391 in Framework, from 27,886 to 27,881 in Typed and stayed 5,336 in Tix. The TypeScript total fell from 42,620 to 42,602. The public barrel stayed 285 lines. The probe matched all nine cases and retained the same synchronous fault text.
+
+### What didn't work
+
+Default process isolation from the sandbox reported a single passing file for `node --test --test-reporter=tap tests/framework/c0-laws.test.mjs` and omitted the 12 individual tests and diagnostics. Both escalation and `--test-isolation=none` recovered the diagnostics. I used escalation for the normal isolated driver run and the tmux suite session.
+
+`npm run format:check` returned `Code style issues found in 5 files. Run Prettier with --write to fix.` The warnings come from unchanged files: `src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`, `src/typed/ir.ts` and `src/typed/model.ts`. The changed-file check passed.
+
+### What I learned
+
+Only `runTransformation` contributed to the declaration count. `runApplication` and `ApplicationCheck` were private, and the four driver declarations now count in their new file.
+
+### What was tricky
+
+The guide's probe shows summarized fields and manager records. The committed unit law additionally compares the returned keys and the throwing aliases.
+
+### What warrants a second pair of eyes
+
+Check that the public barrel lists just the three driver names already needed by clients. `applyOutcomeSync` stays available through the passes barrel.
+
+### Code review instructions
+
+Use the existing c0 counting test and compare its diagnostics with Step 3. Inspect the only changed test file, `tests/framework/c2-chain.test.mjs`, for the four driver assertions and the two extra regressions.

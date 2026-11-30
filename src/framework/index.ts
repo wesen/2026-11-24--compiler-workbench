@@ -202,9 +202,6 @@ export { orThrow } from './passes/outcome.js';
 export type { Outcome } from './passes/outcome.js';
 
 // ./passes/transformation.js
-export { applyOutcome } from './passes/transformation.js';
-export { applyTransformation } from './passes/transformation.js';
-export { applyTransformationSync } from './passes/transformation.js';
 export { transformation } from './passes/transformation.js';
 
 // ./passes/transformation.js
@@ -234,6 +231,9 @@ export { require } from './strategy/builders.js';
 export { sequence } from './strategy/builders.js';
 
 // ./strategy/chain.js
+export { applyOutcome } from './strategy/chain.js';
+export { applyTransformation } from './strategy/chain.js';
+export { applyTransformationSync } from './strategy/chain.js';
 export { attemptStep } from './strategy/chain.js';
 export { composeCertificate } from './strategy/chain.js';
 export { run } from './strategy/chain.js';

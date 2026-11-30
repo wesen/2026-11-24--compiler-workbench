@@ -14,12 +14,8 @@ import { runDifferential, type DifferentialEvidence } from '../framework/contrac
 import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import {
-  applyOutcome,
-  applyTransformation,
-  type TransformationResult,
-} from '../framework/passes/transformation.js';
-import { run } from '../framework/strategy/chain.js';
+import type { TransformationResult } from '../framework/passes/transformation.js';
+import { applyOutcome, applyTransformation, run } from '../framework/strategy/chain.js';
 import { orThrow, type Outcome } from '../framework/passes/outcome.js';
 import { ANALYSES } from './analyses.js';
 import {

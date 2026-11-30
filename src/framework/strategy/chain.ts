@@ -28,8 +28,8 @@ import {
   type IRStore,
   type RevisionRef,
 } from '../ir/index.js';
-import { PassError } from '../passes/define-pass.js';
-import type { Outcome } from '../passes/outcome.js';
+import { PassError, type Needs } from '../passes/define-pass.js';
+import { orThrow, type Outcome } from '../passes/outcome.js';
 import {
   dischargeChecks,
   prepareApplication,
@@ -40,6 +40,7 @@ import {
   type TransformationResult,
   type CrossTransformation,
   type Transformation,
+  type TransformationOptions,
 } from '../passes/transformation.js';
 import { all, either, type Check, type Evidence } from '../check/evidence.js';
 import { Publication, type Application } from '../check/application.js';
@@ -492,4 +493,113 @@ export function runSync(term: Term | AnyTransformation, input: Artifact, ctx: Ru
     runSteps(normalized, input, ctx),
     normalized.kind === 'step' ? `Pass ${normalized.id}` : 'run',
   );
+}
+
+function* applySteps(
+  t: AnyTransformation,
+  before: Artifact,
+  {
+    params,
+    ensures,
+    outputId,
+    manager,
+    store,
+    origin,
+    inputs,
+    pending,
+    auditPreservation,
+  }: TransformationOptions<any, any, any> = {},
+): Steps<Outcome<any, any>> {
+  if (pending && store)
+    throw new PassError(
+      'badResult',
+      `Pass ${t.id}: a pending application publishes nothing; give it no store`,
+    );
+  const { certificate, ...outcome } = yield* runSteps(step(t, { params, also: ensures, outputId }), before, {
+    manager,
+    store,
+    origin,
+    inputs,
+    pending,
+    auditPreservation,
+    // The chain falls back to run params for a nullish step parameter. Preserve explicit null here.
+    params,
+  });
+  return outcome;
+}
+
+/** The outcome of one step, without its chain certificate. */
+export function applyOutcome<S, N extends Needs, P>(
+  t: Transformation<S, N, P>,
+  before: Artifact<S>,
+  options?: TransformationOptions<S, P>,
+): Promise<Outcome<S>>;
+export function applyOutcome<In, Out, N extends Needs, P>(
+  t: CrossTransformation<In, Out, N, P>,
+  before: Artifact<In>,
+  options?: TransformationOptions<In, P, Out>,
+): Promise<Outcome<In, Out>>;
+export function applyOutcome(
+  t: AnyTransformation,
+  before: Artifact<any>,
+  options?: TransformationOptions<any, any, any>,
+): Promise<Outcome<any, any>> {
+  return driveAsync(applySteps(t, before, options));
+}
+
+/** The same one-step outcome, driven synchronously. */
+export function applyOutcomeSync<S, N extends Needs, P>(
+  t: Transformation<S, N, P>,
+  before: Artifact<S>,
+  options?: TransformationOptions<S, P>,
+): Outcome<S>;
+export function applyOutcomeSync<In, Out, N extends Needs, P>(
+  t: CrossTransformation<In, Out, N, P>,
+  before: Artifact<In>,
+  options?: TransformationOptions<In, P, Out>,
+): Outcome<In, Out>;
+export function applyOutcomeSync(
+  t: AnyTransformation,
+  before: Artifact<any>,
+  options?: TransformationOptions<any, any, any>,
+): Outcome<any, any> {
+  return driveSync(applySteps(t, before, options), `Pass ${t.id}`);
+}
+
+/** The asynchronous driver: every analysis, `prepare` and obligation may answer with a promise. */
+export function applyTransformation<S, N extends Needs, P>(
+  t: Transformation<S, N, P>,
+  before: Artifact<S>,
+  options?: TransformationOptions<S, P>,
+): Promise<TransformationResult<S>>;
+export function applyTransformation<In, Out, N extends Needs, P>(
+  t: CrossTransformation<In, Out, N, P>,
+  before: Artifact<In>,
+  options?: TransformationOptions<In, P, Out>,
+): Promise<TransformationResult<In, Out>>;
+export async function applyTransformation(
+  t: AnyTransformation,
+  before: Artifact<any>,
+  options?: TransformationOptions<any, any, any>,
+): Promise<TransformationResult<any, any>> {
+  return orThrow(await applyOutcome(t as Transformation<any, any, any>, before, options));
+}
+
+/** The synchronous driver: the same runner; it throws when a step answers with a promise. */
+export function applyTransformationSync<S, N extends Needs, P>(
+  t: Transformation<S, N, P>,
+  before: Artifact<S>,
+  options?: TransformationOptions<S, P>,
+): TransformationResult<S>;
+export function applyTransformationSync<In, Out, N extends Needs, P>(
+  t: CrossTransformation<In, Out, N, P>,
+  before: Artifact<In>,
+  options?: TransformationOptions<In, P, Out>,
+): TransformationResult<In, Out>;
+export function applyTransformationSync(
+  t: AnyTransformation,
+  before: Artifact<any>,
+  options?: TransformationOptions<any, any, any>,
+): TransformationResult<any, any> {
+  return orThrow(applyOutcomeSync(t as Transformation<any, any, any>, before, options));
 }
