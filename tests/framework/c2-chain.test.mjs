@@ -566,10 +566,12 @@ const unitCases = [
   [
     'Typed cfg on its own output',
     'unchanged',
-    () => ({
-      pass: P.PASSES.cfg,
-      input: applyOutcomeSync(P.PASSES.cfg, program('blend').head).result.artifact,
-    }),
+    () => {
+      const pass = P.PASSES.cfg;
+      const first = applyOutcomeSync(pass, program('blend').head, { manager: new AnalysisManager() });
+      assert.equal(first.status, 'accepted');
+      return { pass, input: first.result.artifact };
+    },
   ],
   [
     'Typed div-to-shift with the optimization contract',
@@ -659,7 +661,7 @@ for (const [name, status, fixture] of unitCases) {
     ['async', applyOutcome, run],
     ['sync', applyOutcomeSync, runSync],
   ]) {
-    test(`bare-step unit law (${driver}): ${name}`, { todo: 'IRWB-115 bare-step outcome' }, async () => {
+    test(`bare-step unit law (${driver}): ${name}`, async () => {
       const { pass, input, options, also, params } = fixture();
       const applyOne = () =>
         apply(pass, input, { ...options, params, ensures: also, manager: new AnalysisManager() });
@@ -695,28 +697,24 @@ for (const [name, status, fixture] of unitCases) {
   }
 }
 
-test(
-  'a chain step reads both origin channels and receives the supplied inputs',
-  { todo: 'IRWB-115 origin' },
-  () => {
-    const input = r0();
-    const origin = createArtifact(ExpressionIR, 'origin', exampleExpression());
-    let seen;
-    const pass = cse({
-      obligations: { ensures: [{ id: 'c2.sees-origin', check: ctx => ((seen = ctx), { ok: true }) }] },
-    });
-    for (const [options, inputs] of [
-      [{ origin }, {}],
-      [{ inputs: { origin } }, { origin }],
-    ]) {
-      // Exercise both bare and composed terms, since both prepare applications in the chain.
-      for (const term of [step(pass), seq(attemptStep(pass))]) {
-        const outcome = runSync(term, input, options);
-        assert.equal(outcome.status, 'accepted');
-        assert.equal(seen.origin, origin);
-        assert.deepEqual(seen.inputs, inputs);
-        assert.deepEqual(outcome.certificate.origin, { artifact: origin.id, revision: origin.revision });
-      }
+test('a chain step reads both origin channels and receives the supplied inputs', () => {
+  const input = r0();
+  const origin = createArtifact(ExpressionIR, 'origin', exampleExpression());
+  let seen;
+  const pass = cse({
+    obligations: { ensures: [{ id: 'c2.sees-origin', check: ctx => ((seen = ctx), { ok: true }) }] },
+  });
+  for (const [options, inputs] of [
+    [{ origin }, {}],
+    [{ inputs: { origin } }, { origin }],
+  ]) {
+    // Exercise both bare and composed terms, since both prepare applications in the chain.
+    for (const term of [step(pass), seq(attemptStep(pass))]) {
+      const outcome = runSync(term, input, options);
+      assert.equal(outcome.status, 'accepted');
+      assert.equal(seen.origin, origin);
+      assert.deepEqual(seen.inputs, inputs);
+      assert.deepEqual(outcome.certificate.origin, { artifact: origin.id, revision: origin.revision });
     }
-  },
-);
+  }
+});

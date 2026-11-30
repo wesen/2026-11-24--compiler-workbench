@@ -319,6 +319,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       },
       lazyChain(kept.map(r => () => r.correspondence!)),
     );
+    if (term.kind === 'step') return { ...steps[0].outcome, certificate: cert };
     if (failure && !('result' in failure)) return { ...failure, obligations, evidence, certificate: cert };
     const last = kept.at(-1);
     const single = kept.length === 1 ? last : undefined;
@@ -373,7 +374,6 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
           fusedGeneration: generation,
           lazy: fused,
           deferView: fused || store === undefined,
-          originInInputs: true,
         },
       );
       const item = { term, step, phase, position: reports.length };
@@ -467,16 +467,29 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   }
 }
 
+/** Run a term (or one transformation) as steps for either driver. */
+export function* runSteps(
+  term: Term | AnyTransformation,
+  input: Artifact,
+  ctx: RunContext = {},
+): Steps<ChainOutcome> {
+  return yield* runChain(asTerm(term), input, ctx);
+}
+
 /** Run a term (or one transformation) under the asynchronous driver. */
 export function run(
   term: Term | AnyTransformation,
   input: Artifact,
   ctx: RunContext = {},
 ): Promise<ChainOutcome> {
-  return driveAsync(runChain(asTerm(term), input, ctx));
+  return driveAsync(runSteps(term, input, ctx));
 }
 
 /** The same runner under the synchronous driver. */
 export function runSync(term: Term | AnyTransformation, input: Artifact, ctx: RunContext = {}): ChainOutcome {
-  return driveSync(runChain(asTerm(term), input, ctx), 'run');
+  const normalized = asTerm(term);
+  return driveSync(
+    runSteps(normalized, input, ctx),
+    normalized.kind === 'step' ? `Pass ${normalized.id}` : 'run',
+  );
 }
