@@ -1,0 +1,6 @@
+suite	files	tests	pass	fail	cancelled	skipped	todo
+framework	33	259	258	0	0	0	1
+stdlib	13	93	93	0	0	0	0
+tensor	19	109	109	0	0	0	0
+workbench	7	36	35	0	0	1	0
+typed	48	275	273	0	0	2	0

@@ -1,0 +1,6 @@
+# Local acceptance output; the report and verified TAP totals are versioned.
+/cpu/
+/final-cpu/
+/acceptance.log
+/baselines.log
+/cpu-progress.log

@@ -1,7 +1,7 @@
 ---
 Title: Differential and coverage obligations
 Ticket: IRWB-116-B
-Status: active
+Status: review
 Topics:
     - compiler
     - ir
@@ -12,45 +12,15 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-11-30T17:01:04.466630792-05:00
+LastUpdated: 2026-11-30T17:23:41.959474997-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
 
 # Differential and coverage obligations
 
-## Overview
+Wave 1 of IRWB-113 gives Typed and Tix a framework check for a differential invariant and a separate check for correspondence coverage. Wave 2 can bind them directly to a prepared application.
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- compiler
-- ir
-- typescript
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+- [Design and alternatives](design-doc/01-checks-on-a-prepared-application.md)
+- [Implementation diary](reference/01-diary.md)
+- [Acceptance report](reference/02-implementation-and-acceptance-report.md)

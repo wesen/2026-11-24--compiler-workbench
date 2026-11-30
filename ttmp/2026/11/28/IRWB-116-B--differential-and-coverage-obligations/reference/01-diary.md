@@ -31,6 +31,14 @@ User task, quoted from the brief:
 > Your task: lane 5E-1, two `Check`s in the framework (guide section 7.2)
 >
 > Phase 5 deletes the five paired v6 contracts that only wrap a differential (5E-2, wave 2). This lane adds what replaces them, beside the old forms, changing no domain file:
+>
+> 1. **`differentialCheck(invariant, bind, { claim })`** in `src/framework/contracts/differential.ts`: a `Check<Application>` that runs the invariant's differential steps on the bound ports (the same cases, reuse keys, verdict memo and `decide` hook), answers the differential's `Evidence`, and keeps the invariant reachable (`.invariant`, for `machAgrees` and the worker pool). Its claim defaults to the invariant's id; 5E-2 will pass the paired contract's id (decision 5E-4).
+> 2. **`onUnavailable: 'unknown'`** in `differentialSteps`: when `decide`'s promise rejects (an executor that could not run), the cases it held are undecided, nothing is memoized, and the verdict is `unknown` with the error as reason (decision 5E-5 (a); design section 4.3). A fault in `cases`, `run` or `compare` still throws. The invariant path keeps today's behaviour unless the option is set.
+> 3. **`coverage(req)`** in `src/framework/check/application.ts`: a check on the application's correspondence that refuses as the manager's correspondence requirement does today. Move the manager's validation (`analysis-manager.ts:1244-1329`) into `src/framework/ir/correspondence.ts` as `correspondenceFailure(...)`, returning a reason instead of throwing, and call it from both the manager and the check, so they cannot drift.
+> 4. **`tallyOf(evidence)`** in `check/application.ts`: the one place that finds a differential's tally in evidence (its `detail`, else its parts', depth first). Do not port the two domain copies yet (5E-2 does).
+> 5. **`Ensures`** (`passes/transformation.ts:128`) widens to admit a `Check<Application>`, which `dischargeChecks` already accepts (finding 22). This one line is your only edit in `transformation.ts`.
+> Do not rename `fromCheckResult` (5D's, wave 3). Decide 5E-7 (port validation) with a test: show whether a malformed candidate is refused elsewhere (`createIRArtifact` runs the adapter's `validate`); if not, say so in your report.
+> **Your tests first** (as `todo` in a commit before the implementation, then passing), in a new `tests/framework/c5-obligations.test.mjs`: a differential check decides as its invariant on the same ports (same tally), on a Typed meaning check and a toy; a coverage check refuses an empty mapping under `nonempty` and accepts it under `partial`, and its record equals what the manager records for the same requirement; an executor that rejects makes the check `unknown`, an application `undecided`, and memoizes nothing; `tallyOf` finds a tally at depth.
 
 ### What I did
 
@@ -223,3 +231,83 @@ The assertion in the consumer concerns the origin's domain type. The generic App
 ### Code review instructions
 
 Build, then compile scripts/04-check-types.ts using the command above. The final acceptance script runs the same command and leaves a TAP file per CPU test file.
+
+## Step 6. Commit the checked implementation and run the final acceptance build
+
+Implementation commit abcceb0 contains the five framework edits and promotes the seven todos to passing tests. The acceptance script rebuilds before running the unchanged oracle and all requested CPU files.
+
+### Prompt Context
+
+See step 1, last-commit acceptance and commit discipline.
+
+### What I did
+
+Reviewed the diff, staged only lane-owned files, ran git diff --cached --check and committed. Ran a final build and strict consumer check against generated declarations, followed by the corpus oracle and suite enumeration.
+
+### Why
+
+Compiling a consumer against dist also tests the public declaration shape. The final build includes the construction-time default handling.
+
+### What worked
+
+The final oracle printed `no differences`. npm run build, npm run check, node tools/build-site.mjs and the corrected TypeScript probe succeeded. The site bundle reports 50 projects, 17 chapters and 149 source files.
+
+### What didn't work
+
+The consumer's original import failed with `error TS2459: Module '"../../../../../../dist/typed/ir.js"' declares 'TypedBlocks' locally, but it is not exported.` Switched its type import to typed/model.js. The first sandboxed git add and git commit returned `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/p5-e1-am-irwb-116-b/index.lock': Read-only file system`. Repeating the exact scoped operations with escalation worked.
+
+### What I learned
+
+Typed's model owns the native data shape. Application checks can retain it in the obligation and its exposed invariant.
+
+### What was tricky
+
+Some CPU files spawn child processes, and the suite's own opt-in skips and todo must be counted separately from passes.
+
+### What warrants a second pair of eyes
+
+Cross-check the test file count against repository discovery with the GPU suffix excluded.
+
+### Code review instructions
+
+Inspect commit abcceb0 and run scripts/05-acceptance.sh. The final summary is derived from each file's TAP footer.
+
+## Step 7. Verify final acceptance and hand off for blind review
+
+All 120 requested CPU files completed, including the seven new tests. The report records per-suite counts, both name measures, line counts, the unchanged corpus results and the port-validation decision.
+
+### Prompt Context
+
+See step 1, acceptance and final report.
+
+### What I did
+
+Checked every final TAP footer against the files enumerated under the five suite directories, updated the report and ticket task, and verified the private tmux server exited.
+
+### Why
+
+Summing only discovered logs could miss a whole test file. The summary starts from the requested file list and requires a footer for each.
+
+### What worked
+
+772 total tests. Of those, 768 passed, zero failed, zero were cancelled, three were skipped by existing opt-in gates and one was already a todo. The final corpus check printed `no differences`. The new suite passed 7/7.
+
+### What didn't work
+
+No acceptance failures. After completion `tmux -L irwb116b list-sessions` reported `no server running on /tmp/tmux-1000/irwb116b`, confirming cleanup.
+
+### What I learned
+
+The old name count from c0-laws agrees with the ticket probe at 382. The four new declarations leave the barrel absent and take the combined line count to 42,248.
+
+### What was tricky
+
+Inherited skips and the dropped count target need separate reporting to avoid overstating coverage.
+
+### What warrants a second pair of eyes
+
+Wave 2 should bind the same domain artifacts, retain historical claims where keyed, and use the manager’s cross-IR entity projection policy for coverage.
+
+### Code review instructions
+
+Read reference/02-implementation-and-acceptance-report.md and various/cpu-summary.tsv. Compare starting revision 5e4df2e to the final commit for file ownership, then run scripts/05-acceptance.sh and scripts/06-summarize.mjs to reproduce.
