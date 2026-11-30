@@ -1,7 +1,7 @@
 ---
 Title: Two checks of one chain claim
 Ticket: IRWB-110
-Status: active
+Status: complete
 Topics:
     - framework
 DocType: index
@@ -10,7 +10,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-11-29T20:43:18.118732099-05:00
+LastUpdated: 2026-11-29T20:53:59.703943557-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -19,16 +19,19 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Lane 3E combines the evidence of composed steps and a direct spanning check when they establish the same input-anchored relation.
 
 ## Key Links
 
+- [Design note](./design-doc/01-evidence-for-one-chain-claim.md)
+- [Detailed diary](./reference/01-diary.md)
+- [Verification report](./analysis/01-lane-3e-verification-report.md)
 - **Related Files**: See frontmatter RelatedFiles field
 - **External Sources**: See frontmatter ExternalSources field
 
 ## Status
 
-Current status: **active**
+Current status: **complete**
 
 ## Topics
 
