@@ -160,14 +160,15 @@ export async function runTixCuda(
   return runCudaUnit(program, fn, lowerTixCuda(program, fn, options).artifact, inputs, options);
 }
 
-// one checker for every host: the host is one of the ports a check is given (IRWB-111), so the default lowering
-// decides for the host named in its options and `tensor.cuda-meaning`'s verdict key carries it
-
 /**
  * IRWB-070 (F43): run `unit` on `inputs` after checking it, as `tensor.lower-cuda` applied to the program's
  * current revision with `unit` as its candidate (`checkCudaLowering`'s supplied unit), so a run never returns the
  * output of a unit the check rejected: a rejection, or a check that cannot run, throws with its reason. With
  * `options.pending` the check is skipped and the result says why.
+ *
+ * IRWB-111: one checker serves every host — the host is one of the ports a check is given — so the check (through
+ * `certify`) and the run below both send their GPU work to the host named in `options`, and the verdict is keyed
+ * by it.
  */
 export async function runCudaUnit(
   program: TixProgram,
