@@ -86,8 +86,8 @@ test('cudaSource() is a pending application: byte-identical source on the whole 
     assert.equal(result.artifact.kind, 'tensor.cuda-source');
     assert.match(result.pending, /tensor\.cuda-meaning/);
     assert.deepEqual(
-      result.obligations.map(o => [o.phase, o.id, o.status]),
-      [['ensures', 'tensor.lower-cuda', 'pending']],
+      result.obligations.map(o => [o.phase, o.id, o.check.reason]),
+      [['ensures', 'tensor.lower-cuda', 'owed: ' + result.pending]],
     );
     n++;
   }
@@ -206,8 +206,8 @@ test('the checked lowering runs on the runner: asynchronous driver, published wh
   assert.equal(store.head('tix-cuda/f').revision, result.artifact.revision);
   assert.equal(store.head(p.current.id).revision, p.current.revision);
   assert.deepEqual(
-    result.obligations.map(o => [o.phase, o.id, o.status, o.check.verdict]),
-    [['ensures', 'tensor.lower-cuda', undefined, 'holds']],
+    result.obligations.map(o => [o.phase, o.id, o.check.verdict]),
+    [['ensures', 'tensor.lower-cuda', 'holds']],
   );
   assert.ok(tallyOf(result.evidence).agree > 0);
   // a wrong GPU answer: rejected by the same transformation, and the store holds no unit

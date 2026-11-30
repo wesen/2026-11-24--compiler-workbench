@@ -7,13 +7,14 @@ export { tallyOf } from './check/application.js';
 // ./check/evidence.js
 export { all } from './check/evidence.js';
 export { byParts } from './check/evidence.js';
+export { declared } from './check/evidence.js';
 export { firstDecided } from './check/evidence.js';
-export { toCheckResult } from './check/evidence.js';
 
 // ./check/evidence.js
 export type { Check } from './check/evidence.js';
 export type { Counts } from './check/evidence.js';
 export type { Evidence } from './check/evidence.js';
+export type { Strength } from './check/evidence.js';
 export type { Verdict } from './check/evidence.js';
 
 // ./contracts/analysis-manager.js
@@ -26,7 +27,7 @@ export type { Partition } from './contracts/analysis-manager.js';
 export type { SubjectPart } from './contracts/analysis-manager.js';
 
 // ./contracts/definitions.js
-export { Check as CheckResultType } from './contracts/definitions.js';
+export { CheckResultType } from './contracts/definitions.js';
 export { FiniteNumber } from './contracts/definitions.js';
 export { Integer } from './contracts/definitions.js';
 export { JsonValue } from './contracts/definitions.js';
@@ -41,7 +42,6 @@ export { describeDefinition } from './contracts/definitions.js';
 export { validateArtifact } from './contracts/definitions.js';
 
 // ./contracts/differential.js
-export { assuranceOf } from './contracts/differential.js';
 export { decideCase } from './contracts/differential.js';
 export { differential } from './contracts/differential.js';
 export { differentialCheck } from './contracts/differential.js';
@@ -208,7 +208,6 @@ export { transformation } from './passes/transformation.js';
 // ./passes/transformation.js
 export type { CrossTransformation } from './passes/transformation.js';
 export type { EnsuresCheck } from './passes/transformation.js';
-export type { Pass } from './passes/transformation.js';
 export type { Relation } from './passes/transformation.js';
 export type { Transformation } from './passes/transformation.js';
 export type { TransformationResult } from './passes/transformation.js';

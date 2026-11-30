@@ -11,7 +11,8 @@
 //     non-accepted case.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { all, firstDecided, toCheckResult, verdictOf } from '../../dist/framework/check/evidence.js';
+import { evidenceOf } from '../../dist/framework/check/application.js';
+import { all, firstDecided } from '../../dist/framework/check/evidence.js';
 import {
   AnalysisManager,
   ContractError,
@@ -194,19 +195,19 @@ test('the differential tally is Evidence with counts in unit case, and its Check
   const results = [1, 2].map(c => inv.check(undefined, { origin: 1, candidate: c }));
   results.push(inv.check(undefined, { origin: 1000, candidate: 1000 }));
   assert.deepEqual(
-    results.map(r => [r.ok, r.verdict, r.reason]),
+    results.map(r => [r.ok, evidenceOf(inv.id, r).verdict, r.reason]),
     [
       [true, 'holds', '6/6 sampled cases agree (0 inconclusive)'],
       [false, 'fails', '6/6 sampled cases disagree'],
       [false, 'unknown', 'no decided case among 6 (all inconclusive)'],
     ],
   );
-  for (const r of results) assert.equal(verdictOf(r), r.verdict);
-  // a hand-written result is read as today
-  assert.equal(verdictOf({ ok: true }), 'holds');
-  assert.equal(verdictOf({ ok: false }), 'fails');
-  assert.equal(verdictOf({ ok: false, evidence: { status: 'inconclusive' } }), 'unknown');
-  assert.deepEqual(toCheckResult(ev('fails', 'proved')).ok, false);
+  for (const r of results) assert.equal('verdict' in r, false);
+  assert.equal(evidenceOf('gate', { ok: true }).verdict, 'holds');
+  assert.equal(evidenceOf('gate', { ok: false }).verdict, 'fails');
+  assert.equal(evidenceOf('gate', { ok: false, evidence: { status: 'inconclusive' } }).verdict, 'unknown');
+  const explicit = ev('fails', 'proved');
+  assert.deepEqual(evidenceOf('gate', explicit), explicit);
 });
 
 // ---- a toy same-IR transformation on the expression lab: merge `squareCopy` into `square` ----
@@ -323,7 +324,7 @@ test('the runner records evidence for every obligation form', async () => {
     ],
   );
   assert.deepEqual(r.obligations[2].check.counts, { unit: 'case', holds: 6, fails: 0, unknown: 0 });
-  assert.equal(r.obligations[2].evidence.status, 'agree', 'the obligation keeps its own record');
+  assert.equal(r.obligations[2].check.detail.status, 'agree', 'the obligation keeps its own record');
   // the application's evidence: `all` over ensures and preservation (requires is a condition on the input)
   assert.deepEqual(core(r.evidence), { verdict: 'holds', strength: 'sampled' });
   assert.deepEqual(
@@ -345,8 +346,8 @@ test('the runner records evidence for every obligation form', async () => {
     const [o] = c.obligations;
     assert.equal(o.id, contract.id);
     assert.deepEqual([o.check.claim, o.check.verdict, o.check.method], [contract.id, 'holds', 'contract']);
-    assert.ok(Array.isArray(o.evidence), 'the contract keeps its checks as the obligation record');
-    assert.equal(c.contract.execution.status, 'accepted');
+    assert.deepEqual(o.check.parts.map(p => p.claim), m.snapshot().executions[0].checks.map(c => c.definition.id));
+    assert.equal('contract' in c, false);
     assert.deepEqual(core(c.evidence), core(o.check));
     if (counted) assert.deepEqual(o.check.counts, { unit: 'case', holds: 6, fails: 0, unknown: 0 });
     // the one record that changes: the runner's executions carry an invocation id, numbered per manager
@@ -363,10 +364,10 @@ test('the runner records evidence for every obligation form', async () => {
     { pending: { reason: 'checked later' } },
   );
   assert.deepEqual(
-    owed.obligations.map(o => [o.id, o.status, o.check.verdict, o.check.strength, o.check.reason]),
+    owed.obligations.map(o => [o.id, o.check.verdict, o.check.strength, o.check.reason]),
     [
-      ['c1.function', 'pending', 'unknown', 'declared', 'owed: checked later'],
-      [expressionContract.id, 'pending', 'unknown', 'declared', 'owed: checked later'],
+      ['c1.function', 'unknown', 'declared', 'owed: checked later'],
+      [expressionContract.id, 'unknown', 'declared', 'owed: checked later'],
     ],
   );
   assert.equal(owed.evidence.verdict, 'unknown');
@@ -549,5 +550,31 @@ test('applyOutcome: accepted, unchanged and owed give the result applyTransforma
     assert.deepEqual(result.obligations, today.obligations, name);
     assert.deepEqual(outcome.evidence, result.evidence, name);
     if (status === 'undecided') assert.equal(outcome.candidate, result.artifact, name);
+  }
+});
+
+test('requires, eligible and ensures accept equivalent shorthand and evidence answers', async () => {
+  const id = 'c1.cse';
+  const sites = {
+    requires: check => ({ obligations: { requires: [{ id, check }] } }),
+    eligible: check => ({ eligible: check }),
+    ensures: check => ({ obligations: { ensures: [{ id, check }] } }),
+  };
+  for (const [site, configure] of Object.entries(sites)) {
+    for (const ok of [true, false]) {
+      const answer = { ok };
+      const evidence = {
+        claim: id,
+        verdict: ok ? 'holds' : 'fails',
+        strength: 'sampled',
+        method: 'function',
+        premises: [],
+      };
+      const run = value => applyOutcome(cse(configure(() => value)), r0());
+      const shorthand = await run(answer);
+      const explicit = await run(evidence);
+      assert.equal(shorthand.status, ok ? 'accepted' : site === 'ensures' ? 'rejected' : 'ineligible', site);
+      assert.deepEqual(explicit, shorthand, site);
+    }
   }
 });

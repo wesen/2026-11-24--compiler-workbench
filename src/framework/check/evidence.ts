@@ -14,11 +14,9 @@
  * synchronous driver can run them (core/steps.ts `drive`).
  *
  * IRWB-084 (IRWB-083 lane 1A): the laws as phase 0 corrected them (design 13.1, corrections 1 and 2) are stated at
- * `all` and `firstDecided` and tested in tests/framework/c1-evidence.test.mjs; `toCheckResult` and `verdictOf`
- * relate evidence to today's `CheckResult`, whose `ok` is the derived view `verdict === 'holds'`.
+ * `all` and `firstDecided` and tested in tests/framework/c1-evidence.test.mjs.
  */
 import { drive, wait, type Steps } from '../core/steps.js';
-import type { CheckResult } from '../contracts/types.js';
 
 export type Verdict = 'holds' | 'fails' | 'unknown';
 /** Totally ordered: `proved` > `sampled` > `declared`. */
@@ -219,30 +217,6 @@ export function byParts<Ctx, P>(
       );
     },
   };
-}
-
-/**
- * Evidence as today's `CheckResult`: `ok` is derived from the verdict, and `evidence` is the producing check's own
- * record (`detail`), or the evidence itself when it is that record (a differential's tally).
- */
-export function toCheckResult(e: Evidence): CheckResult {
-  return {
-    ok: e.verdict === 'holds',
-    verdict: e.verdict,
-    ...(e.reason !== undefined ? { reason: e.reason } : {}),
-    evidence: e.detail ?? e,
-  };
-}
-
-/**
- * The verdict of a `CheckResult`: its `verdict` when its producer set one (`toCheckResult`); otherwise today's
- * reading, `ok` holds, a tally with no decided case (`evidence.status === 'inconclusive'`) is unknown, and anything
- * else fails. A domain's hand-written result stays valid.
- */
-export function verdictOf(r: CheckResult): Verdict {
-  if (r.verdict !== undefined) return r.verdict;
-  if (r.ok) return 'holds';
-  return (r.evidence as { status?: unknown } | undefined)?.status === 'inconclusive' ? 'unknown' : 'fails';
 }
 
 /** A check that answers the same evidence whatever the context: a declaration, or an owed obligation. */

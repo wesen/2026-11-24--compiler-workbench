@@ -200,9 +200,6 @@ test('the validators are proofs: a pass, a planted fault, an early refusal, and 
   const dec = S.encodingEvidence(physical, image);
   assert.deepEqual(core(dec), { verdict: 'holds', strength: 'proved', method: 'exhaustive' });
   assert.deepEqual(dec.premises, S.DECODES_PREMISES);
-  // the CheckResult is the view: today's record, and the verdict
-  const r = S.checkEquations(sel, physical);
-  assert.deepEqual([r.ok, r.verdict, r.evidence.validator], [true, 'holds', 'equations']);
   // a planted allocation fault and a planted encoding fault: proved failures, the first problem the witness
   const byId = id => plants(B).find(p => p.id === id);
   const alloc = byId('allocate-two-in-one').fns();
@@ -221,7 +218,7 @@ test('the validators are proofs: a pass, a planted fault, an early refusal, and 
   const refused = S.equationsEvidence(sel, { ...physical, fns: physical.fns.slice(1) });
   assert.deepEqual(core(refused), { verdict: 'fails', strength: 'proved', method: 'exact' });
   assert.equal(refused.reason, 'the functions differ');
-  assert.equal(S.checkEncoding(physical, { ...image, program: 'other' }).verdict, 'fails');
+  assert.equal(S.encodingEvidence(physical, { ...image, program: 'other' }).verdict, 'fails');
   // through the runner: each step's obligation evidence
   const low = await B.lowerImageStepped(blocks, {}, { manager: new AnalysisManager() });
   const checks = Object.fromEntries(low.steps.map(s => [s.id, s.result.obligations[0].check]));
@@ -273,9 +270,7 @@ test('J1: a counterexample is a proved failure blamed on the planted instruction
   assert.deepEqual([e.verdict, e.strength], ['fails', 'proved']);
   assert.equal(e.counts.fails, 1);
   assert.equal(e.detail.problems[0].output, B.machId('selected', hit.fn, hit.at));
-  const r = S.checkSelectionSymbolic(blocks, mach, factsOf(blocks));
-  assert.deepEqual([r.ok, r.verdict], [false, 'fails']);
-  assert.equal(r.reason, `${e.detail.problems[0].fn}: ${e.detail.problems[0].message}`);
+  assert.equal(e.reason, `${e.detail.problems[0].fn}: ${e.detail.problems[0].message}`);
 });
 
 test('J1: an open block whose every sampled case hits the step limit is inconclusive, not accepted', () => {
@@ -285,8 +280,6 @@ test('J1: an open block whose every sampled case hits the step limit is inconclu
   assert.equal(e.verdict, 'unknown');
   assert.ok(e.counts.unknown > 0 && e.counts.fails === 0);
   assert.match(e.reason, /no decided case/);
-  const r = S.checkSelectionSymbolic(blocks, mach, factsOf(blocks), { limit: 1, imageLimit: 1 });
-  assert.deepEqual([r.ok, r.verdict], [false, 'unknown']);
 });
 
 // ------------------------------------------------------------------------------------------------- the tallies

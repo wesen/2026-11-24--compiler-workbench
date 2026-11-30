@@ -210,7 +210,7 @@ test('4. RunContext.pending owes every step and publishes nothing', async () => 
       assert.match(s.evidence.reason, /^owed: validate is off/);
     }
     assert.equal(manager.snapshot().executions.length, 0, `${mode}: no contract ran`);
-    assert.ok(o.result.obligations.every(x => x.phase !== 'ensures' || x.status === 'pending'));
+    assert.ok(o.result.obligations.every(x => x.phase !== 'ensures' || x.check.reason === 'owed: validate is off'));
   }
   assert.throws(
     () =>
@@ -275,9 +275,10 @@ test('7. an ensures answering Evidence keeps its premises, in the record and in 
   const o = await applyOutcome(t, r0(), {});
   assert.equal(o.status, 'accepted');
   const record = o.obligations.find(x => x.id === 'c2.evidence');
+  assert.deepEqual(Object.keys(record).sort(), ['check', 'id', 'phase']);
   assert.deepEqual(record.check.premises, ['c2: the nodes are pure']);
   assert.equal(record.check.strength, 'proved');
-  assert.deepEqual(record.evidence, { checked: 2 }, "the legacy record is the evidence's detail");
+  assert.deepEqual(record.check.detail, { checked: 2 });
   for (const mode of MODES) {
     const c = runSync(step(t), r0(), { mode });
     assert.ok(c.certificate.evidence.premises.includes('c2: the nodes are pure'), mode);
@@ -640,21 +641,18 @@ const comparableResult = result => {
   return Object.fromEntries(
     Object.entries(result).map(([key, value]) => {
       if (key === 'correspondence' && value) return [key, pairs(value)];
-      // Prepared contracts carry transaction closures. Compare their presence and all record data.
-      if (key === 'contract' && value?.execution)
-        return [
-          key,
-          Object.fromEntries(
-            Object.entries(value).map(([name, field]) => [
-              name,
-              typeof field === 'function' ? typeof field : field,
-            ]),
-          ),
-        ];
       return [key, value];
     }),
   );
 };
+
+// Inspect complete outcomes, including repeated objects in certificates and errors.
+function assertNoCheckResult(value, path = 'outcome', seen = new Set()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  assert.notEqual(typeof value.ok, 'boolean', path + ' holds a CheckResult');
+  for (const [key, field] of Object.entries(value)) assertNoCheckResult(field, path + '.' + key, seen);
+}
 
 for (const [name, status, fixture] of unitCases) {
   for (const [driver, apply, applyThrowing, runStep] of [
@@ -684,7 +682,10 @@ for (const [name, status, fixture] of unitCases) {
         return;
       }
       const expected = await applyOne();
-      const { certificate, ...actual } = await runOne();
+      const chain = await runOne();
+      assertNoCheckResult(expected);
+      assertNoCheckResult(chain);
+      const { certificate, ...actual } = chain;
       assert.equal(expected.status, status);
       assert.equal(actual.status, expected.status);
       assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());

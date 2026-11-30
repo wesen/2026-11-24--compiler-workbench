@@ -198,9 +198,9 @@ export function tixStep<P>(pass: Transformation<Module, {}, P>, rule: ToleranceR
  * no caller builds the gate from the pass's name, and it runs wherever the pass does: `optimizeTix`, a strategy
  * plan, either driver. `inputs.toleranceRule` (optional) is the tolerance rule: `'fixed'` or `'running'`.
  *
- * IRWB-090-A (D5): the gate's answer is three-valued — its `CheckResult` carries the verdict, and under the
+ * IRWB-090-A (D5): the gate answers three-valued evidence. Under the
  * running rule a function with no conclusive case is `unknown`, so the runner answers `undecided` while today's
- * drivers throw the same `PassError` they always did. The result type itself does not change.
+ * drivers throw the same `PassError` they always did.
  */
 export const tixMeaning: EnsuresCheck<Module, unknown> = {
   id: 'tix.meaning-gate',

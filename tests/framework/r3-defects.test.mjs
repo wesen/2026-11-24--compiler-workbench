@@ -5,7 +5,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const C = await import('../../dist/framework/contracts/index.js');
-const { assuranceOf } = await import('../../dist/framework/contracts/differential.js');
 const { applyTransformation, applyTransformationSync, transformation, semanticCorrespondence } = await import(
   '../../dist/framework/passes/index.js'
 );
@@ -56,15 +55,22 @@ test('F34: sampled and exhaustive checks record different assurance; unknown evi
   });
   assert.equal(a.assurance, 'checked-sampled');
   assert.equal(b.assurance, 'checked-exact');
-  assert.equal(assuranceOf({ method: 'exact' }), 'checked-exact');
+  const recordedAssurance = async method => {
+    const inv = C.defineInvariant({
+      id: 'r3.method.' + method, version: '1', description: desc, inputs: {},
+      check: () => (method ? { ok: true, evidence: { method } } : { ok: true }),
+    });
+    return (await m.checkInvariant(inv, {})).assurance;
+  };
+  assert.equal(await recordedAssurance('exact'), 'checked-exact');
   assert.notDeepEqual(
     a.assurance,
     b.assurance,
     'a 5-case sample and a 256-case exhaustion record the same assurance',
   );
-  assert.notEqual(assuranceOf(undefined), 'checked-exact', 'no evidence must not count as exact');
+  assert.notEqual(await recordedAssurance(undefined), 'checked-exact', 'no evidence must not count as exact');
   assert.notEqual(
-    assuranceOf({ method: 'typo' }),
+    await recordedAssurance('typo'),
     'checked-exact',
     'an unknown method must not count as exact',
   );
@@ -122,7 +128,7 @@ test('F33: no accepted execution or fact survives a later preservation failure',
     version: '1',
     description: desc,
     input: TixIR,
-    output: C.Check,
+    output: C.CheckResultType,
     run: (_c, a) => ({ ok: a.value.functions[0].statements.length === 1 }),
   });
   const property = C.defineProperty({

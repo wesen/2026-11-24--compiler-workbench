@@ -8,7 +8,6 @@ import {
   differential,
   runDifferential,
   seededRandom,
-  assuranceOf,
 } from '../../dist/framework/contracts/index.js';
 import { ExpressionIR, exampleExpression, evaluateExpression } from '../../dist/labs/expressions.js';
 
@@ -47,7 +46,7 @@ test('E5: a correct rewrite agrees on every sampled case; a wrong one yields cou
   assert.equal(good.ok, true, good.reason);
   assert.equal(good.evidence.method, 'sampled');
   assert.equal(good.evidence.agree, 40);
-  assert.equal(assuranceOf(good.evidence), 'checked-sampled');
+  assert.equal(good.assurance, 'checked-sampled');
   const bad = await manager.checkInvariant(check, { origin, candidate: createArtifact(ExpressionIR, 'e', wrong()) });
   assert.equal(bad.ok, false);
   assert.ok(bad.evidence.disagree > 0);

@@ -50,10 +50,10 @@ test('Thompson NFA agrees with RegExp in the evaluator and both RV32 backends', 
   assert.ok(changed.some(step => step.pass === 'inline'));
   for (const step of changed) {
     // IRWB-117: the meaning check is a differential check; its tally is in the result's evidence
-    const check = { evidence: tallyOf(step.result.evidence) };
-    assert.equal(check?.evidence.total, 40, step.pass);
-    assert.equal(check.evidence.agree, 40, step.pass);
-    assert.equal(check.evidence.inconclusive, 0, step.pass);
+    const tally = tallyOf(step.result.evidence);
+    assert.equal(tally.total, 40, step.pass);
+    assert.equal(tally.agree, 40, step.pass);
+    assert.equal(tally.inconclusive, 0, step.pass);
   }
 
   const optimized = storeOf(run.artifact.value);

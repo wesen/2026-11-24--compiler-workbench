@@ -82,9 +82,6 @@ export {
 export {
   allocateMach,
   backendSteps,
-  checkEncoding,
-  checkSelectionSymbolic,
-  checkEquations,
   coalesceMach,
   encodeMach,
   selectMach,

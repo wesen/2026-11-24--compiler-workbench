@@ -9,8 +9,9 @@
  * with the outcome instead of a `Lowered`; a test plants one by applying a bugged transformation with `applyOutcome`.
  */
 import type { Artifact } from '../framework/core/types.js';
-import { AnalysisManager, assuranceOf } from '../framework/contracts/index.js';
-import { applyOutcome } from '../framework/passes/index.js';
+import { AnalysisManager } from '../framework/contracts/index.js';
+import { run, step } from '../framework/strategy/chain.js';
+import type { Strength } from '../framework/check/evidence.js';
 import { tallyOf } from '../framework/check/application.js';
 import type { Outcome } from '../framework/passes/outcome.js';
 import {
@@ -31,7 +32,7 @@ export type CheckedLowering = (
 
 /** The checking path itself: the application `lowerImageChecked` runs, answering its outcome. */
 const checkedLowering: CheckedLowering = (blocks, options, { manager, check, id }) =>
-  applyOutcome(imageLowering(check, 'needs'), blocks, { manager, params: { options }, outputId: id });
+  run(step(imageLowering(check, 'needs'), { params: { options }, outputId: id }), blocks, { manager });
 
 /** The outcome of one checked lowering, with the evidence of `rv32.image-agrees`. */
 export interface ImageVerdict {
@@ -40,7 +41,7 @@ export interface ImageVerdict {
   readonly check: 'rv32.image-agrees';
   /** The revision of the image the check ran on. */
   readonly image: string | null;
-  readonly assurance: string | null;
+  readonly strength: Strength;
   readonly total: number;
   readonly agree: number;
   readonly disagree: number;
@@ -84,7 +85,7 @@ export async function checkedImage(
       status: lowered ? 'accepted' : 'rejected',
       check: 'rv32.image-agrees',
       image: lowered?.image.revision ?? null,
-      assurance: tally ? assuranceOf(tally) : null,
+      strength: outcome.evidence.strength,
       total: tally?.total ?? 0,
       agree: tally?.agree ?? 0,
       disagree: tally?.disagree ?? 0,
@@ -125,7 +126,7 @@ export async function verdictFor(
       status: 'error',
       check: 'rv32.image-agrees',
       image: null,
-      assurance: null,
+      strength: 'declared',
       total: 0,
       agree: 0,
       disagree: 0,

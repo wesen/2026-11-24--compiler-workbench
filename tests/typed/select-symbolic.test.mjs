@@ -14,7 +14,7 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 import { symbolicPlants } from './select-symbolic-plants.mjs';
 
 await installVendor();
-const { AnalysisManager, assuranceOf } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
@@ -78,13 +78,13 @@ test('stepped and symbolic: the direct image; exact where all is decided, the sa
     assert.deepEqual(got.image.value, createIRArtifact(B.imageAdapter, 'x', want).value, `${id}: image`);
     const sel = got.steps[0].result.obligations.find(o => o.id === 'rv32.select-symbolic');
     assert.ok(sel, `${id}: no rv32.select-symbolic`);
-    assert.equal(sel.evidence.method, method, id);
-    assert.equal(assuranceOf(sel.evidence), method === 'exact' ? 'checked-exact' : 'checked-sampled');
+    assert.equal(sel.check.detail.method, method, id);
+    assert.equal(sel.check.strength, method === 'exact' ? 'proved' : 'sampled');
     if (method === 'sampled')
-      assert.ok(sel.evidence.inconclusive.length && sel.evidence.sampled.functions.length);
+      assert.ok(sel.check.detail.inconclusive.length && sel.check.detail.sampled.functions.length);
     if (id === 'div-checks')
       // a division test dropped because ranges exclude 0 or −1: the fact is a premise of the block's derivation step
-      assert.ok(sel.evidence.derivation.steps.some(s => s.premises.some(p => p.startsWith('fact:ranges('))));
+      assert.ok(sel.check.detail.derivation.steps.some(s => s.premises.some(p => p.startsWith('fact:ranges('))));
   }
 });
 

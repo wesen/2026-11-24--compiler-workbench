@@ -264,7 +264,7 @@ export function validateArtifact<T>(ir: IRType<T>, value: unknown): asserts valu
     throw new Error('Artifact content/revision hash does not match its immutable value');
   if (!isCanonical(a)) canonical(a);
 }
-export const Check: ValueType<CheckResult> = defineType<CheckResult>({
+export const CheckResultType: ValueType<CheckResult> = defineType<CheckResult>({
   id: 'contract.check-result',
   version: '1',
   description: 'Dynamically checked proposition and its evidence',

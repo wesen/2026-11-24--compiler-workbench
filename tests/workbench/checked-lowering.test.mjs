@@ -64,7 +64,7 @@ test("checkedImage: the accepted image is lowerToImage's, with sampled evidence 
   const { lowered, verdict } = await checkedImage(p.head, {}, { check: { inputs: p.inputs } });
   assert.equal(verdict.status, 'accepted');
   assert.equal(verdict.check, 'rv32.image-agrees');
-  assert.equal(verdict.assurance, 'checked-sampled');
+  assert.equal(verdict.strength, 'sampled');
   assert.equal(verdict.total, 40 * p.head.value.fnOrder.length);
   assert.equal(verdict.agree + verdict.inconclusive, verdict.total);
   assert.equal(lowered.image.revision, B.lowerToImage(p.head).image.revision);
@@ -92,6 +92,7 @@ test('verdictFor: an image the caller holds is accepted only if the checked lowe
   // the check cannot run: an error, not a throw
   const broken = await verdictFor(art, image, { registers: 0 });
   assert.equal(broken.status, 'error');
+  assert.equal(broken.strength, 'declared');
   assert.match(broken.reason, /registers/);
 });
 
@@ -161,7 +162,7 @@ test('tools/candela-render.mjs --engine image checks the image before rendering,
     writeFileSync(head, JSON.stringify(program('pressure').artifact().value));
     const engine = await engineFor('image', { head });
     assert.equal(engine.check.status, 'accepted');
-    assert.equal(engine.check.assurance, 'checked-sampled');
+    assert.equal(engine.check.strength, 'sampled');
     const unchecked = await engineFor('image', { head, unchecked: true });
     assert.equal(unchecked.check.status, 'pending');
     await assert.rejects(

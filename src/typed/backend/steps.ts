@@ -17,19 +17,12 @@
  * IRWB-105 (lane 2B): the steps are composed in one place, the term of chain.ts, whose two modes are the two
  * lowerings (`lowerImageStepped`, `lowerImageValidated`).
  *
- * IRWB-089-A (IRWB-083 lane 1B): every check answers the framework's `Evidence` (check/evidence.ts), its
- * `CheckResult` the derived view (`toCheckResult`). The validators are proofs (`rv32.equations`: translation
- * validation per function, `rv32.decodes`: every word), with the assumptions they state as premises; J1's check is
+ * IRWB-089-A (IRWB-083 lane 1B): every check answers the framework's `Evidence` (check/evidence.ts).
+ * The validators prove `rv32.equations` per function and `rv32.decodes` per word, with explicit premises. J1 uses
  * `byParts` over the blocks of `firstDecided(symbolic, sampled)` (`symbolicSelection`), the one implementation the
  * runner's obligation uses. The obligations answer that evidence, so the premises reach the chain's certificate.
  */
-import {
-  byParts,
-  firstDecided,
-  toCheckResult,
-  type Check,
-  type Evidence,
-} from '../../framework/check/evidence.js';
+import { byParts, firstDecided, type Check, type Evidence } from '../../framework/check/evidence.js';
 import { fromDifferential } from '../../framework/check/application.js';
 import {
   differential,
@@ -38,7 +31,6 @@ import {
   runDifferential,
   type DifferentialSpec,
 } from '../../framework/contracts/differential.js';
-import type { CheckResult } from '../../framework/contracts/types.js';
 import { canonical } from '../../framework/core/data.js';
 import type { Artifact } from '../../framework/core/types.js';
 import type { CorrespondenceEntry } from '../../framework/ir/index.js';
@@ -313,7 +305,7 @@ export interface StepProblem {
 const problemText = (p: StepProblem) => `${p.fn}: ${p.message}`;
 /**
  * A validator's answer as evidence: proved either way (a validator decides), the first problem its witness, and its
- * own record (`record`, with the problems) as `detail`, which is what `toCheckResult` gives the obligation.
+ * own record (`record`, with the problems) as `detail`.
  */
 const validated = (
   claim: string,
@@ -424,8 +416,7 @@ export function equationsEvidence(before: Rv32Mach, after: Rv32Mach): Evidence {
     equations = Math.max(equations, r.equations);
     r.problems.forEach(add);
   });
-  // `exact`: the framework's word for a checker that decides (assuranceOf: 'checked-exact', strengthOfMethod:
-  // 'proved'); what it decides here is a proof obligation per function, not an outcome on cases
+  // The equation validator decides a proof obligation per function.
   return validated('rv32.equations', 'exact', EQUATIONS_PREMISES, problems, {
     method: 'exact',
     assurance: 'a proof per function by translation validation, under the assumptions of equations.ts',
@@ -435,9 +426,6 @@ export function equationsEvidence(before: Rv32Mach, after: Rv32Mach): Evidence {
     equations,
   });
 }
-/** `rv32.equations` as the obligation's result: `equationsEvidence`'s view. */
-export const checkEquations = (before: Rv32Mach, after: Rv32Mach): CheckResult =>
-  toCheckResult(equationsEvidence(before, after));
 
 const ROUNDING = ['rne', 'rtz', 'rdn', 'rup', 'rmm'];
 /** A physical instruction at `pc` as the disassembler writes it; `target` is its branch, jump or call address. */
@@ -561,9 +549,6 @@ export function encodingEvidence(mach: Rv32Mach, image: Rv32Image): Evidence {
     words: n,
   });
 }
-/** `rv32.decodes` as the obligation's result: `encodingEvidence`'s view. */
-export const checkEncoding = (mach: Rv32Mach, image: Rv32Image): CheckResult =>
-  toCheckResult(encodingEvidence(mach, image));
 
 type MachPorts = { program: typeof BlocksIR; mach: typeof MachIR };
 const programSig = (st: Store, fn: string): CallSignature => {
@@ -866,17 +851,6 @@ export function symbolicSelection(check: ImageCheckParams = {}): Check<Selection
       return { ...e, ...(problems.length ? { reason: problemText(problems[0]) } : {}), detail: record };
     },
   };
-}
-
-/** `rv32.select-symbolic` as an obligation's result: `symbolicSelection`'s view (`toCheckResult`). */
-export function checkSelectionSymbolic(
-  blocks: Artifact<TypedBlocks>,
-  mach: Rv32Mach,
-  facts: SelectionFacts,
-  check: ImageCheckParams = {},
-): CheckResult {
-  const ctx: SelectionContext = { before: blocks, candidate: { value: mach } as Artifact<Rv32Mach>, facts };
-  return toCheckResult(symbolicSelection(check).run(ctx) as Evidence);
 }
 
 // -------------------------------------------------------------------------------------------- the transformations

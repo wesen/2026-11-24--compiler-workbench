@@ -11,7 +11,7 @@
 import { differentialCheck } from '../framework/contracts/differential.js';
 import type { Artifact } from '../framework/core/types.js';
 import type { CorrespondenceEntry } from '../framework/ir/types.js';
-import { transformation, type Pass } from '../framework/passes/transformation.js';
+import { transformation, type Transformation } from '../framework/passes/transformation.js';
 import type { DataflowResult } from '../framework/dataflow/analysis.js';
 import {
   ANALYSES,
@@ -209,7 +209,7 @@ function published(steps: readonly DerivationStep[], native: TypedBlocks, edits:
   return kept;
 }
 
-export type TypedPass = Pass<TypedBlocks, Record<string, any>, Record<string, unknown>> & {
+export type TypedPass = Transformation<TypedBlocks, Record<string, any>, Record<string, unknown>> & {
   readonly typed: TypedPassSpec;
 };
 

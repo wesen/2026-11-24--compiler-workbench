@@ -16,7 +16,8 @@ import { plants } from './backend-steps-plants.mjs';
 
 await installVendor();
 const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager, assuranceOf } = await import('../../dist/framework/contracts/index.js');
+const { encodingEvidence } = await import('../../dist/typed/backend/steps.js');
+const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 const { createIRArtifact, IRStore } = await import('../../dist/framework/ir/index.js');
 const { isCross } = await import('../../dist/framework/passes/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
@@ -100,15 +101,15 @@ test('after O2, with the default 40 cases, and published to a store', async () =
   // every step recorded its obligation's evidence; allocation's is a proof by the equation validator
   const allocation = got.steps.find(s => s.id === 'rv32.allocate').result;
   assert.equal(allocation.obligations[0].id, 'rv32.equations');
-  // the assurance each step records: allocation's and encoding's checks decide (exact), selection's samples
-  assert.equal(allocation.obligations[0].evidence.validator, 'equations');
-  assert.equal(assuranceOf(allocation.obligations[0].evidence), 'checked-exact');
-  assert.equal(assuranceOf(got.steps.at(-1).result.obligations[0].evidence), 'checked-exact');
+  // the strength each step records: allocation's and encoding's checks decide (exact), selection's samples
+  assert.equal(allocation.obligations[0].check.detail.validator, 'equations');
+  assert.equal(allocation.obligations[0].check.strength, 'proved');
+  assert.equal(got.steps.at(-1).result.obligations[0].check.strength, 'proved');
   // IRWB-117: selection's obligation is a differential check; its record is the tally
   const agreed = got.steps[0].result.obligations[0];
   assert.equal(agreed.id, 'rv32.select');
-  assert.equal(agreed.evidence.invariant, 'rv32.mach-agrees');
-  assert.equal(assuranceOf(agreed.evidence), 'checked-sampled');
+  assert.equal(agreed.check.detail.invariant, 'rv32.mach-agrees');
+  assert.equal(agreed.check.strength, 'sampled');
 });
 
 test('under the IRWB-003 options the coalescing step runs and is accepted', async () => {
@@ -393,10 +394,10 @@ test('the decode validator accepts a relaxed far branch and rejects another targ
     to: [image.insns[0].id, image.insns[1].id],
     relation: 'encoded',
   });
-  assert.equal(B.checkEncoding(mach('end'), image).ok, true);
+  assert.equal(encodingEvidence(mach('end'), image).verdict, 'holds');
   // the same words against code that branches elsewhere
-  const other = B.checkEncoding(mach('near'), image);
-  assert.equal(other.ok, false);
+  const other = encodingEvidence(mach('near'), image);
+  assert.equal(other.verdict, 'fails');
   assert.match(other.reason, /reads `jal zero, 0x[0-9a-f]+`, not `jal zero, 0x[0-9a-f]+`/);
 });
 
