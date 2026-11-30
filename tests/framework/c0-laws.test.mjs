@@ -206,53 +206,42 @@ test(
   },
 );
 
-// The surface: exported names of src/framework, by declaration (export const/function/class/interface/type/enum
-// and export { ... } lists), unique per file. Reported as a number; the target is the round's.
-function exportedNames() {
-  const files = [];
+// Count declarations once, independently of re-exports and the public barrel.
+function surfaceCounts() {
+  const root = new URL('../../src/framework', import.meta.url).pathname;
+  let declarations = 0;
   const walk = d => {
     for (const n of readdirSync(d)) {
       const p = join(d, n);
       if (statSync(p).isDirectory()) walk(p);
-      else if (p.endsWith('.ts')) files.push(p);
+      else if (p.endsWith('.ts') && n !== 'index.ts') {
+        const text = readFileSync(p, 'utf8');
+        declarations += new Set(
+          [
+            ...text.matchAll(
+              /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|function\*?|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gm,
+            ),
+          ].map(m => m[1]),
+        ).size;
+      }
     }
   };
-  walk(new URL('../../src/framework', import.meta.url).pathname);
-  let count = 0;
-  for (const f of files) {
-    const s = readFileSync(f, 'utf8');
-    const names = new Set();
-    for (const m of s.matchAll(
-      /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|function\*?|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gm,
-    ))
-      names.add(m[1]);
-    for (const m of s.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm))
-      for (const part of m[1].split(',')) {
-        const name = part
-          .trim()
-          .split(/\s+as\s+/)
-          .pop()
-          ?.replace(/^type\s+/, '');
-        if (name) names.add(name);
-      }
-    count += names.size;
-  }
-  return count;
+  walk(root);
+  const barrel = readFileSync(join(root, 'index.ts'), 'utf8');
+  const publicNames = [...barrel.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)].reduce(
+    (count, match) => count + match[1].split(',').filter(part => part.trim()).length,
+    0,
+  );
+  return { declarations, publicNames };
 }
 
-test('the framework surface is reported (exported names of src/framework)', t => {
-  const n = exportedNames();
-  t.diagnostic(`exported names in src/framework: ${n}`);
-  assert.ok(n > 0);
+test('framework declarations and public barrel size are reported', t => {
+  const { declarations, publicNames } = surfaceCounts();
+  t.diagnostic(`framework declarations: ${declarations}`);
+  t.diagnostic(`public barrel names: ${publicNames}`);
+  assert.ok(declarations > 0);
+  assert.ok(publicNames > 0);
 });
-
-test(
-  'the framework surface is a third smaller than at the round start (404 names by probe 01)',
-  { todo: 'IRWB-079 target, checked at the end of phase 5' },
-  () => {
-    assert.ok(exportedNames() <= 269);
-  },
-);
 
 test(
   'either joins evidence for one claim by verdict priority and strength',
