@@ -2,6 +2,22 @@
 Title: Content identity and digest design
 Ticket: IRWB-109
 Status: active
+Topics: []
+DocType: ""
+Intent: ""
+Owners: []
+RelatedFiles:
+    - Path: repo://src/framework/contracts/differential.ts
+      Note: Conditional digest on reuse misses
+    - Path: repo://src/framework/contracts/registry.ts
+      Note: Descriptor identity and dependency registration
+    - Path: repo://tests/framework/contracts.test.mjs
+      Note: Registry acceptance and rejection tests
+ExternalSources: []
+Summary: ""
+LastUpdated: 0001-01-01T00:00:00Z
+WhatFor: ""
+WhenToUse: ""
 ---
 
 # Content identity and digest design

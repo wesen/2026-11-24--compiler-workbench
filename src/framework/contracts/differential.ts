@@ -160,7 +160,7 @@ export function differentialSpec<P extends Ports>(
 interface Reuse {
   readonly key: string;
   readonly cases: readonly unknown[];
-  readonly caseDigest: string;
+  readonly caseDigest: string | undefined;
   readonly outcomes: unknown[];
   readonly verdicts: Map<string, Decided>;
 }
@@ -245,7 +245,7 @@ function prepare<P extends Ports, Case, Outcome>(
     reuse = {
       key,
       cases,
-      caseDigest: caseDigest(cases),
+      caseDigest: caseKey === undefined ? caseDigest(cases) : undefined,
       outcomes: [],
       verdicts: new Map(),
     };
