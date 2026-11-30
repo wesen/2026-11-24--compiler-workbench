@@ -332,7 +332,7 @@ tests/tensor/*.test.mjs (except *-gpu)           pass 109  fail 0   (19 files, o
 02-baselines.mjs check                           no differences from …/baselines/main.json
                                                  timing: inline on attention 0.562 -> 0.728 ms per application
 exported names in src/framework: 377             (unchanged; this lane touches no framework file)
-lines: framework 12,389 + typed 24,396 + tensor 5,335 = 42,120   (was 42,109; tensor was 5,324)
+lines: framework 12,389 + typed 24,396 + tensor 5,336 = 42,121   (was 42,109; tensor was 5,324)
 ```
 
 **Why.** The lane's acceptance.
@@ -348,8 +348,8 @@ Also my commit message was mangled once: `git commit -m "… \`emittedKernels\` 
 backticked names as commands (`/bin/bash: line 1: emittedKernels: command not found`). Recovered with
 `git commit --amend -F <file>`.
 
-**What I learned.** +11 lines, all in `src/tensor`: the deletion is about 21 lines, the port and its comments about
-32. That is inside the guide's −10 to +20 estimate for 3D, and it is four fifths comment, which is what a deletion
+**What I learned.** +12 lines, all in `src/tensor`: the deletion is about 21 lines, the port and its comments about
+33. That is inside the guide's −10 to +20 estimate for 3D, and it is four fifths comment, which is what a deletion
 lane that also adds a declaration looks like.
 
 **What was tricky.** Nothing.
