@@ -103,3 +103,29 @@ All three cells finished and scored clean against `p3-base`; I merged all three 
 
 ### Wave 2
 3C-2 (IRWB-112-A Pi GLM 5.3 high, -B Pi DeepSeek Flash xhigh): the seven definition memo maps the guide lists, plus `meaningChecks` in `typed/evaluate.ts` (the guide gave that file to the deferred 3B); keep `caseCache`; justify or change `meaning-memo.test.mjs:190`'s identity pin; check that each factory's version names what its closures capture. Generator `IRWB-039/scripts/36-write-briefs-p3w2.py`, launcher `37-launch-p3w2.sh`, base `p3w2-base` on this commit.
+
+## Step 4: 3C-2 merged (DeepSeek; GLM timed out); the census found nothing to delete; phase 3 ends with both measures slightly up
+
+The DeepSeek cell (IRWB-112-B) finished in 26 minutes; the GLM cell (IRWB-112-A) ran its full three hours and timed out (exit 124, last message "OpenAI Responses stream ended before a terminal response event") with only its ticket and design note committed. The user asked why things were taking long while it ran; I proposed merging DeepSeek's version and stopping GLM, and GLM's timeout settled it.
+
+### 3C-2, IRWB-112-B DeepSeek Flash xhigh
+- Score: clean (build, tsc, all suites, baselines no differences, no assertion line removed, no oracle file).
+- The eight definition memo maps deleted (`src/typed`, net −33 lines); each factory builds its definition per call and the registry (3C-1) accepts the equal copy.
+- Five tests pinned object identity, which only the memos gave (`backend.test.mjs` P2.4, `meaning-memo.test.mjs`, `evaluate-analyses.test.mjs`, `lowering.test.mjs`); they now pin version equality, which is what the registry compares, and keep the distinctions that matter (different parameters give different versions; `-0`, `0`, `NaN` and the infinities stay distinct). The guide's "no test should change" was wrong for the reason the lane exists.
+- Validation (`various/02-validate-wave2.txt`): every suite, GPU 31/31, baselines no differences, 378 names.
+
+### Wave 3: the census (`scripts/06-census.mjs`, `various/03-census-report.md`)
+Sixteen framework symbols have no importer, all types. With `declaration: true`, `tsc` accepts unexporting 14 of them (a declaration file may declare a type locally), but most are the public vocabulary of exported functions (`TransformationOptions` of `applyTransformation`; the chain's `Term`, `StepOptions`, `StepReport`, `AttemptTerm`; the spec types `Obligations`, `Requires`, `CrossSpec`). Unexporting them would lower the count without narrowing the API, so I reverted all of them. There was nothing to delete.
+
+### A mistake of mine
+I appended a run of IRWB-099's census script to the validation command; that script writes into IRWB-099's `various/`, so it overwrote phase 2's committed census. Restored with `git checkout` before anything was committed; phase 3's census ran from its own copy.
+
+### Phase 3 in numbers
+| | p3-base | after wave 1 | after wave 2 (final) |
+|---|---:|---:|---:|
+| exported names | 377 | 378 | **378** |
+| lines framework + Typed + Tix | 42,109 | 42,175 | **42,142** |
+
+Both measures are slightly up: wave 1 added `either` (+1 name), the host port and its tests' support (+12 lines in Tix) and the registry rule; wave 2 deleted the memo maps (−33). The lean phase removed real duplication (eight memo maps, a side table, a per-host memo) and fixed a real bug (CUDA verdicts replayed across hosts), but its new concepts cost about what its deletions saved.
+
+**Stop rule (design §8, applied again as the guide recommended): both numbers did not go down, so stop and review before phase 5.** The review question is the round's target: 378 names against ≤ 269, after phases that each moved the count by a few names. Phase 5 needs a census-based estimate before cells are committed.
