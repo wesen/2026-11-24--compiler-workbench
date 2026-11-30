@@ -1,0 +1,11 @@
+{
+ "IRWB-111": {
+  "task": "p3-d",
+  "config": "ds-x",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "xhigh",
+  "round": "p3-d-ds-x",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

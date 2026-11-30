@@ -58,3 +58,29 @@ The standing per-milestone request (quoted in IRWB-083 diary step 1) applies.
 - **The guide first,** as in phases 1 and 2, where the guides found 20 and 24 findings and changed the scope of several lanes each.
 - **The base is tagged only after the guide and the wave 1 briefs are committed** (IRWB-099 diary step 3).
 - **The user declined, for now, the other two phase 2 items** ("just fix checkLowering"); they go to the guide to be placed, not done on their own.
+
+## Step 2: the guide's 28 findings; the user chose a lean phase 3; wave 1 briefed
+
+The guide (Opus, 15,637 words, five probes) found that phase 3's main premise is mostly met: J2 removed the per-hit case regeneration on Typed's path, a warm chess edit costs 60 ms of which the cases' own evaluation is most, and the queries 3B and 3D need cannot be built until a new runtime lane (3R) lets the runtime store values with typed arrays and accessors. It estimated names −9 to +4 for the full phase. I put the choice to the user.
+
+### What I checked
+- **Probe 03:** the meaning check's cases contain `Uint8Array`, a Tix gate's samples `Float64Array`, a `Scheduled` has accessors; `immutable` rejects all three. The getter record proposed for `structuredClone` makes `canonical` and `immutable` throw "IR data cannot contain accessors" (finding 19, confirmed). Elimination: `holds/declared` with parts `[rv32.select:holds/declared, …, spanning:holds/sampled]`.
+- **Probe 02:** one E1 arm on chess, 60.0 and 68.5 ms per edit; 40 subject runs and 1,120 replayed cases per edit; most self time in `typed/evaluate.js`.
+- **`differential.ts`:** `caseDigest` is read only on a hit without `caseInputsKey` (`:239`) but computed on every miss (`:248`).
+
+### The user's decision
+> Question: which scope should phase 3 have (lean deletions first; full as the guide proposes; skip to phase 5)?
+> Answer: "Lean: deletions first (Recommended)"
+
+### The lean plan
+| Wave | Lane | Ticket | Cell |
+|---|---|---|---|
+| 1 | 3C-1, registry content identity; the unread digest | IRWB-109 | Codex Terra low |
+| 1 | 3E, `either` for two checks of one claim | IRWB-110 | Codex Sol medium |
+| 1 | 3D′, manifest table and per-host checkers deleted; host in the CUDA verdict key (finding 18) | IRWB-111 | Pi DeepSeek Flash xhigh |
+| 2 | 3C-2, the eight memo maps deleted (with `meaningChecks`, since 3B is deferred) | IRWB-112-A, -B | Pi GLM 5.3 high; Pi DeepSeek Flash xhigh |
+| 3 | census and cleanup | — | coordinator |
+
+Deferred: 3R, 3B, 3D's queries (until a client needs honest caches, such as Candela specialization, B2) and S2 (it unblocks nothing now: design §12.2 "split where it unblocks lanes"; also finding 28, a full split adds about 30 names). Moved to phase 5: deleting the five paired v6 contracts (finding 13). Not built: F1, the `structuredClone` fix (finding 19). Accepted: under 3E, symbolic selection's certificate rises from `sampled` to `proved` (finding 20).
+
+Generator `IRWB-039/scripts/34-write-briefs-p3w1.py`; launcher `35-launch-p3w1.sh` (all three cells are Codex or Pi). Base `p3-base`, tagged on the commit that holds these briefs.
