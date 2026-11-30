@@ -21,7 +21,6 @@ import { adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
 import {
   checkCudaLowering,
-  createCudaLowering,
   cudaLowering,
   cudaLoweringStep,
   type CudaCheckResult,
@@ -161,20 +160,8 @@ export async function runTixCuda(
   return runCudaUnit(program, fn, lowerTixCuda(program, fn, options).artifact, inputs, options);
 }
 
-// one checked lowering per host the GPU work is sent to (the default host is checkCudaLowering's)
-const checkers = new Map<string, typeof checkCudaLowering>();
-const checkerFor = (host: string | undefined): typeof checkCudaLowering => {
-  if (host === undefined) return checkCudaLowering;
-  let c = checkers.get(host);
-  if (!c)
-    checkers.set(
-      host,
-      (c = createCudaLowering('cuda-remote:sm_121:-O3', (source, f, cases, o) =>
-        runCudaBatch(source, f, cases, { ...o, host }),
-      )),
-    );
-  return c;
-};
+// one checker for every host: the host is one of the ports a check is given (IRWB-111), so the default lowering
+// decides for the host named in its options and `tensor.cuda-meaning`'s verdict key carries it
 
 /**
  * IRWB-070 (F43): run `unit` on `inputs` after checking it, as `tensor.lower-cuda` applied to the program's
@@ -189,7 +176,7 @@ export async function runCudaUnit(
   inputs: CudaInputs,
   options?: CudaRunOptions,
 ): Promise<CudaRun> {
-  const checked = await checkerFor(options?.host).certify(program, fn, unit, options);
+  const checked = await checkCudaLowering.certify(program, fn, unit, options);
   const { source, kernels } = unit.value;
   // the unit's own manifest names the gate choices the program reports (no lookup by the source's hash)
   const [result] = await runCudaBatch(source, selectFunction(program.current.value, fn), [inputs], {

@@ -113,15 +113,30 @@ const Split = defineType<boolean>({
   },
 });
 
+/**
+ * IRWB-111: the computer the GPU batch is sent to; the empty string is the runner's own default host. A verdict is
+ * about one host (`tensor.cuda-meaning`'s `subjectKey`), so a check must be told which one it is deciding for.
+ */
+const CudaHost = defineType<string>({
+  id: 'tensor.cuda-host',
+  version: '1',
+  description: "The GPU the batch runs on; '' is the runner's default",
+  validate(host) {
+    if (typeof host !== 'string') throw Error('Invalid CUDA host');
+  },
+});
+
 export function cudaArtifact(fn: string, source: string, kernels: CudaKernel[] = []): Artifact<CudaUnit> {
   return createArtifact(CudaIR, 'tix-cuda/' + fn, { fn, source, kernels });
 }
 
-/** The parameters of one lowering: the function, fusion choice and optional split-aware schedule. */
+/** The parameters of one lowering: the function, fusion choice, optional split-aware schedule and GPU host. */
 export interface CudaLoweringParams {
   readonly fn: string;
   readonly fuse: boolean;
   readonly split?: boolean;
+  /** The host the checked lowering's batch is sent to; absent is the runner's default (`''` in the ports). */
+  readonly host?: string;
 }
 const ref = (a: Artifact) => ({ artifact: a.id, revision: a.revision });
 const ids = (entities: readonly IREntity[]) => entities.map(e => e.id);
@@ -313,12 +328,12 @@ export function cudaLoweringStep(lowering: Parameters<typeof step>[0]) {
 }
 
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
-  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse, split: Split };
+  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse, split: Split, host: CudaHost };
   const outputs = { subject: CudaIR };
-  const ports = { baseline: TixIR, fn: FunctionName, ...outputs };
+  const ports = { baseline: TixIR, fn: FunctionName, host: CudaHost, ...outputs };
   const invariant = differential<typeof ports, CudaSample, BufferValue>({
     id: 'tensor.cuda-meaning',
-    version: '2',
+    version: '3',
     description:
       'Compare the lowered CUDA function to its current Tix f32 meaning, bit for bit (NaN as a class)',
     inputs: ports,
@@ -348,8 +363,9 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     // The case list depends on the subject only through its modes.
     baselineKey: ({ baseline, fn, subject }) =>
       JSON.stringify([baseline.revision, fn, modesOf(subject.value.kernels)]),
-    subjectKey: (_artifact, _case, { subject }) => JSON.stringify([subject.revision, profile]),
-    async decide({ baseline, fn, subject }, cases, todo) {
+    // IRWB-111: a verdict is about one host as well as one unit; the baseline's outcomes are host-independent.
+    subjectKey: (_artifact, _case, { subject, host }) => JSON.stringify([subject.revision, profile, host]),
+    async decide({ baseline, fn, subject, host }, cases, todo) {
       if (subject.value.fn !== fn)
         return todo.map(() => ({ v: 'disagree', reason: 'CUDA function differs' }));
       const pending = todo.map(i => cases[i]);
@@ -362,7 +378,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
           source,
           f,
           batch.map(c => c.inputs),
-          { ...mode, kernels },
+          { ...mode, kernels, ...(host ? { host } : {}) },
         );
         if (out.length !== batch.length) throw Error('Wrong CUDA response case count');
         batch.forEach((c, i) => results.set(c, out[i]));
@@ -385,7 +401,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
   // transformation below; the runner prepares the unit and verifies it against this (IRWB-061).
   const contract = defineTransformation({
     id: 'tensor.lower-cuda',
-    version: '4',
+    version: '5',
     description: 'A CUDA unit computes the current Tix f32 meaning of its function, checked on the GPU',
     inputs,
     outputs,
@@ -405,6 +421,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
         bindings: {
           baseline: { from: 'inputs', port: 'baseline' },
           fn: { from: 'inputs', port: 'fn' },
+          host: { from: 'inputs', port: 'host' },
           subject: { from: 'outputs', port: 'subject' },
         },
       },
@@ -417,14 +434,20 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
    */
   const lowering = transformation<Module, CudaUnit, {}, CudaLoweringParams>({
     id: 'tensor.lower-cuda',
-    version: '4',
+    version: '5',
     description: 'Lower a Tix function to CUDA, fused or one kernel per statement, and check it on the GPU',
     from: { ir: TixIR, adapter },
     to: { ir: CudaIR, adapter: cudaAdapter },
     relation: 'exact',
     prepare: ({ before, view, params }) => lowerTix(before, view.graph().entities, params),
     bind: ({ before, candidate, params }) => ({
-      inputs: { baseline: before, fn: params.fn, fuse: params.fuse, split: params.split ?? false },
+      inputs: {
+        baseline: before,
+        fn: params.fn,
+        fuse: params.fuse,
+        split: params.split ?? false,
+        host: params.host ?? '',
+      },
       outputs: { subject: candidate },
     }),
     obligations: { ensures: [contract] },
@@ -443,13 +466,18 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     baseline: Artifact<Module>,
     fn: string,
     candidate?: Artifact<CudaUnit>,
-    { fuse = true, split, ...ctx }: LoweringOptions & Pick<RunContext, 'origin' | 'manager' | 'pending'> = {},
+    {
+      fuse = true,
+      split,
+      host,
+      ...ctx
+    }: LoweringOptions & Pick<RunContext, 'origin' | 'manager' | 'pending'> & { host?: string } = {},
   ) => {
     try {
       const o = await run(cudaLoweringStep(candidate ? supplied(candidate) : lowering), baseline, {
         ...ctx,
         manager: ctx.manager ?? new AnalysisManager(),
-        params: { fn, fuse, split },
+        params: { fn, fuse, split, host },
       });
       const verdict: CudaCheckResult =
         'result' in o
@@ -466,7 +494,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     baseline: Artifact<Module>,
     fn: string,
     candidate?: Artifact<CudaUnit>,
-    options?: LoweringOptions & { manager?: AnalysisManager },
+    options?: LoweringOptions & { manager?: AnalysisManager; host?: string },
   ): Promise<CudaCheckResult> => (await verify(baseline, fn, candidate, options)).verdict;
   const certify = async (
     program: TixProgram,

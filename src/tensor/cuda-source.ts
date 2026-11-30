@@ -21,7 +21,6 @@ import {
   type Schedule,
   type ScheduleKernel,
 } from './schedule.js';
-import { sha256 } from '../framework/core/data.js';
 
 const support = String.raw`
 #include <cuda_runtime.h>
@@ -180,12 +179,6 @@ export interface CudaProgram {
   source: string;
   kernels: CudaKernel[];
 }
-
-// The manifests of the sources printed in this process, by the source's hash. `cudaSource` (index.ts) returns the
-// source alone, so a caller that holds only that text finds its manifest here (`emittedKernels`).
-const manifests = new Map<string, CudaKernel[]>();
-/** The manifest of a source this process printed, or undefined for any other text. */
-export const emittedKernels = (source: string): CudaKernel[] | undefined => manifests.get(sha256(source));
 
 function affine(a: Affine, name: (key: string) => string): string {
   const terms = a.terms.map(([key, coefficient]) =>
@@ -903,7 +896,6 @@ function emitProgram(fn: Fn, scheduled: readonly ScheduleKernel[]): CudaProgram 
       ...(k.kind === 'contraction' && { variants: k.variants.length }),
     }),
   );
-  manifests.set(sha256(source), manifest);
   return { source, kernels: manifest };
 }
 

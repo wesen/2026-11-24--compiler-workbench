@@ -13,7 +13,7 @@ import { applyTransformationSync } from '../../dist/framework/passes/index.js';
 import { deserialize, executeSync, serialize } from '../../dist/framework/strategy/index.js';
 import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
 import { decodeCudaCases, runCudaBatch } from '../../dist/tensor/cuda-runtime.js';
-import { emitScheduleProgram, emittedKernels } from '../../dist/tensor/cuda-source.js';
+import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';
 import { decideFusion, fusionEligible, fusionPlan, planFusion } from '../../dist/tensor/fusion.js';
 import * as S from '../../dist/tensor/schedule.js';
 import {
@@ -293,9 +293,12 @@ test('the manifest is printed with the source and names the gates and variants t
     const program = compileTix(read(`../../corpus/tensor/${name}/main.tix`));
     const fn = program.current.value.functions[0];
     for (const fuse of [true, false]) {
+      const emitted = emitScheduleProgram(lowerSchedule(fn, fuse).value);
       const source = cudaSource(program, fn.name, { fuse });
-      const kernels = emittedKernels(source);
-      assert.deepEqual(kernels, emitScheduleProgram(lowerSchedule(fn, fuse).value).kernels);
+      // the source `cudaSource` prints is the one this program carries, with its manifest (IRWB-111: no table
+      // from a source text to a manifest any more)
+      assert.equal(source, emitted.source);
+      const kernels = emitted.kernels;
       // what the manifest says is what the program does: one reported choice per gated kernel, --variant if any
       const reported = [...source.matchAll(/const unsigned char choice = fused_(\w+) \?/g)].map(m => m[1]);
       assert.deepEqual(
@@ -315,11 +318,10 @@ test('the manifest is printed with the source and names the gates and variants t
       if (!fuse) assert.ok(kernels.every(k => k.mapping === 'thread' && !k.gated && !k.variants));
     }
   }
-  assert.equal(emittedKernels('some other text'), undefined);
-  // a source without a manifest is refused before anything is run
+  // a batch without the program's manifest is refused before anything is run (IRWB-111: it is required)
   await assert.rejects(
     runCudaBatch('int main() {}', corpus('softmax'), []),
-    /No manifest for this CUDA source/,
+    /needs the CUDA program's manifest/,
   );
   // the decoder takes the gate names in manifest order
   const response = Buffer.alloc(16 + 8 + 4 + 8 + 2);
