@@ -86,9 +86,9 @@ export function backendTerm(o: BackendTermOptions = {}): SeqTerm {
     step(steps.encode, { relation, params, outputId: o.id }),
   );
   return o.endToEnd
-    ? spanning(
-        term,
-        contractCheck(loweringContract(o.check), {
+    ? spanning(term, {
+        establishes: relation,
+        ...contractCheck(loweringContract(o.check), {
           bind: app => ({ inputs: { program: app.before }, outputs: { image: app.candidate } }),
           // the image's `covers`, over the entity lists the first and last steps' correspondences already hold
           correspondence: app => {
@@ -104,7 +104,7 @@ export function backendTerm(o: BackendTermOptions = {}): SeqTerm {
             );
           },
         }),
-      )
+      })
     : term;
 }
 

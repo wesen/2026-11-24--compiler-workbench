@@ -256,7 +256,6 @@ test(
 
 test(
   'either joins evidence for one claim by verdict priority and strength',
-  { todo: 'IRWB-110' },
   async () => {
     const { either } = await check();
     const identity = ev('unknown', 'declared');
@@ -280,7 +279,7 @@ test(
   },
 );
 
-test('either can decrease in the firstDecided graded order', { todo: 'IRWB-110' }, async () => {
+test('either can decrease in the firstDecided graded order', async () => {
   const { either } = await check();
   const le = (a, b) =>
     a.verdict === 'unknown' ||

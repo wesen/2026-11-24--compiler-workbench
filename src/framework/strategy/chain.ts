@@ -15,8 +15,8 @@
  * `RunContext.pending` prepares every step, leaves its obligations owed and publishes nothing.
  *
  * The outcome is the runner's `Outcome` plus a certificate: where the run started (`input`), what `within`
- * claims are anchored at (`origin`), the result, the composed relation, `all` over the contributing steps'
- * evidence, each step's report, the kept steps' correspondences (`chain`) and their composition, computed when
+ * claims are anchored at (`origin`), the result, the composed relation and its evidence, each step's report,
+ * the kept steps' correspondences (`chain`) and their composition, computed when
  * first read. `composeCertificate` is `seq` stated on certificates. A thrown error is a fault.
  */
 import { driveAsync, driveSync, type Steps } from '../core/steps.js';
@@ -41,11 +41,15 @@ import {
   type CrossTransformation,
   type Transformation,
 } from '../passes/transformation.js';
-import { all, type Check, type Evidence } from '../check/evidence.js';
+import { all, either, type Check, type Evidence } from '../check/evidence.js';
 import { Publication, type Application } from '../check/application.js';
 import { composeRelation, type Relation } from '../relation.js';
 
 type AnyTransformation = Transformation<any, any, any> | CrossTransformation<any, any, any, any>;
+type SpanningCheck = Check<Application<any, any>> & {
+  /** The relation checked from the chain's input to the candidate. */
+  readonly establishes?: Relation;
+};
 
 export interface StepTerm {
   readonly kind: 'step';
@@ -64,7 +68,7 @@ export interface SeqTerm {
   readonly kind: 'seq';
   readonly terms: readonly Term[];
   /** Checks on the chain's input and result (`spanning`). */
-  readonly spanning: readonly Check<Application<any, any>>[];
+  readonly spanning: readonly SpanningCheck[];
 }
 export interface AttemptTerm {
   readonly kind: 'attempt';
@@ -115,7 +119,7 @@ export function attemptStep(
   return { kind: 'attempt', term: 'kind' in t ? t : step(t), tolerate, refusedBy };
 }
 /** The sequence with checks on its input and result. */
-export function spanning(term: SeqTerm, ...checks: readonly Check<Application<any, any>>[]): SeqTerm {
+export function spanning(term: SeqTerm, ...checks: readonly SpanningCheck[]): SeqTerm {
   return { ...term, spanning: [...term.spanning, ...checks] };
 }
 
@@ -188,7 +192,7 @@ function lazyChain(readers: readonly (() => EntityCorrespondence)[]): readonly E
 }
 
 const same = (x: RevisionRef, y: RevisionRef) => x.artifact === y.artifact && x.revision === y.revision;
-/** A chain certificate's evidence is `all('chain', ...)` over its steps: its parts, or the evidence itself. */
+/** Flatten conjunctions and keep alternative evidence grouped. */
 const partsOf = (e: Evidence): readonly Evidence[] =>
   e.claim === 'chain' && e.method === 'all' && e.parts ? e.parts : [e];
 
@@ -246,6 +250,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   let relation: Relation | undefined;
   let current = input;
   let owes: string | undefined;
+  let spanningEvidence: Evidence | undefined;
   let lastPrepared: Prepared | undefined;
   let published = false;
 
@@ -286,14 +291,30 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   const finish = (failure?: Outcome<any, any>): ChainOutcome => {
     const steps = reports.filter(s => s !== undefined);
     const obligations = [...steps.flatMap(s => s.outcome.obligations), ...spanObligations];
-    const evidence = all('chain', ...parts, ...(failure && !('result' in failure) ? [failure.evidence] : []));
+    const composed = relation;
+    const alternatives =
+      spanningEvidence &&
+      composed &&
+      (composed.anchor === 'input' || same(ref(origin), ref(input))) &&
+      spans.every(
+        ({ establishes: r }) =>
+          r?.kind === composed.kind &&
+          r.observe === composed.observe &&
+          r.anchor === composed.anchor &&
+          (r.kind !== 'within' || (composed.kind === 'within' && r.bound === composed.bound)),
+      )
+        ? either('chain', all('steps', ...parts), spanningEvidence)
+        : undefined;
+    // A refusal still reports the verdict of the required obligations in the outcome.
+    const lastPart = spanningEvidence ?? (failure && !('result' in failure) ? failure.evidence : undefined);
+    const evidence = (!failure && alternatives) || all('chain', ...parts, ...(lastPart ? [lastPart] : []));
     const cert = certificate(
       {
         origin: ref(origin),
         input: ref(input),
         ...(!failure || 'result' in failure ? { result: ref(current) } : {}),
         relation,
-        evidence,
+        evidence: alternatives ?? evidence,
         steps,
       },
       lazyChain(kept.map(r => () => r.correspondence!)),
@@ -417,17 +438,16 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       };
       const spanParts: Evidence[] = [];
       const { refusal } = yield* dischargeChecks(spans, app, spanObligations, spanParts);
-      const evidence = all('spanning', ...spanParts);
+      spanningEvidence = all('spanning', ...spanParts);
       if (refusal)
         return finish({
-          status: evidence.verdict === 'fails' ? 'rejected' : 'undecided',
-          evidence,
+          status: spanningEvidence.verdict === 'fails' ? 'rejected' : 'undecided',
+          evidence: spanningEvidence,
           candidate: current,
           obligations: spanObligations,
           error: refusal.error,
           refused: { phase: 'ensures', id: refusal.id },
         });
-      parts.push(evidence);
       for (const record of spanPublication.prepared) held.hold(record);
     }
     if (fused && owes === undefined && lastPrepared) current = lastPrepared.publish(held);
