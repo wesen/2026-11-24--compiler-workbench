@@ -340,3 +340,127 @@ Compare the reported strengths with the two underlying groups and verify that no
 ### Code review instructions
 
 Build and rerun guide probes 03 and 04 and the focused test files.
+
+## Step 8 · Commit the implementation and start the acceptance runs
+
+The compiler changes landed at `5eaf1d4`. The read-only baselines and CPU suite runs are in dedicated tmux sessions.
+
+### Prompt Context
+
+See step 1. Commit working code as you go and cover the named suites.
+
+### What I did
+
+Committed the three source changes, enabled the five regressions, and started `irwb110-baselines` and `irwb110-cpu`. The CPU session runs `node --test --test-reporter=tap` once per requested suite with files selected by `rg --files tests/<suite> -g '*.test.mjs' -g '!*-gpu.test.mjs'`. The baseline session invokes the IRWB-039 script in check mode after the build.
+
+### Why
+
+Separate runs preserve per-suite counts and allow the full corpus check to proceed alongside them.
+
+### What worked
+
+The framework run finished with 250 passes, zero failures and the existing round TODO. The implementation commit succeeded.
+
+### What didn't work
+
+The sandboxed `tmux list-sessions -F '#{session_name}' | rg '^irwb110-'` returned `error connecting to /tmp/tmux-1000/default (Operation not permitted)`. The escalated query found both sessions.
+
+### What I learned
+
+The isolated Node runner supplies the individual test diagnostics under escalation.
+
+### What was tricky
+
+The baseline compares emitted CUDA source by CPU. GPU tests and the remote CUDA runner are excluded.
+
+### What warrants a second pair of eyes
+
+Check the baseline exit status and per-suite totals in the final report.
+
+### Code review instructions
+
+Review `git show 5eaf1d4` and the baseline command in the report. Compare the framework totals with the passed and TODO entries in the TAP summary.
+
+## Step 9 · Verify the corpus against the oracle
+
+The baseline script reported no differences and exited successfully.
+
+### Prompt Context
+
+See step 1. Compare against the checked-in oracle in read-only mode.
+
+### What I did
+
+After the build, ran:
+
+```sh
+node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check
+```
+
+### Why
+
+The individual certificate tests do not check every emitted image, implementation trace and Tix revision.
+
+### What worked
+
+The script printed `no differences from …/various/baselines/main.json` and exited 0.
+
+### What didn't work
+
+No failures in this step.
+
+### What I learned
+
+The certificate change does not affect the sampled execution counts, emitted CUDA sources, image hashes, edit records or Tix revisions verified by the oracle.
+
+### What was tricky
+
+The script also prints an informational timing. Its comparison deliberately ignores timing.
+
+### What warrants a second pair of eyes
+
+Confirm that the baseline path is the checked-in `main.json` and the script ran with `check`.
+
+### Code review instructions
+
+Run the command above after `npm run build`. Check for exit 0 and the `no differences` output.
+
+## Step 10 · Finish the CPU verification and record the handoff
+
+All five CPU suites completed with exit 0. The final report records the test and census deltas and the exact acceptance commands.
+
+### Prompt Context
+
+See step 1. End with a report, suite counts and a working last commit.
+
+### What I did
+
+Read each TAP summary, checked the generated report against the results, and completed the docmgr tasks. Removed the temporary test logs after recording their counts.
+
+### Why
+
+The separate TAP summaries distinguish real failures, opt-in skips and the pre-existing round-wide TODO.
+
+### What worked
+
+Framework passed 250 tests with one TODO. Typed passed 272 with two opt-in skips. Workbench passed 35 with one opt-in skip. Stdlib passed 93 and Tix CPU passed 106. Zero tests failed. The scoped Prettier check and `git diff --check` passed.
+
+### What didn't work
+
+No failures in this step.
+
+### What I learned
+
+The skip markers belong to existing opt-in Candela tests. Every new regression ran and passed.
+
+### What was tricky
+
+The framework TAP output marks the existing census target `not ok ... # TODO`. The summary separates it from the zero failures.
+
+### What warrants a second pair of eyes
+
+Check the report's before and after counts, test inventory and interpretation of the symbolic increase.
+
+### Code review instructions
+
+Review `5eaf1d4` for source and test changes and the verification report for the acceptance commands. The final commit adds ticket documentation only.

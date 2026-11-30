@@ -7,7 +7,13 @@ Topics:
 DocType: design-doc
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://src/framework/check/evidence.ts
+      Note: Same-claim evidence join and laws
+    - Path: repo://src/framework/strategy/chain.ts
+      Note: Relation matching and certificate construction
+    - Path: repo://src/typed/backend/chain.ts
+      Note: Input-anchored Typed run declaration
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-11-29T20:43:30.782251872-05:00
