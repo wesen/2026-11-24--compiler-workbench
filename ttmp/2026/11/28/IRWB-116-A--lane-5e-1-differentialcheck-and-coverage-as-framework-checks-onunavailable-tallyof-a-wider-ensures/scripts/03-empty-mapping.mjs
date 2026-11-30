@@ -34,3 +34,11 @@ const m = new C.AnalysisManager();
 const o2 = await T.applyOutcome(t([def]), r0, { manager: m });
 console.log('contract:', o2.status, JSON.stringify(m.snapshot().executions.at(-1).checks.map(c => [c.phase, c.evidence])));
 console.log('runner correspondence:', JSON.stringify(o.result?.correspondence));
+// every coverage value on the runner-completed record (the producer's empty list), and on a supplied empty one
+for (const coverage of ['nonempty', 'partial', 'source', 'target', 'both']) {
+  const check = correspondence =>
+    K.coverage({ id: 'c', relation: 'r', coverage, from: L.ExpressionIR, to: StackIR, ...(correspondence ? { correspondence } : {}) });
+  const completed = await T.applyOutcome(t([check()]), r0);
+  const supplied = await T.applyOutcome(t([check(app => ({ ...app.correspondence, entries: [] }))]), r0);
+  console.log(`${coverage}: completed ${completed.status}; supplied empty ${supplied.status} ${supplied.obligations[0].check.reason ?? ''}`);
+}

@@ -205,10 +205,13 @@ check may first see an unvalidated value. The five domain adapters' `validate` i
 - The structural types of 2.3 and `CoverageRequirement` of 2.4 are module-local (not exported): callers pass object
   literals, and the declaration emit keeps a module-local interface. The lane adds five declarations, as the guide
   estimated: `differentialCheck`, `DifferentialCheck`, `coverage`, `tallyOf`, `correspondenceFailure`.
-- **`nonempty` is vacuous on runner-built records** (probe `scripts/03-empty-mapping.mjs`). The runner completes a
-  producer's correspondence over both entity lists (an unmapped entity gets a `removed` or `inserted` entry), and
-  `checkCoverage`'s `empty` means "no entry names an entity", so a completed record is never empty. The coverage
-  check and the manager agree on this (tested under all five coverage values); `nonempty` refuses only a supplied
-  correspondence with no entries, which the test builds through the option both forms take. This narrows guide 2.8
-  and finding 13: what remains substantive of a requirement on the runner's path is the entity-list comparison
-  (`source`, `target`, `both` coverage, and the type's entities against the projection).
+- **Every coverage value is vacuous on runner-built records** (probe `scripts/03-empty-mapping.mjs`, output beside
+  it). The runner completes a producer's correspondence over both entity lists (an unmapped entity gets a `removed`
+  or `inserted` entry), so every listed entity appears in some entry: `checkCoverage`'s `empty` ("no entry names an
+  entity") and its `source`/`target` ("some listed entity is in no entry") cannot hold. With the producer's empty
+  list, all five values accept, in the manager and in the coverage check alike; with a supplied correspondence of
+  no entries, `partial` accepts and the other four refuse with the manager's messages. This narrows guide 2.8 and
+  finding 13: on the runner's path, what a requirement still checks is the exact revisions and the entity lists
+  against the IR types' `entities` (an entity the type declares but the adapter does not project, or the reverse),
+  and, on one IR type, that no entry deletes or inserts a surviving entity. Coverage bites only on a correspondence
+  supplied through the option (a spanning check's), or one built outside the runner.
