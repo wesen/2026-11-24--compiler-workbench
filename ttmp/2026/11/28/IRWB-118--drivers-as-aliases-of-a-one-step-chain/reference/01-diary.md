@@ -136,3 +136,83 @@ Check the pending-store diagnostic, null params, and the option mapping in gener
 ### Code review instructions
 
 Read the design note beside this diary and inspect `runSteps`, `prepareApplication`, and the current four overload sets.
+
+## Step 3 — Commit the design and measure the starting revision
+
+The design is committed as `e045c75`. The original source and tests were still in place for the initial counts.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Ran `npm run build` and `node --test tests/framework/c0-laws.test.mjs` after dependency installation, then recorded the two framework counts.
+
+### Why
+
+The count from the actual law test distinguishes framework declarations from names in the public barrel.
+
+### What worked
+
+The build passed, and the census test passed all 12 cases. It printed `framework declarations: 379` and `public barrel names: 186`.
+
+### What didn't work
+
+The sandboxed `git add "$T"` failed with `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/p5-b2-sm-irwb-118/index.lock': Read-only file system`. The escalated add and commit succeeded.
+
+### What I learned
+
+The Git index for this worktree needs an escalated write. The repository's Node 24 test runner works with normal child process permissions.
+
+### What was tricky
+
+The first census test needs built output even though the count itself reads sources.
+
+### What warrants a second pair of eyes
+
+Use the same count test and line counting method after the move.
+
+### Code review instructions
+
+Inspect commit `e045c75` for the design-only checkpoint.
+
+## Step 4 — Extend the equivalence law
+
+The nine fixtures now exercise the throwing drivers in both modes. The existing outcome and certificate assertions remain, with an extra key comparison to detect a leaked certificate.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Extended `tests/framework/c2-chain.test.mjs` and added explicit diagnostics and null-parameter cases. Ran `node --test tests/framework/c2-chain.test.mjs` against the original implementation.
+
+### Why
+
+Testing before the move establishes the API these aliases must preserve, including owed results and refusal errors.
+
+### What worked
+
+All 18 table rows passed, as did the null-parameter case.
+
+### What didn't work
+
+The first run had one failing assertion. The test expected `Pass c2.cse: a pending application publishes nothing; give it no store`, and the runner returned `[badResult] Pass c2.cse: a pending application publishes nothing; give it no store`. I corrected the new test to pin the complete pre-existing message.
+
+### What I learned
+
+`PassError` prefixes the message with its code. A new check can compare that full message without depending on an error stack.
+
+### What was tricky
+
+A synchronous driver meeting a promise is a fault. The same fixture is accepted by the asynchronous driver.
+
+### What warrants a second pair of eyes
+
+Check both result-bearing and refusal rows through the throwing aliases.
+
+### Code review instructions
+
+Review the table loop and the two focused cases near the end of `tests/framework/c2-chain.test.mjs`.
