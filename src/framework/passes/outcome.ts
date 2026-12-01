@@ -14,9 +14,8 @@
  * a store refusal, a contract that could not begin verification.
  *
  * `orThrow` is today's behaviour: the result, or the very `PassError` today's runner throws (its code, message,
- * evidence and cause), which each non-accepted outcome carries. The throwing aliases are `orThrow` over the runner's
- * outcome, so callers can choose the throwing form (`applyOutcome`/`applyOutcomeSync` are that outcome without the
- * certificate the chain adds).
+ * evidence and cause), which each non-accepted outcome carries. The throwing aliases are `orThrow` over
+ * `run`/`runSync` of one step, so callers can choose the throwing form.
  */
 import type { Artifact } from '../core/types.js';
 import type { Evidence } from '../check/evidence.js';

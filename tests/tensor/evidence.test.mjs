@@ -9,10 +9,20 @@ import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
 import { meaningGate } from '../../dist/tensor/contract.js';
 import { splitPass } from '../../dist/tensor/passes.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
-import {
-  applyOutcomeSync,
-  applyTransformationSync,
-} from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { runSync, step } from '../../dist/framework/strategy/index.js';
+
+/**
+ * One step of `t` under the synchronous driver, without the chain's certificate: what the deleted
+ * `applyOutcomeSync` gave (IRWB-121, 5P-2).
+ */
+const outcomeOf = (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = runSync(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
 
 const run = (p, pass, rule) =>
   applyTransformationSync(pass, p.current, {
@@ -50,10 +60,16 @@ test('the gate agrees on a legal split and differs on a mutant, under both rules
     assert.ok(bad.detail.disagree > 0);
     assert.match(bad.reason, /at \[0\] expected/);
     // the application statuses the runner derives from those verdicts
-    assert.equal(applyOutcomeSync(splitPass, p.current, { inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) } }).status, 'accepted');
     assert.equal(
-      applyOutcomeSync(addsFour, p.current, { inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) } })
-        .status,
+      outcomeOf(splitPass, p.current, {
+        inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) },
+      }).status,
+      'accepted',
+    );
+    assert.equal(
+      outcomeOf(addsFour, p.current, {
+        inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) },
+      }).status,
       'rejected',
     );
   }
@@ -92,7 +108,7 @@ test('D5: no conclusive case is unknown under the running rule, a decided reject
   assert.deepEqual(gateRunning.counts, { unit: 'case', holds: 0, fails: 0, unknown: 21 });
   assert.equal(gateRunning.strength, 'sampled');
   // the application is undecided and publishes nothing; today's driver still throws the same error
-  const outcome = applyOutcomeSync(splitPass, p.current, {
+  const outcome = outcomeOf(splitPass, p.current, {
     inputs: { origin: p.origin, toleranceRule: 'running' },
   });
   assert.equal(outcome.status, 'undecided');

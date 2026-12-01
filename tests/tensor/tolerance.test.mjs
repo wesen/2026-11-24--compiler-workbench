@@ -8,11 +8,24 @@ import { cases, meaningGate, runningVerdict, seed } from '../../dist/tensor/cont
 import { evaluate, evaluateBounded } from '../../dist/tensor/evaluate.js';
 import { constantBound, opBound, sumBound, U } from '../../dist/tensor/error-bound.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyOutcomeSync, applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { runSync, step } from '../../dist/framework/strategy/index.js';
 import { createIRArtifact } from '../../dist/framework/ir/index.js';
 import { seededRandom } from '../../dist/framework/contracts/index.js';
 import { adapter, TixIR } from '../../dist/tensor/ir.js';
 import { CLASSES, legal, mutants } from './mutants.mjs';
+
+/**
+ * One step of `t` under the synchronous driver, without the chain's certificate: what the deleted
+ * `applyOutcomeSync` gave (IRWB-121, 5P-2).
+ */
+const outcomeOf = (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = runSync(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
 
 const PROGRAMS = ['attention', 'conv2d', 'layernorm', 'matmul', 'mlp', 'softmax'];
 const corpus = name => compileTix(fs.readFileSync(`corpus/tensor/${name}/main.tix`, 'utf8'));
@@ -21,7 +34,10 @@ const checked = (p, pass, relation, rule) => {
   return applyTransformationSync(
     {
       ...pass,
-      obligations: { ...pass.obligations, ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }] },
+      obligations: {
+        ...pass.obligations,
+        ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }],
+      },
     },
     p.current,
   );
@@ -96,7 +112,10 @@ test('every corpus pass accepted under the fixed rule is accepted under the runn
   for (const name of PROGRAMS) {
     const p = corpus(name);
     for (const passes of [['split-sum'], ['inline'], ['inline', 'split-sum'], ['split-sum', 'inline']]) {
-      assert.ok(optimizeTix(p, passes).steps.every(s => s.accepted), `${name} ${passes} (fixed)`);
+      assert.ok(
+        optimizeTix(p, passes).steps.every(s => s.accepted),
+        `${name} ${passes} (fixed)`,
+      );
       // the same sequence through the passes' own obligation, with the rule as an application input
       let current = p.current;
       for (const pass of passes)
@@ -145,7 +164,7 @@ test('non-finite references: a case the fixed rule does not sample is compared, 
   // `unknown`, the application is undecided, and the candidate is not published (a rejection publishes nothing
   // either, so the published revisions are the same)
   const never = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=(sum(k)x[i,k])/(x[i,0]-x[i,0]);return y;}');
-  const outcome = applyOutcomeSync(splitPass, never.current, {
+  const outcome = outcomeOf(splitPass, never.current, {
     inputs: { origin: never.origin, toleranceRule: 'running' },
   });
   assert.equal(outcome.status, 'undecided');
@@ -166,12 +185,18 @@ test('mutants: every class has members on the corpus, sites are stable, and each
     const p = corpus(name);
     const base = optimizeTix(p, ['split-sum']).program.current.value.functions[0];
     const list = mutants(base);
-    assert.deepEqual(list.map(m => m.site + m.op), mutants(base).map(m => m.site + m.op));
+    assert.deepEqual(
+      list.map(m => m.site + m.op),
+      mutants(base).map(m => m.site + m.op),
+    );
     for (const m of list) {
       count[m.cls] = (count[m.cls] ?? 0) + 1;
       assert.notDeepEqual(m.fn, base, `${name} ${m.op} ${m.site}`);
     }
   }
   assert.deepEqual(Object.keys(count).sort(), [...CLASSES].sort());
-  assert.equal(Object.values(count).reduce((a, b) => a + b), 903);
+  assert.equal(
+    Object.values(count).reduce((a, b) => a + b),
+    903,
+  );
 });

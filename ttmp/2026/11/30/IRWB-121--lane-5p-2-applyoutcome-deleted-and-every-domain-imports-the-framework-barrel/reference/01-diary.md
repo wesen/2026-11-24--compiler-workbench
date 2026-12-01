@@ -134,3 +134,100 @@ the third test cannot audit. The design note resolves it by expanding namespaces
 
 Read the design note first; it names each alternative that was rejected. The design note is the only file this
 step changes apart from the ticket's own documents.
+
+## Step 2 — Part 1 implemented: the two aliases deleted, the eight test files on the chain, and one surprise about the origin
+
+Part 1 is done and verified: `applyOutcome`/`applyOutcomeSync` are gone from `strategy/chain.ts` and
+`passes/index.ts`, `applyTransformation*` drive `applySteps` themselves, the eight test files run one step of the
+chain through a three-line helper, the framework suite passes (34 files), `npm run check` is clean and the oracle
+prints `no differences`.
+
+### What I did
+
+1. `src/framework/strategy/chain.ts`: deleted `applyOutcome` (3 signatures + body) and `applyOutcomeSync`;
+   `applyTransformation` is now `orThrow(await driveAsync(applySteps(t, before, options)))` and
+   `applyTransformationSync` `orThrow(driveSync(applySteps(t, before, options), \`Pass ${t.id}\`))`, so the
+   `Pass <id>` label of the synchronous driver is unchanged. `applySteps` stays.
+2. `src/framework/passes/index.ts`: the re-export list is now one line, `applyTransformation` and
+   `applyTransformationSync`.
+3. `src/framework/passes/outcome.ts`: the header comment now says the throwing aliases are `orThrow` over
+   `run`/`runSync` of one step.
+4. `src/workbench/checked.ts` and `tools/audit-preservation.mjs`: their comments stop naming `applyOutcome*`.
+5. The eight test files: each got the same local helper, and its calls were replaced by it:
+
+```js
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = await run(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
+```
+
+   with a `runSync` twin where the file used the synchronous driver (`decision`, `c5-obligations`,
+   `tensor/evidence`, `tensor/tolerance`) and one `sync` flag in `c1-evidence`. Two places in `c2-chain` carry
+   the same helpers as `outcomeOf`/`outcomeOfSync`.
+
+### Why
+
+The brief's part 1: the aliases have no `src/` caller, and every remaining caller is a test that can use the
+chain's `run`/`runSync` directly, which is the one runner (guide section 6.1's target).
+
+### What worked
+
+- `run`/`runSync` of `step(t, { also: ensures, outputId, params })` with `{ ...ctx, params }` reproduces the
+  deleted drivers exactly, including the synchronous driver's `Pass <id>` label (5B-1's unit law and 5B-2's
+  labels).
+- The oracle: `no differences from …/various/baselines/main.json`, `timing: inline on attention 0.562 -> 0.54 ms
+  per application` (54 s).
+- Framework declarations fell from 373 to **371** (two functions), the barrel is unchanged at 184 names, lines
+  42,347 → 42,303.
+
+### What didn't work
+
+- The helper in `c1-evidence.test.mjs` was first written without `async`, so it destructured a promise:
+
+```
+ℹ pass 6
+ℹ fail 2
+  AssertionError [ERR_ASSERTION]: eligible refuses
+  + actual - expected
+  + undefined
+  - 'ineligible'
+      at tests/framework/c1-evidence.test.mjs:496:12
+```
+
+  Fix: make it `async` and `await run(...)`, and `await` the second (synchronous-driver) call too.
+- The design note's first draft expected `c2-chain` test 6 (`assert.deepEqual(seen.inputs, {})`) to change. It
+  did not: `runChain` builds `{ ...ctx.inputs, origin }` for the *spanning* application only and hands a step's
+  application `inputs: ctx.inputs` unchanged, so a bare step still sees `{}` with `origin` in the run's context.
+  I corrected the design note in the same commit rather than leave a wrong prediction in it.
+
+### What I learned
+
+- Guide section 2.3's "difference 4" (the origin in `inputs`) is narrower in the merged code than in the guide's
+  text: it is the spanning application's `inputs`, not every application's.
+- Two tests had the deleted driver as their *subject*, not just as a convenience:
+  `c2-chain`'s "bare-step unit law" table and `c5-obligations`' 5E-7 list. Both now assert the chain against
+  itself (its own law) and the throwing alias against the chain; the driver-vs-chain field comparisons have no
+  subject left. Nothing else changed in either file.
+
+### What was tricky
+
+Keeping "each assertion keeps what it asserts" in a test whose subject is a deleted function. I chose to keep
+every case of the table and every assertion that still has two sides (the chain's status and certificate, the
+throwing alias's result or error), and to drop only the comparisons against the deleted outcome.
+
+### What warrants a second pair of eyes
+
+- The trimmed `c2-chain` unit-law loop (it no longer compares `Object.keys` of two outcomes) and the two entries
+  dropped from the 5E-7 list.
+- The helper's `{ ...ctx, params }`: `params` is passed both on the step term and on the run context, exactly as
+  `applySteps` did, so an explicit `null` stays `null` (`c2-chain`'s null-parameter test passes).
+
+### Code review instructions
+
+`git show <this commit> -- src/framework tests tools` and read the eight helpers first; each is the same three
+lines. Then check the two trimmed tests against the reasoning above. The baselines were run after `npm run
+build` at this state.
