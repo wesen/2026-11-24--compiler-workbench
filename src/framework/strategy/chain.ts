@@ -19,7 +19,10 @@
  * the kept steps' correspondences (`chain`) and their composition, computed when
  * first read. `composeCertificate` is `seq` stated on certificates. A thrown error is a fault.
  */
-import { driveAsync, driveSync, type Steps } from '../core/steps.js';
+import { driveAsync, driveSync, wait, type Steps } from '../core/steps.js';
+import { fingerprint, immutable } from '../core/data.js';
+import type { Cost, Observation } from '../measure/index.js';
+import { rank } from './choose.js';
 import type { Artifact } from '../core/types.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
 import {
@@ -28,7 +31,7 @@ import {
   type IRStore,
   type RevisionRef,
 } from '../ir/index.js';
-import { PassError, type Needs } from '../passes/define-pass.js';
+import { PassError, publishAccepted, type Needs } from '../passes/define-pass.js';
 import { orThrow, type Outcome } from '../passes/outcome.js';
 import {
   dischargeChecks,
@@ -54,6 +57,7 @@ type SpanningCheck = Check<Application<any, any>> & {
 
 export interface StepTerm {
   readonly kind: 'step';
+  readonly decider?: Decider<any, any>;
   readonly id: string;
   readonly transformation: AnyTransformation;
   readonly relation: Relation;
@@ -78,7 +82,68 @@ export interface AttemptTerm {
   readonly refusedBy?: readonly NonNullable<Outcome<any>['refused']>['phase'][];
 }
 type RefusalStatus = Extract<Outcome<any>['status'], 'ineligible' | 'rejected' | 'undecided'>;
-export type Term = StepTerm | SeqTerm | AttemptTerm;
+export interface Alternative {
+  readonly name: string;
+  readonly term: Term;
+}
+export interface Proposer {
+  readonly id: string;
+  readonly version: string;
+  alternatives(current: Artifact<any>): readonly Alternative[];
+}
+export interface ChooseOptions {
+  readonly margin?: number;
+  readonly alpha?: number;
+  readonly looks?: readonly number[];
+}
+export interface ChooseTerm {
+  readonly kind: 'choose';
+  readonly id: string;
+  readonly alternatives: readonly Alternative[] | Proposer;
+  readonly cost: Cost<any>;
+  readonly options: ChooseOptions;
+}
+export type Term = StepTerm | SeqTerm | AttemptTerm | ChooseTerm;
+
+export function choose(
+  id: string,
+  alternatives: ChooseTerm['alternatives'],
+  cost: Cost<any>,
+  options: ChooseOptions = {},
+): ChooseTerm {
+  return { kind: 'choose', id, alternatives, cost, options };
+}
+export interface Decider<S, P> {
+  readonly id: string;
+  readonly version: string;
+  decide(input: Artifact<S>): P | Promise<P>;
+}
+export function bind<S, P>(
+  decider: Decider<S, P>,
+  t: Transformation<S, any, P> | CrossTransformation<S, any, any, P>,
+  options: StepOptions = {},
+): StepTerm {
+  return { ...step(t, options), decider };
+}
+export interface ChoiceRecord {
+  readonly id: string;
+  readonly cost: Pick<Cost<any>, 'id' | 'version' | 'unit' | 'kind'>;
+  readonly proposer?: string;
+  readonly incumbent: string;
+  readonly chosen: string;
+  readonly reason: 'faster' | 'incumbent-not-beaten' | 'only-one-accepted' | 'none-accepted' | 'pending';
+  readonly alternatives: readonly {
+    readonly name: string;
+    readonly status: Outcome<any>['status'];
+    readonly result?: RevisionRef;
+    readonly relation: Relation | undefined;
+    readonly refusal?: string;
+    readonly evidence?: Evidence;
+    readonly observation?: Observation;
+  }[];
+  readonly comparisons: readonly Evidence[];
+  readonly looks: number;
+}
 
 export interface StepOptions {
   /** The step's relation; absent, today's spelling on `observe` (`relationOf`). */
@@ -94,12 +159,20 @@ export interface StepOptions {
 }
 export function step(t: AnyTransformation, options: StepOptions = {}): StepTerm {
   const { observe, ...rest } = options;
+  const relation =
+    options.relation === undefined
+      ? observe === undefined
+        ? t.claimed
+        : { ...t.claimed, observe }
+      : options.relation;
+  if (relation?.kind !== 'exact' && relation?.kind !== 'within')
+    throw new Error(`Pass ${t.id} must declare its relation`);
   return {
     ...rest,
     kind: 'step',
     id: t.id,
     transformation: t,
-    relation: options.relation ?? (observe === undefined ? t.claimed : { ...t.claimed, observe }),
+    relation,
   };
 }
 const asTerm = (x: Term | AnyTransformation): Term => ('kind' in x ? x : step(x));
@@ -143,6 +216,7 @@ export interface RunContext {
 }
 
 export interface StepReport {
+  readonly decided?: { readonly by: string; readonly params: string; readonly value: unknown };
   readonly id: string;
   readonly status: Outcome<any>['status'];
   readonly evidence: Evidence;
@@ -150,6 +224,7 @@ export interface StepReport {
   readonly correspondence?: EntityCorrespondence;
 }
 export interface Certificate {
+  readonly choices?: readonly ChoiceRecord[];
   /** What `within` claims are anchored at (`RunContext.origin`, default the input). */
   readonly origin: RevisionRef;
   /** Where the run started. */
@@ -167,7 +242,7 @@ type ChainOutcome = Outcome<any, any> & { readonly certificate: Certificate };
 type Prepared = PreparedApplication<any>;
 
 const ref = (a: Artifact): RevisionRef => ({ artifact: a.id, revision: a.revision });
-const flatten = (term: Term): (StepTerm | AttemptTerm)[] =>
+const flatten = (term: Term): (StepTerm | AttemptTerm | ChooseTerm)[] =>
   term.kind === 'seq' ? term.terms.flatMap(flatten) : [term];
 
 function certificate(
@@ -207,6 +282,7 @@ export function composeCertificate(a: Certificate, b: Certificate): Certificate 
   if (b.relation?.kind === 'within' && !same(a.origin, b.origin)) return undefined;
   return certificate(
     {
+      ...((a.choices || b.choices) && { choices: [...(a.choices ?? []), ...(b.choices ?? [])] }),
       origin: a.origin,
       input: a.input,
       ...(a.result && b.result ? { result: b.result } : {}),
@@ -224,7 +300,147 @@ export function composeCertificate(a: Certificate, b: Certificate): Certificate 
   );
 }
 
-function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOutcome> {
+/** Checked applications whose records and preservation claims still belong to a speculative path. */
+class Branch extends Publication {
+  private readonly phases: Prepared[] = [];
+  track(phase: Prepared) {
+    this.phases.push(phase);
+  }
+  take(phase: Prepared) {
+    this.track(phase);
+    for (const record of phase.app.publication.prepared) this.hold(record);
+  }
+  adopt(other: Branch) {
+    this.phases.push(...other.phases);
+    for (const record of other.prepared) this.hold(record);
+  }
+  override rollback(reason: string) {
+    super.rollback(reason);
+    for (const phase of this.phases) phase.close();
+  }
+}
+
+type RunnerContext = RunContext & { readonly sync?: boolean; readonly branch?: Branch };
+
+function* runChoice(
+  term: ChooseTerm,
+  input: Artifact,
+  ctx: RunnerContext,
+  selected: Branch,
+): Steps<ChainOutcome> {
+  const { cost, alternatives } = term;
+  if (ctx.sync && cost.kind === 'sampled')
+    throw new Error(`Sampled cost ${cost.id} requires the asynchronous driver`);
+  const proposer = 'alternatives' in alternatives ? alternatives : undefined;
+  const proposed = 'alternatives' in alternatives ? alternatives.alternatives(input) : alternatives;
+  if (!proposed.length) throw new Error(`Choice ${term.id} needs an incumbent`);
+  const branches: Branch[] = [];
+  const outcomes: ChainOutcome[] = [];
+  const accepted: { index: number; artifact: Artifact }[] = [];
+  let kept: Branch | undefined;
+  const timings = new Map<StepReport, number>();
+  try {
+    for (const alternative of proposed) {
+      const branch = new Branch();
+      branches.push(branch);
+      const outcome = yield* runChain(alternative.term, input, {
+        ...ctx,
+        store: undefined,
+        branch,
+        onStep:
+          ctx.onStep &&
+          ((report, ms) => {
+            timings.set(report, ms);
+          }),
+      });
+      outcomes.push(outcome);
+      if (outcome.status === 'accepted' || outcome.status === 'unchanged')
+        accepted.push({ index: outcomes.length - 1, artifact: outcome.result.artifact });
+      if (
+        ctx.pending ||
+        (outcomes.length === 1 && 'result' in outcome && outcome.result.pending !== undefined)
+      )
+        break;
+    }
+    const pending = ctx.pending || ('result' in outcomes[0] && outcomes[0].result.pending !== undefined);
+    const ranked =
+      !pending && accepted.length > 1
+        ? yield* rank(
+            cost,
+            accepted.map(a => a.artifact),
+            term.options,
+          )
+        : undefined;
+    const index = pending ? 0 : (accepted[ranked?.winner ?? 0]?.index ?? 0);
+    const winner = outcomes[index];
+    const observations = new Map(accepted.map((a, i) => [a.index, ranked?.observations[i]]));
+    const record: ChoiceRecord = {
+      id: term.id,
+      cost: { id: cost.id, version: cost.version, kind: cost.kind, unit: cost.unit },
+      ...(proposer && { proposer: `${proposer.id}@${proposer.version}` }),
+      incumbent: proposed[0].name,
+      chosen: proposed[index].name,
+      reason: pending
+        ? 'pending'
+        : !accepted.length
+          ? 'none-accepted'
+          : !ranked
+            ? 'only-one-accepted'
+            : ranked.winner
+              ? 'faster'
+              : 'incumbent-not-beaten',
+      comparisons: ranked?.comparisons ?? [],
+      looks: ranked?.looks ?? 0,
+      alternatives: outcomes.map((outcome, i) => {
+        const alt = proposed[i];
+        const cert = outcome.certificate;
+        const observation = observations.get(i);
+        const refusal = outcome.refused;
+        const evidence =
+          refusal &&
+          outcome.obligations.findLast(o => o.id === refusal.id && o.phase === refusal.phase)?.check;
+        return {
+          name: alt.name,
+          status: outcome.status,
+          relation: cert.relation ?? (alt.term.kind === 'step' ? alt.term.relation : undefined),
+          ...(cert.result && { result: cert.result }),
+          ...(outcome.status !== 'accepted' &&
+            outcome.status !== 'unchanged' && {
+              refusal: 'error' in outcome ? outcome.error.message : outcome.result.pending,
+              evidence: evidence ?? outcome.evidence,
+            }),
+          ...(observation && { observation }),
+        };
+      }),
+    };
+    if (!pending && accepted.length) {
+      kept = branches[index];
+      selected.adopt(kept);
+    }
+    const cert = winner.certificate;
+    for (const report of cert.steps) ctx.onStep?.(report, timings.get(report)!);
+    // Keep the correspondence lazy even when a choice is the outermost term.
+    return {
+      ...winner,
+      certificate: certificate(
+        {
+          input: cert.input,
+          origin: cert.origin,
+          relation: cert.relation,
+          evidence: cert.evidence,
+          steps: cert.steps,
+          choices: [...(cert.choices ?? []), record],
+          ...(!cert.result ? {} : { result: cert.result }),
+        },
+        cert.chain,
+      ),
+    };
+  } finally {
+    for (const branch of branches) if (branch !== kept) branch.rollback('Alternative was not selected');
+  }
+}
+
+function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<ChainOutcome> {
   const origin = ctx.origin ?? input;
   const inputs = { ...ctx.inputs, origin };
   const fused = ctx.mode === 'fused';
@@ -232,22 +448,30 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
     throw new PassError('badResult', 'A pending chain publishes nothing; give it no store');
   const store = ctx.store;
   const generation = fused && store?.revisions(input.id).length ? store.generation(input.id) : undefined;
+  const standaloneChoice = term.kind === 'choose';
   const items = flatten(term);
   // Reserve report slots during preparation to keep reports in term order in either mode.
   const reports: (StepReport | undefined)[] = [];
   const elapsed: number[] = [];
+  const choices: ChoiceRecord[] = [];
   const kept: TransformationResult<any, any>[] = [];
   const parts: Evidence[] = [];
   const spans = term.kind === 'seq' ? term.spanning : [];
   const spanObligations: ObligationEvidence[] = [];
-  const held = new Publication();
+  const held = new Branch();
   const spanPublication = new Publication();
-  const deferred: {
+  type Item = {
     readonly term: StepTerm | AttemptTerm;
     readonly step: StepTerm;
+    readonly decided?: StepReport['decided'];
     readonly position: number;
     readonly phase: Prepared | Outcome<any, any>;
-  }[] = [];
+  };
+  const deferred: (Item | { selected: () => Outcome<any, any> | undefined })[] = [];
+  const prepared: Prepared[] = [];
+  let publishChoice: (() => void) | undefined;
+  let directChoice: ChainOutcome | undefined;
+  let firstRelation: Relation | undefined;
   let relation: Relation | undefined;
   let current = input;
   let owes: string | undefined;
@@ -255,10 +479,11 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   let lastPrepared: Prepared | undefined;
   let published = false;
 
-  const check = function* (item: (typeof deferred)[number]): Steps<Outcome<any, any> | undefined> {
+  const check = function* (item: Item): Steps<Outcome<any, any> | undefined> {
     const { term, step, phase, position } = item;
     const outcome = 'status' in phase ? phase : yield* phase.discharge();
     reports[position] = {
+      ...(item.decided && { decided: item.decided }),
       id: step.id,
       status: outcome.status,
       evidence: outcome.evidence,
@@ -290,6 +515,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   };
 
   const finish = (failure?: Outcome<any, any>): ChainOutcome => {
+    if (directChoice) return directChoice;
     const steps = reports.filter(s => s !== undefined);
     const obligations = [...steps.flatMap(s => s.outcome.obligations), ...spanObligations];
     const composed = relation;
@@ -311,6 +537,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
     const evidence = (!failure && alternatives) || all('chain', ...parts, ...(lastPart ? [lastPart] : []));
     const cert = certificate(
       {
+        ...(choices.length > 0 && { choices }),
         origin: ref(origin),
         input: ref(input),
         ...(!failure || 'result' in failure ? { result: ref(current) } : {}),
@@ -348,11 +575,108 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
   };
 
   try {
-    for (const term of items) {
+    for (const itemTerm of items) {
+      if (itemTerm.kind === 'choose') {
+        const base = fused ? input : current;
+        const gen = store?.revisions(base.id).length ? store.generation(base.id) : undefined;
+        const branch = new Branch();
+        const times: number[] = [];
+        const outcome = yield* runChoice(
+          itemTerm,
+          current,
+          {
+            ...ctx,
+            origin,
+            onStep:
+              ctx.onStep &&
+              ((_report, ms) => {
+                times.push(ms);
+              }),
+          },
+          branch,
+        );
+        const cert = outcome.certificate;
+        firstRelation ??= cert.relation;
+        const changed = 'result' in outcome && outcome.result.changed;
+        const next = 'result' in outcome ? outcome.result.artifact : undefined;
+        const target =
+          next && next.id !== base.id && store?.revisions(next.id).length ? store.head(next.id) : undefined;
+        const targetGen = target && store?.generation(target.id);
+        const publish = (records: Branch) => {
+          if (ctx.branch) {
+            ctx.branch.adopt(records);
+            return;
+          }
+          if (next && changed) {
+            store?.retain(base);
+            publishAccepted(
+              itemTerm,
+              store,
+              next.id === base.id ? base : target,
+              next,
+              records,
+              next.id === base.id ? gen : targetGen,
+            );
+          } else records.commit();
+        };
+        const position = reports.length;
+        reports.length += cert.steps.length;
+        const selected = () => {
+          if (standaloneChoice) directChoice = outcome;
+          choices.push(...cert.choices!);
+          cert.steps.forEach((report, i) => {
+            reports[position + i] = report;
+            if (fused) elapsed[position + i] = times[i];
+            else ctx.onStep?.(report, times[i]);
+          });
+          if (changed && 'result' in outcome) {
+            relation = kept.length
+              ? relation && cert.relation && composeRelation(relation, cert.relation)
+              : cert.relation;
+            // A multi-step winner contributes every link to the enclosing certificate.
+            for (const s of cert.steps)
+              if ('result' in s.outcome && s.outcome.result.changed) kept.push(s.outcome.result);
+            parts.push(...partsOf(cert.evidence));
+            current = next!;
+            owes = outcome.result.pending ?? owes;
+            lastPrepared = undefined;
+            publishChoice = () => publish(held);
+          }
+          if (!('result' in outcome) || (outcome.status === 'undecided' && !ctx.pending)) return outcome;
+        };
+        if (fused) {
+          held.adopt(branch);
+          // Reserve the winner's slots now. Its evidence is folded after the deferred prefix.
+          deferred.push({ selected });
+          if (next) current = next;
+          if (!next || (outcome.status === 'undecided' && !ctx.pending)) break;
+        } else {
+          const failure = selected();
+          if (failure) return finish(failure);
+          if (outcome.status === 'accepted' || outcome.status === 'unchanged') {
+            try {
+              publish(branch);
+            } catch (error) {
+              branch.rollback(String(error));
+              throw error;
+            }
+          }
+        }
+        continue;
+      }
+      const term = itemTerm;
       const step = term.kind === 'attempt' ? term.term : term;
+      firstRelation ??= step.relation;
       const pending =
         ctx.pending ?? (step.external && ctx.owed !== undefined ? { reason: ctx.owed } : undefined);
       const start = ctx.onStep ? performance.now() : 0;
+      const decider = step.decider;
+      const value = decider ? immutable(yield* wait(decider.decide(current))) : undefined;
+      const decided = decider && {
+        by: `${decider.id}@${decider.version}`,
+        params: fingerprint(value),
+        value,
+      };
       const phase = yield* prepareApplication(
         step.transformation,
         current,
@@ -360,7 +684,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
           origin,
           inputs: ctx.inputs,
           manager: ctx.manager,
-          params: step.params ?? ctx.params,
+          params: decider ? value : (step.params ?? ctx.params),
           outputId: step.outputId,
           ensures: step.also,
           store: pending ? undefined : store,
@@ -376,23 +700,27 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
           deferView: fused || store === undefined,
         },
       );
-      const item = { term, step, phase, position: reports.length };
+      const item = { term, step, phase, decided, position: reports.length };
       reports.push(undefined);
       if (fused && (!('status' in phase) || ('result' in phase && phase.result.changed))) {
         if (ctx.onStep) elapsed[item.position] = performance.now() - start;
         deferred.push(item);
+        if (!('status' in phase)) prepared.push(phase);
         current = 'status' in phase ? phase.result!.artifact : phase.app.candidate;
         continue;
       }
       let failure;
       try {
         failure = yield* check(item);
-        if (!('status' in phase) && reports[item.position]?.status === 'accepted') phase.publish();
+        if (!('status' in phase) && reports[item.position]?.status === 'accepted') {
+          if (ctx.branch) ctx.branch.take(phase);
+          else phase.publish();
+        }
       } catch (error) {
         if (!('status' in phase)) phase.rejected(error);
         throw error;
       } finally {
-        if (!('status' in phase)) phase.close();
+        if (!('status' in phase)) phase.close(!!ctx.branch && reports[item.position]?.status === 'accepted');
       }
       if (ctx.onStep) {
         const ms = performance.now() - start;
@@ -402,12 +730,18 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
       if (failure) return finish(failure);
     }
     for (const item of deferred) {
+      if ('selected' in item) {
+        const failure = item.selected();
+        if (failure) return finish(failure);
+        continue;
+      }
       const start = ctx.onStep ? performance.now() : 0;
       const failure = yield* check(item);
       if (ctx.onStep) elapsed[item.position] += performance.now() - start;
       if (failure) return finish(failure);
       if (!('status' in item.phase)) {
         lastPrepared = item.phase;
+        publishChoice = undefined;
         for (const record of item.phase.app.publication.prepared) held.hold(record);
       }
     }
@@ -422,7 +756,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
         before: input,
         candidate: current,
         origin,
-        relation: relation ?? items.map(t => (t.kind === 'attempt' ? t.term : t))[0].relation,
+        relation: relation ?? firstRelation!,
         spelling: relation?.kind === 'within' ? 'tolerance' : 'exact',
         get correspondence() {
           return cert.correspondence!;
@@ -450,15 +784,23 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOut
         });
       for (const record of spanPublication.prepared) held.hold(record);
     }
-    if (fused && owes === undefined && lastPrepared) current = lastPrepared.publish(held);
-    else if (!fused) spanPublication.commit();
+    if (ctx.branch && owes === undefined) {
+      if (fused) {
+        for (const phase of prepared) ctx.branch.track(phase);
+        ctx.branch.adopt(held);
+      } else for (const record of spanPublication.prepared) ctx.branch.hold(record);
+    } else if (fused && owes === undefined) {
+      if (lastPrepared) current = lastPrepared.publish(held);
+      else publishChoice?.();
+    } else if (!fused) spanPublication.commit();
     published = owes === undefined;
     return finish();
   } catch (error) {
-    for (const { phase } of deferred) if (!('status' in phase)) phase.rejected(error);
+    for (const phase of prepared) phase.rejected(error);
     throw error;
   } finally {
-    for (const { phase } of deferred) if (!('status' in phase)) phase.close(published);
+    for (const phase of prepared) phase.close(published);
+    if (!published && fused) held.rollback('Chain was not published');
     if (!published) spanPublication.rollback('Chain was not published');
     if (fused && ctx.onStep)
       reports.forEach((report, i) => {
@@ -489,7 +831,7 @@ export function run(
 export function runSync(term: Term | AnyTransformation, input: Artifact, ctx: RunContext = {}): ChainOutcome {
   const normalized = asTerm(term);
   return driveSync(
-    runSteps(normalized, input, ctx),
+    runChain(normalized, input, { ...ctx, sync: true }),
     normalized.kind === 'step' ? `Pass ${normalized.id}` : 'run',
   );
 }
