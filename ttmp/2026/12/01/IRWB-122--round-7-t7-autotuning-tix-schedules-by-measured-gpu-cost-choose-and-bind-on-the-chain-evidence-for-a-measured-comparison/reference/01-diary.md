@@ -387,7 +387,7 @@ I collected every finding from the round's lane reports, plus four from the plan
 ### Prompt context
 **User prompt (verbatim):** see step 1.
 **Assistant interpretation:** close the round by moving general machinery found in the domains into the framework or the stdlib, and by removing the duplicates the lanes reported.
-**Inferred user intent:** the framework-first rule ([[framework-first-theory-grounded]]): domain-local general machinery is a smell, fixed from standard theory.
+**Inferred user intent:** the framework-first rule: domain-local general machinery is a smell, fixed from standard theory.
 
 ### Wave 5 (generator `IRWB-039/scripts/60-write-briefs-r7w5.py`, launcher `61-`, base `r7w5-base` = 5e71896)
 | Lane | Ticket | Cell | Items |
