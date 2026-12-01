@@ -1,0 +1,6 @@
+1. exact under driveSync: [{"key":"aa","kind":"exact","values":[2],"unit":"nodes"},{"key":"b","kind":"exact","values":[1],"unit":"nodes"}]
+2. dedup: observations a:5 a:5 c:5 sample calls 5
+   same store, same n: new sample calls 0
+3. 1 % faster, margin 2 %: fails {"estimate":1.009090909090909,"lower":1.0010463197714194,"upper":1.0151667122579862,"confidence":0.9841269841269842}
+   20 % faster: holds {"estimate":1.25,"lower":1.2400596421471173,"upper":1.2600200400801602,"confidence":0.9841269841269842}
+   same key: fails {"estimate":1,"lower":1,"upper":1,"confidence":1}
