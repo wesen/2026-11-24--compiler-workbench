@@ -182,3 +182,283 @@ Check ordering of the held records and guards through several choices in a fused
 ### Code review instructions
 
 Inspect this commit for ticket files only.
+
+## Step 4. Establish the design-only checkpoint
+
+The design is the first commit on this branch. Source edits began after it landed.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Staged the ticket and committed it as `f24a775` (`IRWB-134: design the reviewed choose ports`).
+
+### Why
+
+The design-only checkpoint makes implementation decisions reviewable before the source diff.
+
+### What worked
+
+An escalated stage and commit succeeded with the same ticket paths.
+
+### What didn't work
+
+`git add -- ttmp/2026/12/01/IRWB-134--port-reviewed-checked-choice-behavior` originally reported `fatal: Unable to create '…/.git/worktrees/r7-7bp-sm-irwb-134/index.lock': Read-only file system`. The escalated command resolved the Git metadata restriction.
+
+### What I learned
+
+The effective sandbox mount prevents the normal Git index lock despite allowing edits to the worktree files.
+
+### What was tricky
+
+Only the ticket was staged before any source edits.
+
+### What warrants a second pair of eyes
+
+Check the first commit's file list against the source scope.
+
+### Code review instructions
+
+Run `git show --stat f24a775`.
+
+## Step 5. Port fused discharge and keep one publication
+
+The fused runner now drains prepared steps before calling a choice. It folds the checked winner's reports immediately and uses the existing held-record transfer.
+
+### Prompt Context
+
+See step 1, port 1 and Y7.
+
+### What I did
+
+Extracted `discharge` from the final fused drain and called it at the choice boundary. Removed the deferred winner-report closure. Retained the originating `Publication` beside transferred records in `Branch` and routed rollback through that owner.
+
+### Why
+
+A refused prefix must stop the proposer and sampler. The enclosing chain must still be able to refuse after the choice without publishing either the prefix or the selected alternative. Relative checks on the same records should observe a single rollback.
+
+### What worked
+
+The existing phase and publication types support incremental discharge and held-record transfer. The originating publication already suppresses a second rollback.
+
+### What didn't work
+
+No compiler failure in this step. Verification of the changed tests is recorded below.
+
+### What I learned
+
+The recipient's separate winner-report closure was necessary while the prefix checks were deferred. Draining the prefix before selection lets the runner build its report in the ordinary term order.
+
+### What was tricky
+
+Preserve the output lineage guard and the original compare-and-swap generation while replacing the deferred fold. Keep the flat record order for commit and the original holders for cleanup.
+
+### What warrants a second pair of eyes
+
+Review nested selected spans, rollback on an enclosing failure and publication to an existing destination lineage.
+
+### Code review instructions
+
+Start with `Branch`, then `discharge` and the fused branch of `runChain` in `chain.ts`.
+
+## Step 6. Port pending, names, records and exact margin
+
+The runner now prepares every proposal and selects the first usable result under pending. Measured exact choices compare against a fixed incumbent.
+
+### Prompt Context
+
+See step 1, ports 2–6 and the synchronous pending decision.
+
+### What I did
+
+Applied the static and runtime names validation, including empty individual names. Kept accepted candidates separate from usable outcomes, bypassed both sampled driver guards during explicit pending, and recorded the incumbent and refusal source. Excluded `params` from `bind` options. Passed the explicit margin through `decide` and exported `decide` and `rank` from the strategy barrel.
+
+### Why
+
+An owed alternative carries a usable candidate for printing. Refused alternatives, including a refused first proposal, should still appear with their evidence. Every exact challenger sees the same margin threshold.
+
+### What worked
+
+`npm run build` compiled the method signature and exported both decision functions. The tests use the strategy barrel to replay an exact decision.
+
+### What didn't work
+
+No implementation failure in this step.
+
+### What I learned
+
+The first accepted alternative and the first usable result can differ with external owed checks. A checked branch selected during that kind of pending choice still needs its held records transferred if published.
+
+### What was tricky
+
+Keep the measured sampled guard for a caller driving `runSteps` directly. A choice skipped under explicit pending must reach a result without yielding the async sentinel.
+
+### What warrants a second pair of eyes
+
+Check the incumbent fallback when all alternatives refuse and the distinction between any owed branch and explicit pending.
+
+### Code review instructions
+
+Read `runChoice`, the exact branch of `decide` and `bind`'s generated declaration.
+
+## Step 7. Adapt and run the donor regressions
+
+I reused the recipient's test fixtures for the donor cases and extended the rollback test to count each call.
+
+### Prompt Context
+
+See step 1, tests and acceptance.
+
+### What I did
+
+Added or extended coverage for sampled L5 and L7, zero-margin L6, explicit exact margin, an input-dependent proposer, bind inside an alternative, refused prefix and store invariants, all-refused orders, proposal names, and both drivers under pending.
+
+### Why
+
+The recipient's existing fixtures assert full certificate equivalence. Reusing them keeps those assertions and isolates the differences introduced by the port.
+
+### What worked
+
+`node --test --test-isolation=none tests/framework/c7-choose.test.mjs` passed 28 tests after fixing the sampled fixtures. Prettier reformatted the changed files, and the subsequent changed-file check passed.
+
+### What didn't work
+
+The first `node --test --test-isolation=none tests/framework/c7-choose.test.mjs` run passed 26 and failed the two new sampled cases with `TypeError: samples[i] is not iterable` at `dist/framework/measure/cost.js:69:107`. The new fixtures returned a scalar for a candidate. Returning `[Number(n)]` matches `timing`'s existing per-candidate batch shape.
+
+### What I learned
+
+The sampler fixture returns one batch per candidate even for deterministic samples. The timing tests can exercise the same runner deterministically.
+
+### What was tricky
+
+For a fused chain with a suffix, only the final revision is visible. The store assertion checks the loser's absence in both modes and the intermediate winner's visibility in stepwise mode.
+
+### What warrants a second pair of eyes
+
+Check that the rejected-prefix test fails if either the proposer or sampler is reached, and that the rollback test counts callbacks even when the fake record status has already changed.
+
+### Code review instructions
+
+Run `node --test tests/framework/c7-choose.test.mjs` and inspect the test inventory in the report.
+
+## Step 8. Compare the blind review probes and remeasure API size
+
+The original probe script ran directly against this worktree's `dist/`. Its output showed the reviewed changes and retained the recipient's publication and replay results.
+
+### Prompt Context
+
+See step 1, probe rerun and numbers.
+
+### What I did
+
+Ran `node ttmp/2026/12/01/IRWB-122*/scripts/review-7b/02-probes.mjs .`, reran `node --test tests/framework/c0-laws.test.mjs` with escalation, and repeated the original line counts.
+
+### Why
+
+The probes exercise interaction cases that the six ports must preserve, including fresh nested choices, compare-and-swap guards and replay.
+
+### What worked
+
+All 20 probe lines reported the expected behavior. The c0 command passed 12 tests and still reported 393 declarations and 193 public barrel names. The touched strategy files measured 965, 100 and 10 lines. Query remained 4,862 TypeScript lines, or 5,140 including JSON. The public barrel remained 305 lines.
+
+### What didn't work
+
+The normal isolated c0 command needed escalation to show actual assertions because the sandbox returned only its file wrapper result. No test failed after escalation.
+
+### What I learned
+
+Retaining the source publication reduced each losing held record from two rollbacks to one across all four mode/store combinations. Fused prefix refusal reduced the review probe from 10 samples to zero.
+
+### What was tricky
+
+Some probes intentionally report throws, such as measured synchronous cost and stale store generations. Those outcomes match the review's expectations.
+
+### What warrants a second pair of eyes
+
+Compare the individual probe rows in the report with the earlier blind review, particularly the count of publications and samples.
+
+### Code review instructions
+
+Rerun the untouched `02-probes.mjs` with this worktree as its parameter after `npm run build`.
+
+## Step 9. Run CPU acceptance and inspect the corpus oracle
+
+All requested CPU suites completed. The artifact and edit comparisons were byte-identical against the baseline oracle.
+
+### Prompt Context
+
+See step 1, acceptance.
+
+### What I did
+
+After `npm run build`, ran `npm run check`, `node tools/build-site.mjs`, `node ttmp/2026/11/27/IRWB-039*/scripts/02-baselines.mjs check`, and `node --test` on the requested suite file lists with escalation for subprocesses. Filtered every `*-gpu.test.mjs` file from those lists. Ran individual changed-file Prettier and `npm run format:check`.
+
+### Why
+
+Typed and Tix exercise the shared runner beyond the toy choice tests. The oracle detects changes to their generated artifacts, instruction counts and revisions.
+
+### What worked
+
+The baseline check printed `no differences from …/various/baselines/main.json`. The seven suites reported 1,023 passes, zero failures and three existing skips. Site build and typecheck passed. The report contains the per-suite breakdown and every review probe result.
+
+### What didn't work
+
+`npm run format:check` exited 1 with `[warn] Code style issues found in 3 files. Run Prettier with --write to fix.` It listed `src/framework/core/data.ts`, `src/framework/ir/store.ts` and `src/typed/candela-render.ts`, each outside the tracked diff. The changed-file Prettier check passed.
+
+### What I learned
+
+The existing Typed and Tix terms preserve the checked-in baselines. The oracle's inline timing line is separate from comparison.
+
+### What was tricky
+
+The broad Typed suite takes long enough that the measured inline timing can depend on concurrent CPU load. The artifact comparison remains deterministic.
+
+### What warrants a second pair of eyes
+
+Use the file lists in the task to confirm the GPU exclusion and compare the suite totals in the report.
+
+### Code review instructions
+
+Review `reference/02-report.md` and run the checked-in baseline command without recording a new baseline.
+
+## Step 10. Commit the implementation and report
+
+The source, port tests and final report form one working checkpoint after the design-only commit.
+
+### Prompt Context
+
+See step 1, commit and final validation requirements.
+
+### What I did
+
+Completed the docmgr tasks and staged the four scoped source/test files and the ticket. Ran a final pass over the committed tree using the same acceptance checks.
+
+### Why
+
+The commit should carry the implementation and the evidence needed to review it. Checking the committed tree ensures the result matches the reported diff.
+
+### What worked
+
+`git diff --check` passed before staging. The scope excludes query, Typed, Tix, the public barrel and every other test file.
+
+### What didn't work
+
+No additional failures in this step.
+
+### What I learned
+
+The public surface count ignores the internal strategy re-export, as intended by the c0 census.
+
+### What was tricky
+
+The report captures the evidence without changing the coordinator's review artifacts or baseline files.
+
+### What warrants a second pair of eyes
+
+Review the code and diary together with the design-only checkpoint.
+
+### Code review instructions
+
+Inspect the `IRWB-134:` commits on this worktree's current branch. The report lists the exact changes and probe outcomes.
