@@ -72,3 +72,143 @@ cardinalities depend on the join order, which breaks the DP's subset table. Join
 by `eligible` (strict errors), and an order-observable block too (the normal form's own condition).
 
 **Code review instructions.** Read `design-doc/01-q-e2-design-note.md`.
+
+## Step 2: cost.ts, reorder.ts, planner.ts, the cost planner in lower.ts (commit 7ec6237)
+
+Wrote the three new files and the `cost` planner, built, and ran the corpus through the rewrites, `joinStep` and the
+cost lowering (`scripts/02-probe-join-order.mjs`).
+
+**What I did.**
+- `cost.ts`: `selectivity` (guide 3.6's table and three completions), `estimateQuery` for logical and physical
+  plans, `estimateModule`, `cardinality = defineAnalysis(...)` with a `defineType` output, `sortCost`, `joinCost`,
+  `planCost(query, catalog, rowsOf?)`.
+- `reorder.ts`: `blocksOf` (leaves, interior in pre-order, conjuncts with the leaves they read, current tree, refusal),
+  `rebuild` (conjuncts at the lowest covering node, ids kept as the design note says, one derivation step per changed
+  block), `validPlan` (eligible), `realizes` (conforms), `joinOrder = decision(...)`, `joinStep` with 7B's `bind`.
+- `planner.ts`: `cheapestJoin`, `csgCmpPairs` (DPccp's enumeration), `joinGraph`, `planBlock` (DPccp, greedy,
+  current-tree margin), `planBlocks`, `planJoins`, `joinPlanner` (a `Decider`), `physicalChoice`.
+- `lower.ts`: exported `splitJoin`, `floatSum`, `observesRunning`, `materialize`; `planners = { ...fixedPlanners,
+  cost }`, the default table of `lower` and `lowerStep`.
+- `src/framework/index.ts`: `bind` and `type Decider` from `strategy/chain.js` (7B's names, not in the barrel yet).
+
+**Why.** As the design note says; `bind` makes the planner run on the step's actual input and records its proposal
+(`certificate.steps[i].decided`), so no second run is needed.
+
+**What worked.** The corpus: `shop` and `graph` unchanged (every block keeps its tree: 2-table blocks are symmetric
+in the cost table; `path3`, `triangle`, `path6`, `two_hops_labeled` have no cheaper tree under their statistics);
+`uni`'s `department_load` (5 tables) reordered by DPccp, `holds/proved` (conforms and every query by the normal
+form); the cost lowering accepted on all three, `exact` relation, `holds/sampled` (the differential). 309 ms in all.
+Existing query tests: 92/92 pass with the new default planner table.
+
+**What didn't work.** The first run reported the join-order step `holds/sampled` although every query was proved by
+the normal form: `decision`'s `conforms`, returning a bare `CheckResult`, becomes a function check whose strength is
+`sampled` (`check/application.ts` `evidenceOf`: `strengthOfMethod(undefined)`). `conforms` is a decided structural
+comparison, so it now returns `Evidence` with `strength: 'proved'`, `method: 'structural'` (the decision's type allows
+it). Tix's schedule decisions return `ok`/`no` and are reported `sampled` for the same reason (a finding).
+
+**What I learned.** Only one corpus query is reordered: `uni` declares STATS for `enrollment` only, so its other
+tables have 1 row; `shop` and `graph` blocks are 2-table blocks or chains of equal tables.
+
+**What was tricky.** Join ids: the rebuilt root must keep the block root's id (its parent points to it); other joins
+keep the id of the old join with the same leaf set, so a sub-tree the planner kept keeps its ids.
+
+**What warrants a second pair of eyes.** `planBlock` keeps the current tree unless the best is cheaper by `MARGIN`,
+and only when the current tree has no cross product inside a component (else "no cross product on connected blocks"
+could fail).
+
+**Code review instructions.** `src/query/reorder.ts` (`blocksOf`, `rebuildBlock`), `src/query/planner.ts`
+(`csgCmpPairs`, `planBlock`); `node ttmp/2026/12/01/IRWB-135--*/scripts/02-probe-join-order.mjs`.
+
+## Step 3: planner.test.mjs and reorder.test.mjs (commit 296eeb3)
+
+**What I did.** Seven planner tests and four reorder tests (listed in the report). The brute force builds blocks of
+2-5 tables from SQL (random statistics, spanning-tree equality edges, extra equality and non-equality edges, one-table
+selections, sometimes a three-table conjunct; connected and disconnected), runs Q-D's passes, and for every unordered
+binary tree in the search space rebuilds the plan with `rebuild`, lowers it with `physicalChoice` through
+`materialize`, and costs it with `planCost`. The search space is restated in the test (`inSpace`), not taken from the
+planner. Probe `scripts/03-discrimination.mjs` measures whether the test can fail.
+
+**Why.** The brute force goes through the decision's own rebuild and the lowering, so it checks the planner's
+incremental cost against the cost of the plan it produces, not against a second copy of its arithmetic.
+
+**What worked.** All 11 pass. 885 trees on 44 blocks; the DP's tree costs the minimum on every block. The probe: 841
+of the 885 trees cost more than the minimum (36 of 44 blocks have a worse tree; the worst is 1.7·10⁶ times the
+best), so a planner returning a wrong tree fails the test; forced greedy is worse than the DP on 1 block. The cost
+table equals counted work exactly on every corpus query, 25 databases, four planners (`naive`, `rule`, `cost`, and a
+merge-join variant of `rule` that exercises enforcer sorts).
+
+**What didn't work.**
+- `trees > 1000` and `joins > 100` were guesses; the seeded run gives 885 and 85. Now lower bounds 800 and 80, with
+  the seeded counts in comments.
+- `assert.deepEqual(first.value, estimateModule(a.value))` failed: the manager's record holds the value as stored
+  (plain objects), the estimator builds `Object.create(null)` maps; compared with `canonical` instead.
+- reorder test: `differential.parts[i]` against `result.parts[i]`: `resultAgreesByQuery` lists the origin's queries in
+  module order, `resultKept` the sorted union; matched by claim.
+- My first discrimination probe passed `{ b: ... }` (the artifact id) as the plan's query name; `rebuild` ignores an
+  unknown query (the decision's `eligible` refuses it), so every tree cost the same. Fixed to the query name `q`.
+
+**What I learned.** From the binder's plan (comma joins, WHERE on top) the planner reorders blocks in all three
+schemas; after Q-D's rewrites only `department_load`. 4 accepted applications, 40 query parts proved.
+
+**What warrants a second pair of eyes.** `inSpace`'s definition of the space for a disconnected graph: a join is
+allowed if an edge crosses it or its sides hold leaves of different components.
+
+**Code review instructions.** `node --test tests/query/planner.test.mjs tests/query/reorder.test.mjs`.
+
+## Step 4: the cost-vs-work report, and a domain bound on distinct counts (commit after 296eeb3)
+
+**What I did.** `scripts/04-cost-vs-work.mjs`: per schema one database generated to the catalog's statistics at
+scale F = 0.01 (rows × F, distinct counts capped by the scaled rows, NULL fractions and ranges as declared); the
+schema planned for the scaled statistics (rewrites, `joinStep`, lowering with `cost`); per query the estimated cost,
+the estimate on the database's measured statistics, the cost table on true row counts, the counted work, and the work
+of the binder's plan lowered by `naive` and `rule`.
+
+**What didn't work.**
+- First run: every database far too small (customers 1 row): I generated from the already scaled catalog, scaling
+  twice. Fixed (generate from the declared catalog).
+- Second run: `paid_summary` estimated 7,802 against 1.9·10⁶ counted, `two_hops_labeled` 4,401 against 113,316,
+  `revenue` 4,100 against 94,287. Two causes. (1) The binder gives a column without NDV `ndv = rows`, also a BOOL
+  column (`payments.settled`: 190,000 distinct booleans), so `p.settled` had selectivity 1/190,000 and the planner
+  chose nested loops on a join of thousands of rows. Fix in `cost.ts`: a scan's distinct count is bounded by the
+  column's domain, two for BOOL and hi − lo + 1 for an INT with a declared range. (2) My script scaled distinct counts
+  by F as well, turning `city`'s 40 into 1 value (and `<> 'Oslo'` into selectivity 0); now capped by the scaled rows,
+  not scaled.
+
+**What worked.** After both fixes: est/work median 1.00, range [0.75, 3.08] over the 30 queries; on the database's
+own statistics the same [0.75, 3.07] (the remaining error is the model's: independence, `1/3` for `amount < 10` with
+no range, the `OR` in `range_orders`, `threshold`'s `LIMIT 0`). The cost table on true cardinalities equals the work
+on every query. Total counted work: `cost` 199,659, `rule` 425,279, `naive` 15,499,716; `cost` does more work than
+`rule` on one query (`revenue`, 6,397 against 6,362: a build side chosen on estimates 1 % apart). All 98 query tests
+still pass.
+
+**What I learned.** The binder's default (ndv = rows for an undeclared column) is the right default for keys and the
+wrong one for a BOOL; the estimator is the place to bound it, since the type is in the catalog.
+
+**What warrants a second pair of eyes.** The generated database follows the estimator's own uniformity and
+independence assumptions, so est@db close to 1 says the arithmetic is right, not that the model fits real data.
+
+**Code review instructions.** `node ttmp/2026/12/01/IRWB-135--*/scripts/04-cost-vs-work.mjs` (7 s).
+
+## Step 5: acceptance, the report
+
+**What I did.** Refused blocks above 30 tables in `blocksOf` (leaf sets are 32-bit integers; `1 << 31` is negative).
+Ran the suites (`scripts/05-suites.sh`), rebuilt, reran the query suite and `public-api.test.mjs`, recorded the
+numbers (`scripts/06-numbers-after.out.txt`), ran the baselines once (`scripts/07-baselines.out.txt`) and the site
+build, and wrote `reference/02-report.md`.
+
+**What worked.** Suites: 1,026 pass, 0 fail, 3 gated skips (typed 274/2, framework 331, workbench 35/1, stdlib 98,
+labs 73, query 98, tensor 117). After the last change: query + public-api 103/103. Baselines: `no differences` (61 s).
+`npm run check` clean; `tools/build-site.mjs` builds. Framework declarations 393 → 393; barrel 193 → 195 (`bind`,
+`Decider`); `src/query` 4,862 → 5,927 lines.
+
+**What didn't work.** Nothing failed. `npm run format:check` warns on three files this lane never touched
+(`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`); left alone.
+
+**What I learned.** The suites ran on the build before the 30-table refusal; the refusal only adds a condition to
+`blocksOf`, and the query suite was rerun after it.
+
+**What warrants a second pair of eyes.** The report's findings 1 (a decider cannot read the run's manager) and 3
+(`decision()` reports a `CheckResult` conforms as `sampled`; Tix's schedule decisions too).
+
+**Code review instructions.** Start at `reference/02-report.md`; then `src/query/reorder.ts`, `planner.ts`,
+`cost.ts`; run `node --test tests/query/planner.test.mjs tests/query/reorder.test.mjs`.

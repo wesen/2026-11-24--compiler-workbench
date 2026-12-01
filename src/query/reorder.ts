@@ -61,6 +61,8 @@ export interface Block {
   readonly refusal?: string;
 }
 
+/** The largest block the planner and the rebuild handle: leaf sets are bit sets in a 32-bit integer. */
+export const MAX_LEAVES = 30;
 const isSPJ = (n: LogicalNode) => n.op === 'select' || n.op === 'join';
 const inputs = (n: LogicalNode): string[] =>
   'input' in n ? [n.input] : 'left' in n ? [n.left, n.right] : [];
@@ -124,11 +126,14 @@ export function blocksOf(q: Query<LogicalNode>, catalog: Catalog): Block[] {
       for (const column of reads(expr)) mask |= 1 << owner.get(column)!;
       return { expr, origin, reads: mask, mask: mask || all };
     });
-    const refusal = blockConjuncts.some(c => !safe(c.expr))
-      ? 'a conjunct can raise (arithmetic): a reordering evaluates it on other rows'
-      : ordered.get(root)
-        ? 'the order of its rows reaches the observation'
-        : undefined;
+    const refusal =
+      leaves.length > MAX_LEAVES
+        ? `more than ${MAX_LEAVES} tables (leaf sets are 32-bit sets)`
+        : blockConjuncts.some(c => !safe(c.expr))
+          ? 'a conjunct can raise (arithmetic): a reordering evaluates it on other rows'
+          : ordered.get(root)
+            ? 'the order of its rows reaches the observation'
+            : undefined;
     out.push({ root, leaves, interior, conjuncts: blockConjuncts, tree, ...(refusal ? { refusal } : {}) });
   }
   return out;

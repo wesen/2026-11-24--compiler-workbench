@@ -43,7 +43,9 @@ up to 10 tables go to the dynamic program, larger ones to the greedy fallback. N
 System R table (selectivities of `=`, `<>`, ranges, `col = col`, `IS NULL`, `AND`/`OR`/`NOT`, 1/3 otherwise). Three
 completions of the table, each the obvious reading: a literal predicate `TRUE` is 1, `FALSE`/`NULL` 0; a bare BOOL
 column is `col = TRUE`; a comparison with the NULL literal is 0 (it is never true). A computed column (aggregate
-output, projected expression) has `ndv = rows`, no NULLs, no range.
+output, projected expression) has `ndv = rows`, no NULLs, no range. (Added in step 4, after the cost-vs-work report:
+a scan's distinct count is bounded by its column's domain, two for BOOL, hi − lo + 1 for an INT with a range; the
+binder's default `ndv = rows` made a BOOL predicate select one row in 190,000.)
 
 **Distinct counts propagate as `min(ndv, rows)` through every operator except a join, which keeps its inputs'.**
 This is the one decision in the estimator that the planner depends on: with it, the estimated rows of a set of joined
@@ -137,8 +139,8 @@ are row counts with relative differences far above 10⁻⁹ in practice). The sa
 ## 4. Operator choice and the `cost` lowering (`planner.ts`, `lower.ts`)
 
 `physicalChoice(m)`: per join, the cheapest operator by the cost table on the node's estimates (as above; no merge
-join, guide §3.6); per aggregate `hashagg` (|in|) or `sortagg` (|in| plus the enforcer sort, none when the input is
-already ordered), `sortagg` on a tie (exact evidence), and `sortagg` whenever Q-E1's rule says a later operator
+join, guide §3.6); per aggregate `hashagg` (|in|) or `sortagg` (|in| plus its enforcer sort: in the SQL subset an
+aggregate's input is never already ordered), `sortagg` on a tie (exact evidence), and `sortagg` whenever Q-E1's rule says a later operator
 consumes a rounded FLOAT sum (`observesRunning`, exported from `lower.ts`, with `splitJoin` and `floatSum`).
 `lower.ts` registers it as `cost` in a `planners` table beside `fixedPlanners` and makes that the default; the
 lowering records `{ decision: 'query.lower.cost', choice }` in the result report, as Q-E1's planners do. The import
