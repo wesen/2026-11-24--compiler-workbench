@@ -1,0 +1,84 @@
+ms 44 status accepted relation {"kind":"within","observe":"tix.f32-words","anchor":"origin","bound":"tix.running/binary32"}
+result IR tix-cuda/softmax steps [ 'tensor.split-k:accepted', 'tensor.lower-cuda:accepted' ]
+{
+ "chosen": "s=32",
+ "reason": "faster",
+ "looks": 1,
+ "options": {
+  "margin": 0.02,
+  "looks": [
+   5,
+   10,
+   15
+  ],
+  "alpha": 0.05
+ },
+ "alternatives": [
+  {
+   "name": "default",
+   "status": "accepted",
+   "relation": {
+    "kind": "exact",
+    "observe": "tix.f32-words",
+    "anchor": "input"
+   },
+   "n": 5
+  },
+  {
+   "name": "unfused+tiled",
+   "status": "accepted",
+   "relation": {
+    "kind": "exact",
+    "observe": "tix.f32-words",
+    "anchor": "input"
+   },
+   "n": 5
+  },
+  {
+   "name": "s=32",
+   "status": "accepted",
+   "relation": {
+    "kind": "within",
+    "observe": "tix.f32-words",
+    "anchor": "origin",
+    "bound": "tix.running/binary32"
+   },
+   "n": 5
+  }
+ ],
+ "comparisons": [
+  {
+   "claim": "faster:032f19af73365485564f50b7e6ebb879445dfa36427e47228c67ce177b1eee9a:e69b6c5518b37c8a554d4ccb9024737d700d6d5e068c4987c4c960102c2ecd52",
+   "verdict": "holds",
+   "strength": "sampled",
+   "detail": {
+    "n": [
+     5,
+     5
+    ],
+    "median": [
+     1,
+     2
+    ],
+    "speedup": {
+     "estimate": 2,
+     "lower": 2,
+     "upper": 2,
+     "confidence": 0.9836049422753708
+    },
+    "margin": 0.02,
+    "keys": [
+     "032f19af73365485564f50b7e6ebb879445dfa36427e47228c67ce177b1eee9a",
+     "e69b6c5518b37c8a554d4ccb9024737d700d6d5e068c4987c4c960102c2ecd52"
+    ]
+   }
+  }
+ ]
+}
+observed rounds [
+  [ 'k0:block', 'k0:block', 'k0:thread k1:thread k2:thread k3:thread' ]
+]
+winner steps [
+  [ 'tensor.split-k', 'tix', 'db9481cb' ],
+  [ 'tensor.lower-cuda', 'tix-cuda/softmax', 'd06f094c' ]
+]
