@@ -31,7 +31,7 @@ import {
   type IRStore,
   type RevisionRef,
 } from '../ir/index.js';
-import { PassError, publishAccepted, type Needs } from '../passes/define-pass.js';
+import { PassError, publishAccepted, type FactValues, type Needs } from '../passes/define-pass.js';
 import { orThrow, type Outcome } from '../passes/outcome.js';
 import {
   dischargeChecks,
@@ -103,7 +103,16 @@ export interface ChooseTerm {
   readonly cost: Cost<any>;
   readonly options: ChooseOptions;
 }
-export type Term = StepTerm | SeqTerm | AttemptTerm | ChooseTerm;
+/**
+ * A decided step (`bind(decider, body)`): the decider's value on the term's input selects the step, its
+ * transformation and relation as well as its parameters; `body` builds it. The step's report records the decision.
+ */
+export interface BindTerm {
+  readonly kind: 'bind';
+  readonly decider: Decider<any, any, any>;
+  readonly body: (value: any, input: Artifact<any>) => StepTerm;
+}
+export type Term = StepTerm | SeqTerm | AttemptTerm | ChooseTerm | BindTerm;
 
 export function choose(
   id: string,
@@ -122,21 +131,41 @@ function namesOf(id: string, alternatives: readonly Alternative[]): readonly Alt
   return alternatives;
 }
 
-export interface Decider<S, P> {
+/**
+ * Untrusted code that decides a step's parameter (or, with a body, the step) from the step's input. A decider is an
+ * analysis of its input: the analyses it `needs` are computed on that input through the run's analysis manager
+ * (`RunContext.manager`), as a transformation's are, and passed to `decide` (IRWB-140, census F1).
+ */
+export interface Decider<S, P, N extends Needs = {}> {
   readonly id: string;
   readonly version: string;
-  decide(input: Artifact<S>): P | Promise<P>;
+  readonly needs?: N;
+  decide(input: Artifact<S>, analyses: FactValues<N>): P | Promise<P>;
 }
-export function bind<S, P>(
-  decider: Decider<S, P>,
+/** A step whose parameter is the decider's value on the step's input. */
+export function bind<S, P, N extends Needs>(
+  decider: Decider<S, P, N>,
   t: Transformation<S, any, P> | CrossTransformation<S, any, any, P>,
+  options?: Omit<StepOptions, 'params'>,
+): StepTerm;
+/** A step chosen by the decider's value on the step's input (a decided step; the body builds it). */
+export function bind<S, P, N extends Needs>(
+  decider: Decider<S, P, N>,
+  body: (value: P, input: Artifact<S>) => StepTerm,
+): BindTerm;
+export function bind(
+  decider: Decider<any, any, any>,
+  t: AnyTransformation | ((value: any, input: Artifact<any>) => StepTerm),
   options: Omit<StepOptions, 'params'> = {},
-): StepTerm {
+): StepTerm | BindTerm {
+  if (typeof t === 'function') return { kind: 'bind', decider, body: t };
   return { ...step(t, options), decider };
 }
 export interface ChoiceRecord {
   readonly id: string;
   readonly cost: Pick<Cost<any>, 'id' | 'version' | 'unit' | 'kind'>;
+  /** The cost's provenance (device, workload, protocol), when it declares one. */
+  readonly provenance?: Readonly<Record<string, string>>;
   readonly proposer?: string;
   /** Explicit decision policy, when the caller overrode the defaults. */
   readonly options?: ChooseOptions;
@@ -256,7 +285,7 @@ type ChainOutcome = Outcome<any, any> & { readonly certificate: Certificate };
 type Prepared = PreparedApplication<any>;
 
 const ref = (a: Artifact): RevisionRef => ({ artifact: a.id, revision: a.revision });
-const flatten = (term: Term): (StepTerm | AttemptTerm | ChooseTerm)[] =>
+const flatten = (term: Term): (StepTerm | AttemptTerm | ChooseTerm | BindTerm)[] =>
   term.kind === 'seq' ? term.terms.flatMap(flatten) : [term];
 
 function certificate(
@@ -289,7 +318,9 @@ const partsOf = (e: Evidence): readonly Evidence[] =>
 /**
  * The certificate of `a` followed by `b`: what `run(seq(a, b))` certifies. Undefined unless `b` starts where `a`
  * ended and, when `b` claims a `within` relation, `b` was anchored at `a`'s origin (a bound about another anchor
- * does not compose). The evidence is flat, as `seq`'s; there is a result only when both have one.
+ * does not compose). The evidence is flat, as `seq`'s; there is a result only when both have one. The choices are
+ * `a`'s, then `b`'s. A certificate with no steps (`identityCertificate`) is a unit: the other side's relation and
+ * evidence are kept as they are.
  */
 export function composeCertificate(a: Certificate, b: Certificate): Certificate | undefined {
   if (!same(a.result ?? a.input, b.input)) return undefined;
@@ -305,12 +336,42 @@ export function composeCertificate(a: Certificate, b: Certificate): Certificate 
         : !b.chain.length
           ? a.relation
           : a.relation && b.relation && composeRelation(a.relation, b.relation),
-      evidence: all('chain', ...partsOf(a.evidence), ...partsOf(b.evidence)),
+      evidence: !a.steps.length
+        ? b.evidence
+        : !b.steps.length
+          ? a.evidence
+          : all('chain', ...partsOf(a.evidence), ...partsOf(b.evidence)),
       steps: [...a.steps, ...b.steps],
     },
     lazyChain(
       [a.chain, b.chain].flatMap(chain => Array.from({ length: chain.length }, (_, i) => () => chain[i])),
     ),
+  );
+}
+
+/**
+ * The certificate of no step at `artifact` (the unit of `composeCertificate`), anchored at `origin` (default the
+ * artifact), carrying `choices` made elsewhere: records of runs that do not compose with the chain they led to (the
+ * stages of a staged search) enter a certificate by composition with it (IRWB-140, census F4).
+ */
+export function identityCertificate(
+  artifact: Artifact,
+  {
+    origin = artifact,
+    choices,
+  }: { readonly origin?: Artifact; readonly choices?: readonly ChoiceRecord[] } = {},
+): Certificate {
+  return certificate(
+    {
+      ...(choices && { choices: [...choices] }),
+      origin: ref(origin),
+      input: ref(artifact),
+      result: ref(artifact),
+      relation: undefined,
+      evidence: all('chain'),
+      steps: [],
+    },
+    [],
   );
 }
 
@@ -348,6 +409,21 @@ class Branch extends Publication {
 }
 
 type RunnerContext = RunContext & { readonly sync?: boolean; readonly branch?: Branch };
+
+/** The decider's value on `input`, its needs computed through the run's manager first (census F1). */
+function* decideOn(
+  decider: Decider<any, any, any>,
+  input: Artifact,
+  manager: AnalysisManager | undefined,
+): Steps<NonNullable<StepReport['decided']>> {
+  const needs = Object.entries((decider.needs ?? {}) as Needs);
+  if (needs.length && !manager)
+    throw new PassError('badResult', `Decider ${decider.id} needs an analysis manager`);
+  const analyses: Record<string, unknown> = {};
+  for (const [name, def] of needs) analyses[name] = (yield* manager!.analyseSteps(def, input)).value;
+  const value = immutable(yield* wait(decider.decide(input, analyses)));
+  return { by: `${decider.id}@${decider.version}`, params: fingerprint(value), value };
+}
 
 function* runChoice(
   term: ChooseTerm,
@@ -428,6 +504,7 @@ function* runChoice(
     const record: ChoiceRecord = {
       id: term.id,
       cost: { id: cost.id, version: cost.version, kind: cost.kind, unit: cost.unit },
+      ...(cost.provenance && { provenance: { ...cost.provenance } }),
       ...(Object.keys(term.options).length && {
         options: { ...term.options, ...(term.options.looks && { looks: [...term.options.looks] }) },
       }),
@@ -511,6 +588,17 @@ function* runChoice(
   } finally {
     for (const branch of branches) if (branch !== kept) branch.rollback('Alternative was not selected');
   }
+}
+
+const stepOf = (term: StepTerm | AttemptTerm): StepTerm => (term.kind === 'attempt' ? term.term : term);
+function decidedStep(term: BindTerm, value: unknown, input: Artifact): StepTerm {
+  const s = term.body(value, input);
+  if (s?.kind !== 'step' || s.decider)
+    throw new PassError(
+      'badResult',
+      `Decider ${term.decider.id}: a decided step's body must return a step without a decider`,
+    );
+  return s;
 }
 
 function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<ChainOutcome> {
@@ -642,7 +730,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
       },
       lazyChain(kept.map(r => () => r.correspondence!)),
     );
-    if (term.kind === 'step') return { ...steps[0].outcome, certificate: cert };
+    if (term.kind === 'step' || term.kind === 'bind') return { ...steps[0].outcome, certificate: cert };
     if (failure && !('result' in failure)) return { ...failure, obligations, evidence, certificate: cert };
     const last = kept.at(-1);
     const single = kept.length === 1 ? last : undefined;
@@ -734,19 +822,15 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
           return finish(outcome);
         continue;
       }
-      const term = itemTerm;
-      const step = term.kind === 'attempt' ? term.term : term;
+      const start = ctx.onStep ? performance.now() : 0;
+      const decider = itemTerm.kind === 'bind' ? itemTerm.decider : (stepOf(itemTerm).decider ?? undefined);
+      const decided = decider && (yield* decideOn(decider, current, ctx.manager));
+      const term = itemTerm.kind === 'bind' ? decidedStep(itemTerm, decided!.value, current) : itemTerm;
+      const step = stepOf(term);
+      const value = step.decider ? decided!.value : undefined;
       firstRelation ??= step.relation;
       const pending =
         ctx.pending ?? (step.external && ctx.owed !== undefined ? { reason: ctx.owed } : undefined);
-      const start = ctx.onStep ? performance.now() : 0;
-      const decider = step.decider;
-      const value = decider ? immutable(yield* wait(decider.decide(current))) : undefined;
-      const decided = decider && {
-        by: `${decider.id}@${decider.version}`,
-        params: fingerprint(value),
-        value,
-      };
       const phase = yield* prepareApplication(
         step.transformation,
         current,
@@ -754,7 +838,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
           origin,
           inputs: ctx.inputs,
           manager: ctx.manager,
-          params: decider ? value : (step.params ?? ctx.params),
+          params: step.decider ? value : (step.params ?? ctx.params),
           outputId: step.outputId,
           ensures: step.also,
           store: pending ? undefined : store,

@@ -31,6 +31,8 @@ import {
   choose,
   composeCertificate,
   type Cost,
+  identityCertificate,
+  reserveDifferentialReuse,
   run,
   sampledCost,
   seededRandom,
@@ -165,13 +167,13 @@ function workloadOf(f: Fn, { shapes, values = {}, seed = 20 }: GpuTimeOptions) {
   const generator =
     `seededRandom(${seed}) in [-0.1, 0.1]` +
     (Object.keys(values).length ? ', given: ' + Object.keys(values).sort().join(',') : '');
+  const shapesOf = Object.fromEntries(f.params.map(p => [p.name, inputs[p.name].shape]));
   return {
     inputs,
-    workload: canonical({
-      fn: f.name,
-      shapes: Object.fromEntries(f.params.map(p => [p.name, inputs[p.name].shape])),
-      data: `${generator}; sha256 ${data}`,
-    }),
+    workload: canonical({ fn: f.name, shapes: shapesOf, data: `${generator}; sha256 ${data}` }),
+    // the same facts as named fields, for the choice records (census F5)
+    shapes: `${f.name} ${f.params.map(p => `${p.name}:[${shapesOf[p.name].join(',')}]`).join(' ')}`,
+    data: `${generator}; sha256 ${data}`,
   };
 }
 
@@ -182,18 +184,20 @@ function workloadOf(f: Fn, { shapes, values = {}, seed = 20 }: GpuTimeOptions) {
  */
 export function gpuTime(program: TixProgram, fn: string, options: GpuTimeOptions): Cost<CudaUnit> {
   const f = selectFunction(program.current.value, fn);
-  const { inputs, workload } = workloadOf(f, options);
+  const { inputs, workload, shapes, data } = workloadOf(f, options);
   const perCall = options.casesPerCall ?? 5;
   const cases = Array.from({ length: perCall }, () => inputs);
+  const protocol =
+    'tensor.gpu-time@1: time_kernels (CUDA events, 1 warm-up, median of 3 launches of the program); ' +
+    `${perCall} cases per call; one call per alternative per round, in the session's shuffled order`;
   return sampledCost<CudaUnit>({
     id: 'tensor.gpu-time',
     version: '1',
     unit: 'ms',
     device: options.device,
     workload,
-    protocol:
-      'tensor.gpu-time@1: time_kernels (CUDA events, 1 warm-up, median of 3 launches of the program); ' +
-      `${perCall} cases per call; one call per alternative per round, in the session's shuffled order`,
+    protocol,
+    provenance: { device: options.device, workload: shapes, data, protocol },
     key: unit => sha256Parts([unit.value.source, canonical(unit.value.kernels), options.device]),
     ...(options.storeDir !== undefined && { store: fileStore(options.storeDir) }),
     *sample(candidates, rounds) {
@@ -324,7 +328,13 @@ export async function autotuneTix(
       },
     });
   const records: ChoiceRecord[] = [];
+  // Every alternative ends at one lowering, whose GPU check keeps one baseline key (the program, the function and
+  // the unit's launch modes) in the differential's verdict reuse; the CUDA check is the only reuse-keyed check on
+  // these paths. Keeping as many keys as alternatives proposed so far lets the final stage, and a second run on the
+  // same store, replay every verdict instead of re-running the GPU check (census F6).
+  let proposed = 0;
   const stage = async (id: string, alternatives: readonly Alternative[], input: Artifact<Module>) => {
+    reserveDifferentialReuse((proposed += alternatives.length));
     const outcome = await run(choose(`tix.autotune.${fn}.${id}`, alternatives, cost, policy), input, ctx);
     const record = outcome.certificate.choices!.at(-1)!;
     if (outcome.status !== 'accepted' && outcome.status !== 'unchanged') {
@@ -408,15 +418,14 @@ export async function autotuneTix(
   const keptTuned = final.record.chosen === tuned && chosen.length > 0;
   const own = final.outcome.certificate;
   const choices = [...records, ...(own.choices ?? [])];
-  // the final run's certificate, with every stage's record (its correspondence stays computed when first read)
-  const recorded = Object.defineProperties(
-    {},
-    {
-      ...Object.getOwnPropertyDescriptors(own),
-      choices: { value: choices, enumerable: true },
-    },
-  ) as Certificate;
-  const certificate = program.certificate ? composeCertificate(program.certificate, recorded) : recorded;
+  // the stages' records enter by composition: an identity certificate at program.current carries them, then the
+  // final run's certificate follows (its correspondence stays computed when first read)
+  const before = program.certificate ?? identityCertificate(program.current, { origin: program.origin });
+  const staged = composeCertificate(
+    before,
+    identityCertificate(program.current, { origin: program.origin, choices: records }),
+  );
+  const certificate = staged && composeCertificate(staged, own);
   if (!certificate) throw Error('autotuneTix: the program certificate does not end at program.current');
   return {
     program: {

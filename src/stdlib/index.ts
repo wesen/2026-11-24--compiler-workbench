@@ -60,6 +60,7 @@ export {
   sumBound,
 } from './num/error-bound.js';
 export { exactSum } from './num/exact-sum.js';
+export { median } from './num/median.js';
 export type { BoundOp, FloatFormat } from './num/error-bound.js';
 export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liveness.js';
 

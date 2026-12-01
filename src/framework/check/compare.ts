@@ -1,3 +1,4 @@
+import { median } from '../../stdlib/num/median.js';
 import type { Counts, Evidence, Verdict } from './evidence.js';
 
 export interface Samples {
@@ -12,15 +13,8 @@ interface Speedup {
   readonly confidence: number;
 }
 
-const ascending = (a: number, b: number) => a - b;
-
 function middle<T>(sorted: readonly T[]): readonly [T, T] {
   return [sorted[Math.floor((sorted.length - 1) / 2)]!, sorted[Math.floor(sorted.length / 2)]!];
-}
-
-function median(values: readonly number[]): number {
-  const [low, high] = middle([...values].sort(ascending));
-  return low + (high - low) / 2;
 }
 
 /** Strict pair counts. The U statistic in the direction a < b is less + ties / 2. */

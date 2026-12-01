@@ -1,9 +1,10 @@
+import { median } from '../../stdlib/num/median.js';
 import type { Evidence } from '../check/evidence.js';
 import { compareExact, compareSampled } from '../check/compare.js';
 import type { Artifact } from '../core/types.js';
 import type { Steps } from '../core/steps.js';
 import type { Cost, Observation } from '../measure/index.js';
-import type { ChooseOptions } from './chain.js';
+import type { ChoiceRecord, ChooseOptions } from './chain.js';
 
 /** One look, in proposal order. Index zero is the first accepted alternative. */
 export function decide(
@@ -24,12 +25,7 @@ export function decide(
     }
     return { winner, comparisons, decided: true };
   }
-  const median = ({ values }: Observation) => {
-    const sorted = [...values].sort((a, b) => a - b);
-    const lo = sorted[Math.floor((sorted.length - 1) / 2)];
-    return lo + (sorted[Math.floor(sorted.length / 2)] - lo) / 2;
-  };
-  const medians = observations.map(median);
+  const medians = observations.map(o => median(o.values));
   let challenger = 1;
   for (let i = 2; i < medians.length; i++) if (medians[i] < medians[challenger]) challenger = i;
   const evidence = compareSampled(observations[challenger], observations[0], {
@@ -45,6 +41,35 @@ export function decide(
 }
 
 const defaultLooks = [5, 10, 15];
+
+/**
+ * Law L8 as a function: recompute a choice from its record alone. Every look's comparisons are recomputed from the
+ * accepted alternatives' observations (the first `n` samples of each, `n` the look's size, or the look's own inputs
+ * in `earlierLooks` when the cost replaced samples), under the record's options or the defaults, and the winner of
+ * the last look named. A record with no look (`only-one-accepted`, `none-accepted`, `pending`) measured nothing and
+ * replays to its own choice. The caller compares the answer with the record's `chosen` and `comparisons`.
+ */
+export function replayChoice(record: ChoiceRecord): {
+  readonly chosen: string;
+  readonly comparisons: readonly Evidence[];
+} {
+  if (!record.looks) return { chosen: record.chosen, comparisons: [] };
+  const accepted = record.alternatives.filter(a => a.observation);
+  const options = record.options ?? {};
+  const comparisons: Evidence[] = [];
+  let winner = 0;
+  for (let i = 0; i < record.looks; i++) {
+    const n = record.cost.kind === 'exact' ? 1 : (options.looks ?? defaultLooks)[i];
+    const observations =
+      i < record.looks - 1 && record.earlierLooks
+        ? record.earlierLooks[i]
+        : accepted.map(a => ({ ...a.observation!, values: a.observation!.values.slice(0, n) }));
+    const look = decide(record.cost, observations, options);
+    comparisons.push(...look.comparisons);
+    winner = look.winner;
+  }
+  return { chosen: accepted[winner].name, comparisons };
+}
 
 /** Cost owns the session. A cached or batched observation may already extend past this look. */
 export function* rank(

@@ -13,6 +13,11 @@ export interface Cost<T> {
   readonly version: string;
   readonly unit: string;
   readonly kind: 'exact' | 'sampled';
+  /**
+   * What the values are about, as named fields (a device, a workload, a protocol): a claim made from this cost holds
+   * given them. `choose` copies them into each `ChoiceRecord` (IRWB-140, census F5).
+   */
+  readonly provenance?: Readonly<Record<string, string>>;
   observe(candidates: readonly Artifact<T>[], n: number): Steps<readonly Observation[]>;
 }
 
@@ -21,12 +26,14 @@ export function exactCost<T>(
   version: string,
   unit: string,
   value: (artifact: Artifact<T>) => number | Promise<number>,
+  options: { readonly provenance?: Readonly<Record<string, string>> } = {},
 ): Cost<T> {
   return {
     id,
     version,
     unit,
     kind: 'exact',
+    ...(options.provenance && { provenance: { ...options.provenance } }),
     *observe(candidates) {
       const observations: Observation[] = [];
       for (const candidate of candidates)
@@ -53,6 +60,7 @@ export function sampledCost<T>(spec: {
   store?: ObservationStore;
   fresh?: boolean;
   seed?: number;
+  provenance?: Readonly<Record<string, string>>;
 }): Cost<T> {
   const store = spec.store ?? memoryStore();
   return {
@@ -60,6 +68,7 @@ export function sampledCost<T>(spec: {
     version: spec.version,
     unit: spec.unit,
     kind: 'sampled',
+    ...(spec.provenance && { provenance: { ...spec.provenance } }),
     *observe(candidates, n) {
       const keys = candidates.map(spec.key);
       const unique = new Map<string, Artifact<T>>();

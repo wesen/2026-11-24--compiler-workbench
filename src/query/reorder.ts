@@ -23,7 +23,6 @@ import {
   decision,
   exact,
   makeDerivation,
-  type AnalysisManager,
   type CheckResult,
   type Decider,
   type DerivationStep,
@@ -234,17 +233,16 @@ export const joinOrder = decision<LogicalModule, JoinOrders>({
 });
 
 export interface JoinStepOptions {
-  /** Read the cardinality analysis through this manager (cached by revision). */
-  readonly manager?: AnalysisManager;
-  /** The proposal; by default the cost-based planner (`planner.ts`). */
-  readonly decider?: Decider<LogicalModule, JoinOrders>;
+  /** The proposal; by default the cost-based planner (`planner.ts`), which reads the cardinality analysis through
+   * the run's analysis manager. */
+  readonly decider?: Decider<LogicalModule, JoinOrders, any>;
 }
 /**
  * The join-order step: the planner runs on the step's actual input (`bind`), its proposal is recorded in the step's
  * report; the claim is `exact('query.result', 'origin')`, decided by the normal form, then the differential.
  */
 export function joinStep(options: JoinStepOptions = {}) {
-  return bind(options.decider ?? joinPlanner(options.manager), joinOrder, {
+  return bind(options.decider ?? joinPlanner(), joinOrder, {
     relation: exact('query.result', 'origin'),
     also: [resultKept],
   });

@@ -46,6 +46,7 @@ export { decideCase } from './contracts/differential.js';
 export { differential } from './contracts/differential.js';
 export { differentialCheck } from './contracts/differential.js';
 export { differentialSpec } from './contracts/differential.js';
+export { reserveDifferentialReuse } from './contracts/differential.js';
 export { runDifferential } from './contracts/differential.js';
 export { seededRandom } from './contracts/differential.js';
 
@@ -244,6 +245,7 @@ export { bind } from './strategy/chain.js';
 export { choose } from './strategy/chain.js';
 export { exactCost } from './measure/cost.js';
 export { composeCertificate } from './strategy/chain.js';
+export { identityCertificate } from './strategy/chain.js';
 export { run } from './strategy/chain.js';
 export { runSync } from './strategy/chain.js';
 export { seq } from './strategy/chain.js';
@@ -260,7 +262,7 @@ export type { SeqTerm } from './strategy/chain.js';
 export type { Term } from './strategy/chain.js';
 
 // ./strategy/choose.js
-export { decide } from './strategy/choose.js';
+export { replayChoice } from './strategy/choose.js';
 
 // ./strategy/editing.js
 export { diff as diffPlans } from './strategy/editing.js';

@@ -1,0 +1,2 @@
+{"run":1,"alternatives":26,"engineCalls":78,"sampleCalls":25,"replayed":800,"delegated":3120,"reuseBound":4,"ms":8140}
+{"run":2,"alternatives":26,"engineCalls":54,"sampleCalls":0,"replayed":1760,"delegated":2160,"reuseBound":4,"ms":4932}

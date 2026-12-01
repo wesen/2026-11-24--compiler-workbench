@@ -1,0 +1,50 @@
+graph estimate: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+graph work: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+shop estimate: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+shop work: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","unchanged","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+star estimate: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+star work: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+uni estimate: differs in steps, choices
+  steps
+    before [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted",null]]
+    after  [["query.normalize","accepted",null],["query.push-selections","accepted",null],["query.prune-columns","accepted",null],["query.remove-distinct","unchanged",null],["query.join-order","accepted","query.join-order.dpccp@1"],["query.lower","accepted","query.physical.cost@1"]]
+  choices
+    before [["query.lower-ordered","only-one-accepted","cost",1],["query.strategy","incumbent-not-beaten","optimizer",3]]
+    after  [["query.strategy","incumbent-not-beaten","optimizer",3]]
+uni work: identical

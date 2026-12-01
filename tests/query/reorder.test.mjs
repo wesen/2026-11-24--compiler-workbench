@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createIRArtifact, exact, runSync, step } from '../../dist/framework/index.js';
+import { AnalysisManager, createIRArtifact, exact, runSync, step } from '../../dist/framework/index.js';
 import { bindQuery } from '../../dist/query/bind.js';
 import { resultAgreesByQuery, resultKept } from '../../dist/query/contract.js';
 import { logicalAdapter } from '../../dist/query/ir.js';
@@ -39,7 +39,7 @@ test('every corpus query, bound or rewritten, through joinStep: proved by the no
       ['bound', r0],
       ['rewritten', rewritten(r0)],
     ]) {
-      const r = runSync(joinStep(), input, { origin: r0 });
+      const r = runSync(joinStep(), input, { origin: r0, manager: new AnalysisManager() });
       const site = `${schema} (${stage})`;
       assert.ok(['accepted', 'unchanged'].includes(r.status), `${site}: ${r.status} ${r.evidence.reason}`);
       const [report] = r.certificate.steps;

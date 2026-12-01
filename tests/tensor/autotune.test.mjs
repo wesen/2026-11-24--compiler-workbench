@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { decide, sampledCost } from '../../dist/framework/index.js';
+import { replayChoice, sampledCost } from '../../dist/framework/index.js';
 import { autotuneTix, compileTix, cudaSource } from '../../dist/tensor/index.js';
 import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
@@ -46,17 +46,9 @@ function scripted(time) {
 
 /** Recompute every look's comparison and the winner from the record's own observations (law L8, guide 9 item 5). */
 function replay(record) {
-  const accepted = record.alternatives.filter(a => a.observation);
-  if (!record.looks) return record.chosen;
-  let winner;
-  for (let i = 0; i < record.looks; i++) {
-    const n = record.options.looks[i];
-    const observations = accepted.map(a => ({ ...a.observation, values: a.observation.values.slice(0, n) }));
-    const look = decide(record.cost, observations, record.options);
-    assert.deepEqual(look.comparisons, [record.comparisons[i]], `${record.id} look ${i + 1}`);
-    winner = accepted[look.winner].name;
-  }
-  return winner;
+  const replayed = replayChoice(record);
+  assert.deepEqual(replayed.comparisons, record.comparisons, record.id);
+  return replayed.chosen;
 }
 
 const names = record => record.alternatives.map(a => a.name);
@@ -216,4 +208,45 @@ test('a scripted faster split is chosen by a holds comparison; the certificate i
   );
   assert.equal(result.certificate.evidence.verdict, 'holds');
   for (const record of result.choices) assert.equal(replay(record), record.chosen);
+});
+
+// IRWB-140 (census F6): the autotuner reserves verdict reuse for every alternative it proposes, so a second run on the
+// same observation store re-runs no GPU check (the engine is not called) and takes no sample; and each record carries
+// the cost's provenance (census F5).
+test('a second autotuneTix on the same store re-runs no check and takes no sample (softmax)', async () => {
+  const program = corpus('softmax');
+  let calls = 0;
+  const engine = createCudaLowering('irwb-140-rerun', async (_source, f, cases) => {
+    calls++;
+    return cases.map(inputs => ({ ...evaluate(f, inputs, 'f32'), gpuMs: 0 }));
+  }).lowering;
+  const { cost, seen } = scripted(() => 1);
+  const options = { shapes: shapes.softmax, cost, lowering: engine };
+  const first = await autotuneTix(program, 'softmax', options);
+  const alternatives = first.choices.reduce((n, r) => n + r.alternatives.length, 0);
+  assert.ok(alternatives > 4, `more alternatives (${alternatives}) than today's default reuse of four keys`);
+  assert.ok(calls > 0);
+  const firstSamples = seen.length;
+  calls = 0;
+  const second = await autotuneTix(program, 'softmax', options);
+  assert.equal(calls, 0, 'no GPU check ran again');
+  assert.equal(seen.length, firstSamples, 'no sample taken again');
+  assert.deepEqual(
+    second.choices.map(r => [r.id, r.chosen, r.comparisons]),
+    first.choices.map(r => [r.id, r.chosen, r.comparisons]),
+  );
+});
+
+test('gpuTime records its device, workload, data and protocol in every choice (census F5)', async () => {
+  const { gpuTime } = await import('../../dist/tensor/autotune.js');
+  const cost = gpuTime(corpus('softmax'), 'softmax', {
+    shapes: shapes.softmax,
+    device: 'test-device',
+    casesPerCall: 3,
+  });
+  assert.deepEqual(Object.keys(cost.provenance).sort(), ['data', 'device', 'protocol', 'workload']);
+  assert.equal(cost.provenance.device, 'test-device');
+  assert.equal(cost.provenance.workload, 'softmax x:[1024,256]');
+  assert.match(cost.provenance.data, /^seededRandom\(20\) in \[-0\.1, 0\.1\]; sha256 [0-9a-f]{64}$/);
+  assert.match(cost.provenance.protocol, /3 cases per call; one call per alternative per round/);
 });

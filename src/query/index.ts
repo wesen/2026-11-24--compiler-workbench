@@ -1,9 +1,12 @@
 import {
+  AnalysisManager,
   type Artifact,
   attemptStep,
+  bind,
   type Certificate,
   choose,
   createIRArtifact,
+  type Decider,
   exactCost,
   orThrow,
   runSync,
@@ -11,16 +14,18 @@ import {
   seq,
 } from '../framework/index.js';
 import { bindQuery } from './bind.js';
-import { estimateQuery, planCost } from './cost.js';
+import { cardinality, estimateQuery, planCost } from './cost.js';
 import type { Database } from './evaluate.js';
 import { execute } from './execute.js';
 import { sampleDatabase } from './generate.js';
 import { logicalAdapter } from './ir.js';
-import { lowerStep } from './lower.js';
+import { lowerStep, planners } from './lower.js';
+import type { PhysicalChoice } from './planning.js';
 import type { Catalog, LogicalModule, Query } from './model.js';
 import { parseQuery } from './parser.js';
 import { REWRITE_PASSES } from './passes.js';
 import { PhysicalIR, type PhysicalModule, type PhysicalNode } from './physical.js';
+import { physicalChoice } from './planner.js';
 import { printLogicalQuery, printPhysicalQuery } from './print.js';
 import { joinStep } from './reorder.js';
 
@@ -39,6 +44,17 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
 const estimate = exactCost<PhysicalModule>('query.estimate', '1', 'work', ({ value }) =>
   sum(value.queries.map(query => planCost(query, value.catalog).total)),
 );
+
+/**
+ * The physical operators by the cost table, as a decider of the lowering: it reads the cardinality estimates of
+ * the module it is given through the run's analysis manager (`needs`).
+ */
+const costPlanner: Decider<LogicalModule, PhysicalChoice, { readonly cardinality: typeof cardinality }> = {
+  id: 'query.physical.cost',
+  version: '1',
+  needs: { cardinality },
+  decide: ({ value }, { cardinality }) => physicalChoice(value, cardinality),
+};
 
 function countedWork(query: Query<PhysicalNode>, catalog: Catalog, db: Database): number {
   let failedWork: number | undefined;
@@ -65,16 +81,11 @@ export function optimizeQuery(
         })
       : estimate;
 
-  // The cost planner's aggregate choice determines the lowering's relation. Ask for the lowering step
-  // on the actual reordered artifact. A singleton choice invokes its proposer without measuring it.
-  const lowerOrdered = choose(
-    'query.lower-ordered',
-    {
-      id: 'query.ordered-lowering',
-      version: '1',
-      alternatives: ({ value }) => [{ name: 'cost', term: lowerStep(value, 'cost') }],
-    },
-    estimate,
+  // The lowering of the reordered module is a decided step (IRWB-140, census W3): the cost planner decides the
+  // physical operators on the actual reordered artifact, and that choice decides the lowering's relation as well as
+  // its parameter (`within` when a hash aggregate sums FLOATs in arrival order), so the body builds the step.
+  const lowerOrdered = bind(costPlanner, (choice, input) =>
+    lowerStep(input.value, 'cost', { ...planners, cost: () => choice }),
   );
 
   const strategy = choose(
@@ -91,7 +102,9 @@ export function optimizeQuery(
     cost,
   );
 
-  const outcome = runSync(seq(...REWRITE_PASSES.map(pass => attemptStep(pass)), strategy), origin);
+  const outcome = runSync(seq(...REWRITE_PASSES.map(pass => attemptStep(pass)), strategy), origin, {
+    manager: new AnalysisManager(),
+  });
   return { origin, physical: orThrow(outcome).artifact, certificate: outcome.certificate };
 }
 
