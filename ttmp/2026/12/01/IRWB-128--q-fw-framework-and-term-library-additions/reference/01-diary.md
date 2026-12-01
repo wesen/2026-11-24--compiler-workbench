@@ -263,3 +263,123 @@ Check that the absence of framework barrel changes agrees with the domain import
 ### Code review instructions
 
 The source commit includes two relations tests, three additions to E5 and three innermost tests. Run the focused command above before the remaining acceptance checks.
+
+## Step 7 — Reproduce the relation fix in the guide probe and run acceptance
+
+I reran Q1 probe 02 against the new build. Both unknown-kind combinations now produce `undefined`, and the chain in the probe no longer certifies an unknown relation. The overloaded `step()` still accepts its override, as expected for this lane.
+
+### Prompt Context
+
+See step 1 and the request's acceptance criteria.
+
+### What I did
+
+Ran `npm run check`, the scoped Prettier check and `node tools/build-site.mjs`. Ran the census and each required test directory with Node's explicit non-isolated test runner, excluding `*-gpu.test.mjs`. Recorded the implementation checkpoint `c639fd2` and started the baseline oracle in a dedicated tmux session.
+
+### Why
+
+The oracle checks corpus output and edits, and the suites independently check behavior and evidence. The guide probe directly tests the cross-lane regression that motivated the first change.
+
+### What worked
+
+TypeScript, scoped formatting, the site build and the census passed. Framework 296, stdlib 96, labs 73, query 3, and non-GPU tensor 110 passed. The workbench passed with 35 passing and one gated test skipped after escalation. I started the gated test separately with its documented `IRWB_FULL=1` setting.
+
+### What didn't work
+
+`node --test --test-isolation=none --test-reporter=tap tests/workbench/*.test.mjs` initially failed three site-related tests with `spawnSync /home/manuel/.nvm/versions/node/v24.18.0/bin/node EPERM`. The identical suite passed outside the sandbox. The command `tmux -S /tmp/irwb-128-baselines.sock new-session -d -s irwb128-baselines` initially failed with `error connecting to /tmp/irwb-128-baselines.sock (Operation not permitted)`. tmux 3.4 started the dedicated session after escalation.
+
+### What I learned
+
+Test-isolation settings expose the individual results here. Test bodies that create subprocesses can still hit the sandbox restriction independently of that setting.
+
+### What was tricky
+
+The guide's regression covers both composition and the chain entry point. The changed certificate demonstrates the composition fix while the still-accepted override demonstrates the separate lane boundary.
+
+### What warrants a second pair of eyes
+
+Check that the same source commit underlies the site build, focused tests, census and baseline run.
+
+### Code review instructions
+
+Use `git show c639fd2` for the implementation. Run Q1's `02-relations.mjs` again to compare both unknown operand orders with the guide's saved output.
+
+## Step 8 — Verify corpus parity and close the gated workbench result
+
+The oracle completed with exit 0 and printed `no differences`. The separate opt-in workbench run passed the Candela case skipped by default.
+
+### Prompt Context
+
+See step 1 and the baseline and suite acceptance criteria.
+
+### What I did
+
+Collected the output from the dedicated baseline tmux session and the optional Candela run. Confirmed both tmux servers had exited. Ran the Typed reference subprocess test with escalation because it uses the same Node spawning mechanism as the workbench tests.
+
+### Why
+
+The baseline comparison verifies behavior and edit stability across both existing domains. Running the opt-in case separately accounts for every named workbench case without rerunning the suite.
+
+### What worked
+
+The baseline command printed `no differences` for `various/baselines/main.json`. Its informational attention timing was 0.562 to 2.67 ms per application while other suites were running. Candela passed in about 7 s. The Typed reference subprocess test passed separately with escalation.
+
+### What didn't work
+
+No corpus or opt-in test failures observed. After completion, `tmux -S /tmp/irwb-128-baselines.sock list-panes -t irwb128-baselines` reported `no server running on /tmp/irwb-128-baselines.sock`, which confirmed the baseline session ended.
+
+### What I learned
+
+The oracle deliberately ignores the timing field. Its comparison provides parity for output and edit records across the corpus.
+
+### What was tricky
+
+The workbench's default 35 passes and one skip and the separate gated pass describe 36 distinct test cases.
+
+### What warrants a second pair of eyes
+
+Check the acceptance table for the distinction between default and opt-in workbench runs.
+
+### Code review instructions
+
+Use the baseline command in the brief after rebuilding. The workbench test can be selected with `IRWB_FULL=1 node --test --test-isolation=none --test-name-pattern="Candela opens as a project" tests/workbench/candela.test.mjs`.
+
+## Step 9 — Recover the two Typed subprocess cases and commit the report
+
+The long Typed invocation completed 276 cases. The two failures involved subprocess execution. The two-file rerun with subprocess access passed all six tests, including both failures from the original run.
+
+### Prompt Context
+
+See step 1 and the required Typed acceptance suite.
+
+### What I did
+
+Reran `node --test --test-isolation=none tests/typed/format.test.mjs tests/typed/reference-check.test.mjs` with escalation. Combined the validated Typed cases without double-counting the four format tests that had already passed. Recorded all suite counts and committed the report after the source commit.
+
+### Why
+
+The initial run exercised all Typed files and identified two failing cases with demonstrated sandbox dependencies. The targeted rerun resolves those cases on the same build.
+
+### What worked
+
+The aggregate Typed result is 274 passing, zero failing, and two skipped in the default configuration. Across the seven suites, 888 distinct tests passed. Docmgr doctor reported all checks passed. The baseline and optional workbench sessions both exited.
+
+### What didn't work
+
+`node --test --test-isolation=none --test-reporter=tap tests/typed/*.test.mjs` initially failed the corpus format test with `spawnSync /home/manuel/.nvm/versions/node/v24.18.0/bin/node EPERM`. The reference-check test failed with `SyntaxError: Unexpected end of JSON input` after receiving no JSON from its child process. Both passed with subprocess access.
+
+### What I learned
+
+The same acceptance build passed after restoring subprocess access. The two Typed Candela cases are gated by `IRWB_CANDELA=1` with four-hour timeouts and remain skipped in the normal configuration.
+
+### What was tricky
+
+A subprocess test can present its own parse or assertion error when the environment withholds the child's expected output. The isolated successful rerun distinguishes that from an incorrect Typed result.
+
+### What warrants a second pair of eyes
+
+Confirm that the recovery rows are counted once and the test skips remain visible in the report.
+
+### Code review instructions
+
+Read the acceptance table in `analysis/01-q-fw-implementation-report.md`, then inspect `c639fd2` against the design commit `2776d49`.
