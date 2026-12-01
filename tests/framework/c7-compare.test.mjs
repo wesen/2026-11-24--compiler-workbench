@@ -73,7 +73,7 @@ test('a 20% shift holds and records the inputs, effect and comparable pairs', ()
   near(result.detail.speedup.estimate, 1.2);
 });
 
-test('a 1% shift falls below the 2% margin', () => {
+test('a 1% shift falls below the 2% margin and the sampled boundary is inclusive', () => {
   const result = compareSampled(
     sample('candidate', times),
     sample(
@@ -84,6 +84,18 @@ test('a 1% shift falls below the 2% margin', () => {
   );
   assert.equal(result.verdict, 'fails');
   assert.ok(result.detail.speedup.upper < 1.02);
+
+  const a = sample(
+    'a',
+    times.map(() => 1),
+  );
+  const b = sample(
+    'b',
+    times.map(() => 1.02),
+  );
+  const boundary = compareSampled(a, b, options);
+  assert.equal(boundary.detail.speedup.lower, 1.02);
+  assert.equal(boundary.verdict, 'holds');
 });
 
 test('interleaved samples straddle the margin and leave the comparison unknown', () => {
@@ -139,5 +151,6 @@ test('exact comparison is proved under the named model and keeps ties and the st
   const zero = sample('zero', [0]);
   assert.equal(compareExact(zero, a).verdict, 'holds');
   assert.equal(compareExact(zero, a).detail.speedup.estimate, Infinity);
+  assert.equal(compareExact(zero, sample('smallest', [Number.MIN_VALUE]), { margin: 1 }).verdict, 'holds');
   assert.equal(compareExact(zero, zero).detail.speedup.estimate, 1);
 });

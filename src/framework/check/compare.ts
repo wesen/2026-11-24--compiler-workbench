@@ -118,12 +118,12 @@ export function hodgesLehmann(a: readonly number[], b: readonly number[], confid
     const logX = Math.log(x);
     for (const y of b) shifts.push({ ratio: y / x, log: Math.log(y) - logX });
   }
-  shifts.sort((a, b) => a.ratio - b.ratio || a.log - b.log);
+  shifts.sort((a, b) => (a.ratio === b.ratio ? a.log - b.log : a.ratio - b.ratio));
 
   // Ratios order the endpoints without rounding through exp(log(y) - log(x)).
   // Take the midpoint in log space even when a middle ratio overflows.
   const [low, high] = middle(shifts);
-  const estimate = low === high ? low.ratio : Math.exp((low.log + high.log) / 2);
+  const estimate = low.ratio === high.ratio ? low.ratio : Math.exp((low.log + high.log) / 2);
   const tail = (1 - confidence) / 2;
   const ties = tieTerm(a, b);
   const rank =
@@ -198,7 +198,7 @@ export function compareExact(
       fails: Number(x > y),
       unknown: Number(x === y),
     }),
-    verdict: x < y / (1 + margin) ? 'holds' : 'fails',
+    verdict: x * (1 + margin) < y ? 'holds' : 'fails',
     strength: 'proved',
     method: 'exact',
     premises,

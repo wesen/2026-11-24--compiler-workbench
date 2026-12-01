@@ -213,3 +213,123 @@ The tied and inclusive boundary is worth reviewing before setting a production p
 ### Code review instructions
 
 Build, rerun the CPU replay and inspect the entries where `effect` is 0.01 beside the recorded guide output. The old measurements and reference are read-only.
+
+## Step 5. Review exactly representable boundaries
+
+I reviewed the implementation at the point where the interval passes a cost into the verdict. The exact cost inequality now uses its multiplicative form.
+
+### Prompt Context
+
+See Step 1. The comparison implementation and first replay were committed in `6bffc17`.
+
+### What I did
+
+Changed the exact comparison to `a * (1 + margin) < b`, retained the original ratio when the two middle ratios coincide, and added a subnormal positive-cost fixture to the existing exact test.
+
+### Why
+
+Dividing the smallest positive cost by two underflows to zero and can incorrectly make a free option fail to beat it. Multiplying the candidate's cost preserves the distinction and tests the same strict inequality in real arithmetic. Returning a repeated middle ratio protects degenerate intervals from log round trips.
+
+### What worked
+
+The review identified two local arithmetic boundaries that do not require another comparison path.
+
+### What didn't work
+
+The initial division implementation gives `Number.MIN_VALUE / 2 === 0`, so its comparison for a zero candidate against that baseline at margin one was false. The test now pins the corrected result.
+
+### What I learned
+
+Even a deterministic cost can be zero or a tiny positive value. The uncertainty of the model is expressed in the premise rather than by widening its numeric interval.
+
+### What was tricky
+
+For positive sample costs, a raw ratio can overflow or underflow. Keeping log shifts alongside ratios preserves the midpoint across those cases while the returned endpoint uses the direct ratio.
+
+### What warrants a second pair of eyes
+
+Review whether the first exact-cost caller supplies a premise that names its model and version.
+
+### Code review instructions
+
+Read the final expressions in `compareExact` and `hodgesLehmann` and the last framework test.
+
+## Step 6. Validate the CPU suites, census and site build
+
+The comparison, the framework's API checks and every requested CPU suite passed. The final compiled comparator also reproduced the power artifact byte for byte.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Ran `npm run build`, `npm run check`, the focused comparison, census and API tests, and all seven requested CPU groups. For Tensor I first enumerated the glob `tests/tensor/*.test.mjs~*-gpu.test.mjs` with zsh extended globbing and verified 19 files and zero GPU test files. I also ran `node tools/build-site.mjs` and checked Prettier.
+
+### Why
+
+The new functions are framework library code. The CPU suites and site build check that they compile in the same framework and browser packaging used by existing domains.
+
+### What worked
+
+The suites reported 889 passes, zero failures and three existing skips. The framework census reported 374 declarations and 192 public names. The site build reported 50 projects, 17 chapters and 151 source files. The focused comparison, census and API run passed all 26 tests.
+
+### What didn't work
+
+No suite, build, or format check failed in this validation step.
+
+### What I learned
+
+The new declarations are the four functions and their structural sample input type. The public API count follows the explicit main barrel and excludes the check sub-barrel.
+
+### What was tricky
+
+The TypeScript build is required before the Node tests, which import emitted JavaScript. Shell exclusion was verified independently before relying on it for the GPU boundary.
+
+### What warrants a second pair of eyes
+
+The API histogram distinguishes sub-barrel and main-barrel names. The comparison tests currently establish the sub-barrel contract.
+
+### Code review instructions
+
+Run `node --test tests/framework/c0-laws.test.mjs tests/framework/c7-compare.test.mjs tests/framework/public-api.test.mjs` after building. Compare the per-suite results in the report.
+
+## Step 7. Check corpus baselines and finish the handoff
+
+The oracle found no differences. The main barrel is the sole unfinished implementation item because its required importer sits outside the authorized file scope.
+
+### Prompt Context
+
+See Step 1. I asked whether one domain test could be added to satisfy the importer rule while leaving the framework test in the requested location.
+
+### What I did
+
+Confirmed tmux 3.4 with `tmux -V`, ran the read-only baseline check in the dedicated `irwb-125-baselines` session, and retrieved the exit status and output. I added the inclusive sampled margin assertion to the existing margin test and reran the framework suite. The report records source lines, suite counts, all test cases, and the replay's boundary effect.
+
+### Why
+
+The corpus check catches any changes to code generation or edit correspondence even if a test does not pin that output. A direct test for the inclusive boundary separately checks the convention found in the replay.
+
+### What worked
+
+The baseline process exited 0 and printed `no differences from …/various/baselines/main.json`. The process finished and the dedicated tmux session closed.
+
+### What didn't work
+
+In the initial session-status command, `tmux has-session -t =irwb-125-baselines` triggered `zsh:2: irwb-125-baselines not found` because an unquoted leading equals sign invokes command-path expansion. The baseline had already started. Quoting the target allowed inspection. `tmux capture-pane -pt '=irwb-125-baselines' -S -3` returned `can't find pane: =irwb-125-baselines`. Listing panes by session and reading the captured output file supplied its status without restarting the process. The first format check after the final test assertion reported `[warn] Code style issues found in the above file. Run Prettier with --write to fix.` Formatting the test resolved it.
+
+### What I learned
+
+The recorded baseline tests default Typed and Tix behavior. It reported the attention timing separately from its comparison.
+
+### What was tricky
+
+The requested public surface and the allowed files conflict with the current importer census. A check sub-barrel export serves the framework consumer and preserves the suite while the recognized importer is pending.
+
+### What warrants a second pair of eyes
+
+Decide whether to publish with a small domain test or with the first production consumers. The main barrel needs an actual importer recognized by the unchanged API census.
+
+### Code review instructions
+
+Read the acceptance report, run the focused framework test and API census after building, and confirm the baseline command uses `check`. The baseline artifacts in IRWB-039 and the source pools in IRWB-122 were read in place.
