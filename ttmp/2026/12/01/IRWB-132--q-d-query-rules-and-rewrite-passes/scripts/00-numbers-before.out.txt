@@ -1,0 +1,8 @@
+✔ all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise (23.951479ms)
+✔ framework declarations and public barrel size are reported (3.195035ms)
+ℹ framework declarations: 383
+ℹ public barrel names: 192
+ℹ pass 12
+ℹ fail 0
+ 2424 total
+304 src/framework/index.ts
