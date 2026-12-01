@@ -41,5 +41,5 @@ Run the seeded Probe 02 resampling against `compareSampled` and report differenc
 - Conditional exact inference for tied ranks requires a different distribution and is outside the specified normal approximation.
 - Per-kernel timing is deferred by T7-4(a).
 
-[Mann and Whitney (1947), Table I](https://doi.org/10.1214/aoms/1177730491)  
+[Mann and Whitney (1947), Table I](https://doi.org/10.1214/aoms/1177730491)
 [Abramowitz and Stegun, Handbook of Mathematical Functions](https://www.nist.gov/mathematics-statistics/handbook-mathematical-functions-abramowitz-and-stegun)
