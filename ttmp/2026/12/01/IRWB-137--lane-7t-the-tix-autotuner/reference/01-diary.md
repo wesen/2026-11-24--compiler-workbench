@@ -89,3 +89,83 @@ The brief requires a probe of any feature not yet seen working here; `choose` ov
 
 ### Code review instructions
 - Read the design note; run `node ttmp/2026/12/01/IRWB-137--*/scripts/01-choose-cpu-probe.mjs` after `npm run build`.
+
+## Step 2: `--describe`, `src/tensor/autotune.ts`, barrel names, the CPU tests
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** build what the design note says, CPU-tested first.
+**Inferred user intent:** working code at every commit.
+
+### What I did
+- `tools/cuda-remote.mjs --describe [--host h]`: one ssh call (`nvidia-smi --query-gpu=name,driver_version
+  --format=csv,noheader && echo @@nvcc && <nvcc> --version`), prints `{ host, gpus, nvcc, nvccRelease, flags }`;
+  the job path is untouched except that `tar` and the job loop are skipped under `--describe`. One GPU-machine call:
+  `node tools/cuda-remote.mjs --describe` → `{"host":"manuel@bling","gpus":[{"name":"NVIDIA GB10","driver":"580.178.04"}],"nvcc":"/usr/local/cuda-13.0/bin/nvcc","nvccRelease":"13.0 V13.0.88","flags":["-O3","-arch=sm_121"]}`.
+- `src/tensor/autotune.ts` (about 420 lines with comments): `describeDevice`, `gpuTime`, `autotuneTix` and the
+  option types, as in the design note.
+- `src/framework/index.ts`: `wait`, `sampledCost`, `Cost`, `choose`, `Alternative`, `ChoiceRecord`, `Term`, `decide`
+  (the last imported by the tests' replay). `src/tensor/index.ts`: `autotuneTix`, `describeDevice`, `gpuTime` and the
+  four option/result types.
+- `tests/tensor/autotune.test.mjs`, four tests (listed in the report).
+
+### Why
+The test injection is through options (`lowering`, `cost`), not module state, so the CPU tests exercise exactly the
+code the GPU runs, with only the engine and the sampler replaced.
+
+### What worked
+- `npm run check` clean; the CPU tests passed on the second run (1.8 s for the four). The partition list for softmax
+  came out exactly as the guide's probe 03 counted it (six other partitions), and the alternatives' order matched.
+
+### What didn't work
+- `public-api.test.mjs` failed (`the barrel exports exactly what domains import`) until the test that imports
+  `decide` existed: the barrel test counts test imports as domain imports (rule R2). Expected; passes now.
+- The refusal test's first regex (`/tensor\.lower-cuda|At \[/`) was wrong: a rejected alternative's `refusal` is the
+  runner's message, `'[contractRejected] 40/64 sampled cases disagree'`; the counterexample is in its `evidence`.
+
+### What I learned
+- `sampledCost` always asks for one round at a time, so a look of 5 with five cases per call is one call per unit,
+  and the next look one more call each.
+- A refused alternative needs nothing from the autotuner: `choose` keeps its evidence and never passes it to the cost.
+
+### What was tricky
+- Reading the chosen Tix revision back: it is the result of the second-to-last step of the winner's certificate (the
+  last step is the lowering). Both stage W and the final read it the same way (`programOf`).
+
+### What warrants a second pair of eyes
+- `autotuneTix` replaces the final certificate's `choices` by copying its property descriptors, so the lazily
+  composed correspondence stays lazy. A framework helper (`withChoices(cert, records)`) would be cleaner.
+
+### Code review instructions
+- `src/tensor/autotune.ts` from `autotuneTix` upwards; `node --test tests/tensor/autotune.test.mjs`.
+
+## Step 3: first GPU run, small (probe 02)
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** prove the whole path on the GB10 at a small shape before the reduced-shape tests.
+**Inferred user intent:** small GPU jobs while developing, one at a time, every command and number recorded.
+
+### What I did
+`node ttmp/2026/12/01/IRWB-137--*/scripts/02-gpu-smoke.mjs softmax '{"x":[256,256]}' '{"partitions":2,"widths":[32]}'`
+(output `scripts/02-gpu-smoke.out.txt`; file store in `various/02-store-softmax/`): `describeDevice`, then
+`autotuneTix` twice on the same file store.
+
+### What worked
+- Device string: `manuel@bling; NVIDIA GB10, driver 580.178.04; /usr/local/cuda-13.0/bin/nvcc 13.0 V13.0.88 -O3
+  -arch=sm_121` (983 ms).
+- Run 1, 65.7 s: stage S kept `default` at the first look (0.0113 ms; `p:m,e|s,y` 0.0153, comparison `fails`, speedup
+  [0.717, 0.814]; `unfused+tiled` 0.0732; `p:m|e,s,y` 0.0403). Stage W: `m^32` (0.0111 against 0.0120) and `s=32`
+  (0.0114 against 0.0123) both `unknown` through three looks (last intervals [1.020, 1.125] and [1.003, 1.107] against
+  the 1.02 margin), so `none` kept both. Final: one alternative, `only-one-accepted`. Certificate exact, evidence
+  `holds/sampled`. Three session files.
+- Run 2 on the same store: 0.1 s, identical records, the three files byte-for-byte the same sizes: no new sample (L8).
+  The checks were the in-process cached verdicts.
+
+### What I learned
+- At 11 µs a kernel's 8 % gain is not decidable in 15 samples at this margin; the guide's probe 02 said small kernels
+  need more samples. The reduced shapes of the tests are larger.
+
+### What warrants a second pair of eyes
+- Run 2's 0.1 s includes no GPU check because the differential's verdict cache is per process; a rerun in a new
+  process re-checks every alternative (2–3 s each) but still takes no sample.
