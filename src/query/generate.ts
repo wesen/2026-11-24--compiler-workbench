@@ -225,3 +225,79 @@ export function exhaustiveDatabases(m: LogicalModule, limit = 100_000): Database
   }
   return out;
 }
+
+/** One synthetic workload with catalog row counts and approximately uniform column frequencies. */
+export function sampleDatabase(m: LogicalModule, random: () => number): Database {
+  const shared = pools(m);
+  return Object.fromEntries(
+    Object.values(m.catalog.tables).map(table => {
+      const { rows, ndv, nulls, range } = table.stats;
+      const domains = table.columns.map(column => {
+        const key = table.key?.includes(column.name) ?? false;
+        const distinct = Math.max(1, Math.min(rows, ndv[column.name]));
+        const bounds = range[column.name];
+        let low = bounds?.[0] ?? 0;
+        let high = bounds?.[1] ?? distinct - 1;
+        if (column.type === 'int') {
+          low = Math.max(Number.MIN_SAFE_INTEGER, Math.ceil(low));
+          high = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(high));
+          if (low > high) low = high = 0;
+        }
+        const strings = shared.get(`${table.name}.${column.name}`)!.filter(v => typeof v === 'string');
+        const literals = [
+          ...strings.filter(v => v !== 'a' && v !== 'b'),
+          ...strings.filter(v => v === 'a' || v === 'b'),
+        ];
+        let prefix = 'value ';
+        while (strings.some(v => v.startsWith(prefix))) prefix += '_';
+        const size =
+          column.type === 'bool'
+            ? Math.min(2, distinct)
+            : column.type === 'int'
+              ? Math.max(1, Math.min(distinct, high - low + 1))
+              : column.type === 'float' && low === high
+                ? 1
+                : distinct;
+        return { column, key, size, low, high, literals, prefix, offset: 0 };
+      });
+      const keys = domains.filter(domain => domain.key);
+      const capacity = () => keys.reduce((size, domain) => size * domain.size, 1);
+      // Statistics are estimates. Expand a non-Boolean key if its declared distinct counts cannot
+      // encode the requested row count. A Boolean-only key has a finite representable domain.
+      if (keys.length && capacity() < rows) {
+        const expandable = keys.find(domain => domain.column.type !== 'bool');
+        if (expandable) {
+          const others = capacity() / expandable.size;
+          expandable.size = Math.ceil(rows / others);
+          expandable.low = 0;
+          expandable.high = expandable.size - 1;
+        } else for (const domain of keys) domain.size = 2;
+      }
+      for (const domain of keys.slice(1)) domain.offset = Math.floor(random() * domain.size);
+      const count = keys.length ? Math.min(rows, capacity()) : rows;
+      const data: Value[][] = [];
+      for (let row = 0; row < count; row++) {
+        let keyStride = 1;
+        data.push(
+          domains.map(({ column, key, size, low, high, literals, prefix, offset }) => {
+            if (column.nullable && random() < nulls[column.name]) return null;
+            // Adding the row ordinal to each higher mixed-radix digit spreads composite key
+            // components over their domains while remaining injective (each digit is invertible).
+            let index: number;
+            if (key) {
+              index = (Math.floor(row / keyStride) + (row % keyStride) + offset) % size;
+              keyStride *= size;
+            } else index = Math.floor(random() * size);
+            if (column.type === 'bool') return index === 0;
+            if (column.type === 'string') return literals[index] ?? `${prefix}${index}`;
+            const fraction = size === 1 ? 0 : index / (size - 1);
+            if (column.type === 'int')
+              return low + (high - low === size - 1 ? index : Math.floor(fraction * (high - low)));
+            return low * (1 - fraction) + high * fraction;
+          }),
+        );
+      }
+      return [table.name, data];
+    }),
+  );
+}

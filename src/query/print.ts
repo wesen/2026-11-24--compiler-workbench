@@ -1,4 +1,5 @@
 import type { ColumnId, Expr, LogicalNode, Query } from './model.js';
+import type { Estimate, PhysicalNode } from './physical.js';
 
 function expression(expr: Expr, column: (id: ColumnId) => string, parent = 0): string {
   function operator(text: string, precedence: number): string {
@@ -36,7 +37,24 @@ function expression(expr: Expr, column: (id: ColumnId) => string, parent = 0): s
   }
 }
 
-export function printLogicalQuery(query: Query<LogicalNode>): string {
+type Estimates = Readonly<Record<string, { readonly rows: number; readonly cost?: number }>>;
+
+export function printLogicalQuery(query: Query<LogicalNode>, estimates?: Estimates): string {
+  return printQuery(query, estimates);
+}
+
+export function printPhysicalQuery(
+  query: Query<PhysicalNode>,
+  estimates?: Readonly<Record<string, Estimate>>,
+): string {
+  return printQuery(query, estimates, true);
+}
+
+function printQuery(
+  query: Query<LogicalNode | PhysicalNode>,
+  estimates?: Estimates,
+  physical = false,
+): string {
   const output = query.output.map(col => `${col.name} ← ${col.id}`).join(', ');
   const lines = [`query ${query.name} (${query.ordered ? 'ordered' : 'bag'})  output: ${output}`];
   const print = (expr: Expr) => expression(expr, id => id);
@@ -52,38 +70,59 @@ export function printLogicalQuery(query: Query<LogicalNode>): string {
     let label: string;
     switch (node.op) {
       case 'scan':
-        label = `scan ${node.table} AS ${node.alias} (${node.columns.join(', ')})`;
+      case 'seqscan':
+        label = `${node.op} ${node.table} AS ${node.alias} (${node.columns.join(', ')})`;
         break;
       case 'select':
-        label = `σ ${print(node.pred)}`;
+      case 'filter':
+        label = `${node.op === 'select' ? 'σ' : 'filter'} ${print(node.pred)}`;
         break;
       case 'project':
-        label = `π ${node.exprs.map(({ id, expr }) => `${id} ← ${print(expr)}`).join(', ')}`;
+        label = `${physical ? 'project' : 'π'} ${node.exprs.map(({ id, expr }) => `${id} ← ${print(expr)}`).join(', ')}`;
         break;
       case 'join':
         label = node.cond.kind === 'lit' && node.cond.value === true ? '×' : `⋈ ${print(node.cond)}`;
         break;
-      case 'aggregate': {
+      case 'nljoin':
+        label = `nljoin ${print(node.cond)}`;
+        break;
+      case 'hashjoin':
+      case 'mergejoin': {
+        const keys = node.keys.map(([left, right]) => `${print(left)} = ${print(right)}`).join(', ');
+        const build = node.op === 'hashjoin' ? ` build ${node.build}` : '';
+        const residual = node.residual ? `; residual ${print(node.residual)}` : '';
+        label = `${node.op}${build}; keys ${keys}${residual}`;
+        break;
+      }
+      case 'aggregate':
+      case 'hashagg':
+      case 'sortagg': {
         const group = node.group.length ? `group ${node.group.join(', ')}` : 'global';
         const aggs = node.aggs.map(agg => {
           const fn = agg.fn === 'count*' ? 'count' : agg.fn;
           const name = agg.id.startsWith(`${id}.`) ? agg.id.slice(id.length + 1) : agg.id;
           return `${name} = ${fn}(${agg.distinct ? 'DISTINCT ' : ''}${agg.arg ? print(agg.arg) : '*'})`;
         });
-        label = `γ ${[group, aggs.join(', ')].filter(Boolean).join('; ')}`;
+        label = `${node.op === 'aggregate' ? 'γ' : node.op} ${[group, aggs.join(', ')].filter(Boolean).join('; ')}`;
         break;
       }
       case 'distinct':
         label = 'δ';
         break;
+      case 'hashdistinct':
+        label = 'hashdistinct';
+        break;
       case 'sort':
-        label = `τ ${node.keys.map(key => `${expression(key.expr, sortColumn)} ${key.desc ? 'DESC' : 'ASC'}`).join(', ')}`;
+        label = `${'enforcer' in node ? 'sort (enforcer)' : physical ? 'sort' : 'τ'} ${node.keys.map(key => `${expression(key.expr, sortColumn)} ${key.desc ? 'DESC' : 'ASC'}`).join(', ')}`;
         break;
       case 'limit':
-        label = `λ ${node.count}`;
+        label = `${physical ? 'limit' : 'λ'} ${node.count}`;
         break;
     }
-    lines.push(`${id.padEnd(4)} ${indent}${branch}${label}`);
+    const estimate = estimates?.[id];
+    const cost = estimate?.cost === undefined ? '' : `, cost ${estimate.cost}`;
+    const stats = estimate ? `  [rows ${estimate.rows}${cost}]` : '';
+    lines.push(`${id.padEnd(4)} ${indent}${branch}${label}${stats}`);
     const childIndent = indent + (branch === '├ ' ? '│ ' : branch ? '  ' : '');
     if ('input' in node) visit(node.input, childIndent, '└ ');
     if ('left' in node) {
