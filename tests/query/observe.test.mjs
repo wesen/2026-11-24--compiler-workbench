@@ -105,7 +105,7 @@ test('observeAll evaluates every query of a logical artifact; a QueryError is th
   assert.deepEqual(sums.rows, ['[1073741824,0.30000000000000004]', '[null,10000000000000000]']);
   assert.deepEqual(boom, { kind: 'error', query: 'boom', code: 'overflow' });
   assert.deepEqual(observeQuery(artifact, 'boom', { t: [[3, 0]] }).rows, ['[9]']);
-  assert.throws(() => observeQuery({ ...artifact, kind: 'query.physical' }, 'sums', db), /no interpreter for IR query.physical/);
+  assert.throws(() => observeQuery({ ...artifact, kind: 'query.unknown' }, 'sums', db), /no interpreter for IR query.unknown/);
   // under within, the reference carries the evaluator's bounds and the candidate only its values
   const columns = name => boundedColumns(module.queries.find(x => x.name === name), catalog);
   const [ref] = observeAll(artifact, db, { columns, reference: true }, ['sums']);
