@@ -185,3 +185,46 @@ Framework declarations 373 (378), public barrel 184 (187), lines 42,347 (42,473)
 
 ### Wave 4 (generator `IRWB-039/scripts/44-write-briefs-p5w4.py`, launcher `45-launch-p5w4.sh`, base `p5w4-base`)
 One lane, 5P-2 (IRWB-121, Pi DeepSeek Flash xhigh), in two parts. Part 1 deletes `applyOutcome`/`applyOutcomeSync` after moving the eight test files still calling them to `run`/`runSync`. These are the deletions I took out of wave 3 to keep 5B-3 and 5D apart. Part 2 is the guide's rewrite under rule R2, with 5P-5 (b) and the two `todo` tests flipped. After it: the census and cleanup (origin fallbacks, `coverage()` if unused).
+
+## Step 7: wave 4 merged (5P-2 DeepSeek); the cleanup; the census; phase 5 closed
+
+5P-2 (IRWB-121, Pi DeepSeek Flash xhigh) finished in one run of about 50 minutes, in two parts as briefed.
+- **Part 1:** `applyOutcome`/`applyOutcomeSync` were deleted after their eight test files moved to a three-line `outcomeOf` helper over `run`/`runSync`.
+- **Part 2:** every file outside the framework imports it through `src/framework/index.ts` (rule R2: framework and stdlib tests stay white-box). Framework import declarations went 353 → 135. The barrel gained a commented group of 8 names used by domain tests (184 → 192). `typed/backend/index.ts` lost its two framework re-exports. Both `todo: '5P-2'` tests are real tests now.
+- **Site bundle:** `app.js` 3,540 → 3,539 KiB; the Candela worker 1,647 → 1,650 KiB.
+
+It scored clean against `p5w4-base` (`various/kit/p5w4-score.log` in IRWB-039): no `todo` left anywhere, no assertion lines removed. It trimmed two tests whose subject was the deleted driver. I read both diffs: the removed assertions compared the chain's outcome with `applyOutcome`'s, and the table now checks the chain's status and the throwing aliases' agreement with the chain. It also rewrote its import script after a rerun corrupted two files; the score and the suites cover the result.
+
+### The cleanup (commit `7bb96ef`)
+- **`coverage()` and `contractCheck` deleted,** with `CoverageRequirement` and the coverage test in `c5-obligations`. After 5E-2 neither had a caller outside that test. `coverage` could refuse only a supplied correspondence, and the spanning check that supplied one was removed in 5E-2.
+- **The origin only from the `origin` option.**
+  - The three fallbacks to `inputs.origin` are deleted: the runner's `Application.origin` (`transformation.ts`), the chain's `runChain`, and the Tix meaning gate.
+  - `IRWB-113/scripts/06-origin-option.py` moved 35 test call sites in 14 files from `inputs: { origin }` to `origin`; `split-k-gpu` was edited by hand.
+  - My first version of the script dropped the comma after a closed `inputs: { origin: X }, ...` (one site, `transformation-drivers:132`). I fixed it by hand and left the script as run.
+  - Kept as they are:
+    - the `needsOrigin` test, whose subject is that a caller's `inputs` pass through unchanged;
+    - the chain's own `inputs.origin` for a spanning application's ports, which is the framework putting it there.
+  - Changed to the new behaviour:
+    - the fallback's own test in `c2-chain`: an `origin` inside `inputs` is now an input like any other, and the chain's origin is its input;
+    - a synchronous meaning check in `transformation-drivers` now reads the context's `origin`.
+- **Validation** (`various/11-validate-wave4-cleanup.txt`):
+  - build, `tsc`, site ok;
+  - suites: typed 274, framework 291, workbench 35, tensor 110, stdlib 93, labs 73, with no failures and no `todo`;
+  - baselines no differences; GPU 31/31;
+  - timing 0.562 → 0.884 ms, inside the 0.93–1.08 ms spread measured at `p2-base` in IRWB-099.
+
+### The census (`scripts/07-census.mjs`, a copy of IRWB-108's writing here; `various/12-census.json`, `13-census-report.md`)
+495 defining symbols. In `src/framework`, 16 exports have no importing file. All 16 are types that are part of exported signatures (`Term`, `StepTerm`, `AttemptTerm`, `StepOptions`, `StepReport`, `Requires`, `Obligations`, `EligibleContext`, `IRSide`, `CrossSpec`, `Held`, `DifferentialCheck`, `SeparableAnalysis`, `Separation`, `PartsReport`, `TransformationLeafOptions`). They are public vocabulary, so they stay exported (the rule from phase 3). Nothing else to delete.
+
+### Phase 5, measured
+| Measure | `p5-base` | End |
+|---|---:|---:|
+| Framework declarations (5P-1's rule) | 373 | 369 |
+| Public barrel | — (186 at 5P-1) | 192 (184 without the domain-test group) |
+| Lines, `src/framework` + `src/typed` + `src/tensor` | 42,142 | 42,290 |
+| Runners | `runApplication`, the chain | the chain; four drivers are its aliases; plans keep their interpreter over the same leaf |
+| Result shapes | `CheckResult` and `Evidence` both read | `Evidence`; `CheckResult` only as what a hand-written check may answer, converted by `evidenceOf` |
+| Obligation forms | paired v6 contracts and checks | checks (`differentialCheck`); v6 contracts remain only in labs and framework tests |
+| Framework imports outside the framework | 353 declarations by module path | 135, all through the barrel |
+
+The lines are up by 148: wave 1 added the barrel and its tests' support (+285 in `src/framework`), and the deletions in waves 2–4 took back less than that. Phase 5 removed duplicate spellings, not lines. Design §14.4 applies from here: no further consolidation phase. Round 7's clients pull in the deferred work.

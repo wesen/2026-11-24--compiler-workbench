@@ -1,0 +1,9 @@
+{
+ "IRWB-121": {
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p5-p2-ds-x-irwb-121",
+  "branch": "p5-p2-ds-x/irwb-121",
+  "base": "cae92ec",
+  "harness": "pi",
+  "rev": "fd1f249"
+ }
+}
