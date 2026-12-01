@@ -1,0 +1,22 @@
+holds proved  split-conjunction            {"unit":"case","holds":8645,"fails":0,"unknown":0} 686 ms  (p 12, q 13, e 65)
+holds proved  push-selection-join-left     {"unit":"case","holds":29250,"fails":0,"unknown":0} 2370 ms  (p 21, c 5, e 65, f 9)
+holds proved  push-selection-join-right    {"unit":"case","holds":11700,"fails":0,"unknown":0} 1107 ms  (p 21, c 5, e 65, f 9)
+holds proved  selection-into-join          {"unit":"case","holds":61425,"fails":0,"unknown":0} 3431 ms  (p 21, c 5, e 65, f 9)
+holds sampled push-selection-aggregate     {"unit":"case","holds":5508,"fails":0,"unknown":0} 601 ms  (G 3, A 2, p 12, e 153)
+holds sampled push-selection-project       {"unit":"case","holds":4437,"fails":0,"unknown":0} 463 ms  (X 4, p 13, e 153)
+holds sampled push-selection-sort          {"unit":"case","holds":4131,"fails":0,"unknown":0} 438 ms  (K 3, p 9, e 153)
+holds sampled fold-predicates              {"unit":"case","holds":1001,"fails":0,"unknown":0} 96 ms  (p 15, g 91)
+holds sampled drop-true-selection          {"unit":"case","holds":91,"fails":0,"unknown":0} 18 ms  (p 15, g 91)
+holds sampled prune-columns                {"unit":"case","holds":6885,"fails":0,"unknown":0} 465 ms  (plans 6, e 153, f 15)
+holds sampled remove-distinct              {"unit":"case","holds":918,"fails":0,"unknown":0} 130 ms  (G 3, A 2, X 3, e 153)
+holds sampled remove-distinct-project      {"unit":"case","holds":1836,"fails":0,"unknown":0} 111 ms  (G 3, A 2, X 3, e 153)
+rules: 9916 ms
+mutant fails proved  push-selection-join-left/mutant-unguarded {"unit":"case","holds":29250,"fails":32175,"unknown":0} 3127 ms
+  witness {"case":{"p":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"f.c"},{"kind":"lit","value":0}]},"c":{"kind":"lit","value":true},"e":[],"f":[]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]} against \"not a plan: node s: unproduced column f.c\""}
+mutant fails proved  fold-predicates/mutant-nullable-self-equality {"unit":"case","holds":1056,"fails":36,"unknown":0} 48 ms
+  witness {"case":{"p":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"col","id":"g.a"}]},"g":[[-1,-1],[null,-1]]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\"]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\",\"[null,-1]\"]}"}
+mutant fails proved  fold-predicates/mutant-excluded-middle {"unit":"case","holds":1056,"fails":36,"unknown":0} 42 ms
+  witness {"case":{"p":{"kind":"or","args":[{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"lit","value":0}]},{"kind":"not","arg":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"lit","value":0}]}}]},"g":[[-1,-1],[null,-1]]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\"]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\",\"[null,-1]\"]}"}
+mutant fails proved  push-selection-aggregate/mutant-empty-group {"unit":"case","holds":5814,"fails":612,"unknown":0} 788 ms
+  witness {"case":{"G":[],"A":[{"id":"g.n","fn":"count*"}],"p":{"kind":"lit","value":false},"e":[]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[0]\"]}"}
+wrote src/query/rules-evidence.json
