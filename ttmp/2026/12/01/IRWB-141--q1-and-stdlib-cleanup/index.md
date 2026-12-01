@@ -23,12 +23,13 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Round 7 lane C2 consolidates Q1 expression typing, planner dependencies, finite rule campaigns and the plan view. The report records the moves and acceptance results.
 
 ## Key Links
 
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Design](design-doc/01-c2-cleanup-design.md)
+- [Diary](reference/01-diary.md)
+- [Acceptance report](reference/02-c2-cleanup-report.md)
 
 ## Status
 
