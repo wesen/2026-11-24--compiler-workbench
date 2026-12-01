@@ -232,6 +232,8 @@ export { applyTransformation } from './strategy/chain.js';
 export { applyTransformationSync } from './strategy/chain.js';
 export { attemptStep } from './strategy/chain.js';
 export { bind } from './strategy/chain.js';
+export { choose } from './strategy/chain.js';
+export { exactCost } from './measure/cost.js';
 export { composeCertificate } from './strategy/chain.js';
 export { run } from './strategy/chain.js';
 export { runSync } from './strategy/chain.js';

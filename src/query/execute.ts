@@ -67,6 +67,7 @@ export function execute(
   q: Query<PhysicalNode>,
   catalog: Catalog,
   db: Database,
+  onQueryError?: (work: number) => void,
 ): { rows: readonly Row[]; work: number } {
   const types = columnTypes(q, catalog);
   let work = 0;
@@ -239,6 +240,11 @@ export function execute(
       }
     }
   }
-  const rows = run(q.root);
-  return { rows, work };
+  try {
+    const rows = run(q.root);
+    return { rows, work };
+  } catch (error) {
+    if (error instanceof QueryError) onQueryError?.(work);
+    throw error;
+  }
 }

@@ -1,5 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { attemptStep, createIRArtifact, orThrow, runSync, seq } from '../../../../../../dist/framework/index.js';
+import {
+  attemptStep,
+  createIRArtifact,
+  orThrow,
+  runSync,
+  seq,
+} from '../../../../../../dist/framework/index.js';
 import { bindQuery } from '../../../../../../dist/query/bind.js';
 import { logicalAdapter } from '../../../../../../dist/query/ir.js';
 import { parseQuery } from '../../../../../../dist/query/parser.js';
