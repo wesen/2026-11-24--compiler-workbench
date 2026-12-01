@@ -1,3 +1,4 @@
+import type { Evidence } from '../check/evidence.js';
 import { compareExact, compareSampled } from '../check/compare.js';
 import type { Artifact } from '../core/types.js';
 import type { Steps } from '../core/steps.js';
@@ -46,31 +47,52 @@ const defaultLooks = [5, 10, 15];
 /** Cost owns the session. A cached or batched observation may already extend past this look. */
 export function* rank(
   cost: Cost<any>,
-  candidates: Artifact[],
+  candidates: readonly Artifact[],
   options: ChooseOptions,
 ): Steps<{
   winner: number;
   observations: readonly Observation[];
-  comparisons: ReturnType<typeof decide>['comparisons'];
+  comparisons: readonly Evidence[];
+  earlierLooks?: readonly (readonly Observation[])[];
   looks: number;
 }> {
-  const comparisons = [];
-  let looks = 0;
-  const sizes = cost.kind === 'exact' ? [1] : (options.looks ?? defaultLooks);
-  const unique = [...new Map(candidates.map(a => [a.contentHash, a])).values()];
-  for (const n of sizes) {
-    const exact = cost.kind === 'exact';
-    const sampled = yield* cost.observe(exact ? unique : candidates, n);
-    const byHash = exact ? new Map(unique.map((a, i) => [a.contentHash, sampled[i]])) : undefined;
-    const observations = (byHash ? candidates.map(a => byHash.get(a.contentHash)!) : sampled).map(o => ({
-      ...o,
-      values: o.values.slice(0, n),
-    }));
+  if (cost.kind === 'exact') {
+    // Multiple names for the same revision evaluate its model once (L3).
+    const unique = new Map<string, Artifact>();
+    const keys = candidates.map(a => JSON.stringify([a.id, a.revision]));
+    keys.forEach((key, i) => unique.set(key, candidates[i]));
+    const values = yield* cost.observe([...unique.values()], 1);
+    const byRevision = new Map([...unique.keys()].map((key, i) => [key, values[i]]));
+    const observations = keys.map(key => byRevision.get(key)!);
+    const { winner, comparisons } = decide(cost, observations, options);
+    return { winner, observations, comparisons, looks: 1 };
+  }
+  const comparisons: Evidence[] = [];
+  const sizes = options.looks ?? defaultLooks;
+  const history: Observation[][] = [];
+  for (const [i, n] of sizes.entries()) {
+    const batch = yield* cost.observe(candidates, n);
+    const observations = batch.map(o => ({ ...o, values: o.values.slice(0, n) }));
     const look = decide(cost, observations, options);
-    looks++;
     comparisons.push(...look.comparisons);
-    if (look.decided || looks === sizes.length)
-      return { winner: look.winner, observations, comparisons, looks };
+    if (look.decided || i + 1 === sizes.length) {
+      // With fresh:true, observe starts a new session at each call. Keep the actual inputs of each
+      // comparison if they cannot all be reconstructed as prefixes of the final observations.
+      const replaced = history.some(prior =>
+        prior.some(
+          (o, j) =>
+            o.key !== observations[j].key || o.values.some((value, k) => value !== observations[j].values[k]),
+        ),
+      );
+      return {
+        winner: look.winner,
+        observations,
+        comparisons,
+        looks: i + 1,
+        ...(replaced && { earlierLooks: history }),
+      };
+    }
+    history.push(observations);
   }
   throw new Error('A sampled choice needs at least one look');
 }
