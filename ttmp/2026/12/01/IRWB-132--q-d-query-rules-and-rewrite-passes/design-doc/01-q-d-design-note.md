@@ -179,3 +179,15 @@ generator is `scripts/01-rules-evidence.mjs` (writes the JSON; `check` compares)
 - Arithmetic in the campaign domains (the `safe` guards are not exercised by a campaign: no generated value
   overflows); join-condition folding (R7 on joins); rule mutants other than the four above; the operator mutants
   (Q-E1's); R10 and join ordering (Q-E2).
+
+## Changes during implementation (diary steps 3–5)
+
+- The one-row domain also has the value 2^52 and the atom `0 < e.a + e.a`, which raises on it, so the `safe` guards
+  are exercised by campaigns: two more mutants (R1 with a raising conjunct outside, R2 without `safe: 'pred'`) are
+  refuted with an overflow on one side. "Left out" no longer lists arithmetic in the campaign domains.
+- A rule built by a factory (`splitConjunction`, `pushBelow`) carries `captured`, the source of the functions its
+  `rewrite` closes over: `Function.prototype.toString` shows a closure's body, not what it captured. The fingerprint
+  covers `captured`, the campaign's own code and the variables' domains (not just their sizes).
+- The linear premise also states the error argument (an error is raised on a database exactly when it is raised on a
+  sub-database of at most one row per relation).
+- R7 is two rules, `fold-predicates` (modified) and `drop-true-selection` (removed); R2 is two, left and right.
