@@ -1,7 +1,7 @@
 ---
 Title: Generic plan view and query projects
 Ticket: IRWB-139
-Status: active
+Status: complete
 Topics:
     - compiler
     - framework
@@ -12,7 +12,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-01T09:51:26.799170327-05:00
+LastUpdated: 2026-12-01T10:08:08.187307566-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -21,16 +21,11 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+The workbench opens four built-in SQL projects and presents checked revisions, correspondence, choices and sample rows through a generic Plan tab.
 
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
+- [Design note](design-doc/01-generic-plan-view.md)
+- [Implementation diary](reference/01-diary.md)
+- [Acceptance report and browser walkthrough](reference/02-report.md)
 
 ## Topics
 
