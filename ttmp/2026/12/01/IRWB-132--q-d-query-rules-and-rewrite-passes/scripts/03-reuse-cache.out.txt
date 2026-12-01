@@ -1,0 +1,8 @@
+# (a) rule campaigns, twice
+  run 1: 2922 ms, baseline runs 135827, subject runs 135827, replayed 0
+  run 2: 2824 ms, baseline runs 135827, subject runs 135827, replayed 0
+# (b) the passes test workload (3 modules x 10 queries; 9 accepted applications)
+  reuse on , run 1: 703 ms, baseline runs 9100, subject runs 9100, replayed 0
+  reuse on , run 2: 653 ms, baseline runs 9100, subject runs 9100, replayed 0
+  reuse off, run 1: 579 ms, baseline runs 9100, subject runs 9100, replayed 0
+  reuse off, run 2: 744 ms, baseline runs 9100, subject runs 9100, replayed 0

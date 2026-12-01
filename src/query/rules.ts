@@ -307,6 +307,8 @@ export interface QueryRule {
   readonly where?: readonly Guard[];
   readonly relation: FiringRelation;
   rewrite(b: Bindings<PlanTerm>, matched: PlanTerm, ctx: RuleContext): PlanTerm;
+  /** The source of the functions `rewrite` closes over (part of the rule's fingerprint). */
+  readonly captured?: string;
 }
 
 /** The library's rules for one application's context. */
@@ -373,16 +375,16 @@ export const holdsIn =
 const v = (name: string) => ({ var: name });
 const select = (...args: OpPattern['args']): OpPattern => ({ op: 'select', args });
 
-/** R1: σ_{p AND q}(E) → σ_p(σ_q(E)); p is the first safe conjunct, q the others; the inner selection is new. */
-export const SPLIT_CONJUNCTION: QueryRule = {
-  name: 'split-conjunction',
+const splitConjunction = (name: string, outer: (cs: readonly Expr[]) => number): QueryRule => ({
+  name,
   version: '1',
+  captured: outer.toString(),
   lhs: select(v('E')),
   where: [{ conjunction: true }],
   relation: 'split',
   rewrite(b, m, ctx) {
     const cs = conjuncts(predOf(m));
-    const i = cs.findIndex(safe);
+    const i = outer(cs);
     const inner = term(
       ctx.fresh(m.id),
       { op: 'select', input: '', pred: conjunction(cs.filter((_, j) => j !== i)) },
@@ -390,7 +392,12 @@ export const SPLIT_CONJUNCTION: QueryRule = {
     );
     return term(m.id, { ...m.node, pred: cs[i] } as LogicalNode, [inner]);
   },
-};
+});
+/** R1: σ_{p AND q}(E) → σ_p(σ_q(E)); p is the first safe conjunct (it is evaluated on fewer rows), q the others; the
+ * inner selection is new. */
+export const SPLIT_CONJUNCTION = splitConjunction('split-conjunction', cs => cs.findIndex(safe));
+/** A mutant: R1 with the first conjunct outside whether or not it can raise. */
+export const SPLIT_CONJUNCTION_UNSAFE = splitConjunction('split-conjunction/mutant-unsafe-outer', () => 0);
 
 const pushJoin = (
   side: 'left' | 'right',
@@ -417,6 +424,11 @@ export const PUSH_SELECTION_JOIN_UNGUARDED: QueryRule = {
   ...pushJoin('left', [{ safe: 'pred' }, { safe: 'cond' }]),
   name: 'push-selection-join-left/mutant-unguarded',
 };
+/** A mutant: R2 without the safety of the predicate (pushed, it is evaluated on rows the join would drop). */
+export const PUSH_SELECTION_JOIN_UNSAFE: QueryRule = {
+  ...pushJoin('left', [{ colsOf: 'left' }, { safe: 'cond' }]),
+  name: 'push-selection-join-left/mutant-unsafe',
+};
 
 /** R3: σ_p(E ⋈_c F) → E ⋈_{c AND p} F; p safe (it is evaluated on every pair). After R2 in a table: it takes the
  * selections that read both sides. */
@@ -442,6 +454,7 @@ const pushBelow = (
 ): QueryRule => ({
   name,
   version: '1',
+  ...(move ? { captured: move.toString() } : {}),
   lhs: select({ op, args: [v('E')] }),
   where,
   relation: 'modified',
