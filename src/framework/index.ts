@@ -89,6 +89,9 @@ export { QueryRuntime } from './core/runtime.js';
 // ./core/sha256.js
 export { sha256Parts } from './core/sha256.js';
 
+// ./core/steps.js
+export { wait } from './core/steps.js';
+
 // ./core/types.js
 export { assert } from './core/types.js';
 export { task } from './core/types.js';
@@ -208,6 +211,12 @@ export type { Relation } from './passes/transformation.js';
 export type { Transformation } from './passes/transformation.js';
 export type { TransformationResult } from './passes/transformation.js';
 
+// ./measure/index.js
+export { sampledCost } from './measure/index.js';
+
+// ./measure/index.js
+export type { Cost } from './measure/index.js';
+
 // ./relation.js
 export { exact } from './relation.js';
 export { within } from './relation.js';
@@ -232,6 +241,7 @@ export { applyTransformation } from './strategy/chain.js';
 export { applyTransformationSync } from './strategy/chain.js';
 export { attemptStep } from './strategy/chain.js';
 export { bind } from './strategy/chain.js';
+export { choose } from './strategy/chain.js';
 export { composeCertificate } from './strategy/chain.js';
 export { run } from './strategy/chain.js';
 export { runSync } from './strategy/chain.js';
@@ -240,10 +250,16 @@ export { spanning } from './strategy/chain.js';
 export { step } from './strategy/chain.js';
 
 // ./strategy/chain.js
+export type { Alternative } from './strategy/chain.js';
 export type { Certificate } from './strategy/chain.js';
+export type { ChoiceRecord } from './strategy/chain.js';
 export type { Decider } from './strategy/chain.js';
 export type { RunContext } from './strategy/chain.js';
 export type { SeqTerm } from './strategy/chain.js';
+export type { Term } from './strategy/chain.js';
+
+// ./strategy/choose.js
+export { decide } from './strategy/choose.js';
 
 // ./strategy/editing.js
 export { diff as diffPlans } from './strategy/editing.js';

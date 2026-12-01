@@ -209,3 +209,6 @@ export function checkLowering(
     schedule: options?.schedule,
   });
 }
+// IRWB-137 (T7 lane 7T): the autotuner, Node only (it imports the framework's Node entry for the file store).
+export { autotuneTix, describeDevice, gpuTime } from './autotune.js';
+export type { Autotuned, AutotuneOptions, GpuTimeOptions, SearchSpace } from './autotune.js';

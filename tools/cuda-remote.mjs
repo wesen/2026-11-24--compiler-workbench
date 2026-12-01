@@ -2,6 +2,7 @@
 //
 //   node tools/cuda-remote.mjs <dir> [--timed] [--host user@host] [--arch sm_121]
 //     [--link <lib>]... [--runtime-input relative-path ...] [-- program args...]
+//   node tools/cuda-remote.mjs --describe [--host user@host] [--arch sm_121] [--link <lib>]...
 //
 // <dir> holds main.cu and any input files. Each invocation uploads to its own remote working directory.
 // Each --link <lib> appends -l<lib> after main.cu in the nvcc command (e.g. --link cublas).
@@ -11,6 +12,9 @@
 // --timed takes an exclusive lock on the GPU (flock ~/irwb-cuda/.gpu.lock) for the run, so concurrent timed
 // users do not disturb each other's timings. Untimed runs do not wait for it.
 // Prints one JSON object: { host, hash, compiled, compileMs, runMs, exit, stdout, stderr, outputs }.
+// IRWB-137: --describe compiles and runs nothing. It makes one ssh call (nvidia-smi's GPU name and driver, the
+// compiler's version) and prints { host, gpus: [{ name, driver }], nvcc, nvccRelease, flags }: what a measured time
+// is about besides the program (the autotuner's device string, src/tensor/autotune.ts).
 // Each ssh step is retried (IRWB-054) when the connection itself is what failed: sshd on the GPU machine allows ten
 // unauthenticated connections at a time (MaxStartups 10:30:100) and drops the rest, and a GPU test suite holds more
 // than that open at once. The retry repeats the whole job in a fresh remote directory, so a dropped run cannot leave a
@@ -30,7 +34,8 @@ const opts = sep < 0 ? argv : argv.slice(0, sep);
 const progArgs = sep < 0 ? [] : argv.slice(sep + 1);
 const valued = ['--host', '--arch', '--runtime-input', '--link'];
 const dir = opts.find((a, i) => !a.startsWith('--') && !valued.includes(opts[i - 1]));
-if (!dir)
+const describe = opts.includes('--describe');
+if (!dir && !describe)
   throw new Error(
     'usage: node tools/cuda-remote.mjs <dir> [--timed] [--host h] [--arch a] [--link <lib>]... [--runtime-input path ...] [-- args]',
   );
@@ -52,8 +57,8 @@ function walk(d) {
     else files.push(relative(dir, p));
   }
 }
-walk(dir);
-if (!files.includes('main.cu')) throw new Error(dir + ': no main.cu');
+if (!describe) walk(dir);
+if (!describe && !files.includes('main.cu')) throw new Error(dir + ': no main.cu');
 const runtime = new Set(opts.flatMap((arg, i) => (arg === '--runtime-input' ? [opts[i + 1]] : [])));
 for (const path of runtime)
   if (path === 'main.cu' || !files.includes(path)) throw new Error('Invalid runtime input: ' + path);
@@ -89,9 +94,9 @@ function sshCall(what, args, options) {
 const attempts = 6;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
-const tar = spawnSync('tar', ['-C', dir, '-cf', '-', '--', ...files], { maxBuffer: 1 << 30 });
-if (tar.status !== 0) throw new Error('tar: ' + (tar.error ?? tar.stderr));
-for (let attempt = 1; ; ++attempt) {
+const tar = describe ? undefined : spawnSync('tar', ['-C', dir, '-cf', '-', '--', ...files], { maxBuffer: 1 << 30 });
+if (tar && tar.status !== 0) throw new Error('tar: ' + (tar.error ?? tar.stderr));
+for (let attempt = 1; !describe; ++attempt) {
   const remote = 'irwb-cuda/run/' + randomUUID();
   // Removed by the fetch below, on success; a failed attempt removes its own directory, and says so only if it could
   // not: a cleanup connection is dropped like any other.
@@ -172,3 +177,34 @@ for (let attempt = 1; ; ++attempt) {
     await sleep(delay);
   }
 }
+
+if (describe)
+  for (let attempt = 1; ; ++attempt) {
+    try {
+      const said = sshCall(
+        'ssh describe',
+        [`nvidia-smi --query-gpu=name,driver_version --format=csv,noheader && echo @@nvcc && ${q(nvcc)} --version`],
+        { encoding: 'utf8' },
+      ).stdout;
+      const [gpus, version = ''] = said.split('@@nvcc\n');
+      const release = /release ([^,\n]+), (V\S+)/.exec(version);
+      const description = {
+        host,
+        gpus: gpus
+          .trim()
+          .split('\n')
+          .map(line => {
+            const [name, driver] = line.split(',').map(part => part.trim());
+            return { name, driver };
+          }),
+        nvcc,
+        nvccRelease: release ? `${release[1]} ${release[2]}` : version.trim().split('\n').at(-1),
+        flags: ['-O3', '-arch=' + arch, ...linkFlags],
+      };
+      process.stdout.write(JSON.stringify(description) + '\n');
+      break;
+    } catch (error) {
+      if (!(error instanceof StrayConnection) || attempt === attempts) throw error;
+      await sleep(Math.round(Math.min(4000, 250 * 2 ** (attempt - 1)) * (0.75 + Math.random() / 2)));
+    }
+  }
