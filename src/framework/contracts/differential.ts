@@ -185,8 +185,18 @@ interface Reuse {
 const REUSE = new Map<string, Reuse>();
 // A running batch can outlive its baseline's entry in the bounded verdict cache.
 const IN_FLIGHT = new Map<string, Promise<readonly Decided[]>>();
-const REUSE_MAX = 4;
+/** IRWB-140 (census F6): how many baseline keys are kept; today's default, raised by `reserveDifferentialReuse`. */
+let reuseMax = 4;
 let reuseEnabled = true;
+/**
+ * Keep the cases, baseline outcomes and verdicts of at least `entries` baseline keys (default 4, least recently used
+ * out), so that a caller who checks that many baselines and checks them again replays every verdict. The bound only
+ * grows: a caller cannot evict another's entries by asking for fewer. Returns the bound in force.
+ */
+export function reserveDifferentialReuse(entries: number): number {
+  if (entries > reuseMax) reuseMax = entries;
+  return reuseMax;
+}
 /** Turn the reuse of cases, baseline outcomes and verdicts on or off (tests and measurements compare both). */
 export function setDifferentialReuse(enabled: boolean): void {
   reuseEnabled = enabled;
@@ -269,7 +279,7 @@ function prepare<P extends Ports, Case, Outcome>(
     };
   }
   REUSE.set(key, reuse);
-  while (REUSE.size > REUSE_MAX) REUSE.delete(REUSE.keys().next().value!);
+  while (REUSE.size > reuseMax) REUSE.delete(REUSE.keys().next().value!);
   return { cases: reuse.cases as readonly Case[], reuse };
 }
 

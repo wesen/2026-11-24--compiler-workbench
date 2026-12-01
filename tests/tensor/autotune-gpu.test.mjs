@@ -6,26 +6,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { decide } from '../../dist/framework/index.js';
+import { replayChoice } from '../../dist/framework/index.js';
 import { autotuneTix, compileTix } from '../../dist/tensor/index.js';
 import { checkCudaLowering } from '../../dist/tensor/cuda-contract.js';
 
 const corpus = name =>
   compileTix(readFileSync(new URL(`../../corpus/tensor/${name}/main.tix`, import.meta.url), 'utf8'));
 
-/** The winner of every look, recomputed from the record's observations with the framework's `decide`. */
+/** The winner of every look, recomputed from the record's observations by the framework's `replayChoice`. */
 function replay(record) {
-  const accepted = record.alternatives.filter(a => a.observation);
-  if (!record.looks) return record.chosen;
-  let winner;
-  for (let i = 0; i < record.looks; i++) {
-    const n = record.options.looks[i];
-    const observations = accepted.map(a => ({ ...a.observation, values: a.observation.values.slice(0, n) }));
-    const look = decide(record.cost, observations, record.options);
-    assert.deepEqual(look.comparisons, [record.comparisons[i]], `${record.id} look ${i + 1}`);
-    winner = accepted[look.winner].name;
-  }
-  return winner;
+  const replayed = replayChoice(record);
+  assert.deepEqual(replayed.comparisons, record.comparisons, record.id);
+  return replayed.chosen;
 }
 
 for (const [fn, shapes] of [

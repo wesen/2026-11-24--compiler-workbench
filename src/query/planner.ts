@@ -19,7 +19,7 @@
  * `sortagg` by the cost table (`sortagg` on a tie, and whenever Q-E1's rule says a later operator reads a FLOAT sum
  * added in arrival order). Merge joins are not chosen (guide 3.6).
  */
-import type { AnalysisManager, Decider } from '../framework/index.js';
+import type { Decider } from '../framework/index.js';
 import {
   cardinality,
   estimateModule,
@@ -298,20 +298,18 @@ export function planJoins(
   return out;
 }
 
-/** The join-order planner as a chain decider; the cardinalities through `manager` when one is given. */
+/**
+ * The join-order planner as a chain decider. It reads the cardinality estimates as an analysis it `needs`, so the
+ * run's analysis manager computes them once per revision (IRWB-140, census F1 and D3).
+ */
 export function joinPlanner(
-  manager?: AnalysisManager,
   options: { readonly dpLimit?: number } = {},
-): Decider<LogicalModule, JoinOrders> {
+): Decider<LogicalModule, JoinOrders, { readonly cardinality: typeof cardinality }> {
   return {
     id: 'query.join-order.dpccp',
     version: '1',
-    decide: a =>
-      planJoins(
-        a.value,
-        manager ? manager.analyseSync(cardinality, a).value : estimateModule(a.value),
-        options,
-      ),
+    needs: { cardinality },
+    decide: (a, { cardinality }) => planJoins(a.value, cardinality, options),
   };
 }
 

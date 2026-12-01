@@ -15,11 +15,11 @@
 //   4. The words are right at full size: for a chosen split program, the chosen unit's output words at the workload
 //      equal those of the scalar lowering (fuse: false) of the same program, which is checked on the GPU first.
 //   5. The evidence reproduces: every record's comparisons and winner recomputed from its observations with the
-//      framework's `decide` (no GPU); a second autotuneTix on the same file store takes no new sample (the session
+//      framework's `replayChoice` (no GPU); a second autotuneTix on the same file store takes no new sample (the session
 //      files are unchanged).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decide } from '../../../../../../dist/framework/index.js';
+import { replayChoice } from '../../../../../../dist/framework/index.js';
 import { compareSampled } from '../../../../../../dist/framework/check/compare.js';
 import { driveAsync } from '../../../../../../dist/framework/core/steps.js';
 import { seededRandom } from '../../../../../../dist/framework/index.js';
@@ -74,21 +74,11 @@ const snapshot = dir =>
       .map(f => [f, readFileSync(join(dir, f), 'utf8')]),
   );
 function replay(record) {
-  const accepted = record.alternatives.filter(a => a.observation);
-  if (!record.looks) return { chosen: record.chosen, comparisons: true };
-  let winner,
-    same = true;
-  for (let i = 0; i < record.looks; i++) {
-    const n = record.options.looks[i];
-    const look = decide(
-      record.cost,
-      accepted.map(a => ({ ...a.observation, values: a.observation.values.slice(0, n) })),
-      record.options,
-    );
-    same &&= JSON.stringify(look.comparisons) === JSON.stringify([record.comparisons[i]]);
-    winner = accepted[look.winner].name;
-  }
-  return { chosen: winner, comparisons: same };
+  const replayed = replayChoice(record);
+  return {
+    chosen: replayed.chosen,
+    comparisons: JSON.stringify(replayed.comparisons) === JSON.stringify(record.comparisons),
+  };
 }
 const sameWords = (a, b) => {
   const wa = new Uint32Array(a.data.buffer, a.data.byteOffset, a.data.length);

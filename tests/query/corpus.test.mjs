@@ -231,3 +231,76 @@ test('a NOT over a disjunction with UNKNOWN cannot pass rows', () => {
   const filter = Object.keys(query.nodes).find(id => query.nodes[id].op === 'select');
   assert.equal(estimateQuery(query, origin.value.catalog)[filter].rows, 0);
 });
+
+// IRWB-140 (census W3): the lowering of the reordered module is a decided step (the cost planner, reading the
+// cardinality analysis through the run's manager, decides the physical operators and so the relation), not a choice
+// of one alternative. The certificates keep the relation and the evidence strengths they had with the singleton
+// proposer (recorded at r7w5-base by IRWB-140's probe 01).
+const W3_RECORDED = {
+  graph: [
+    'exact',
+    [
+      'query.normalize:proved',
+      'query.push-selections:proved',
+      'query.prune-columns:proved',
+      'query.lower:sampled',
+    ],
+  ],
+  shop: [
+    'within',
+    [
+      'query.normalize:proved',
+      'query.push-selections:proved',
+      'query.prune-columns:proved',
+      'query.lower:sampled',
+    ],
+  ],
+  star: [
+    'exact',
+    [
+      'query.normalize:proved',
+      'query.push-selections:proved',
+      'query.prune-columns:proved',
+      'query.join-order:proved',
+      'query.lower:sampled',
+    ],
+  ],
+  uni: [
+    'exact',
+    [
+      'query.normalize:sampled',
+      'query.push-selections:proved',
+      'query.prune-columns:proved',
+      'query.join-order:proved',
+      'query.lower:sampled',
+    ],
+  ],
+};
+for (const { name, source } of inputs) {
+  test(`${name}: the optimizer's lowering is a decided step, and the certificate keeps its relation and strengths`, () => {
+    const { certificate } = estimateFor(name, source);
+    assert.ok(
+      certificate.choices.every(choice => choice.alternatives.length > 1),
+      'no one-alternative choice',
+    );
+    assert.deepEqual(
+      certificate.choices.map(choice => choice.id),
+      ['query.strategy'],
+    );
+    const [relation, parts] = W3_RECORDED[name];
+    assert.equal(certificate.relation.kind, relation);
+    assert.deepEqual([certificate.evidence.verdict, certificate.evidence.strength], ['holds', 'sampled']);
+    assert.deepEqual(
+      certificate.evidence.parts.map(part => `${part.claim}:${part.strength}`),
+      parts,
+    );
+    const lowering = certificate.steps.at(-1);
+    assert.equal(lowering.id, 'query.lower');
+    assert.equal(lowering.decided.by, 'query.physical.cost@1');
+    const plain = value => JSON.parse(JSON.stringify(value));
+    assert.deepEqual(
+      plain(lowering.decided.value),
+      plain(planners.cost(lowering.outcome.result.before.value)),
+    );
+  });
+}

@@ -293,7 +293,7 @@ test('the greedy fallback: valid on blocks above the limit, never cheaper than t
     const [p] = planBlocks(a.value);
     assert.equal(p.leaves, k);
     assert.equal(p.method, k <= 10 ? 'dpccp' : 'greedy', `${k} tables`);
-    const r = runSync(joinStep(), a, { origin: r0 });
+    const r = runSync(joinStep(), a, { origin: r0, manager: new AnalysisManager() });
     assert.equal(r.status, 'accepted', `${k}: ${r.evidence.reason}`);
     assert.deepEqual([r.evidence.verdict, r.evidence.strength], ['holds', 'proved']);
     const [after] = blocksOf(r.result.artifact.value.queries[0], a.value.catalog);
@@ -323,7 +323,7 @@ test('the cost table with every node’s true row count equals the executor’s 
   let compared = 0;
   for (const schema of SCHEMAS) {
     const { r0, a } = corpus(schema);
-    const ordered = runSync(joinStep(), a, { origin: r0 });
+    const ordered = runSync(joinStep(), a, { origin: r0, manager: new AnalysisManager() });
     const m = (ordered.result?.artifact ?? a).value;
     const dbs = databases(m, seededRandom(3), 25);
     for (const [name, choice] of [
@@ -383,7 +383,7 @@ GROUP BY c.city ORDER BY revenue DESC;`;
   assert.equal(selectivity(cmp('<', col('c.city'), col('o.day')), cols), 1 / 3);
 });
 
-test('the cardinality analysis is cached by revision; joinStep reads it through a manager', () => {
+test('the cardinality analysis is cached by revision; joinStep reads it through the run’s manager (needs)', () => {
   const { r0, a } = corpus('uni');
   const manager = new AnalysisManager();
   const first = manager.analyseSync(cardinality, a);
@@ -392,7 +392,22 @@ test('the cardinality analysis is cached by revision; joinStep reads it through 
   assert.equal(again.generation, first.generation);
   assert.equal(canonical(first.value), canonical(estimateModule(a.value)));
   assert.notEqual(manager.analyseSync(cardinality, r0).key, first.key);
-  const viaManager = runSync(joinStep({ manager }), a, { origin: r0 });
-  const direct = runSync(joinStep(), a, { origin: r0 });
+  // IRWB-140 (census F1, D3): the planner declares `cardinality` as a need, and the chain computes it through the
+  // run's manager, which already holds it for `a`: the run reads the cached record, and decides the same plan as the
+  // estimates computed directly
+  const viaManager = runSync(joinStep(), a, { origin: r0, manager });
+  assert.equal(manager.analyseSync(cardinality, a).generation, first.generation, 'not recomputed');
+  assert.deepEqual(
+    viaManager.certificate.steps[0].decided.value,
+    planJoins(a.value, estimateModule(a.value)),
+  );
+  const fresh = new AnalysisManager();
+  const direct = runSync(joinStep(), a, { origin: r0, manager: fresh });
+  assert.ok(fresh.hasAnalysis(cardinality, a), 'the run computed the need through its manager');
   assert.deepEqual(viaManager.certificate.steps[0].decided, direct.certificate.steps[0].decided);
+  // a decider with needs and no manager is an error, as a transformation with needs is
+  assert.throws(
+    () => runSync(joinStep(), a, { origin: r0 }),
+    /Decider query\.join-order\.dpccp needs an analysis manager/,
+  );
 });
