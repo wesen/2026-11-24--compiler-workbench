@@ -3,26 +3,19 @@
 //   - the extent-17 counterexample (reviewer B's probe r3-b-05-reduction-order.mjs): a strip-mined reduction whose
 //     inner loop runs outside its outer loop passes T6's three simulated extents and changes an f32 sum at extent 17;
 //   - `eligible` against an enumeration of the nest (the oracle below) over all loop orders of small nests;
-//   - fusion and loop plans through serialization, and the strategy plan through its own;
+//   - fusion and loop plans through serialization, and the schedule term through its certificate;
 //   - every plan the corpus and the test programs produce is eligible;
 //   - the manifest printed with the CUDA source.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { applyTransformationSync, deserialize, executeSync, serialize } from '../../dist/framework/index.js';
+import { applyTransformationSync, runSync } from '../../dist/framework/index.js';
 import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
 import { decodeCudaCases, runCudaBatch } from '../../dist/tensor/cuda-runtime.js';
 import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';
 import { decideFusion, fusionEligible, fusionPlan, planFusion } from '../../dist/tensor/fusion.js';
 import * as S from '../../dist/tensor/schedule.js';
-import {
-  chooseFusion,
-  chooseLoops,
-  lowerSchedule,
-  scheduleFunction,
-  schedulePlan,
-  scheduleRegistry,
-} from '../../dist/tensor/strategy.js';
+import { chooseFusion, chooseLoops, lowerSchedule, scheduleTerm } from '../../dist/tensor/strategy.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const corpusNames = readdirSync(new URL('../../corpus/tensor/', import.meta.url));
@@ -155,16 +148,15 @@ test('eligible accepts every plan the corpus and the test programs produce; the 
   let groups = 0,
     fused = 0,
     variants = 0;
-  const decisionOf = (execution, node) =>
-    execution.records.find(r => r.nodeId === node).evidence.find(e => e.label === 'analysis').data.value;
   for (const fn of functions) {
-    const { schedule, execution } = scheduleFunction(fn, true);
-    assert.equal(execution.status, 'succeeded');
-    // the decisions are in the execution's records, as data
-    const fusion = decisionOf(execution, 'decide-fuse'),
-      loops = decisionOf(execution, 'decide-loops');
-    assert.deepEqual(fusion, chooseFusion(fn));
     const initial = S.initialSchedule(fn);
+    const run = runSync(scheduleTerm(), initial);
+    assert.ok(['accepted', 'unchanged'].includes(run.status));
+    const [fuse, tile] = run.certificate.steps;
+    const fusion = fuse.decided.value;
+    const loops = tile.decided.value;
+    assert.deepEqual(fusion, chooseFusion(fn));
+    const schedule = run.result.artifact;
     assert.deepEqual(fusionEligible(fn, fusion), { ok: true }, fn.name);
     // through JSON and back: the same value, still eligible, and applying it gives the same schedule
     const fusion2 = JSON.parse(JSON.stringify(fusion)),
@@ -194,24 +186,20 @@ test('eligible accepts every plan the corpus and the test programs produce; the 
   for (const name of corpusNames) assert.ok(functions.some(f => f.name === corpus(name).name));
 });
 
-test('the strategy plan is data: it round-trips through serialization and runs to the same schedule', () => {
-  const text = serialize(schedulePlan);
-  const again = deserialize(text, scheduleRegistry);
-  assert.deepEqual(again, schedulePlan);
-  assert.deepEqual(
-    again.root.steps.map(n => [n.kind, n.id, (n.algorithm ?? n.analysis).id]),
-    [
-      ['require', 'decide-fuse', 'tensor.schedule.decide-fuse'],
-      ['apply', 'fuse', 'tensor.schedule.fuse'],
-      ['require', 'decide-loops', 'tensor.schedule.decide-loops'],
-      ['apply', 'loops', 'tensor.schedule.loops'],
-    ],
-  );
+test('the schedule term records the checked decisions and runs to the same corpus schedule', () => {
+  const term = scheduleTerm();
   for (const name of corpusNames) {
     const fn = corpus(name);
-    const execution = executeSync(again, scheduleRegistry, S.initialSchedule(fn));
-    assert.equal(execution.status, 'succeeded');
-    assert.equal(execution.value.revision, lowerSchedule(fn, true).revision, name);
+    const run = runSync(term, S.initialSchedule(fn));
+    assert.ok(['accepted', 'unchanged'].includes(run.status));
+    assert.deepEqual(
+      run.certificate.steps.map(({ id, decided }) => [id, decided.by]),
+      [
+        ['tensor.schedule.fuse', 'tensor.schedule.decide-fuse@1'],
+        ['tensor.schedule.loops', 'tensor.schedule.decide-loops@1'],
+      ],
+    );
+    assert.equal(run.result.artifact.revision, lowerSchedule(fn, true).revision, name);
   }
 });
 

@@ -176,3 +176,123 @@ Confirm that this commit contains ticket files only.
 ### Code review instructions
 
 Inspect the design commit before following the implementation diff.
+
+## Step 4 — Replace both schedule execution paths with one bound chain
+
+The design checkpoint is 28a2892. I removed the Tix schedule plan builders and the registry, then made the named policy decisions the parameters of the existing checked transformations.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Added scheduleTerm in strategy.ts. It binds fusion and adds loop and warp steps when enabled. scheduleWith uses the same runner for the rule, the supplied plan and the empty stage-2 sequence. The CUDA lowering calls that memoized entry. Checked step results come from certificate.steps through orThrow.
+
+### Why
+
+The loop and warp deciders must see the artifact after the previous phase. The framework bind handles that dependency and records exactly what each pass received.
+
+### What worked
+
+TypeScript built on the first compile. The certificate supplied the changed and unchanged per-pass outcomes, and each result carried the correspondence the lowering already composes.
+
+### What didn't work
+
+No compile or implementation failures.
+
+### What I learned
+
+The existing framework public barrel already exposes the operations and types this lane needs, so the lane can leave it alone.
+
+### What was tricky
+
+The plan's own split field can override a split-aware caller in either direction. A plan on a non-split caller can explicitly request warp lanes. The memo retains the raw plan and effective split in the planned key.
+
+### What warrants a second pair of eyes
+
+Look at the order of the enabled terms and the rule-versus-plan memo keys.
+
+### Code review instructions
+
+Read scheduleTerm and scheduleWith in strategy.ts and the lowerTix call in cuda-contract.ts. Trace the empty sequence and an explicit plan with loops disabled.
+
+## Step 5 — Rewrite the scheduled-pass assertions and compare the case digest
+
+Two existing tests now read the schedule term and its certificate. The stage-2 assertion checks the initial artifact and empty results, which directly tests the absence of scheduling work.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Updated the three existing test cases in plans.test.mjs and schedule.test.mjs. Ran the four relevant CPU files, rebuilt, and repeated the numbered identity probe.
+
+### Why
+
+The certificate is the term's inspectable result. The fusion and loop decisions are still JSON data and can be independently applied to verify the revision.
+
+### What worked
+
+All 21 targeted tests passed across plans, schedule, schedule-plan and r3-tix-in-plans. The starting IRWB-039 check printed no differences. The post-change digest over 2,640 cases exactly matched the before digest in step 2.
+
+### What didn't work
+
+No targeted test failures.
+
+### What I learned
+
+The default CUDA baseline and the digest cover different parts of the surface. The latter checks split-aware and explicit configurations that the baseline's CUDA loop does not emit.
+
+### What was tricky
+
+The 7C-1 test still reads execution and asserts undefined for planned schedules. Removing the field satisfies that historical assertion, leaving the file unchanged as required.
+
+### What warrants a second pair of eyes
+
+Check the replacement for schedule-plan serialization. It asserts the certificate's pass ids and decision ids, while the neighboring test preserves JSON replay of the decision values themselves.
+
+### Code review instructions
+
+Read the two edited test files. Run the numbered identity probe against the built output and compare its digest with step 2.
+
+## Step 6 — Commit the checked migration
+
+The first post-change IRWB-039 run printed no differences. The changed files pass Prettier and npm run check passes.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Reviewed the four source and test diffs, checked their formatting, and ran the CPU-only runner. Committed the implementation after the targeted checks and first post-change baseline.
+
+### Why
+
+This checkpoint isolates the production migration from the final acceptance report.
+
+### What worked
+
+The scoped source diff covers two production and two test files. The baseline command exited 0 with `no differences from …/various/baselines/main.json`. Its separate attention timing was 0.562 → 0.650 ms per application.
+
+### What didn't work
+
+The first escalated `bash ttmp/2026/12/01/IRWB-136--*/scripts/02-cpu-acceptance.sh` attempt reported `The automatic permission approval review did not finish before its deadline.` The identical CPU-only command was admitted on retry.
+
+### What I learned
+
+The schedule digest and the established oracle agree on the common domain. The query line count and framework barrel have no edits in this lane.
+
+### What was tricky
+
+The test runner passes explicit expanded paths to Node 24 and excludes GPU test files before starting a suite.
+
+### What warrants a second pair of eyes
+
+Check that the staged diff includes only the lane's two production files, two tests and ticket files.
+
+### Code review instructions
+
+Use git show on the implementation commit. Check that cuda-contract.ts retains the existing correspondence chain and version.
