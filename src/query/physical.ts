@@ -33,7 +33,8 @@ export type PhysicalNode = (
   | Rename<'join', 'nljoin'>
   | Rename<'aggregate', 'hashagg' | 'sortagg'>
   | Rename<'distinct', 'hashdistinct'>
-  | Extract<LogicalNode, { op: 'project' | 'sort' | 'limit' }>
+  | Extract<LogicalNode, { op: 'project' | 'limit' }>
+  | (Extract<LogicalNode, { op: 'sort' }> & { readonly enforcer?: true })
   | KeyJoin
 ) & { readonly est?: Estimate };
 export type PhysicalModule = Module<PhysicalNode>;
@@ -55,7 +56,7 @@ export function exprType(e: Expr, types: Types): ColumnType | 'null' {
   }
 }
 
-export function operands(e: Expr): readonly Expr[] {
+function operands(e: Expr): readonly Expr[] {
   return 'args' in e ? e.args : 'arg' in e ? [e.arg] : [];
 }
 export function canOverflow(e: Expr): boolean {
@@ -105,12 +106,36 @@ export function columnTypes(q: Query<LogicalNode | PhysicalNode>, catalog: Catal
   return nodes;
 }
 
-export function hasOrder(n: PhysicalNode, keys: readonly Expr[]) {
-  return (
-    keys.length === 0 ||
-    (n.op === 'sort' &&
-      keys.every((e, i) => n.keys[i] && !n.keys[i].desc && canonical(n.keys[i].expr) === canonical(e)))
-  );
+/** Ascending prefix guaranteed by the producer. Selections, limits and stable distinct retain order. */
+export function hasOrder(nodes: Query<PhysicalNode>['nodes'], id: string, keys: readonly Expr[]): boolean {
+  if (!keys.length) return true;
+  const n = nodes[id];
+  const matches = (available: readonly Expr[]) =>
+    keys.every((e, i) => available[i] && canonical(e) === canonical(available[i]));
+  switch (n.op) {
+    case 'sort':
+      return keys.every((_, i) => n.keys[i] && !n.keys[i].desc) && matches(n.keys.map(k => k.expr));
+    case 'sortagg':
+      return matches(groupKeys(n.group));
+    case 'mergejoin':
+      return keys.every((e, i) => n.keys[i]?.some(k => canonical(k) === canonical(e)));
+    case 'filter':
+    case 'limit':
+    case 'hashdistinct':
+      return hasOrder(nodes, n.input, keys);
+    case 'project': {
+      const source: Expr[] = [];
+      for (const key of keys) {
+        if (key.kind !== 'col') return false;
+        const projection = n.exprs.find(x => x.id === key.id);
+        if (!projection) return false;
+        source.push(projection.expr);
+      }
+      return hasOrder(nodes, n.input, source);
+    }
+    default:
+      return false;
+  }
 }
 export const groupKeys = (ids: readonly string[]): Expr[] => ids.map(id => ({ kind: 'col', id }));
 export const ascending = (expr: Expr): SortKey => ({ expr, desc: false });
@@ -163,7 +188,7 @@ export function validatePhysical(value: unknown): void {
       const fail = (reason: string) => {
         throw Error(`node ${id}: ${reason}`);
       };
-      if (n.op === 'sortagg' && !hasOrder(q.nodes[n.input], groupKeys(n.group)))
+      if (n.op === 'sortagg' && !hasOrder(q.nodes, n.input, groupKeys(n.group)))
         fail('sortagg needs sorted groups');
       if (n.op !== 'hashjoin' && n.op !== 'mergejoin') continue;
       if (!n.keys.length) fail('join needs equality keys');
@@ -174,7 +199,7 @@ export function validatePhysical(value: unknown): void {
       ] as const) {
         const keys = n.keys.map(pair => pair[index]);
         if (!keys.every(e => inScope(e, types.get(n[side])!))) fail(`join key outside ${side} input`);
-        if (n.op === 'mergejoin' && !hasOrder(q.nodes[n[side]], keys))
+        if (n.op === 'mergejoin' && !hasOrder(q.nodes, n[side], keys))
           fail(`mergejoin needs sorted ${side} input`);
       }
     }

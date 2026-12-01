@@ -105,3 +105,69 @@ The existing dispatch test named the exact IR this lane implements. Preserve its
 **What warrants a second pair of eyes.** Review that the unsupported-kind error remains asserted.
 
 **Code review instructions.** Compare the one-line test diff. Physical dispatch will be independently exercised through the actual artifact adapter.
+
+## Step 5 — lower named planner choices
+
+Executor integration committed at 6cce46f. The lowering now uses a framework cross transformation with an eligibility check and a differential obligation on each query.
+
+**Prompt Context.** Step 1, fixed planners and checked cross-IR publication.
+
+**What I did.** Split AND into oriented equality keys and residuals, added the two planners, rejected incomplete/wrong-kind choices and recorded implements/enforces entries. Added within as one barrel export. The rule planner chooses exact grouping if a filter consumes a bounded column. In a mixed module exact physical queries get exact comparison even when another query establishes the module-wide within claim.
+
+**Why.** Q-B makes a comparison inconclusive when rounded output can change a filter. Exact grouping preserves the filter decision. Step relations are fixed before the chain runs, so the normal entry point derives the relation from the module and the eligible check verifies it on the actual input.
+
+**What worked.** The named planner is in step params and the selected per-node choices are in its outcome's report. The public surface grew by one existing name.
+
+**What didn't work.** `npm run check` reported `TS2345: Argument of type 'QueryApplication' is not assignable to parameter of type 'Application<any, any>'`. Annotated the differential's binding callback with Q-B's structural context.
+
+**What I learned.** A result check can reuse resultInvariant per query via byParts and differentialCheck. There is no need for a second case generator or verifier.
+
+**What was tricky.** The step relation is for the entire module. One exact aggregate in a mixed module must still be checked as exact.
+
+**What warrants a second pair of eyes.** The interface for Q-E2 is a deterministic Planner returning choices indexed by query and logical node id.
+
+**Code review instructions.** Start at lowerStep, then read eligible, materialize and lowerAgrees.
+
+## Step 6 — support strict computed merge keys
+
+Revisited the design note's tentative restriction on merge inputs. An enforcer marked on the physical sort lets the executor evaluate computed merge keys only when pairs exist, while SQL sorts and child operators remain strict.
+
+**Prompt Context.** Step 1, physical operators, enforcers and strict errors.
+
+**What I did.** Added an enforcer marker to the sort node. Evaluate both child relations, then perform the marked merge-input sorts if both contain rows. Propagate ascending prefixes through stable unary operators, projections, sorted aggregation and merge joins.
+
+**Why.** A computed equality key is legal syntax. Eagerly sorting it when the other input is empty raises an error the logical join never encounters.
+
+**What worked.** A dedicated empty-input test exercises both the enforcer and an explicit sort over identical overflowing values. Merge tests include two equality keys, a residual, duplicate runs and NULLs.
+
+**What didn't work.** The simpler initial design excluded a merge choice on a computed key. The executor now supports it.
+
+**What I learned.** Whether an expression originates in SQL or in a join implementation matters to its evaluation domain.
+
+**What was tricky.** Upstream operators still run on both sides when one side is empty.
+
+**What warrants a second pair of eyes.** Order propagation requires ascending prefixes and correct output ids after projection.
+
+**Code review instructions.** Follow the two inputs of a merge in execute.ts. Compare the explicit and enforcer sort in the final executor test.
+
+## Step 7 — exercise real operator mutants and independent databases
+
+The two new files pass all 19 tests. Each mutant changes the compiled executor in an isolated worker. The unmodified lowering and differential reject each candidate with a database witness.
+
+**Prompt Context.** Step 1, acceptance tests.
+
+**What I did.** Probed node:module registerHooks (load and deregister succeeded on Node 24), then used it in a worker per mutant. Tested the six mutations separately, including both ordering defects. Ran the corpus under both planners with seed 2, distinct from the production obligation's seed 1.
+
+**Why.** Invalid IR would be caught by validation before a meaning check. Keeping the plan valid tests the requested differential.
+
+**What worked.** 6,000 independent query/database/planner comparisons plus reference/physical comparisons inside the lowering. All six workers exited and supplied witnesses. The focused run passed 19/19.
+
+**What didn't work.** The first focused run passed 18/19. `node --test --test-isolation=none tests/query/{execute,lower}.test.mjs` reported `TypeError: Cannot read properties of undefined (reading 'decision')`. Fixed the test to read certificate.steps[0].outcome.result.report, the framework's actual location.
+
+**What I learned.** Each mutant changes exactly one compiled source site. The assertions verify that before checking for rejection.
+
+**What was tricky.** Exact FLOAT mutation needs cancellation in the generated pool. A merely wrong sort direction is distinct from dropping tie-breaking keys.
+
+**What warrants a second pair of eyes.** These mutation fixtures depend on the named compiled expressions. An executor refactor may require updating those sites.
+
+**Code review instructions.** Run both new test files together, then inspect the source substitution and witness check in lower.test.mjs.

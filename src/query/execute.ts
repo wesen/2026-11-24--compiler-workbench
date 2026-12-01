@@ -70,6 +70,20 @@ export function execute(
 ): { rows: readonly Row[]; work: number } {
   const types = columnTypes(q, catalog);
   let work = 0;
+  function sorted(rows: Row[], n: Extract<PhysicalNode, { op: 'sort' }>): Row[] {
+    const input = types.get(n.input)!;
+    work += rows.length > 1 ? rows.length * Math.ceil(Math.log2(rows.length)) : 0;
+    const keyed = rows.map(row => ({ row, keys: n.keys.map(k => value(k.expr, row, input)) }));
+    return keyed
+      .sort((a, b) => {
+        for (const [i, k] of n.keys.entries()) {
+          const c = order(a.keys[i], b.keys[i]);
+          if (c) return k.desc ? -c : c;
+        }
+        return 0;
+      })
+      .map(x => x.row);
+  }
   function run(id: string): Row[] {
     const n = q.nodes[id];
     if (n.op === 'seqscan') {
@@ -79,9 +93,21 @@ export function execute(
       return rows.map(r => Object.fromEntries(n.columns.map((c, i) => [`${n.alias}.${c}`, r[at[i]]])));
     }
     if ('left' in n) {
-      const left = run(n.left),
-        right = run(n.right),
-        out: Row[] = [];
+      // A sort inserted for a merge evaluates the join's keys. Its input still runs strictly,
+      // but there are no join-key evaluations when the opposite relation is empty.
+      const enforcer = (id: string) => {
+        const child = q.nodes[id];
+        return n.op === 'mergejoin' && child.op === 'sort' && child.enforcer ? child : undefined;
+      };
+      const ls = enforcer(n.left),
+        rs = enforcer(n.right);
+      let left = run(ls?.input ?? n.left),
+        right = run(rs?.input ?? n.right);
+      if (left.length && right.length) {
+        if (ls) left = sorted(left, ls);
+        if (rs) right = sorted(right, rs);
+      }
+      const out: Row[] = [];
       const both = types.get(id)!;
       if (n.op === 'nljoin') {
         work += left.length * right.length;
@@ -158,19 +184,7 @@ export function execute(
     }
     const rows = run(n.input),
       input = types.get(n.input)!;
-    if (n.op === 'sort') {
-      work += rows.length > 1 ? rows.length * Math.ceil(Math.log2(rows.length)) : 0;
-      const keyed = rows.map(row => ({ row, keys: n.keys.map(k => value(k.expr, row, input)) }));
-      return keyed
-        .sort((a, b) => {
-          for (const [i, k] of n.keys.entries()) {
-            const c = order(a.keys[i], b.keys[i]);
-            if (c) return k.desc ? -c : c;
-          }
-          return 0;
-        })
-        .map(x => x.row);
-    }
+    if (n.op === 'sort') return sorted(rows, n);
     if (n.op === 'limit') {
       const out = rows.slice(0, n.count);
       work += out.length;
