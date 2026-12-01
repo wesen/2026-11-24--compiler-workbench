@@ -51,3 +51,49 @@ Round 7's second client (the decision and the user's prompt are in IRWB-122's di
 ### What I did
 - Created IRWB-123 and this diary.
 - Launched an Opus guide writer in parallel with T7's. T7's guide owns `choose`/`bind` and measured evidence; this guide states its requirements of them and designs the query domain: its syntax and IR, the reference semantics, the bag relation, the rewrites, lowering, and checking.
+
+## Step 2: the guide (Opus, about 20,960 words, six probes, 18 findings); decisions D1–D10; wave 0 briefed
+
+The guide writer finished in 28 minutes (its diary: `reference/02-guide-writer-diary.md`). Its central result: **bag equality is not a new relation kind.** It is the framework's existing `exact` on a canonical observation of the result (`query.result`: a bag, or a list under `ORDER BY`). Arrival-order float sums use `within`, with the binary64 running bound from `stdlib/num` `sumBound`.
+
+### What the probes found (scripts `00`–`05` with outputs)
+- **00:** the oracle printed `no differences` at the start.
+- **01:** nine names a third domain needs are missing from the barrel (`within`, `composeRelation`, `either`, `Application`, `Term`, `StepTerm`, `StepOptions`, `NativeResult`, `DerivationCoverage`). The barrel's `Relation` is the string spelling, not the record.
+- **02:**
+  - `transformation()` refuses unknown relation kinds.
+  - `composeRelation` treats an unknown kind as `exact`, and `step()` does not validate relations, so a chain can certify a relation nobody checked.
+  - Two different observations compose to `undefined`.
+- **03:** a logical and a physical plan IR in about 100 lines, through the barrel only. A pushdown and a lowering under a bag-comparing `differentialCheck` give a certificate `exact('query.bag')`, `holds/sampled`. A wrong pushdown is rejected (56/200 cases), but reported `fails/sampled`, although the design says a counterexample proves failure.
+- **04:** relational identities run through the stdlib verifier: 193,600 cases in 1.7 s. `σ_q(L) ⊎ σ_¬q(L) = L` holds without NULL and fails at the first NULL.
+- **05:** CPU timing at test sizes is noise (q90/q10 2–3×), so Q1's `choose` should use counted work, not wall time.
+
+### Blocking findings
+- **F6:** `public-api.test.mjs` hard-codes the domain directories, so Q0 adds `src/query` and `tests/query`.
+- **F8:** there is no fixpoint rewrite driver, so Q-FW adds `rewriteInnermost` to `stdlib/term`.
+- **F10:** the chain has no `choose`, so Q-F's `choose` part waits for IRWB-122.
+- **F5:** the missing barrel names; Q-FW and each lane add what it imports.
+
+### Decisions (all the guide's recommendations, one with a choice)
+| # | Decision |
+|---|---|
+| D1 | a SQL subset; the algebra as the printed form |
+| D2 | NULL with three-valued logic; no outer joins, no subqueries |
+| D3 | `hashagg` sums in arrival order under `within`; `sortagg` sums exactly under `exact` |
+| D4 | `ORDER BY` made total by tie-break keys; `LIMIT` requires `ORDER BY`; refinement deferred |
+| D5 | interpreted backend; JavaScript is the second version |
+| D6 | **Q-W included** (a generic plan view in the workbench), wave 3, plus the CLI in Q-F. The user asked to build the language, and one view of plans makes it usable, not only testable. |
+| D7 | plan by estimated cost; `choose` by counted work; wall clock only optionally, through IRWB-122 |
+| D8 | `rewriteInnermost` in the standard library; `repeat` stays for pipelines |
+| D9 | the two relation-validation lines in `strategy/chain.ts` go to IRWB-122's chain lane |
+| D10 | opt-in strength options on the differential spec, in Q-FW |
+
+### Waves (guide §4)
+| Wave | Lanes |
+|---|---|
+| 0 | Q0, the shared types, the logical IR, the test lists: IRWB-124, Codex Terra low |
+| 1 | Q-FW (Sol), Q-A front end (Sol), Q-B semantics and checks (Opus) |
+| 2 | Q-D rules and passes (Opus), Q-E1 physical IR, executor and lowering (Astra) |
+| 3 | Q-E2 cost and planners (Opus), Q-F pipeline and `choose` (Sol; after IRWB-122's chain lanes), Q-W plan view (Astra) |
+| 4 | acceptance and census |
+
+Wave 0 starts now: none of D1–D10 blocks it, and IRWB-122's guide is still being written.

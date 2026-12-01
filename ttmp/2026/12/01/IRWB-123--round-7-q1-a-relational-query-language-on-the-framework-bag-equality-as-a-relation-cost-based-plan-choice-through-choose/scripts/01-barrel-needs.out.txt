@@ -1,0 +1,110 @@
+# Probe 01: the public barrel against a query domain's needs
+barrel: 192 names (77 type-only)
+
+## IR (3.2)
+  ok       defineIR               value ./contracts/definitions.js
+  ok       defineAdapter          value ./ir/adapters.js
+  ok       createIRArtifact       value ./ir/adapters.js
+  ok       IRAdapter              type  ./ir/types.js
+  ok       IREntity               type  ./ir/types.js
+  ok       IRRelation             type  ./ir/types.js
+  ok       IRType                 type  ./contracts/types.js
+  ok       Artifact               type  ./core/types.js
+  ok       openIR                 value ./ir/view.js
+  ok       IRStore                value ./ir/store.js
+
+## provenance (3.2, 3.5)
+  ok       makeDerivation         value ./ir/derivation.js
+  ok       Derivation             type  ./ir/derivation.js
+  ok       DerivationStep         type  ./ir/derivation.js
+  ok       CorrespondenceEntry    type  ./ir/types.js
+  ok       composeCorrespondence  value ./ir/correspondence.js
+  MISSING  DerivationCoverage     defined at ir/derivation.ts:62
+  MISSING  NativeResult           defined at passes/define-pass.ts:77
+  ok       CrossResult            type  ./passes/define-pass.js
+
+## transformations (3.5)
+  ok       transformation         value ./passes/transformation.js
+  ok       Transformation         type  ./passes/transformation.js
+  ok       CrossTransformation    type  ./passes/transformation.js
+  ok       EnsuresCheck           type  ./passes/transformation.js
+  ok       decision               value ./passes/decision.js
+  ok       Outcome                type  ./passes/outcome.js
+  ok       orThrow                value ./passes/outcome.js
+
+## relations (3.4)
+  ok       exact                  value ./relation.js
+  MISSING  within                 defined at relation.ts:26
+  MISSING  composeRelation        defined at relation.ts:37
+  ok       relationOf             value ./relation.js
+  ok       Relation               type  ./passes/transformation.js
+
+## checks (3.7)
+  ok       Check                  type  ./check/evidence.js
+  ok       Evidence               type  ./check/evidence.js
+  ok       Verdict                type  ./check/evidence.js
+  ok       Strength               type  ./check/evidence.js
+  ok       Counts                 type  ./check/evidence.js
+  MISSING  Application            defined at check/application.ts:50
+  ok       all                    value ./check/evidence.js
+  MISSING  either                 defined at check/evidence.ts:121
+  ok       firstDecided           value ./check/evidence.js
+  ok       byParts                value ./check/evidence.js
+  ok       declared               value ./check/evidence.js
+  ok       differential           value ./contracts/differential.js
+  ok       differentialCheck      value ./contracts/differential.js
+  ok       differentialSpec       value ./contracts/differential.js
+  ok       runDifferential        value ./contracts/differential.js
+  ok       seededRandom           value ./contracts/differential.js
+  ok       DifferentialSpec       type  ./contracts/differential.js
+  ok       Ports                  type  ./contracts/types.js
+  ok       PortValues             type  ./contracts/types.js
+  ok       ValueType              type  ./contracts/types.js
+  ok       defineType             value ./contracts/definitions.js
+
+## chain (3.6)
+  ok       run                    value ./strategy/chain.js
+  ok       runSync                value ./strategy/chain.js
+  ok       seq                    value ./strategy/chain.js
+  ok       step                   value ./strategy/chain.js
+  ok       attemptStep            value ./strategy/chain.js
+  ok       spanning               value ./strategy/chain.js
+  ok       Certificate            type  ./strategy/chain.js
+  ok       RunContext             type  ./strategy/chain.js
+  ok       composeCertificate     value ./strategy/chain.js
+  MISSING  Term                   defined at strategy/chain.ts:81
+  MISSING  StepTerm               defined at strategy/chain.ts:55
+  MISSING  StepOptions            defined at strategy/chain.ts:83
+
+## plans and cost (3.6)
+  ok       plan                   value ./strategy/builders.js
+  ok       fork                   value ./strategy/builders.js
+  ok       chooseBest             value ./strategy/builders.js
+  ok       execute                value ./strategy/interpreter.js
+  ok       executeSync            value ./strategy/interpreter.js
+  ok       AlgorithmRegistry      value ./strategy/registry.js
+  ok       algorithm              value ./strategy/builders.js
+  ok       apply                  value ./strategy/builders.js
+  ok       StrategyAlgorithm      type  ./strategy/ir.js
+
+## queries / caches (3.6)
+  ok       QueryRuntime           value ./core/runtime.js
+  ok       task                   value ./core/types.js
+  ok       Task                   type  ./core/types.js
+  ok       fingerprint            value ./core/data.js
+  ok       canonical              value ./core/data.js
+  ok       AnalysisManager        value ./contracts/analysis-manager.js
+  ok       defineAnalysis         value ./contracts/definitions.js
+  ok       AnalysisDefinition     type  ./contracts/types.js
+
+missing from the barrel: 9
+
+## the name Relation
+  the barrel's Relation comes from ./passes/transformation.js (type)
+  declarations named Relation: passes/transformation.ts:79, relation.ts:17
+    passes/transformation.ts:79: export type Relation = 'exact' | 'tolerance';
+    relation.ts:17: export type Relation = | { readonly kind: 'exact'; readonly observe: string; readonly anchor: 'input' | 'origin' } | { readonly kind: 'within'; readonly observe: string; readonly anchor: 'origin'; readonly bound: string };
+
+## the directory lists in tests/framework/public-api.test.mjs
+  'src' 'tools' 'site-src' 'tests/typed' 'tests/tensor' 'tests/workbench' 'tests/labs'
+  'src/typed' 'src/tensor' 'src/workbench' 'src/labs' 'src/conformance' 'tools' 'site-src' 'tests/typed' 'tests/tensor' 'tests/workbench' 'tests/labs'
