@@ -191,6 +191,21 @@ for (const file of files) {
     if (local !== name) aliases.set(name, local);
     return local;
   };
+  // idempotence: a file whose every framework specifier already names the barrel or the allow-listed module is done
+  {
+    const specs = [];
+    const scan = node => {
+      if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
+        specs.push(node.moduleSpecifier.text);
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteral(node.arguments[0]))
+        specs.push(node.arguments[0].text);
+      ts.forEachChild(node, scan);
+    };
+    scan(sf);
+    const allowed = new Set(['src/framework/index.ts', 'src/framework/contracts/differential.ts']);
+    const frameworkSpecs = specs.map(spec => resolve(spec, sf.fileName)).filter(target => target && inFramework(target));
+    if (frameworkSpecs.length && frameworkSpecs.every(target => allowed.has(target))) continue;
+  }
   const add = (local, found, hook = false) => {
     // a copy: the barrel's records are shared by every file, and one file's `import type` must not leak into another
     const record = { public: found?.public ?? local, typeOnly: found?.typeOnly ?? false, hook };

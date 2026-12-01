@@ -360,3 +360,50 @@ concession to domain tests) while the framework's own tests stay white-box.
 `git show <this commit> --stat` first (135 files); then read `scripts/03-rewrite-imports.mjs` (it is the change),
 then `src/framework/index.ts`'s new group, then the four namespace-expanded tests. The rewrite is mechanical, so
 the risk is concentrated in the script's exceptions, which section 3 of the design note lists.
+
+## Step 4 — The script was not idempotent; a second run corrupted two files, and the fix is a skip rule
+
+After committing part 2 I re-ran the rewrite with `--dry` as a consistency check, and it reported that two files
+would still change. Running it for real showed the script's dynamic-import branch re-processes a file it has
+already rewritten, and the two files became:
+
+```js
+const const { setDifferentialReuse } = await import('../../dist/framework/contracts/differential.js');;
+```
+
+(diff of `tests/typed/parallel.test.mjs` and `tests/typed/meaning-memo.test.mjs` after the second run).
+
+### What I did
+
+Reverted the two files (`git checkout -- tests/typed/meaning-memo.test.mjs tests/typed/parallel.test.mjs`, the
+committed state), then gave the script an idempotence rule: a file whose *every* framework specifier already
+resolves to `src/framework/index.ts` or `src/framework/contracts/differential.ts` is skipped. A dry run now
+reports **0 file(s) would change**, and `node --test tests/typed/meaning-memo.test.mjs
+tests/typed/parallel.test.mjs` is 8 pass / 0 fail again.
+
+### Why
+
+A rewrite script that is not idempotent is a trap for the next lane: "rerun the script after a merge" is exactly
+what the coordinator's fixed last step (guide section 9.2) does with probes 02 and 04.
+
+### What worked
+
+The skip rule: it is a property of the file, not of the edit history, so it does not depend on running the script
+in any particular order.
+
+### What didn't work
+
+Re-running a text-rewriting script on its own output. The bug was in the split "hooks and domain names in one
+dynamic import" branch, which rebuilds a whole statement from `declaration.name.getText()`; the second time round
+the text it reads is already the emitted statement.
+
+### What I learned
+
+- A code-rewriting script needs an idempotence test in its own acceptance: run it twice and diff.
+- Keeping the rewrite committed in one commit (before the idempotence probe) made the revert trivial; no
+  `git stash` was needed.
+
+### What warrants a second pair of eyes
+
+The script is not used by anything the repository runs, but a later lane may copy it. The idempotence rule is at
+the top of the per-file loop, before any collection, so a rerun cannot even see the files it has finished.
