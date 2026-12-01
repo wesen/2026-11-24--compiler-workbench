@@ -3,7 +3,7 @@
  * (passes/transformation.ts), with a certificate. Phase 2 guide section 4.
  *
  * A term is a `step` (a transformation with its relation, its obligations and any added `also`), a `seq` of
- * terms, or an `attemptStep` (the step, or the identity when it refuses in a way the caller tolerates; by default
+ * terms, a `choose` among checked alternatives, or an `attemptStep` (the step, or the identity when it refuses in a way the caller tolerates; by default
  * only `ineligible`). A `seq` may carry `spanning` checks on the chain's input and result.
  *
  * Every step is `prepareApplication` followed by its discharge (ensures, added obligations, preservation claims)
@@ -129,6 +129,8 @@ export interface ChoiceRecord {
   readonly id: string;
   readonly cost: Pick<Cost<any>, 'id' | 'version' | 'unit' | 'kind'>;
   readonly proposer?: string;
+  /** Explicit sampling policy, when the caller overrode the defaults. */
+  readonly options?: ChooseOptions;
   readonly incumbent: string;
   readonly chosen: string;
   readonly reason: 'faster' | 'incumbent-not-beaten' | 'only-one-accepted' | 'none-accepted' | 'pending';
@@ -141,6 +143,8 @@ export interface ChoiceRecord {
     readonly evidence?: Evidence;
     readonly observation?: Observation;
   }[];
+  /** Earlier look inputs, only if a cost replaced samples instead of extending the session. */
+  readonly earlierLooks?: readonly (readonly Observation[])[];
   readonly comparisons: readonly Evidence[];
   readonly looks: number;
 }
@@ -303,6 +307,7 @@ export function composeCertificate(a: Certificate, b: Certificate): Certificate 
 /** Checked applications whose records and preservation claims still belong to a speculative path. */
 class Branch extends Publication {
   private readonly phases: Prepared[] = [];
+  firstRelation?: Relation;
   track(phase: Prepared) {
     this.phases.push(phase);
   }
@@ -311,8 +316,12 @@ class Branch extends Publication {
     for (const record of phase.app.publication.prepared) this.hold(record);
   }
   adopt(other: Branch) {
+    this.firstRelation ??= other.firstRelation;
     this.phases.push(...other.phases);
     for (const record of other.prepared) this.hold(record);
+  }
+  crossedInto(id: string) {
+    return this.phases.some(({ app }) => app.cross && app.candidate.id === id);
   }
   override rollback(reason: string) {
     super.rollback(reason);
@@ -326,17 +335,27 @@ function* runChoice(
   term: ChooseTerm,
   input: Artifact,
   ctx: RunnerContext,
-  selected: Branch,
-): Steps<ChainOutcome> {
+  base: Artifact,
+  generation: number | undefined,
+): Steps<{
+  outcome: ChainOutcome;
+  branch: Branch;
+  timings: ReadonlyMap<StepReport, number>;
+  publish(records: Branch, artifact?: Artifact): void;
+}> {
   const { cost, alternatives } = term;
   if (ctx.sync && cost.kind === 'sampled')
     throw new Error(`Sampled cost ${cost.id} requires the asynchronous driver`);
+  // runSteps is also public: an external synchronous driver must stop before sampling.
+  if (cost.kind === 'sampled') yield* wait(Promise.resolve());
   const proposer = 'alternatives' in alternatives ? alternatives : undefined;
   const proposed = 'alternatives' in alternatives ? alternatives.alternatives(input) : alternatives;
   if (!proposed.length) throw new Error(`Choice ${term.id} needs an incumbent`);
   const branches: Branch[] = [];
   const outcomes: ChainOutcome[] = [];
   const accepted: { index: number; artifact: Artifact }[] = [];
+  // The measurement may await another process. Remember the head as soon as the output lineage is known.
+  const heads = new Map<string, { base: Artifact; generation: number } | undefined>();
   let kept: Branch | undefined;
   const timings = new Map<StepReport, number>();
   try {
@@ -354,8 +373,18 @@ function* runChoice(
           }),
       });
       outcomes.push(outcome);
-      if (outcome.status === 'accepted' || outcome.status === 'unchanged')
-        accepted.push({ index: outcomes.length - 1, artifact: outcome.result.artifact });
+      if (outcome.status === 'accepted' || outcome.status === 'unchanged') {
+        const artifact = outcome.result.artifact;
+        accepted.push({ index: outcomes.length - 1, artifact });
+        if (ctx.store && artifact.id !== base.id && !heads.has(artifact.id)) {
+          heads.set(
+            artifact.id,
+            ctx.store.revisions(artifact.id).length
+              ? { base: ctx.store.head(artifact.id), generation: ctx.store.generation(artifact.id) }
+              : undefined,
+          );
+        }
+      }
       if (
         ctx.pending ||
         (outcomes.length === 1 && 'result' in outcome && outcome.result.pending !== undefined)
@@ -377,6 +406,10 @@ function* runChoice(
     const record: ChoiceRecord = {
       id: term.id,
       cost: { id: cost.id, version: cost.version, kind: cost.kind, unit: cost.unit },
+      ...(cost.kind === 'sampled' &&
+        Object.keys(term.options).length && {
+          options: { ...term.options, ...(term.options.looks && { looks: [...term.options.looks] }) },
+        }),
       ...(proposer && { proposer: `${proposer.id}@${proposer.version}` }),
       incumbent: proposed[0].name,
       chosen: proposed[index].name,
@@ -389,6 +422,7 @@ function* runChoice(
             : ranked.winner
               ? 'faster'
               : 'incumbent-not-beaten',
+      ...(ranked?.earlierLooks && { earlierLooks: ranked.earlierLooks }),
       comparisons: ranked?.comparisons ?? [],
       looks: ranked?.looks ?? 0,
       alternatives: outcomes.map((outcome, i) => {
@@ -402,7 +436,7 @@ function* runChoice(
         return {
           name: alt.name,
           status: outcome.status,
-          relation: cert.relation ?? (alt.term.kind === 'step' ? alt.term.relation : undefined),
+          relation: cert.chain.length ? cert.relation : branches[i].firstRelation,
           ...(cert.result && { result: cert.result }),
           ...(outcome.status !== 'accepted' &&
             outcome.status !== 'unchanged' && {
@@ -413,14 +447,8 @@ function* runChoice(
         };
       }),
     };
-    if (!pending && accepted.length) {
-      kept = branches[index];
-      selected.adopt(kept);
-    }
     const cert = winner.certificate;
-    for (const report of cert.steps) ctx.onStep?.(report, timings.get(report)!);
-    // Keep the correspondence lazy even when a choice is the outermost term.
-    return {
+    const outcome = {
       ...winner,
       certificate: certificate(
         {
@@ -430,10 +458,33 @@ function* runChoice(
           evidence: cert.evidence,
           steps: cert.steps,
           choices: [...(cert.choices ?? []), record],
-          ...(!cert.result ? {} : { result: cert.result }),
+          ...(cert.result && { result: cert.result }),
         },
         cert.chain,
       ),
+    };
+    if (!pending && accepted.length) kept = branches[index];
+    const branch = kept ?? new Branch();
+    branch.firstRelation = branches[index].firstRelation;
+    return {
+      outcome,
+      timings,
+      branch,
+      publish(records, artifact) {
+        if (ctx.branch) ctx.branch.adopt(records);
+        else if ('result' in winner && winner.result.changed) {
+          const next = artifact ?? winner.result.artifact;
+          // A same-IR fork opens a fresh lineage. A lowering can revise its existing destination.
+          const head =
+            next.id === base.id
+              ? { base, generation }
+              : next.id === input.id || branch.crossedInto(next.id)
+                ? heads.get(next.id)
+                : undefined;
+          ctx.store?.retain(base);
+          publishAccepted(term, ctx.store, head?.base, next, records, head?.generation);
+        } else records.commit();
+      },
     };
   } finally {
     for (const branch of branches) if (branch !== kept) branch.rollback('Alternative was not selected');
@@ -453,6 +504,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
   // Reserve report slots during preparation to keep reports in term order in either mode.
   const reports: (StepReport | undefined)[] = [];
   const elapsed: number[] = [];
+  const obligationsByPosition: (readonly ObligationEvidence[])[] = [];
   const choices: ChoiceRecord[] = [];
   const kept: TransformationResult<any, any>[] = [];
   const parts: Evidence[] = [];
@@ -469,7 +521,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
   };
   const deferred: (Item | { selected: () => Outcome<any, any> | undefined })[] = [];
   const prepared: Prepared[] = [];
-  let publishChoice: (() => void) | undefined;
+  let publishChoice: ((records: Branch, artifact: Artifact) => void) | undefined;
   let directChoice: ChainOutcome | undefined;
   let firstRelation: Relation | undefined;
   let relation: Relation | undefined;
@@ -482,6 +534,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
   const check = function* (item: Item): Steps<Outcome<any, any> | undefined> {
     const { term, step, phase, position } = item;
     const outcome = 'status' in phase ? phase : yield* phase.discharge();
+    obligationsByPosition[position] = outcome.obligations;
     reports[position] = {
       ...(item.decided && { decided: item.decided }),
       id: step.id,
@@ -517,7 +570,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
   const finish = (failure?: Outcome<any, any>): ChainOutcome => {
     if (directChoice) return directChoice;
     const steps = reports.filter(s => s !== undefined);
-    const obligations = [...steps.flatMap(s => s.outcome.obligations), ...spanObligations];
+    const obligations = [...obligationsByPosition.flat(), ...spanObligations];
     const composed = relation;
     const alternatives =
       spanningEvidence &&
@@ -534,7 +587,9 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
         : undefined;
     // A refusal still reports the verdict of the required obligations in the outcome.
     const lastPart = spanningEvidence ?? (failure && !('result' in failure) ? failure.evidence : undefined);
-    const evidence = (!failure && alternatives) || all('chain', ...parts, ...(lastPart ? [lastPart] : []));
+    const tail =
+      lastPart && failure && 'certificate' in failure ? partsOf(lastPart) : lastPart ? [lastPart] : [];
+    const evidence = (!failure && alternatives) || all('chain', ...parts, ...tail);
     const cert = certificate(
       {
         ...(choices.length > 0 && { choices }),
@@ -577,70 +632,48 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
   try {
     for (const itemTerm of items) {
       if (itemTerm.kind === 'choose') {
-        const base = fused ? input : current;
-        const gen = store?.revisions(base.id).length ? store.generation(base.id) : undefined;
-        const branch = new Branch();
-        const times: number[] = [];
-        const outcome = yield* runChoice(
+        const choiceInput = current;
+        const base = fused ? input : choiceInput;
+        const gen = fused
+          ? generation
+          : store?.revisions(base.id).length
+            ? store.generation(base.id)
+            : undefined;
+        const { outcome, branch, publish, timings } = yield* runChoice(
           itemTerm,
           current,
-          {
-            ...ctx,
-            origin,
-            onStep:
-              ctx.onStep &&
-              ((_report, ms) => {
-                times.push(ms);
-              }),
-          },
-          branch,
+          { ...ctx, origin },
+          base,
+          gen ?? 0,
         );
         const cert = outcome.certificate;
-        firstRelation ??= cert.relation;
-        const changed = 'result' in outcome && outcome.result.changed;
+        firstRelation ??= branch.firstRelation;
         const next = 'result' in outcome ? outcome.result.artifact : undefined;
-        const target =
-          next && next.id !== base.id && store?.revisions(next.id).length ? store.head(next.id) : undefined;
-        const targetGen = target && store?.generation(target.id);
-        const publish = (records: Branch) => {
-          if (ctx.branch) {
-            ctx.branch.adopt(records);
-            return;
-          }
-          if (next && changed) {
-            store?.retain(base);
-            publishAccepted(
-              itemTerm,
-              store,
-              next.id === base.id ? base : target,
-              next,
-              records,
-              next.id === base.id ? gen : targetGen,
-            );
-          } else records.commit();
-        };
+        choices.push(...cert.choices!);
         const position = reports.length;
         reports.length += cert.steps.length;
         const selected = () => {
           if (standaloneChoice) directChoice = outcome;
-          choices.push(...cert.choices!);
+          if (cert.steps.length) obligationsByPosition[position] = outcome.obligations;
           cert.steps.forEach((report, i) => {
             reports[position + i] = report;
-            if (fused) elapsed[position + i] = times[i];
-            else ctx.onStep?.(report, times[i]);
+            if (ctx.onStep && fused) elapsed[position + i] = timings.get(report)!;
           });
-          if (changed && 'result' in outcome) {
+          if (cert.chain.length) {
             relation = kept.length
               ? relation && cert.relation && composeRelation(relation, cert.relation)
               : cert.relation;
             // A multi-step winner contributes every link to the enclosing certificate.
             for (const s of cert.steps)
               if ('result' in s.outcome && s.outcome.result.changed) kept.push(s.outcome.result);
-            parts.push(...partsOf(cert.evidence));
-            current = next!;
-            owes = outcome.result.pending ?? owes;
+            if ('result' in outcome) {
+              parts.push(...partsOf(cert.evidence));
+              current = outcome.result.artifact;
+              owes = outcome.result.pending ?? owes;
+            }
             lastPrepared = undefined;
-            publishChoice = () => publish(held);
+            // A same-lineage suffix carries the original compare-and-swap guard through to publication.
+            if (!publishChoice || next?.id !== choiceInput.id) publishChoice = publish;
           }
           if (!('result' in outcome) || (outcome.status === 'undecided' && !ctx.pending)) return outcome;
         };
@@ -652,7 +685,6 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
           if (!next || (outcome.status === 'undecided' && !ctx.pending)) break;
         } else {
           const failure = selected();
-          if (failure) return finish(failure);
           if (outcome.status === 'accepted' || outcome.status === 'unchanged') {
             try {
               publish(branch);
@@ -661,6 +693,8 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
               throw error;
             }
           }
+          for (const report of cert.steps) ctx.onStep?.(report, timings.get(report)!);
+          if (failure) return finish(failure);
         }
         continue;
       }
@@ -741,7 +775,8 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
       if (failure) return finish(failure);
       if (!('status' in item.phase)) {
         lastPrepared = item.phase;
-        publishChoice = undefined;
+        if (item.phase.app.cross || item.phase.app.before.id !== item.phase.app.candidate.id)
+          publishChoice = undefined;
         for (const record of item.phase.app.publication.prepared) held.hold(record);
       }
     }
@@ -790,8 +825,8 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
         ctx.branch.adopt(held);
       } else for (const record of spanPublication.prepared) ctx.branch.hold(record);
     } else if (fused && owes === undefined) {
-      if (lastPrepared) current = lastPrepared.publish(held);
-      else publishChoice?.();
+      if (publishChoice) publishChoice(held, current);
+      else if (lastPrepared) current = lastPrepared.publish(held);
     } else if (!fused) spanPublication.commit();
     published = owes === undefined;
     return finish();
@@ -799,6 +834,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
     for (const phase of prepared) phase.rejected(error);
     throw error;
   } finally {
+    if (ctx.branch) ctx.branch.firstRelation = firstRelation;
     for (const phase of prepared) phase.close(published);
     if (!published && fused) held.rollback('Chain was not published');
     if (!published) spanPublication.rollback('Chain was not published');

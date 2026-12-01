@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArtifact } from '../../dist/framework/contracts/index.js';
+import { driveSync } from '../../dist/framework/core/steps.js';
 import { fingerprint } from '../../dist/framework/core/data.js';
-import { IRStore, correspondencePairs } from '../../dist/framework/ir/index.js';
+import { IRStore } from '../../dist/framework/ir/index.js';
 import { exactCost, sampledCost, memoryStore } from '../../dist/framework/measure/index.js';
 import { transformation } from '../../dist/framework/passes/index.js';
 import { within } from '../../dist/framework/relation.js';
@@ -12,6 +13,7 @@ import {
   composeCertificate,
   run,
   runSync,
+  runSteps,
   seq,
   spanning,
   step,
@@ -239,6 +241,7 @@ test('L8 replay from a populated session preserves every look and needs no sampl
   const replay = await run(
     build(() => assert.fail('sampled on replay')),
     input,
+    { mode: 'fused' },
   );
   assert.deepEqual(choice(replay), choice(first));
   const r = choice(first);
@@ -363,4 +366,184 @@ test('runSync rejects a sampled cost even when the sampler is synchronous or unn
     () => runSync(seq(choose('sample', [alt('1')], k)), input),
     /Sampled cost timer requires the asynchronous driver/,
   );
+  assert.throws(
+    () => driveSync(runSteps(choose('sample', [alt('1')], k), input), 'custom'),
+    /asynchronous driver/,
+  );
+});
+
+test('speculation commits only winning contract records, after fused spanning checks', () => {
+  for (const verdict of ['holds', 'fails']) {
+    const events = [];
+    const holding = {
+      id: 'hold',
+      version: '1',
+      run(app) {
+        const name = label(app.candidate);
+        const execution = { status: 'prepared' };
+        events.push('checked ' + name);
+        app.publication.hold({
+          execution,
+          commit() {
+            execution.status = 'accepted';
+            events.push('committed ' + name);
+          },
+          rollback() {
+            execution.status = 'rejected';
+          },
+        });
+        return evidence('hold');
+      },
+    };
+    const candidates = ['2', '1'].map(n => alt(n, { obligations: [holding] }));
+    const store = new IRStore();
+    store.retain(input);
+    const term = spanning(seq(choose('pick', candidates, cost)), {
+      id: 'whole',
+      version: '1',
+      run() {
+        assert.deepEqual(events, ['checked 2', 'checked 1']);
+        assert.equal(label(store.head(input.id)), 'x');
+        return evidence('whole', verdict);
+      },
+    });
+    const o = runSync(term, input, { mode: 'fused', store });
+    assert.equal(o.status, verdict === 'holds' ? 'accepted' : 'rejected');
+    assert.deepEqual(
+      events.filter(e => e.startsWith('committed')),
+      verdict === 'holds' ? ['committed 1'] : [],
+    );
+    assert.equal(label(store.head(input.id)), verdict === 'holds' ? '1' : 'x');
+  }
+});
+
+test('a chosen sequence preserves its spanning obligations and a refused prefix preserves its links', () => {
+  for (const mode of ['stepwise', 'fused']) {
+    const p = alt('4').term;
+    const a = { name: 'span', term: spanning(seq(alt('3').term), check('span', 'holds')) };
+    const term = seq(
+      p,
+      choose('select', [a], noCost),
+      alt('1', { obligations: [check('suffix', 'holds')] }).term,
+    );
+    const outcome = runSync(term, input, { mode });
+    assert.deepEqual(
+      outcome.obligations.map(o => o.id),
+      ['span', 'suffix'],
+    );
+    const refused = seq(alt('3').term, alt('1', { obligations: [check('refusal', 'fails')] }).term);
+    equivalent(
+      runSync(seq(p, choose('only', [{ name: 'refused', term: refused }], noCost)), input, { mode }),
+      runSync(seq(p, refused), input, { mode }),
+    );
+  }
+});
+
+test('choice checks the saved store generation after an ABA during costing', () => {
+  for (const mode of ['stepwise', 'fused']) {
+    const store = new IRStore();
+    store.retain(input);
+    let observed = false;
+    const k = exactCost('conflict', '1', 'ops', a => {
+      if (!observed) {
+        observed = true;
+        const other = runSync(alt('other').term, input, { store }).result.artifact;
+        store.publish(input, { base: other, generation: store.generation(input.id) });
+      }
+      return Number(label(a));
+    });
+    assert.throws(
+      () => runSync(choose('race', [alt('2'), alt('1')], k), input, { store, mode }),
+      /Stale edit/,
+    );
+    assert.equal(label(store.head(input.id)), 'x');
+    assert.equal(store.generation(input.id), 2);
+  }
+});
+
+test('sampled unknown spends three looks without putting speed in meaning evidence', async () => {
+  const outcomes = await run(
+    choose(
+      'overlap',
+      [alt('a'), alt('b'), alt('c')],
+      timing(k => Array.from({ length: 15 }, (_, i) => (k === 'b' ? 10 : 10.1) + i)),
+    ),
+    input,
+  );
+  const r = choice(outcomes);
+  assert.equal(r.chosen, 'a');
+  assert.deepEqual(
+    r.comparisons.map(e => [e.verdict, e.detail.n, e.detail.keys]),
+    [
+      ['unknown', [5, 5], ['b', 'a']],
+      ['unknown', [10, 10], ['b', 'a']],
+      ['unknown', [15, 15], ['b', 'a']],
+    ],
+  );
+  assert.equal(outcomes.certificate.evidence.verdict, 'holds');
+});
+
+test('replay retains earlier evidence inputs when a fresh cost replaces a look', async () => {
+  let calls = 0;
+  const k = sampledCost({
+    id: 'fresh',
+    version: '1',
+    unit: 'ms',
+    device: 'cpu',
+    workload: 'test',
+    protocol: 'script',
+    fresh: true,
+    key: label,
+    *sample(artifacts) {
+      calls++;
+      return artifacts.map(a => Array(5).fill((calls === 1 ? 10 : 20) * Number(label(a))));
+    },
+  });
+  const result = await run(choose('fresh', [alt('2'), alt('1')], k, { looks: [1, 5] }), input);
+  const r = choice(result);
+  assert.deepEqual(
+    r.earlierLooks.map(frame => frame.map(o => o.values)),
+    [[[20], [10]]],
+  );
+  const frames = [...r.earlierLooks, r.alternatives.map(a => a.observation)];
+  assert.deepEqual(
+    frames.flatMap(f => decide(r.cost, f, r.options).comparisons),
+    r.comparisons,
+  );
+});
+
+test('cross-lineage selection captures the destination head before measuring', () => {
+  const destination = { ...input, id: 'other' };
+  const copy = transformation({
+    id: 'copy',
+    version: '1',
+    relation: 'exact',
+    from: { ir: ExpressionIR, adapter: expressionAdapter },
+    to: { ir: ExpressionIR, adapter: expressionAdapter },
+    prepare({ before }) {
+      return { output: before.value, outputId: destination.id, correspondence: [] };
+    },
+  });
+  for (const mode of ['stepwise', 'fused']) {
+    for (const race of [false, true]) {
+      const store = new IRStore();
+      store.retain(input);
+      store.retain(destination);
+      let moved = false;
+      const k = exactCost('time', '1', 'ops', a => {
+        if (race && !moved) {
+          moved = true;
+          runSync(alt('new-head').term, destination, { store });
+        }
+        return Number(label(a));
+      });
+      const candidates = ['2', '1'].map(n => ({ name: n, term: seq(alt(n).term, copy) }));
+      const execute = () =>
+        runSync(seq(choose('lower', candidates, k), alt('suffix').term), input, { mode, store });
+      if (race) assert.throws(execute, /Stale edit/);
+      else assert.equal(label(execute().result.artifact), 'suffix');
+      assert.equal(label(store.head(destination.id)), race ? 'new-head' : 'suffix');
+      assert.deepEqual(store.revisions(input.id).map(label), ['x']);
+    }
+  }
 });
