@@ -1454,7 +1454,7 @@ function planTree(rows, title, side) {
     <tbody>${body}</tbody></table></section>`;
 }
 
-function planCertificate({ steps, relation, choices, comparisonClaims }) {
+function planCertificate({ steps, relation, parts = [], choices, comparisonClaims }) {
   const json = value => esc(JSON.stringify(value));
   function counts(e) {
     if (e.counts) return [`${esc(e.claim)} · ${json(e.counts)}`];
@@ -1469,7 +1469,10 @@ function planCertificate({ steps, relation, choices, comparisonClaims }) {
     <p>Composed relation <code>${json(relation ?? null)}</code></p>
     <div style="overflow-x:auto"><table><thead style="white-space:nowrap"><tr><th>Pass</th><th>Status</th><th>Verdict</th><th>Strength</th><th>Method</th><th>Counts</th></tr></thead>
     <tbody>${records.join('')}</tbody></table></div>
-    ${choices.map((c, i) => `<h3>${esc(c.id)}</h3><p>Winner <b>${esc(c.chosen)}</b> · ${esc(c.reason)}</p>
+    ${parts.length ? `<h3>Per part</h3><div style="overflow-x:auto"><table><thead style="white-space:nowrap"><tr><th>Part</th><th>Choice</th><th>Relation</th><th>Verdict</th><th>Strength</th></tr></thead>
+    <tbody>${parts.map(p => `<tr><td>${esc(p.name)}</td><td>${p.choices.map(c => `${esc(c.chosen)} <small>${esc(c.reason)}</small>`).join('<br>') || '—'}</td>
+      <td>${esc(p.relation ? p.relation.kind : '—')}</td><td>${esc(p.verdict)}</td><td>${esc(p.strength)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${choices.map((c, i) => `<h3>${esc(c.id)}${c.part ? ` · ${esc(c.part)}` : ''}</h3><p>Winner <b>${esc(c.chosen)}</b> · ${esc(c.reason)}</p>
       <div style="overflow-x:auto"><table><thead style="white-space:nowrap"><tr><th>Alternative</th><th>Status</th><th>${esc(c.cost.id)} (${esc(c.cost.unit)})</th></tr></thead>
       <tbody>${c.alternatives.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.status)}</td>
       <td>${a.observation ? esc(a.observation.values.join(', ')) : '—'}</td></tr>`).join('')}</tbody></table></div>

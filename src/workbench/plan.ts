@@ -89,10 +89,24 @@ function comparisonClaims(choice: ChoiceRecord): string[] {
   });
 }
 
+/** Per part of an `eachPart` step (IRWB-142): its relation, its evidence and the choices made on it. */
+function partData(steps: Certificate['steps']) {
+  return steps.flatMap(({ parts }) =>
+    (parts ?? []).map(({ name, certificate: { relation, evidence, choices } }) => ({
+      name,
+      relation,
+      verdict: evidence.verdict,
+      strength: evidence.strength,
+      choices: (choices ?? []).map(({ id, chosen, reason }) => ({ id, chosen, reason })),
+    })),
+  );
+}
+
 export function certificateData({ steps, relation, choices }: Certificate) {
   return {
     steps: steps.map(({ id, status, evidence }) => ({ id, status, evidence })),
     relation,
+    parts: partData(steps),
     choices: choices ?? [],
     comparisonClaims: choices?.map(comparisonClaims) ?? [],
   };
