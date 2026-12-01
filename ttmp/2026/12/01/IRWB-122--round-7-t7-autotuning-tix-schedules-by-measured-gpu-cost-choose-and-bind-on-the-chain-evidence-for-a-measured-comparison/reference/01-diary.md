@@ -214,3 +214,43 @@ Q-F needs Q-E2's `cost` planner, and Q-W needs Q-F. They cannot share a wave.
 | 5 | GPU acceptance, census, cleanup |
 
 Generator `IRWB-039/scripts/52-write-briefs-r7w3a.py`, launcher `53-launch-r7w3a.sh`, base `r7w3a-base`.
+
+## Step 5: 7B-P ported and merged; the GPU validation of the merged `choose`; wave 3b briefed
+
+The port lane 7B-P (IRWB-134, Sol medium) carried the six parts of X (IRWB-131-A) that the blind review asked for into the merged Y. Its brief excluded X's re-run publication, which the review had found broken in four places (D1–D4). I cherry-picked its two commits (c32e691, 10be2eb) with no conflict and ran the full validation with the GPU, since this is the last wave-3a change to `chain.ts`. Everything passed.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** finish wave 3a (7B-P and Q-E2), validate on the GPU, then launch wave 3b: 7C-2 (the schedule as a chain term) and 7T (the autotuner, with the GPU to itself).
+**Inferred user intent:** T7's autotuner runs on a `choose` that has been reviewed and validated on the GPU.
+
+### What 7B-P changed
+| File | Change |
+|---|---|
+| `src/framework/strategy/chain.ts` (944 → 965 lines) | A fused choice discharges its prefix before measuring, without publishing; only the selected path's held records commit, and each discarded record rolls back once. Every pending alternative is prepared. The incumbent recorded is the first accepted alternative, and each refused entry keeps its refusal. Proposal names must be distinct and non-empty. `bind` takes `Omit<StepOptions, 'params'>`. |
+| `src/framework/strategy/choose.ts` (98 → 100) | An explicit exact margin applies: each challenger is compared with the incumbent, and the least qualifying value wins, with stable ties. |
+| `src/framework/strategy/index.ts` | `decide` and `rank` exported. |
+| `tests/framework/c7-choose.test.mjs` | 28 passing tests (ported regressions; the refused fused prefix takes zero samples and leaves the store unchanged; pending with a refused incumbent; exactly-once rollback). |
+
+It also implemented my decision from step 4: a sampled `choose` under `runSync` with `pending` set returns `undecided`, chooses the incumbent with reason `pending`, and takes zero samples. Its re-run of the review's probes (`IRWB-134/reference/02-report.md`, "Blind review probe rerun") now passes `fusedAtomicity`, `heldRecords`, `nested` and `L8`, which were X's D2, D3, D1 and D4. Declarations 393 and barrel 193, both unchanged.
+
+### GPU validation (`various/04-validate-r7w3a.txt`)
+Command: `bash ttmp/2026/11/29/IRWB-093--*/scripts/02-validate-merged.sh --gpu` at 10be2eb.
+- build and `tsc` ok; suites typed 274, framework 339, workbench 35, tensor 117, stdlib 98, labs 73, query 87, with no failures;
+- baselines: no differences; site ok;
+- GPU: cuda 11, fma 3, fusion 5, gate-choice 1, run-checked 1, schedule 3, split-k 4, terms 3, all passing (31/31);
+- timing: `inline` on attention 0.562 → 0.693 ms per application. This is the microbenchmark the oracle prints beside the corpus comparison. It is not a regression gate; phase 5 measured it as noise-sized (IRWB-113 step 8).
+
+### Wave 3b
+Generator `IRWB-039/scripts/54-write-briefs-r7w3b.py`, launcher `55-launch-r7w3b.sh`, base `r7w3b-base`:
+
+| Lane | Ticket | Cell | Scope |
+|---|---|---|---|
+| 7C-2 | IRWB-136 | Sol medium, no GPU | Tix's schedule as a chain term (T7-6 (b)), the memo kept (T7-10) |
+| 7T | IRWB-137 | Opus, the GPU to itself | `src/tensor/autotune.ts`: the search over guide 6.10's alternatives, measured by `choose` with sampled cost, refused alternatives never measured |
+
+While 7T runs, I run no GPU validation; 7C-2's brief forbids the GPU tests.
+
+### What should be done next
+- Score 7C-2 and 7T, merge them, and validate on the GPU after 7T has finished.
+- Wave 4 (Q-F, Q-W) is on IRWB-123's side.

@@ -123,3 +123,43 @@ Recorded in IRWB-122's diary, step 3: the two tickets' wave 1 merged together. F
 ## Step 6: wave 2 merged (Q-D, Q-E1, with T7's `choose`); wave 3a Q-E2; Q-F and Q-W move to wave 4
 
 Details in IRWB-122's diary, step 4. For Q1: the rules and passes (Q-D, with R4's soundness fix and side conditions under strict errors) and the physical IR, executor and lowering (Q-E1) merged; 87 query tests pass. Q-E2 (IRWB-135, Opus) runs in wave 3a. Q-F and Q-W move to wave 4, because Q-F needs Q-E2's `cost` planner.
+
+## Step 7: Q-E2 merged (statistics, cost table, DPccp join order as a decision, the `cost` planner); only one corpus query reorders
+
+Q-E2 (IRWB-135, Opus) built the cost side of Q1: a cardinality analysis, a cost table that matches the executor's counted work, a join planner (DPccp up to 10 tables, greedy above), join order as a framework `decision`, and a `cost` lowering planner. The score at c9b99dc was clean: build, `tsc`, formatting, no removed assertions, no oracle files touched, baselines no differences, suites typed 274, framework 331, workbench 35, tensor 117, stdlib 98, labs 73, query 98. I cherry-picked its five commits onto 10be2eb (the 7B-P port) with no conflict (1c96508..f4c6227). After the build, the query suite, `c7-choose`, `public-api` and `c0-laws` passed 143/143; declarations 393, barrel 195 (`bind` and `Decider` added).
+
+The main result for Q-F is a gap: of the 30 corpus queries, only `department_load` is reordered. The corpus's schemas have few joined tables, and four of uni's five tables have no statistics, so the estimator treats them as one row each; with so little to separate the trees, the planner keeps the current one (its margin keeps the current tree unless another is cheaper).
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** merge each Q1 lane once scored, and carry its findings into the census and the next briefs.
+**Inferred user intent:** the cost-based plan choice is real, measured and checked, not a planner that never changes a plan.
+
+### What Q-E2 built (`IRWB-135/reference/02-report.md`)
+| File | What |
+|---|---|
+| `src/query/cost.ts` (new, 350 lines) | System R selectivities with independence; `estimateQuery` for logical and physical plans; `cardinality` as a `defineAnalysis` on `query.logical`; the cost table `joinCost`, `sortCost`, `planCost` |
+| `src/query/planner.ts` (new, 345) | `csgCmpPairs` (DPccp's enumeration), `joinGraph`, `planBlock`, `joinPlanner` (a chain `Decider`), `physicalChoice` |
+| `src/query/reorder.ts` (new, 366) | `blocksOf`, `rebuild`, `joinOrder = decision(...)` with `conforms` returning `proved` evidence, `joinStep()` built with 7B's `bind` |
+| `src/query/lower.ts` | the `cost` planner, now the default |
+
+Three properties make it trustworthy:
+- **The cost table is exact.** With every node's true row count, `planCost` equals `execute(...).work` on every corpus query, 25 generated databases and four planners. The estimates differ only through row counts: median estimate/work 1.00, range 0.75–3.08 (`IRWB-135/scripts/04-cost-vs-work.out.txt`).
+- **The DP is optimal in its space.** On 44 generated blocks of 2–5 tables, the planner's tree costs the minimum over all 885 bushy trees.
+- **Every reordering is proved.** `joinOrder` refuses a block whose conjuncts contain arithmetic (strict errors, Q-D's side condition) or whose row order reaches the observation. Every accepted reordering is then decided `holds/proved` by Q-B's normal form, and the differential agrees 100/100.
+
+Total counted work of the 30 queries: `cost` 199,659, `rule` 425,279, `naive` 15,499,716. `cost` does more work than `rule` on one query (`revenue`, 6,397 against 6,362), because its estimates there are off by 2%.
+
+### Findings for the census
+1. A `Decider` cannot read the run's analysis manager, so `joinPlanner` computes `estimateModule` itself unless the caller passes a manager. Proposal: the chain gives a decider its input's analyses (`needs`) the way it gives a transformation. T7's autotuner has the same need.
+2. `decision()` reports a `CheckResult` from `conforms` as `sampled`. Tix's schedule decisions are affected too, so changing it is visible in the baselines and is coordinator work.
+3. `orderReaches` restates the normal form's "row order reaches the observation" condition; export it from `normal-form.ts` once.
+4. `csgCmpPairs` is a stdlib candidate (graph enumeration, Moerkotte and Neumann).
+5. Import cycles planner ↔ lower and planner ↔ reorder.
+
+### What should be done next
+- Q-F's brief (wave 4) must enrich the corpus: statistics for uni's tables, and a star or snowflake schema with five or more joined tables, so that at least five queries reorder. Otherwise the `choose` among planners in Q-F has nothing to choose.
+- Q-W (the plan view) follows Q-F in the same wave.
+
+### CPU validation of the merged head (`various/05-validate-r7w3a-qe2.txt`)
+At f4c6227: build and `tsc` ok; suites typed 274, framework 339, workbench 35, tensor 117, stdlib 98, labs 73, query 98, with no failures; baselines no differences; site ok; declarations 393, barrel 195. The informational timing line printed 5.409 ms (against 0.693 at 10be2eb), while the load average was about 5. Two re-runs of the baselines check gave 0.653 and 0.724 ms, so this was noise; Q-E2 touches nothing in Tix. The GPU tests were not re-run: Q-E2 changed no GPU path, and 7T will run them in wave 3b.
