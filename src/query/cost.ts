@@ -51,9 +51,7 @@ function rangeFraction(op: '<' | '<=' | '>' | '>=', [lo, hi]: readonly [number, 
 function comparison(e: Extract<Expr, { kind: 'cmp' }>, cols: NodeEstimate['columns']): number {
   let [a, b] = e.args,
     op: keyof typeof MIRROR = e.op;
-  if (a.kind === 'lit' && b.kind === 'lit') return compare(e.op, a.value, b.value) === 'true' ? 1 : 0;
   if (a.kind === 'lit') [a, b, op] = [b, a, MIRROR[op]];
-  if (b.kind === 'lit' && b.value === null) return 0; // never true
   if (a.kind !== 'col') return OTHER;
   const ca = cols[a.id];
   if (b.kind === 'col') {
@@ -70,32 +68,52 @@ function comparison(e: Extract<Expr, { kind: 'cmp' }>, cols: NodeEstimate['colum
 
 /** The estimated fraction of rows on which `e` is true (guide 3.6's table). */
 export function selectivity(e: Expr, cols: NodeEstimate['columns']): number {
+  return truthFraction(e, cols, true);
+}
+
+/** A NOT keeps only rows on which its input is false. SQL UNKNOWN contributes to neither fraction. */
+function truthFraction(e: Expr, cols: NodeEstimate['columns'], truth: boolean): number {
   switch (e.kind) {
     case 'lit':
-      return e.value === true ? 1 : 0;
+      return Number(e.value === truth);
     case 'col': {
-      // a BOOL column alone is `col = TRUE`
       const c = cols[e.id];
-      return c ? (1 - c.nulls) / Math.max(1, c.ndv) : OTHER;
+      const yes = c ? 1 / Math.max(1, c.ndv) : OTHER;
+      return (1 - (c?.nulls ?? 0)) * (truth ? yes : 1 - yes);
     }
-    case 'cmp':
-      return comparison(e, cols);
+    case 'cmp': {
+      const [left, right] = e.args;
+      if (left.kind === 'lit' && right.kind === 'lit')
+        return Number(compare(e.op, left.value, right.value) === (truth ? 'true' : 'false'));
+      if (e.args.some(arg => arg.kind === 'lit' && arg.value === null)) return 0;
+      const yes = comparison(e, cols);
+      if (truth) return yes;
+      const live = e.args.reduce(
+        (fraction, arg) => fraction * (arg.kind === 'col' ? 1 - (cols[arg.id]?.nulls ?? 0) : 1),
+        1,
+      );
+      return Math.max(0, live - yes);
+    }
     case 'and':
-      return e.args.reduce((s, a) => s * selectivity(a, cols), 1);
-    case 'or':
-      return e.args.reduce((s, a) => {
-        const t = selectivity(a, cols);
-        return s + t - s * t;
-      }, 0);
+    case 'or': {
+      const requiresAll = (e.kind === 'and') === truth;
+      return e.args.reduce(
+        (fraction, arg) => {
+          const next = truthFraction(arg, cols, truth);
+          return requiresAll ? fraction * next : fraction + next - fraction * next;
+        },
+        requiresAll ? 1 : 0,
+      );
+    }
     case 'not':
-      return 1 - selectivity(e.arg, cols);
+      return truthFraction(e.arg, cols, !truth);
     case 'isnull': {
       const c = e.arg.kind === 'col' ? cols[e.arg.id] : undefined;
-      const s = c ? c.nulls : OTHER;
-      return e.negated ? 1 - s : s;
+      const nulls = c ? c.nulls : OTHER;
+      return e.negated === truth ? 1 - nulls : nulls;
     }
     default:
-      return OTHER;
+      return truth ? OTHER : 1 - OTHER;
   }
 }
 

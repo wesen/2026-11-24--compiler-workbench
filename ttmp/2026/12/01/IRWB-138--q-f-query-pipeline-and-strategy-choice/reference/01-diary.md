@@ -298,3 +298,43 @@ Review the chosen per-query work alongside the module-wide choice. Check that th
 ### Code review instructions
 
 Run `node --test tests/query/corpus.test.mjs`. Read `scripts/02-agreement.out.txt`, `scripts/03-cost-vs-work.out.txt` and `scripts/04-unrewritten-cost.out.txt`.
+
+## Step 7 · Trace the raw cost exception to SQL UNKNOWN
+
+The cost probe identified a specific estimation defect that can be fixed within the domain. The common rewrite split a filter whose first predicate always evaluates to FALSE or UNKNOWN, and the estimator modeled that predicate as passing every row.
+
+### Prompt Context
+
+See step 1, per-query estimated-cost acceptance.
+
+### What I did
+
+Traced `uni.threshold` in the unrewritten-cost probe from the per-node estimates through `selectivity`. Planned to estimate the requested truth value internally and switch from TRUE to FALSE for NOT, using SQL's three-valued formulas for AND and OR.
+
+### Why
+
+For `NOT (grade > 4 OR grade = NULL)`, the operand can never be FALSE, since `grade = NULL` is always UNKNOWN. Thus the selection can never pass. Complementing the TRUE fraction incorrectly counts UNKNOWN as FALSE. The alternative of testing only the module bound would leave the concrete estimate regression unresolved.
+
+### What worked
+
+The per-node probe isolates the extra 12,000 estimated rows touched at the split and shows the remaining query shares its estimated output shape with the raw plan.
+
+### What didn't work
+
+`node --test tests/query/corpus.test.mjs` with the raw per-query bound originally failed with `AssertionError [ERR_ASSERTION]: threshold`. Negative-polarity estimation is the intended correction, with the raw bound restored in the test.
+
+### What I learned
+
+The general minimum still applies to module totals among submitted alternatives. A corpus-specific estimate upper bound can be tested independently after correcting the estimator.
+
+### What was tricky
+
+Boolean literals, comparisons with NULL and nullable Boolean columns need FALSE and TRUE to remain distinct from UNKNOWN. The pre-existing positive atomic heuristics do not need a redesign for this fix.
+
+### What warrants a second pair of eyes
+
+Check that false-of-OR multiplies false fractions, and false-of-AND combines false fractions as a union. Review the before and after raw cost and the reorder count.
+
+### Code review instructions
+
+Compare `scripts/04-unrewritten-cost.out.txt` to the before-fix result in step 6. Run the SQL UNKNOWN regression and the corpus assertions.
