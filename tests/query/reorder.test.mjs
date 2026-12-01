@@ -16,7 +16,7 @@ import { REWRITE_PASSES } from '../../dist/query/passes.js';
 import { planBlocks, planJoins } from '../../dist/query/planner.js';
 import { blocksOf, joinOrder, joinStep, realizes } from '../../dist/query/reorder.js';
 
-const SCHEMAS = ['shop', 'uni', 'graph'];
+const SCHEMAS = ['shop', 'uni', 'graph', 'star'];
 const RELATION = { kind: 'exact', observe: 'query.result', anchor: 'origin' };
 const bound = (id, sql) => createIRArtifact(logicalAdapter, id, bindQuery(parseQuery(sql)));
 const source = schema => readFileSync(`corpus/query/${schema}/main.sql`, 'utf8');
