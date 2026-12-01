@@ -37,7 +37,9 @@ pass's own ensures) and `origin` (the application's field, not a key of `inputs`
 
 ## Status
 
-Current status: **active**
+Lane 5B-3 is implemented and locally verified: the plan adapter is `strategy/leaves.ts` on the chain, the oracle prints
+`no differences`, and the five non-GPU suites, `tsc` and the site build are clean. Awaiting the coordinator's merge
+(and 5D, which owns `workbench/checked.ts` in the same wave).
 
 ## Topics
 
