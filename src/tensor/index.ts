@@ -5,17 +5,17 @@ import { createIRArtifact } from '../framework/ir/index.js';
 import {
   applyTransformationSync,
   orThrow,
-  passAlgorithm,
   type Transformation,
-  type PassResult,
+  type TransformationResult,
 } from '../framework/passes/index.js';
 import {
   attemptStep,
   composeCertificate,
+  passAlgorithm,
   runSync,
   seq,
   type Certificate,
-} from '../framework/strategy/chain.js';
+} from '../framework/strategy/index.js';
 import { evaluate, type Inputs, type Precision, type BufferValue } from './evaluate.js';
 import { adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
@@ -97,9 +97,12 @@ export function optimizeTix(
 /** A Tix pass as a strategy algorithm: the pass runner, with the origin its meaning gate compares against. */
 export function tixAlgorithm(
   pass: Transformation<Module>,
-  { origin, onResult }: { origin: Artifact<Module>; onResult?: (result: PassResult<Module>) => void },
+  {
+    origin,
+    onResult,
+  }: { origin: Artifact<Module>; onResult?: (result: TransformationResult<Module>) => void },
 ) {
-  return passAlgorithm(pass, { contractInputs: () => ({ origin }), onResult });
+  return passAlgorithm(pass, { origin, onResult });
 }
 
 export interface LoweringOptions {

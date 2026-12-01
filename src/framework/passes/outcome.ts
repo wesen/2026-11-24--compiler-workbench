@@ -1,7 +1,8 @@
 /**
  * IRWB-084 (IRWB-083 lane 1A): the outcome of one application, as a value. Design doc IRWB-079 section 4.5.
  *
- * `runApplication` (transformation.ts) returns one of five statuses where `runTransformation` throws:
+ * `run`/`runSync` of a transformation (`strategy/chain.ts`) return one of five statuses where their throwing
+ * aliases, `applyTransformation`/`applyTransformationSync`, throw:
  *   - `accepted`   the candidate is published; its obligations hold (`result`, as today);
  *   - `unchanged`  the identity: nothing to publish (`result`, `changed: false`);
  *   - `ineligible` a `requires` check or `eligible` said no; nothing was prepared;
@@ -13,8 +14,9 @@
  * a store refusal, a contract that could not begin verification.
  *
  * `orThrow` is today's behaviour: the result, or the very `PassError` today's runner throws (its code, message,
- * evidence and cause), which each non-accepted outcome carries. `runTransformation` is `orThrow` over the runner, so
- * callers can choose the throwing form. The chain carries this outcome together with a certificate.
+ * evidence and cause), which each non-accepted outcome carries. The throwing aliases are `orThrow` over the runner's
+ * outcome, so callers can choose the throwing form (`applyOutcome`/`applyOutcomeSync` are that outcome without the
+ * certificate the chain adds).
  */
 import type { Artifact } from '../core/types.js';
 import type { Evidence } from '../check/evidence.js';

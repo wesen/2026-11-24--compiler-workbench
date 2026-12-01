@@ -2,8 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnalysisManager, createArtifact, defineAnalysis, defineType } from '../../dist/framework/contracts/index.js';
-import { transformation, applyTransformation, PassError, passAlgorithm, analysisAlgorithm } from '../../dist/framework/passes/index.js';
-import { AlgorithmRegistry, plan, sequence, apply, algorithm, executeOrThrow } from '../../dist/framework/strategy/index.js';
+import { transformation, applyTransformation, PassError } from '../../dist/framework/passes/index.js';
+import {
+  AlgorithmRegistry,
+  passAlgorithm,
+  analysisAlgorithm,
+  plan,
+  sequence,
+  apply,
+  algorithm,
+  attempt,
+  execute,
+  executeOrThrow,
+} from '../../dist/framework/strategy/index.js';
 import { ExpressionIR, expressionAdapter, exampleExpression, evaluateExpression } from '../../dist/labs/expressions.js';
 import { expressionContract } from '../../dist/labs/contracts.js';
 
@@ -152,4 +163,87 @@ test('E6: a contract rejection inside a strategy is a recoverable rejection, not
   const exec = await execute(p, registry, createArtifact(ExpressionIR, 'e', exampleExpression()));
   assert.equal(exec.status, 'rejected');
   assert.equal(exec.error.code, 'contract-rejected');
+});
+
+// IRWB-119 (lane 5B-3): the law of a plan leaf. A leaf runs one transformation on the chain, so a refusal by an
+// obligation is a rejected candidate that `attempt`, `fork` and `chooseBest` can discard, while an ineligible input
+// fails the plan (decision 5B-5 (a): Tix's schedule relies on it). Before the lane the leaf mapped `PassError.code`,
+// so a false preservation claim failed the plan and only a contract rejection was a rejection.
+const preserveLies = transformation({
+  ...cseNative,
+  id: 'test.cse-lies',
+  obligations: { ...cseNative.obligations, preserves: [nodeCount] },
+});
+// Never applicable on any input: `eligible` refuses before anything is prepared.
+const neverApplies = transformation({
+  id: 'test.never',
+  version: '1',
+  description: 'never applicable',
+  ir: ExpressionIR,
+  adapter: expressionAdapter,
+  writes: { entities: ALL_EXPR, relations: ['operand'] },
+  relation: 'exact',
+  eligible: () => ({ ok: false, reason: 'not this shape' }),
+  prepare: () => undefined,
+});
+const keepAlgorithm = { id: 'test.keep', version: '1', kind: 'transform', description: 'the input', run: (_c, a) => a };
+
+test('E6 (5B-3): a plan leaf whose obligation refuses is a rejected candidate', async () => {
+  const manager = new AnalysisManager(),
+    registry = new AlgorithmRegistry().register(passAlgorithm(wrongPass, { manager })).register(keepAlgorithm);
+  const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
+  // alone: a rejection with the check's evidence, not a fault
+  const alone = await execute(plan('test.refuse-alone', apply('wrong', algorithm('test.wrong', '1'))), registry, r0);
+  assert.equal(alone.status, 'rejected');
+  assert.equal(alone.error.code, 'contract-rejected');
+  assert.ok(alone.error.evidence, 'the rejection carries the refusing check evidence');
+  // inside attempt: the fallback runs and the plan keeps the input
+  const tried = await execute(
+    plan('test.refuse-try', attempt('try', apply('wrong', algorithm('test.wrong', '1')), apply('keep', algorithm('test.keep', '1')))),
+    registry,
+    r0,
+  );
+  assert.equal(tried.status, 'succeeded');
+  assert.equal(tried.value.revision, r0.revision);
+});
+
+test('E6 (5B-3): a plan leaf whose input is ineligible is a failed plan', async () => {
+  const registry = new AlgorithmRegistry().register(passAlgorithm(neverApplies, {}));
+  const exec = await execute(
+    plan('test.ineligible', apply('never', algorithm('test.never', '1'))),
+    registry,
+    createArtifact(ExpressionIR, 'e', exampleExpression()),
+  );
+  assert.equal(exec.status, 'failed');
+  assert.match(exec.error.message, /not this shape/);
+});
+
+test('E6 (5B-3): a plan leaf whose preservation claim is false is a rejected candidate', async () => {
+  const manager = new AnalysisManager(),
+    registry = new AlgorithmRegistry().register(passAlgorithm(preserveLies, { manager }));
+  const r0 = createArtifact(ExpressionIR, 'e', exampleExpression());
+  // the claim is decided against the input's own fact, so it must be cached (as the E3 test above does)
+  await manager.analyse(nodeCount, r0);
+  const exec = await execute(
+    plan('test.preserve-lies', apply('lies', algorithm('test.cse-lies', '1'))),
+    registry,
+    r0,
+  );
+  assert.equal(exec.status, 'rejected');
+  assert.equal(exec.error.code, 'contract-rejected');
+  assert.match(exec.error.message, /claims to preserve test\.nodes/);
+});
+
+test('E6 (5B-3): the leaf passes the origin as a field and leaves `inputs` to the caller', async () => {
+  const manager = new AnalysisManager(),
+    seen = [];
+  const peek = { id: 'test.peek', check: ctx => (seen.push(ctx), { ok: true }) };
+  const r0 = createArtifact(ExpressionIR, 'e', exampleExpression()),
+    origin = createArtifact(ExpressionIR, 'e', exampleExpression());
+  const registry = new AlgorithmRegistry().register(passAlgorithm(cseNative, { manager, origin, also: [peek] }));
+  const exec = await executeOrThrow(plan('test.origin', apply('cse', algorithm('test.cse-native', '1'))), registry, r0);
+  assert.equal(exec.status, 'succeeded');
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].origin, origin, 'the check sees the leaf option origin');
+  assert.deepEqual(seen[0].inputs, {}, 'no origin in the application inputs unless the caller put it there');
 });

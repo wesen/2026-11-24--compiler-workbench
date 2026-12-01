@@ -15,7 +15,7 @@ import type { Artifact } from '../framework/core/types.js';
 import type { EntityCorrespondence } from '../framework/ir/types.js';
 import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
 import type { TransformationResult } from '../framework/passes/transformation.js';
-import { applyOutcome, applyTransformation, run } from '../framework/strategy/chain.js';
+import { applyTransformation, run, step } from '../framework/strategy/chain.js';
 import { orThrow, type Outcome } from '../framework/passes/outcome.js';
 import { ANALYSES } from './analyses.js';
 import {
@@ -299,11 +299,11 @@ export class Program {
     const pass = this.resolvePass(x),
       t0 = now();
     const contract = this.meaningContract(opts);
-    const o = await applyOutcome(pass, this.head, {
+    // IRWB-119 (5B-3): the gate is added to the step's own obligations (`also`), as the chain's `run` takes a term
+    const o = await run(step(pass, { also: contract ? [contract] : [] }), this.head, {
       manager: this.manager,
       params: opts.params,
-      ensures: contract ? [contract] : [],
-      inputs: { origin: this.origin },
+      origin: this.origin,
     });
     if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
     return { step: this.recordStep(pass.typed.name, o.result, now() - t0), outcome: o };
