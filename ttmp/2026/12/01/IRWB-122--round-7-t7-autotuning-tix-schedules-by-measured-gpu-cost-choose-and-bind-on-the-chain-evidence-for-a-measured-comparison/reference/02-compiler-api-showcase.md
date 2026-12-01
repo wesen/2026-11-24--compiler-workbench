@@ -30,7 +30,9 @@ and the optimizer term. Tix (the tensor language) then uses the same vocabulary 
 | `step(t, options)` | a transformation in a term, with its relation, observation and parameters | everywhere |
 | `seq(...)`, `attemptStep(...)` | sequence; a step whose refusal is tolerated | Q1 rewrites, `optimizeTix` |
 | `bind(decider, t)` | a step whose parameter the decider computes from the step's actual input | `joinStep`, `scheduleTerm` |
-| `bind(decider, (value, input) => step)` | the dependent form: the decided value chooses the whole step | Q1's lowering |
+| `bind(decider, (value, input) => step)` | the dependent form: the decided value chooses the whole step | (available; Q1 no longer needs it) |
+| `claims` on a transformation | the relation one application claims, from its input and parameters; must refine the declared relation | `query.lower` |
+| `eachPart(parts, term)` | run a term on each independent part; product relation, conjoined evidence | Q1's per-query choice |
 | `choose(id, alternatives, cost)` | checked alternatives, compared by an exact or a measured cost | Q1 strategies, the Tix autotuner |
 | `run` / `runSync` | execute a term; returns an outcome with a certificate | both pipelines |
 
@@ -208,71 +210,102 @@ export function joinStep(options: JoinStepOptions = {}) {
 ## 4. A lowering across IRs (Q1, `src/query/lower.ts`)
 
 A lowering is a transformation with a `from` IR and a `to` IR. Its relation is stated on the observation both IRs
-share, `query.result`. It is `exact` unless a hash aggregate sums FLOATs in arrival order; then the result is only
-`within` the running-sum error bound:
+share, `query.result`. Which relation one application keeps depends on its parameter, the physical operator choice:
+the result is `exact` unless a hash aggregate sums FLOATs in arrival order, in which case it is only `within` the
+running-sum bound. The transformation declares the weaker relation and states, per application, the one it claims
+(`claims`). The framework requires the claim to refine the declared relation, and the obligation checks the claim:
 
 ```ts
-export function lower(mode: Mode, planners: Planners = defaultPlanners) {
-  return transformation<LogicalModule, PhysicalModule, {}, { planner: string }>({
-    id: 'query.lower',
-    version: '1',
-    description: 'Choose physical operators and enforce their input orders',
-    from: { ir: LogicalIR, adapter: logicalAdapter },
-    to: { ir: PhysicalIR, adapter: physicalAdapter },
-    relation:
-      mode === 'within'
-        ? within('query.result', 'query.sum-running/binary64')
-        : exact('query.result', 'origin'),
-    eligible: ({ before, params }) => { /* the planner exists, its choice is valid and needs this mode */ },
-    prepare: ({ before, params }) =>
-      materialize(before.value, planners[params.planner](before.value), params.planner, `${before.id}.physical`),
-    obligations: { ensures: [lowerAgrees] },
-  });
-}
+export const lower = transformation<LogicalModule, PhysicalModule, {}, PhysicalChoice>({
+  id: 'query.lower',
+  version: '2',
+  description: 'Choose physical operators and enforce their input orders',
+  from: { ir: LogicalIR, adapter: logicalAdapter },
+  to: { ir: PhysicalIR, adapter: physicalAdapter },
+  relation: RUNNING,                                         // within('query.result', 'query.sum-running/binary64')
+  claims: ({ before, params }) =>
+    invalid(before.value, params) || modeFor(before.value, params) === 'within'
+      ? RUNNING
+      : exact('query.result', 'origin'),
+  eligible: ({ before, params }) => {
+    const reason = invalid(before.value, params);
+    return reason ? { ok: false, reason } : { ok: true };
+  },
+  prepare: ({ before, params }) => materialize(before.value, params, `${before.id}.physical`),
+  obligations: { ensures: [lowerAgrees] },
+});
+
+/** The lowering whose parameter the planner decides on the step's input. */
+export const lowerStep = (planner: Decider<LogicalModule, PhysicalChoice, any>) => bind(planner, lower);
 ```
+
+The planners (`physicalPlanners.naive`, `.rule`, `.cost`) are deciders like the join planner. The cost planner
+declares `needs: { cardinality }`. So every lowering is the same `bind(planner, lower)`, and the certificate records
+which planner decided it and what it decided.
 
 ## 5. The pipeline (Q1, `src/query/index.ts`)
 
 The optimizer is one term:
 - the four rewrite passes, each attempted (a pass that fires nothing is `unchanged`);
-- a `choose` among three complete strategies.
+- a `choose` among three complete strategies, run **per query**.
 
-Each alternative is checked before it is costed. The cost is the estimated work of the physical plan, or, on
-request, the work counted by executing it on a seeded sample database:
+Queries in a module are independent, so `eachPart` splits the module into one-query modules, runs the `choose` on
+each and reassembles the physical module. It composes the parts' certificates: the relation is the product of the
+parts', and the evidence is their conjunction. Each alternative is checked before it is costed:
 
 ```ts
-export function optimizeQuery(origin, options = {}) {
-  let database;
-  const cost =
-    options.cost === 'work'
-      ? exactCost('query.work', '1', 'work', ({ value }) => {
-          const sample = (database ??= sampleDatabase(origin.value, seededRandom(1)));
-          return sum(value.queries.map(query => countedWork(query, value.catalog, sample)));
-        })
-      : estimate;
+export const queryParts: Parts<LogicalModule, PhysicalModule> = {
+  id: 'query.per-query',
+  version: '1',
+  adapter: logicalAdapter,
+  split: ({ id, value }) =>
+    value.queries.map(query => ({
+      name: query.name,
+      artifact: createIRArtifact(logicalAdapter, `${id}/${query.name}`, { ...value, queries: [query] }),
+    })),
+  assemble: (input, results) =>
+    createIRArtifact(physicalAdapter, `${input.id}.physical`, {
+      ...input.value,
+      queries: results.map(({ artifact }) => (artifact.value as PhysicalModule).queries[0]),
+    }),
+};
 
-  // the planner's operator choice decides the lowering's relation as well as its parameter,
-  // so the dependent bind builds the whole step from the decided value
-  const lowerOrdered = bind(costPlanner, (choice, input) =>
-    lowerStep(input.value, 'cost', { ...planners, cost: () => choice }),
-  );
-
-  const strategy = choose('query.strategy', {
-    id: 'query.strategies',
-    version: '1',
-    alternatives: ({ value }) => [
-      { name: 'optimizer', term: seq(joinStep(), lowerOrdered) },
-      { name: 'syntactic', term: lowerStep(value, 'cost') },
-      { name: 'naive',     term: lowerStep(value, 'naive') },
+function optimizer(cost: Cost<PhysicalModule>, choice: 'query' | 'module' = 'query') {
+  const strategy = choose(
+    'query.strategy',
+    [
+      { name: 'optimizer', term: seq(joinStep(), lowerStep(physicalPlanners.cost)) },
+      { name: 'syntactic', term: lowerStep(physicalPlanners.cost) },
+      { name: 'naive',     term: lowerStep(physicalPlanners.naive) },
     ],
-  }, cost);
+    cost,
+  );
+  return seq(
+    ...REWRITE_PASSES.map(pass => attemptStep(pass)),
+    choice === 'module' ? strategy : eachPart(queryParts, strategy),
+  );
+}
 
-  const outcome = runSync(seq(...REWRITE_PASSES.map(pass => attemptStep(pass)), strategy), origin, {
-    manager: new AnalysisManager(),
-  });
+export function optimizeQuery(origin, options = {}) {            // estimate or counted work: exact costs, runSync
+  const cost = options.cost === 'work' ? workCost(origin) : estimate;
+  const outcome = runSync(optimizer(cost, options.choice), origin, { manager: new AnalysisManager() });
+  return { origin, physical: orThrow(outcome).artifact, certificate: outcome.certificate };
+}
+
+export async function optimizeQueryAsync(origin, options = {}) { // adds measured time: a sampled cost, run
+  const cost = options.cost === 'time' ? timeCost(origin, options.device ?? 'cpu (this process)')
+             : options.cost === 'work' ? workCost(origin) : estimate;
+  const outcome = await run(optimizer(cost, options.choice), origin, { manager: new AnalysisManager() });
   return { origin, physical: orThrow(outcome).artifact, certificate: outcome.certificate };
 }
 ```
+
+There are three costs:
+- **`estimate`** is the cost model's estimated work.
+- **`workCost`** counts the work of executing every query on a seeded sample database at the catalog's statistics.
+  Its provenance (generator, seed, row counts, scale) is recorded in each `ChoiceRecord`.
+- **`timeCost`** is a `sampledCost`: interleaved timing rounds, looks and a Hodges–Lehmann comparison. These are the
+  same statistics the Tix autotuner uses for GPU time.
 
 ```mermaid
 flowchart LR
@@ -280,10 +313,10 @@ flowchart LR
   N --> P[attempt<br/>query.push-selections]
   P --> R[attempt<br/>query.prune-columns]
   R --> D[attempt<br/>query.remove-distinct]
-  D --> C{choose<br/>query.strategy<br/>by cost}
-  C -->|optimizer| J[bind joinPlanner<br/>query.join-order] --> L1[bind costPlanner<br/>query.lower]
-  C -->|syntactic| L2[query.lower 'cost']
-  C -->|naive| L3[query.lower 'naive']
+  D --> E[[eachPart<br/>query.per-query]] --> C{choose<br/>query.strategy<br/>by cost, per query}
+  C -->|optimizer| J[bind joinPlanner<br/>query.join-order] --> L1[bind cost planner<br/>query.lower]
+  C -->|syntactic| L2[bind cost planner<br/>query.lower]
+  C -->|naive| L3[bind naive planner<br/>query.lower]
   L1 --> X[physical plan<br/>query.physical<br/>+ certificate]
   L2 --> X
   L3 --> X
@@ -293,7 +326,7 @@ Each node in this diagram reports into the certificate:
 - every step's relation, verdict and strength;
 - the join plan the decider proposed;
 - the operator choice;
-- a `ChoiceRecord` with each strategy's cost and the comparison that picked the winner.
+- per query, a `ChoiceRecord` with each strategy's cost and the comparison that picked the winner.
 
 The rewrites and the join order are `proved` by the normal form. The lowering is `sampled` by its differential.
 The choice does not change the strength of any of them.
@@ -412,5 +445,5 @@ everywhere.
 - **Composition keeps the evidence.** `seq`, `attemptStep`, `bind` and `choose` all return terms. Running a term
   composes the steps' relations into one, keeps each step's evidence at its own strength, and records each decided
   value and each choice.
-- **Two languages, one vocabulary.** Q1's optimizer and Tix's schedule and autotuner use the same eight
+- **Two languages, one vocabulary.** Q1's optimizer and Tix's schedule and autotuner use the same
   constructs. The code that differs between them is the IR, the rules and the checks, which are domain knowledge.

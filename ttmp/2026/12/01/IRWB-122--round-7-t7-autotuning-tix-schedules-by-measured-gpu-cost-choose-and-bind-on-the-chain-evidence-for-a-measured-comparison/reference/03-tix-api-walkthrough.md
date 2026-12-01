@@ -10,7 +10,7 @@ Summary: Layernorm followed from Tix source to a checked CUDA unit, with the fra
 
 This document follows one Tix program, `layernorm`, from source text to a checked CUDA unit. It shows at each stage
 which framework construct does the work. The framework's API is small enough to write down as a grammar: one
-record type for a pass, one for a check, and five term constructors that compose passes. Section 1 gives that
+record type for a pass, one for a check, and six term constructors that compose passes. Section 1 gives that
 grammar in pseudocode. Sections 2 to 7 apply it to layernorm, quoting Tix's code, `src/tensor/`, at `r7-done`. The
 printed values (the IR, the split program, the kernels and the relation) come from
 `scripts/06-tix-showcase-artifacts.mjs`.
@@ -26,6 +26,7 @@ Transformation ::= transformation({
   | from: {ir, adapter}, to: {ir, adapter} -- cross-IR pass (a lowering)
     writes:      { entities: [kind…], relations: [kind…] }   -- what it may change
     relation:    'exact' | 'tolerance' | Relation             -- what its output keeps
+    claims?:     (application) -> Relation                   -- what this application keeps (must refine `relation`)
     eligible?:   (application) -> { ok, reason? }             -- may it run on this input?
     prepare:     (application) -> { native, derivation?, edits? }  -- the candidate
     obligations: { ensures: [Check…] }                        -- what decides `relation`
@@ -38,7 +39,7 @@ Relation  ::= exact(observation, anchor)
 Decider   ::= { id, version, needs?: {analysis…}, decide(input, analyses) -> params }
 ```
 
-A **term** composes transformations. There are five constructors:
+A **term** composes transformations. There are six constructors:
 
 ```text
 Term ::= step(Transformation, { relation?, observe?, params?, external?, also? })
@@ -47,6 +48,7 @@ Term ::= step(Transformation, { relation?, observe?, params?, external?, also? }
        | bind(Decider, Transformation, options)       -- params decided on the step's actual input
        | bind(Decider, (value, input) -> step)        -- dependent: the value chooses the whole step
        | choose(id, [{ name, term }…] | Proposer, Cost, { margin, alpha, looks })
+       | eachPart(Parts, Term)                         -- the term on each independent part; product relation
 ```
 
 **Running** a term (pseudocode of `run`/`runSync` in `src/framework/strategy/chain.ts`):

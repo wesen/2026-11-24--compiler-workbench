@@ -268,3 +268,79 @@ C1 (IRWB-140):
 - the singleton proposer is gone: the lowering is a decided step whose relation follows the planner's choice.
 
 Q1 at the end of round 7: 6,169 lines in `src/query`, 118 query tests, four schemas and 40 queries, 11 of them reordered by the cost-based planner. `optimizeQuery` runs one chain term with `choose` among three strategies, under estimated cost or counted work. The plan view is in the workbench.
+
+## Step 11: after round 7: branches pushed, PR #2, README; Q-G finishes the query work
+
+The user merged PR #1 and then asked: "pushthe losing worktrees too, they are still useful reference code. commit and PR the research branc. also update the README, and finish the query work."
+
+### Prompt context
+**User prompt (verbatim):** the line above.
+**Assistant interpretation:**
+- push every lane branch, including the losing cells;
+- open a PR from `research/r5` to `main`;
+- update the README;
+- close Q1's open items (C1's "Later" list and census D6).
+**Inferred user intent:** everything is on GitHub and reviewable, and Q1 is complete as a client of the framework.
+
+### Branches, PR, README
+- **Branches.**
+  - 88 local lane branches were not on the remote. Two cells had uncommitted work: `p3-c2-g-h/irwb-112-a` (8 code files) and `d2-tl/irwb-037-c` (a test log). I committed each on its own branch, labelled as the cell's state when it stopped.
+  - A private-string scan over the 319 commits not reachable from any remote ref printed 0.
+  - I pushed all lane branches without force: 88 new, 1 updated, none rejected.
+  - My first scan command failed because zsh does not word-split an unquoted variable, so git got one argument containing every branch name. The second ran in bash with `mapfile`.
+- **Main merged back.** `origin/main` (PR #1's merge and the README) merged into `research/r5` with no conflict (70dcb78).
+- **README** (b40899b, amended after Q-G):
+  - three languages;
+  - `choose`, `eachPart` and measured costs;
+  - the layout after round 7;
+  - "Reading the code", pointing to the two API walkthroughs;
+  - branches, including the lane branches as reference code.
+- **PR #2** (`research/r5` → `main`): https://github.com/wesen/2026-11-24--compiler-workbench/pull/2.
+- **Vault report 23** committed and pushed (go-go-parc 42a3830).
+
+### Q-G (IRWB-142, Opus; generator `IRWB-039/scripts/62-write-briefs-r7w6.py`, base `r7w6-base` = c4ec56e)
+Score at 0d65ab7:
+- build and `tsc` ok; no removed assertion lines; baselines no differences;
+- suites typed 274, framework 355, workbench 44, tensor 123, stdlib 100, labs 73, query 129, with no failures.
+
+Cherry-picked with no conflict.
+
+**Two framework additions, both opt-in:**
+- **`claims({ before, params })`** on a transformation: the relation one application claims. It must `refine` the declared relation, otherwise the run faults.
+- **`eachPart(parts, term)`:** runs a term on each independent part of an artifact. The result's relation is `productRelation` of the parts' relations, its evidence is their conjunction, and its correspondence is their union. It is the term-level counterpart of `byParts` for checks.
+
+Declarations 397 → 405, barrel 204 → 206.
+
+**The four items:**
+1. **The lowering is a plain `bind`.** `query.lower` (version 2) takes the `PhysicalChoice` as its parameter and declares `within`; `claims` gives `exact` unless the choice has a FLOAT hash aggregate. The planners are deciders, so every lowering is `bind(planner, lower)`, and C1's dependent form is no longer needed in Q1. Under `choice: 'module'`, all 8 module certificates (4 schemas × estimate and work) are identical to the base.
+2. **A strategy per query.** `eachPart(queryParts, choose('query.strategy', …))`. Per-query choice is never worse per query than the module-level choice (tested on all four schemas, under both exact costs).
+   - star under work: 59,392 against the module's 62,011; five queries pick `optimizer` and five `syntactic`.
+   - uni under work: 46,094 against 47,469; `department_load` picks `naive`.
+3. **Provenance for the work cost:** generator, seed, row counts per table, and scale.
+4. **A measured-time cost** (`optimizeQueryAsync`, `--cost time`).
+   - On star, time picks `syntactic` for exactly the five queries that work picks, each decided `holds`; the estimate disagrees with both on those five.
+   - The module-level time comparison stayed `unknown` at all three looks, because its queries go both ways.
+   - Five repeated runs gave the same choice for every query.
+
+**What I learned:** choosing per part is the point at which measurement starts to decide. A sum over queries that go in opposite directions does not separate, while each query does.
+
+### Validation
+Recorded in `various/06-validate-r7w6.txt` (below).
+`IRWB-093/scripts/02-validate-merged.sh --gpu` at 391fd15:
+- build and `tsc` ok;
+- typed 274, framework 355, workbench 44, tensor 123, stdlib 100, labs 73, query 129, with no failures;
+- baselines: no differences;
+- site ok; declarations 405, barrel 206;
+- GPU: autotune 2, cuda 11, fma 3, fusion 5, gate-choice 1, run-checked 1, schedule 3, split-k 4, terms 3 (33 of 33).
+
+The inline-timing line (attention 0.562 → 0.851 ms per application) is a single wall-clock sample. It is not a gate, and earlier runs showed this measurement varies by that much.
+
+### Documents updated for Q-G
+- `IRWB-122/reference/02-compiler-api-showcase.md`, sections 4 and 5: the new `lower` with `claims`, `lowerStep = bind(planner, lower)`, `queryParts` and `eachPart`, `optimizer(cost, choice)` and `optimizeQueryAsync`; the diagram; the table rows.
+- `IRWB-122/reference/03-tix-api-walkthrough.md`: the grammar's `claims?` and `eachPart`.
+- README: the Q1 bullet and the layout row.
+
+### Still open after Q-G
+- `eachPart` in fused mode and with a store.
+- The premise that the product of the parts' observations is the module's observation is declared, not checked.
+- `claims` for Tix's CUDA lowering.

@@ -20,14 +20,14 @@ Every compilation step is a transformation that produces a candidate. A check th
   - The meaning is a reference evaluator with three-valued NULL. The relation is equality of the query result as a bag (or a list under `ORDER BY`), and `within` an error bound where FLOAT sums are reassociated.
   - The rewrite rules are verified, and the normal form proves each join reordering.
   - The cost model counts the rows the executor touches. Join order comes from a DPccp planner, applied as a checked decision.
-  - `optimizeQuery` uses `choose` to pick among three strategies, by estimated cost or by counted work.
+  - `optimizeQuery` uses `choose` to pick among three strategies for each query (`eachPart`). The cost is the estimate, the work counted on a sample database, or, through `optimizeQueryAsync`, measured time.
   - The corpus is in `corpus/query/`: the schemas shop, uni, graph and star, with 40 queries.
 
 ## Layout
 
 | Directory | What it holds |
 |---|---|
-| `src/framework/` | the framework. The public API is the barrel `index.ts`. Its parts: artifacts and IR adapters (`ir/`); transformations, decisions and the runner (`passes/`); evidence and checks (`check/`, `contracts/`); costs, observations and replay (`measure/`); chain terms `step`, `seq`, `attemptStep`, `bind` and `choose`, with certificates (`strategy/`); the incremental runtime (`core/`); dataflow (`dataflow/`). `node.ts` is the Node-only part (file-backed observation stores) |
+| `src/framework/` | the framework. The public API is the barrel `index.ts`. Its parts: artifacts and IR adapters (`ir/`); transformations, decisions and the runner (`passes/`); evidence and checks (`check/`, `contracts/`); costs, observations and replay (`measure/`); chain terms `step`, `seq`, `attemptStep`, `bind`, `choose` and `eachPart`, with certificates (`strategy/`); the incremental runtime (`core/`); dataflow (`dataflow/`). `node.ts` is the Node-only part (file-backed observation stores) |
 | `src/stdlib/` | domain-independent algorithms with their tests: dataflow solvers and liveness (`flow/`), graphs and DPccp enumeration (`graph/`), lattices, affine forms, binary32/binary64 error bounds, exact sums and medians (`num/`), and term rewriting and case campaigns (`term/`) |
 | `src/typed/`, `src/tensor/`, `src/query/` | the three languages |
 | `src/workbench/`, `site-src/` | the inspectable workbench: the API behind the browser site, and the site. Query projects open in a generic plan view |
