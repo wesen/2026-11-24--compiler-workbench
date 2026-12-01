@@ -1,0 +1,44 @@
+# Brief: the intern guide for IRWB-123 (round 7, Q1: a relational query language on the framework)
+
+You are writing the design and implementation guide for a new language in the IR Workbench (TypeScript, Node 24), repository `/home/manuel/code/wesen/2026-11-24--compiler-workbench`, branch `research/r5` at tag `p5-done` (plus later commits that only add ticket documents). It compiles two languages on one IR framework (`src/framework/`): **Typed** (`src/typed/`, a small typed language to RISC-V, with a large pass pipeline, a rule system in `src/typed/rules/`, and differential meaning checks) and **Tix** (`src/tensor/`, an index-notation tensor language to CUDA). Ticket: `ttmp/2026/12/01/IRWB-123--*` (yours to write in). A parallel guide writer designs IRWB-122 (T7: autotuning by measured GPU cost), which owns the framework's new `choose` and `bind` on the chain and the evidence for a measured comparison; this guide states what the query language needs from them.
+
+## The deliverable (the user's words for every milestone)
+"Create a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet points and pseudocode and diagrams and api references and file references. It should be very clear and technical." Write it as `design-doc/01-q1-intern-guide-a-relational-query-language.md` (create it with `docmgr doc add --ticket IRWB-123 --doc-type design-doc --title "..."`, then write the body). Load the skills `textbook-authoring` and `ticket-research-docmgr-remarkable` (and its writing-style reference) first. No analogies. Define each term at first use. Mermaid diagrams for structure and sequence.
+
+## Why this language
+It is the test of the framework's claim to be domain-independent. Typed and Tix are both "compile a program, check that the output means the same". A relational query language differs in shape: **the relation between a query and its optimized form is bag (multiset) equality of the result rows, in any order** (or list equality under an `ORDER BY`), which is neither `exact` nor `tolerance`; **its optimizer is cost-based** (join order, physical operators, access paths), which is `choose` by an estimated or measured cost; **its rewrites are relational algebra identities** (selection pushdown, join commutativity and associativity, projection pruning, decorrelation, aggregate pushdown), with side conditions; **checking is differential and cheap** (run both on generated tables and compare bags; small schemas can be enumerated). Every framework concept the language has to reinvent locally is a finding against the framework: report it, do not quietly build it in the domain (standing rule: framework first, additions domain-independent and from standard theory).
+
+## Read first
+- The round's design doc: `ttmp/2026/11/28/IRWB-079--*/design-doc/01-design-consolidating-around-a-core-composable-framework.md`, sections 4 (the core: 4.2 Query, 4.3 Check, 4.4 Relation, 4.5 Transformation, 4.6 Strategy), 7.4, 14.
+- Phase 5's guide and diary for the current core: `ttmp/2026/11/30/IRWB-113--*/design-doc/01-*.md` (sections 1–2) and `reference/01-diary.md` steps 7–8.
+- The framework: `src/framework/index.ts` (the public barrel: what a domain may use), `ir/` (IR types, adapters, entities, correspondence, derivation), `passes/transformation.ts` (`transformation()`, obligations, relations), `relation.ts`, `check/` (evidence, `differentialCheck` in `contracts/differential.ts`), `strategy/chain.ts`, `strategy/` plans, `contracts/analysis-manager.ts` (analyses), `src/stdlib/` (the standard library of compiler algorithms: what exists to reuse, for example term rewriting and matching in `src/stdlib/term`).
+- How a domain is built on the framework: Tix is the smaller (`src/tensor/ir.ts`, `model.ts`, `parser.ts`, `evaluate.ts`, `passes.ts`, `contract.ts`, `index.ts`); Typed for rules (`src/typed/rules/`) and differential cases (`src/typed/evaluate.ts`, `cases-strong.ts`). The workbench (`src/workbench/`, `site-src/`) shows IRs and pipelines in a browser.
+
+## Design, with options and a recommendation each
+1. **The language subset**: SQL-like or a small algebra syntax; tables with typed columns (int, float, string, bool, null?), `SELECT`/`WHERE`/`JOIN`/`GROUP BY`/aggregates/`ORDER BY`/`LIMIT`, subqueries? NULL semantics (three-valued logic) in or out of the first version and why. Keep the first version small enough to build in one round, and say what is deferred.
+2. **The IRs**: a logical plan (relational algebra over bags) and a physical plan (scan, filter, project, hash join, nested-loop join, sort-merge, hash aggregate, sort), as framework IR types with entities, adapters and correspondence; the lowering from logical to physical as a cross-IR transformation.
+3. **Reference semantics**: an interpreter for each IR on in-memory tables, the meaning the checks compare against.
+4. **The relation**: bag equality (and list equality under `ORDER BY`; tolerance for float aggregates whose summation order changes). Where it belongs in the framework (`relation.ts`, design 4.4) and how a domain declares it; what `differentialCheck` needs to compare bags.
+5. **Rewrites**: the rule set, each identity with its side conditions, as transformations with obligations; whether they use `src/stdlib/term` or Typed's rule machinery or need a framework addition; proofs (some identities can be proved by construction, others checked differentially).
+6. **Cost-based choice**: join ordering and physical operator choice via `choose`, by a cost model (cardinality estimates) and optionally by measured CPU time; state exactly what this needs from IRWB-122's `choose`/`bind` and measured evidence, as an interface section the coordinator can reconcile with IRWB-122's guide.
+7. **Checking**: table generators (random and exhaustive-small), the differential check's shape, what strength each check reaches.
+8. **Backend**: whether physical plans are only interpreted, or also compiled (to JavaScript; or to Tix/CUDA for scans and aggregates). Recommend the first version's backend.
+9. **Workbench**: how the query IRs appear in the workbench (what the existing viewers need).
+
+## Probes
+Measure what the design depends on, as numbered scripts in your ticket's `scripts/` with outputs saved beside them (`01-...mjs`, `01-....out.txt`). Examples: which barrel names a third domain would need (and which it cannot express through the barrel); whether `transformation()` accepts a user-defined relation today; a 30-line toy logical IR defined with the framework's `defineIR`/adapter to find friction. Use the existing `dist/` build; do not run `npm run build`; do not edit `src/`. No GPU work.
+
+## Rules
+- **Read-only:** everything outside your ticket directory. Do not edit `src/`, `tests/`, `tools/`; do not rebuild `dist/`; never `git stash`; do not commit (the coordinator commits).
+- Never run code from any `ttmp/**/sources/` directory. Never search the whole disk or the home directory. Never kill processes by name or pattern; leave nothing running.
+- Keep your own diary: `docmgr doc add --ticket IRWB-123 --doc-type reference --title "Guide writer diary"`, steps in the diary skill's format (load the `diary` skill).
+
+## The guide's contents (at least)
+1. Orientation for a newcomer: what a query compiler does (parse, logical plan, rewrite, cost-based physical planning, execution), relational algebra over bags with a small worked example traced through every stage, and the framework concepts used, with file references.
+2. The design of points 1–9, with TypeScript API sketches, pseudocode and diagrams.
+3. The implementation plan as lanes with file ownership and waves, as phase 5's guide did (section 9 of IRWB-113's guide is the model): each lane's files, what it creates, its tests, baseline exposure (the oracle `ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs` and `various/baselines/` must keep printing `no differences`: a new domain must not change Typed's or Tix's behaviour), and decision points with recommendations. Mark which lanes depend on IRWB-122's framework lanes.
+4. Findings: numbered, with evidence (file:line or probe output), marked blocking or not; in particular every place the framework does not serve a third domain.
+5. Acceptance: what demonstrates Q1 works (for example: a corpus of queries over a few schemas; every rewrite checked; the optimized plan bag-equal to the unoptimized on generated tables; the cost-based choice recorded with evidence; the language visible in the workbench).
+Size: as long as clarity needs (phase 5's guide was about 20,000 words); prefer depth on design over inventory.
+
+Your final message: the guide's path, its word count, the probes with one line each, the findings marked blocking, the interface it requires from IRWB-122, and the decisions you need from the coordinator.
