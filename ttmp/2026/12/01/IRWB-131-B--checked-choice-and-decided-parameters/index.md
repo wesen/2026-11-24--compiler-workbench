@@ -1,7 +1,7 @@
 ---
 Title: Checked choice and decided parameters
 Ticket: IRWB-131-B
-Status: active
+Status: complete
 Topics:
     - compiler
     - framework
@@ -11,46 +11,18 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-12-01T07:18:06.16421772-05:00
+Summary: Lane 7B submission for blind review.
+LastUpdated: 2026-12-01T07:42:30.529268601-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
 
 # Checked choice and decided parameters
 
-## Overview
+IRWB-131-B implements lane 7B of T7. A strategy can select among checked alternatives using exact or sampled costs and bind a decided parameter to a step.
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
-
-## Key Links
-
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
-
-## Status
-
-Current status: **active**
-
-## Topics
-
-- compiler
-- framework
-- autotuning
-
-## Tasks
-
-See [tasks.md](./tasks.md) for the current task list.
-
-## Changelog
-
-See [changelog.md](./changelog.md) for recent changes and decisions.
-
-## Structure
-
-- design/ - Architecture and design documents
-- reference/ - Prompt packs, API contracts, context summaries
-- playbooks/ - Command sequences and test procedures
-- scripts/ - Temporary code and tooling
-- various/ - Working notes and research
-- archive/ - Deprecated or reference-only artifacts
+- [Review report and acceptance results](reference/02-report.md)
+- [Design committed before implementation](design-doc/01-choice-on-the-checked-chain.md)
+- [Implementation diary](reference/01-diary.md)
+- [CPU suite runner](scripts/01-cpu-acceptance.sh)
+- [Winner publication experiment](scripts/02-publication-probe.mjs)
