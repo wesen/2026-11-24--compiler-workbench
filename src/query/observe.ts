@@ -12,6 +12,8 @@
  */
 import type { Artifact } from '../framework/index.js';
 import { evaluateBounded, QueryError, type Database, type Evaluation, type Row } from './evaluate.js';
+import { execute } from './execute.js';
+import { PhysicalIR, type PhysicalModule } from './physical.js';
 import { LogicalIR } from './ir.js';
 import type { ColumnId, LogicalModule, Query, Value } from './model.js';
 
@@ -92,25 +94,26 @@ export function observeQuery(
   db: Database,
   within?: Within,
 ): Outcome {
-  switch (artifact.kind) {
-    case LogicalIR.id: {
-      const m = artifact.value as LogicalModule;
+  try {
+    if (artifact.kind === PhysicalIR.id) {
+      const m = artifact.value as PhysicalModule;
       const q = m.queries.find(x => x.name === name);
       if (!q) throw new Error(`${artifact.id}: no query ${name}`);
-      try {
-        const ev = evaluateBounded(q, m.catalog, db);
-        return observe(
-          q,
-          ev.rows,
-          within && { columns: within.columns(name), ...(within.reference ? { reference: ev } : {}) },
-        );
-      } catch (error) {
-        if (error instanceof QueryError) return { kind: 'error', query: name, code: error.code };
-        throw error;
-      }
+      return observe(q, execute(q, m.catalog, db).rows, within && { columns: within.columns(name) });
     }
-    default:
-      throw new Error(`no interpreter for IR ${artifact.kind}`);
+    if (artifact.kind !== LogicalIR.id) throw new Error(`no interpreter for IR ${artifact.kind}`);
+    const m = artifact.value as LogicalModule;
+    const q = m.queries.find(x => x.name === name);
+    if (!q) throw new Error(`${artifact.id}: no query ${name}`);
+    const ev = evaluateBounded(q, m.catalog, db);
+    return observe(
+      q,
+      ev.rows,
+      within && { columns: within.columns(name), ...(within.reference ? { reference: ev } : {}) },
+    );
+  } catch (error) {
+    if (error instanceof QueryError) return { kind: 'error', query: name, code: error.code };
+    throw error;
   }
 }
 

@@ -39,3 +39,69 @@ The guide's experiment uses one observation for lists and bags. I chose the orig
 **What warrants a second pair of eyes.** The static step relation and the enforcer's effect on empty join inputs.
 
 **Code review instructions.** Read the sibling design note before reviewing the executor. Compare with evaluate.ts total and value and the guide's operator-mutant table.
+
+## Step 2 — represent and validate the physical tree
+
+The initial design is commit bd84d82. The physical module now presents the same graph vocabulary as the logical module, including scan dependencies.
+
+**Prompt Context.** Step 1, physical IR and enforcers.
+
+**What I did.** Reused logical node fields by type and projected physical operators to relational operators for validation and dependency edges. Added side-specific scope and sort-prefix checks.
+
+**Why.** Cross-input type compatibility alone accepts a probe expression that reads the other side.
+
+**What worked.** The Q0 validator already checks reachable tree structure, output types, aggregate inputs and LIMIT placement.
+
+**What didn't work.** The initial git add and commit reported `index.lock': Read-only file system`. Running Git with worktree-index permission produced the design-only commit.
+
+**What I learned.** Node attributes must retain physical fields for the workbench even though the edge topology is shared.
+
+**What was tricky.** Structure must be validated before recursively deriving types.
+
+**What warrants a second pair of eyes.** Scope for composite expression keys, and sort directions in enforcer reuse.
+
+**Code review instructions.** Start at validatePhysical, then compare relational with Q0's validator.
+
+## Step 3 — execute the operators and connect the differential
+
+Built the executor with independent join, sort and grouping algorithms. Q-B's existing observation now accepts its rows and strict errors.
+
+**Prompt Context.** Step 1, executor, checked subject port and D3.
+
+**What I did.** Used Q-B's truth tables, value tuple keys, error representation and library summation. Added a framework scalar port for a validated union of query artifacts. Compared 64 unique integer keys joined with themselves using both algorithms in script 01.
+
+**Why.** Both algorithms return 64 rows. Counting the operations exposes the quadratic nested loop independent of CPU timing.
+
+**What worked.** TypeScript build and check passed. Nested-loop work is 4,224 and right-build hash work is 384, including both scans. The script validates each plan first.
+
+**What didn't work.** `npm run check` initially reported `src/query/physical.ts(110,3): error TS2775: Assertions require every name in the call target to be declared with an explicit type annotation.` An explicitly typed validator binding fixed it. The first `node …/scripts/01-counted-join.mjs` reported `ERR_MODULE_NOT_FOUND` for `worktrees/dist/query/execute.js`. Corrected the import to six parent directories and reran.
+
+**What I learned.** A union of artifact kinds is expressible with defineType and validateArtifact. The existing IR port accepts exactly one kind.
+
+**What was tricky.** Running addition starts with the first non-null argument. Grouping treats NULLs as equal while joins skip the entire key tuple if any component is NULL.
+
+**What warrants a second pair of eyes.** Counting the strict residual preflight separately and checking FLOAT magnitude overflow before running addition.
+
+**Code review instructions.** Run script 01 after build. Compare execute.ts aggregate to evaluate.ts total, and follow a NULL through the two join algorithms.
+
+## Step 4 — update the obsolete unknown-IR witness
+
+The existing dispatch test named the exact IR this lane implements. Preserve its negative assertion with an unknown IR name.
+
+**Prompt Context.** Step 1, instruction to update a test asserting intentionally changed behaviour.
+
+**What I did.** Changed only the unsupported-kind fixture and its expected diagnostic in observe.test.mjs.
+
+**Why.** Relabeling logical nodes as physical nodes now reaches the physical executor.
+
+**What worked.** The old assertion isolated the changed behaviour; the rest of the Q-B observation tests still exercised the original interpreter.
+
+**What didn't work.** `node --test --test-isolation=none tests/query/{contract,observe}.test.mjs` failed at observe.test.mjs:108 with `expected: /no interpreter for IR query.physical/`.
+
+**What I learned.** The stale fixture intentionally did not carry a physical value.
+
+**What was tricky.** The scope list omits this existing test, while the acceptance instructions explicitly require updating obsolete assertions.
+
+**What warrants a second pair of eyes.** Review that the unsupported-kind error remains asserted.
+
+**Code review instructions.** Compare the one-line test diff. Physical dispatch will be independently exercised through the actual artifact adapter.

@@ -14,6 +14,8 @@
  */
 import {
   byParts,
+  defineType,
+  validateArtifact,
   differential,
   differentialCheck,
   fingerprint,
@@ -24,6 +26,7 @@ import {
 } from '../framework/index.js';
 import { boundedColumns, type Database } from './evaluate.js';
 import { databases } from './generate.js';
+import { PhysicalIR, type PhysicalModule } from './physical.js';
 import { LogicalIR } from './ir.js';
 import type { LogicalModule } from './model.js';
 import { spjNormalFormOf, queryNames, type QueryApplication } from './normal-form.js';
@@ -39,7 +42,17 @@ export interface ResultOptions {
   readonly seed?: number;
 }
 
-const ports = { baseline: LogicalIR, subject: LogicalIR } as const;
+type QuerySubject = Artifact<LogicalModule | PhysicalModule>;
+const subject = defineType<QuerySubject>({
+  id: 'query.subject',
+  version: '1',
+  description: 'A logical or physical query artifact',
+  validate(value): asserts value is QuerySubject {
+    if ((value as QuerySubject)?.kind === PhysicalIR.id) validateArtifact(PhysicalIR, value);
+    else validateArtifact(LogicalIR, value);
+  },
+});
+const ports = { baseline: LogicalIR, subject } as const;
 type Ports = typeof ports;
 
 const queryOf = (m: LogicalModule, name: string) => {
@@ -115,7 +128,7 @@ function agrees(query: string | undefined, mode: Mode): Check<QueryApplication> 
         resultInvariant({ query, mode }),
         app => ({
           baseline: app.origin as Artifact<LogicalModule>,
-          subject: app.candidate as Artifact<LogicalModule>,
+          subject: app.candidate as QuerySubject,
         }),
         { claim: query === undefined ? 'query.result' : `query.result/${query}` },
       )),
