@@ -18,7 +18,7 @@
 import { BINARY64, sumBound } from '../stdlib/num/error-bound.js';
 import { exactSum } from '../stdlib/num/exact-sum.js';
 import type { Catalog, ColumnId, ColumnType, Expr, LogicalNode, Query, Value } from './model.js';
-import { literalType } from './ir.js';
+import { exprType } from './ir.js';
 import { and, compare, not, or, order, type Truth } from './values.js';
 
 export type Row = Readonly<Record<ColumnId, Value>>;
@@ -74,21 +74,9 @@ function reads(e: Expr, into = new Set<ColumnId>()): Set<ColumnId> {
 }
 const readsAny = (e: Expr, cols: ReadonlySet<ColumnId>) => [...reads(e)].some(c => cols.has(c));
 
-function typeOf(e: Expr, types: ReadonlyMap<ColumnId, Type>): Type {
-  switch (e.kind) {
-    case 'col': {
-      const t = types.get(e.id);
-      if (t === undefined) throw new QueryError('type', `unproduced column ${e.id}`);
-      return t;
-    }
-    case 'lit':
-      return literalType(e);
-    case 'arith':
-      return e.args.some(a => typeOf(a, types) === 'float') ? 'float' : 'int';
-    default:
-      return 'bool';
-  }
-}
+const typeError = (message: string): never => {
+  throw new QueryError('type', message);
+};
 
 const truth = (v: Value): Truth => (v === null ? 'unknown' : v ? 'true' : 'false');
 const asValue = (t: Truth): Value => (t === 'unknown' ? null : t === 'true');
@@ -153,7 +141,7 @@ function interpreter(q: Query<LogicalNode>, catalog: Catalog) {
       case 'project':
         for (const x of n.exprs) if (x.expr.kind !== 'col' && readsAny(x.expr, bounded)) claim = false;
         out = {
-          types: new Map(n.exprs.map(x => [x.id, typeOf(x.expr, types)] as const)),
+          types: new Map(n.exprs.map(x => [x.id, exprType(x.expr, types, typeError)] as const)),
           bounded: new Set(
             n.exprs.filter(x => x.expr.kind === 'col' && bounded.has(x.expr.id)).map(x => x.id),
           ),
@@ -165,7 +153,7 @@ function interpreter(q: Query<LogicalNode>, catalog: Catalog) {
         const out_ = new Map<ColumnId, Type>(n.group.map(g => [g, types.get(g)!] as const));
         const b = new Set<ColumnId>();
         for (const a of n.aggs) {
-          const t = a.arg ? typeOf(a.arg, types) : 'int';
+          const t = a.arg ? exprType(a.arg, types, typeError) : 'int';
           out_.set(a.id, a.fn === 'count' || a.fn === 'count*' ? 'int' : a.fn === 'avg' ? 'float' : t);
           if ((a.fn === 'sum' || a.fn === 'avg') && t === 'float') b.add(a.id);
         }
@@ -209,7 +197,7 @@ function interpreter(q: Query<LogicalNode>, catalog: Catalog) {
         if (typeof a !== 'number' || typeof b !== 'number')
           throw new QueryError('type', `arithmetic on ${typeof a} and ${typeof b}`);
         const r = e.op === '+' ? a + b : e.op === '-' ? a - b : a * b;
-        if (typeOf(e, types) === 'int' ? !Number.isSafeInteger(r) : !Number.isFinite(r))
+        if (exprType(e, types, typeError) === 'int' ? !Number.isSafeInteger(r) : !Number.isFinite(r))
           throw new QueryError('overflow', `${a} ${e.op} ${b} overflows`);
         return r;
       }
@@ -305,7 +293,7 @@ function interpreter(q: Query<LogicalNode>, catalog: Catalog) {
             else if (a.fn === 'min' || a.fn === 'max')
               row[a.id] = xs.reduce((m, x) => (order(x, m) < 0 === (a.fn === 'min') ? x : m));
             else {
-              const t = total(a.fn, xs as number[], typeOf(a.arg!, types));
+              const t = total(a.fn, xs as number[], exprType(a.arg!, types, typeError));
               row[a.id] = t.v;
               if (t.bound !== undefined) b[a.id] = t.bound;
             }

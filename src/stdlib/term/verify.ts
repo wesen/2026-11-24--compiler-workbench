@@ -80,6 +80,42 @@ function product<V>(doms: readonly (readonly V[])[]): V[][] {
   return out;
 }
 
+/** An exhaustive finite case set ready to run with a differential evaluator. */
+export interface CaseCampaign<V, O> {
+  readonly cases: readonly (readonly V[])[];
+  lhs(env: readonly V[]): O;
+  rhs(env: readonly V[]): O;
+  compare(lhs: O, rhs: O): true | { ok: false; reason: string };
+  describeCase(env: readonly V[]): Record<string, V>;
+}
+
+/** Prepare a finite level-zero campaign for the caller's differential and evidence policy. */
+export function campaign<V, O, Result>(
+  claim: string,
+  sem: CaseSemantics<V, O>,
+  run: (campaign: CaseCampaign<V, O>) => Result,
+): Result {
+  const domains = sem.variables.map(variable => {
+    const domain = variable.domain(0);
+    if (domain === null) throw new Error(`campaign: variable ${variable.name} has no finite domain`);
+    return domain;
+  });
+  const cases = product(domains).filter(env => sem.holds(env, 0));
+  if (!cases.length) throw new Error(`campaign ${claim}: no case satisfies the side conditions`);
+  const names = sem.variables.map(variable => variable.name);
+  return run({
+    cases,
+    lhs: env => sem.lhs(env, 0),
+    rhs: env => sem.rhs(env, 0),
+    compare: (lhs, rhs) =>
+      sem.agree(lhs, rhs, 0) || {
+        ok: false,
+        reason: `${JSON.stringify(lhs)} against ${JSON.stringify(rhs)}`,
+      },
+    describeCase: env => Object.fromEntries(names.map((name, i) => [name, env[i]])),
+  });
+}
+
 /** Every case in the product of the variables' domains (all must be given), side conditions first. */
 export function enumerateCases<V, O>(sem: CaseSemantics<V, O>, w: number): CaseResult<V, O> {
   const doms = sem.variables.map(x => x.domain(w));

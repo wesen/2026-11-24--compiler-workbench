@@ -4,6 +4,48 @@ import type { ColumnType, Expr, LogicalModule, LogicalNode } from './model.js';
 const inputs = (n: LogicalNode): string[] =>
   'input' in n ? [n.input] : 'left' in n ? [n.left, n.right] : [];
 
+/** Type a scalar expression in its input column scope. */
+export function exprType(
+  e: Expr,
+  types: ReadonlyMap<string, ColumnType | 'null'>,
+  fail: (message: string) => never = message => {
+    throw Error(message);
+  },
+): ColumnType | 'null' {
+  const expr = (arg: Expr) => exprType(arg, types, fail);
+  switch (e.kind) {
+    case 'col':
+      return types.get(e.id) ?? fail(`unproduced column ${e.id}`);
+    case 'lit':
+      return literalType(e);
+    case 'cmp': {
+      const a = expr(e.args[0]),
+        b = expr(e.args[1]);
+      if (a !== 'null' && b !== 'null' && a !== b && ![a, b].every(t => t === 'int' || t === 'float'))
+        fail('incompatible comparison types');
+      return 'bool';
+    }
+    case 'and':
+    case 'or':
+      for (const arg of e.args) if (!['bool', 'null'].includes(expr(arg))) fail('expected boolean');
+      return 'bool';
+    case 'not':
+      if (!['bool', 'null'].includes(expr(e.arg))) fail('expected boolean');
+      return 'bool';
+    case 'isnull':
+      expr(e.arg);
+      return 'bool';
+    case 'arith': {
+      const a = expr(e.args[0]),
+        b = expr(e.args[1]);
+      if (![a, b].every(t => ['int', 'float', 'null'].includes(t))) fail('expected numeric');
+      return a === 'float' || b === 'float' ? 'float' : 'int';
+    }
+    default:
+      return fail('aggregate outside aggregate or invalid expression');
+  }
+}
+
 function validate(value: unknown): void {
   const m = value as LogicalModule;
   const names = new Set<string>();
@@ -23,39 +65,7 @@ function validate(value: unknown): void {
       active.add(id);
       const child = inputs(n).map(visit);
       let cols = new Map(child.flatMap(c => [...c]));
-      function expr(e: Expr): ColumnType | 'null' {
-        switch (e.kind) {
-          case 'col':
-            return cols.get(e.id) ?? fail(id, `unproduced column ${e.id}`);
-          case 'lit':
-            return literalType(e);
-          case 'cmp': {
-            const a = expr(e.args[0]),
-              b = expr(e.args[1]);
-            if (a !== 'null' && b !== 'null' && a !== b && ![a, b].every(t => t === 'int' || t === 'float'))
-              fail(id, 'incompatible comparison types');
-            return 'bool';
-          }
-          case 'and':
-          case 'or':
-            for (const arg of e.args) if (!['bool', 'null'].includes(expr(arg))) fail(id, 'expected boolean');
-            return 'bool';
-          case 'not':
-            if (!['bool', 'null'].includes(expr(e.arg))) fail(id, 'expected boolean');
-            return 'bool';
-          case 'isnull':
-            expr(e.arg);
-            return 'bool';
-          case 'arith': {
-            const a = expr(e.args[0]),
-              b = expr(e.args[1]);
-            if (![a, b].every(t => ['int', 'float', 'null'].includes(t))) fail(id, 'expected numeric');
-            return a === 'float' || b === 'float' ? 'float' : 'int';
-          }
-          default:
-            return fail(id, 'aggregate outside aggregate or invalid expression');
-        }
-      }
+      const expr = (e: Expr) => exprType(e, cols, message => fail(id, message));
       const predicate = (e: Expr) => {
         if (!['bool', 'null'].includes(expr(e))) fail(id, 'expected boolean predicate');
       };

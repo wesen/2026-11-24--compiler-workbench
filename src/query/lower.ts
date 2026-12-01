@@ -11,90 +11,37 @@ import {
   type Check,
 } from '../framework/index.js';
 import { resultInvariant, type Mode, type QueryApplication } from './contract.js';
-import { boundedColumns } from './evaluate.js';
 import { LogicalIR, logicalAdapter } from './ir.js';
 import { physicalChoice } from './planner.js';
-import type { Catalog, Expr, LogicalModule, LogicalNode, Query } from './model.js';
+import type { Expr, LogicalModule } from './model.js';
+import {
+  floatSum,
+  observesRunning,
+  splitJoin,
+  type OperatorChoice,
+  type PhysicalChoice,
+} from './planning.js';
 import {
   PhysicalIR,
   physicalAdapter,
   ascending,
   columnTypes,
-  exprType,
   groupKeys,
   hasOrder,
-  inScope,
-  type JoinKeys,
   type PhysicalModule,
   type PhysicalNode,
 } from './physical.js';
 
-type Choice =
-  | { readonly op: 'nljoin' | 'mergejoin' | 'sortagg' | 'hashagg' }
-  | { readonly op: 'hashjoin'; readonly build: 'left' | 'right' };
-export type PhysicalChoice = Readonly<Record<string, Readonly<Record<string, Choice>>>>;
+export { floatSum } from './planning.js';
+
 export type Planner = (m: LogicalModule) => PhysicalChoice;
 type Planners = Readonly<Record<string, Planner>>;
-type Types = ReturnType<typeof columnTypes>;
-type Join = Extract<LogicalNode, { op: 'join' }>;
-
-function conjuncts(e: Expr): Expr[] {
-  return e.kind === 'and' ? e.args.flatMap(conjuncts) : [e];
-}
-export function splitJoin(n: Join, types: Types): { keys: JoinKeys; residual?: Expr } {
-  const keys: [Expr, Expr][] = [],
-    rest: Expr[] = [];
-  const left = types.get(n.left)!,
-    right = types.get(n.right)!;
-  for (const e of conjuncts(n.cond)) {
-    if (e.kind === 'cmp' && e.op === '=') {
-      const [a, b] = e.args;
-      if (inScope(a, left) && inScope(b, right)) {
-        keys.push([a, b]);
-        continue;
-      }
-      if (inScope(b, left) && inScope(a, right)) {
-        keys.push([b, a]);
-        continue;
-      }
-    }
-    rest.push(e);
-  }
-  return {
-    keys,
-    ...(rest.length ? { residual: rest.length === 1 ? rest[0] : { kind: 'and' as const, args: rest } } : {}),
-  };
-}
-
-export function floatSum(
-  n: Extract<LogicalNode, { op: 'aggregate' }> | Extract<PhysicalNode, { aggs: unknown }>,
-  types: Types,
-) {
-  return n.aggs.some(
-    a => (a.fn === 'sum' || a.fn === 'avg') && exprType(a.arg!, types.get(n.input)!) === 'float',
-  );
-}
-
-/** If a later operator consumes a rounded value, use exact grouping to keep its decision exact. */
-export function observesRunning(q: Query<LogicalNode>, catalog: Catalog, types: Types): boolean {
-  for (const n of Object.values(q.nodes)) {
-    if (!('input' in n) || n.op === 'sort' || n.op === 'limit') continue;
-    const bounded = boundedColumns({ ...q, root: n.input }, catalog);
-    if (!bounded.size) continue;
-    const unbounded = new Map([...types.get(n.input)!].filter(([id]) => !bounded.has(id)));
-    if (n.op === 'select' && inScope(n.pred, unbounded)) continue;
-    if (n.op === 'project' && n.exprs.every(x => x.expr.kind === 'col' || inScope(x.expr, unbounded)))
-      continue;
-    return false;
-  }
-  return true;
-}
 
 function fixed(m: LogicalModule, rule: boolean): PhysicalChoice {
   return Object.fromEntries(
     m.queries.map(q => {
       const types = columnTypes(q, m.catalog);
-      const choices: Record<string, Choice> = Object.create(null);
+      const choices: Record<string, OperatorChoice> = Object.create(null);
       for (const [id, n] of Object.entries(q.nodes)) {
         if (n.op === 'join')
           choices[id] =

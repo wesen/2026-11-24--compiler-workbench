@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exprType } from '../../dist/query/physical.js';
+import { exprType } from '../../dist/query/ir.js';
 import { corpusExpressions } from './corpus-expressions.mjs';
 import expected from './corpus-expression-types.json' with { type: 'json' };
 
