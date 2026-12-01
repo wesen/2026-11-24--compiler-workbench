@@ -21,9 +21,12 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Q1 wave 1 adds relation validation, opt-in differential proof strength, and bounded innermost rewriting.
 
 ## Key Links
+- [Implementation report](analysis/01-q-fw-implementation-report.md)
+- [Design](design-doc/01-q-fw-design.md)
+- [Diary](reference/01-diary.md)
 
 - **Related Files**: See frontmatter RelatedFiles field
 - **External Sources**: See frontmatter ExternalSources field
