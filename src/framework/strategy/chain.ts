@@ -386,7 +386,6 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext, sync = false): 
     if ('result' in outcome) {
       if (outcome.result.changed) {
         relation = kept.length ? relation && composeRelation(relation, step.relation) : step.relation;
-        firstClaimed ??= step.relation;
         kept.push(outcome.result);
         parts.push(outcome.evidence);
         current = outcome.result.artifact;
@@ -687,7 +686,11 @@ function* runChain(term: Term, input: Artifact, ctx: RunContext, sync = false): 
         before: input,
         candidate: current,
         origin,
-        relation: (relation ?? firstClaimed)!,
+        // the first item's claim, as before; a leading choose's is its winner's (the first kept)
+        relation: (relation ??
+          (items[0].kind === 'choose'
+            ? firstClaimed
+            : (items[0].kind === 'attempt' ? items[0].term : items[0]).relation))!,
         spelling: relation?.kind === 'within' ? 'tolerance' : 'exact',
         get correspondence() {
           return cert.correspondence!;
