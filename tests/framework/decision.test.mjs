@@ -60,11 +60,13 @@ test('decision eligibility and conformance accept equivalent evidence and shorth
   for (const callback of ['eligible', 'conforms']) {
     const claim = callback === 'eligible' ? spec.id : spec.id + '.conforms';
     for (const ok of [true, false]) {
+      // IRWB-140 (census F2): a `conforms` shorthand decides the one candidate it is given, so it is `proved` with
+      // method `conforms`; an `eligible` shorthand stays a plain function check
       const check = {
         claim,
         verdict: ok ? 'holds' : 'fails',
-        strength: 'sampled',
-        method: 'function',
+        strength: callback === 'conforms' ? 'proved' : 'sampled',
+        method: callback === 'conforms' ? 'conforms' : 'function',
         premises: [],
       };
       const apply = value => outcomeOf(decision({ ...spec, [callback]: () => value }), before, { params: 2 });
