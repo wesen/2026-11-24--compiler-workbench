@@ -7,7 +7,8 @@
 //   F4   `composeCertificate` concatenates choices in order; `identityCertificate` is its unit;
 //   F5   a cost's provenance is copied into each `ChoiceRecord`, and a cost without one leaves records unchanged;
 //   F6   the differential's verdict reuse keeps four baseline keys by default and as many as reserved;
-//   F11  one `median`, in the standard library, used by the comparison and the choice.
+//   F11  one `median`, in the standard library, used by the comparison and the choice;
+//   F2   `decision()` reports a `conforms` that returns a bare `CheckResult` as `proved` (method `conforms`).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -26,7 +27,7 @@ import { all } from '../../dist/framework/check/evidence.js';
 import { compareSampled } from '../../dist/framework/check/compare.js';
 import { fingerprint } from '../../dist/framework/core/data.js';
 import { exactCost, memoryStore, sampledCost } from '../../dist/framework/measure/index.js';
-import { transformation } from '../../dist/framework/passes/index.js';
+import { decision, transformation } from '../../dist/framework/passes/index.js';
 import {
   bind,
   choose,
@@ -393,4 +394,34 @@ test('F11: one median, in the standard library, used by the comparison and the c
     assert.match(source, /import \{ median \} from '\.\.\/\.\.\/stdlib\/num\/median\.js';/, file);
     assert.doesNotMatch(source, /function median|const median =/, file);
   }
+});
+
+// ---- F2 ----
+test('F2: a decision’s bare CheckResult from conforms is proved (method conforms); a sampled answer is kept', () => {
+  const spec = {
+    id: 'c8.decision',
+    description: 'rename by plan',
+    ir: ExpressionIR,
+    adapter: expressionAdapter,
+    writes: { entities: ['expression.*'], relations: [] },
+    eligible: () => ({ ok: true }),
+    prepare: (s, plan) => ({ native: { ...s, nodes: { ...s.nodes, x: { ...s.nodes.x, name: plan } } } }),
+    conforms: (candidate, plan) => ({ ok: candidate.nodes.x.name === plan }),
+  };
+  const conformsOf = outcome => outcome.obligations.find(o => o.id === 'c8.decision.conforms').check;
+  const bare = conformsOf(runSync(step(decision(spec), { params: 'p' }), input));
+  assert.deepEqual([bare.verdict, bare.strength, bare.method], ['holds', 'proved', 'conforms']);
+  const refused = runSync(
+    step(decision({ ...spec, prepare: s => spec.prepare(s, 'not-the-plan') }), { params: 'p' }),
+    input,
+  );
+  assert.deepEqual([refused.status, conformsOf(refused).strength], ['rejected', 'proved']);
+  const tally = { method: 'sampled', status: 'agree', agree: 3, disagree: 0, inconclusive: 0 };
+  const sampled = conformsOf(
+    runSync(
+      step(decision({ ...spec, conforms: () => ({ ok: true, evidence: tally }) }), { params: 'p' }),
+      input,
+    ),
+  );
+  assert.deepEqual([sampled.strength, sampled.method], ['sampled', 'sampled']);
 });
