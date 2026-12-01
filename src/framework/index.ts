@@ -252,12 +252,10 @@ export { insertAfter } from './strategy/editing.js';
 export { walk } from './strategy/editing.js';
 
 // ./strategy/interpreter.js
-export { StrategyExecutionError } from './strategy/interpreter.js';
 export { StrategyFault } from './strategy/interpreter.js';
 export { StrategyRejected } from './strategy/interpreter.js';
 export { execute } from './strategy/interpreter.js';
 export { executeOrThrow } from './strategy/interpreter.js';
-export { executeSync } from './strategy/interpreter.js';
 export { registerStrategyLeaf } from './strategy/interpreter.js';
 
 // ./strategy/ir.js

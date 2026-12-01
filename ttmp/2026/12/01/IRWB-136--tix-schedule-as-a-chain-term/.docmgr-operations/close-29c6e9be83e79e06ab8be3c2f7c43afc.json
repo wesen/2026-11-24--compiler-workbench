@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "0da42881c4a252653778ca7409b8fad63335df29b23c2db259f6cb5299c98643",
+  "request": {
+    "ticket": "IRWB-136",
+    "status": "complete",
+    "intent": "",
+    "entry": "Record CPU acceptance, byte identity, and the two unused barrel exports removed by the migration"
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-29c6e9be83e79e06ab8be3c2f7c43afc",
+    "state": "committed",
+    "created_at": "2026-12-01T14:10:29.080780177Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "9d709c1630b5e99b26871e400116575a5678830cd93286668b1d3a1b097c6ebc",
+      "index.md": "b5886ec22685c33717bc45a2e7880933aff6c68e041414b7bb7149afe16de8fa"
+    },
+    "after": {
+      "changelog.md": "0d0cf057008e4d48c46723f6af2454aa1b852ccd3375b1be6571decbc6cbf473",
+      "index.md": "dbd2b71132deb613a694ecaaac65823b772f7c752c8b3d2c91a2060cfb903d43"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "9d709c1630b5e99b26871e400116575a5678830cd93286668b1d3a1b097c6ebc",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMDEKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0wMQoKRG9jdW1lbnQgdGhlIGNoYWluIG1pZ3JhdGlvbiBhbmQgY2FwdHVyZSB0aGUgcHJlLWNoYW5nZSBzY2hlZHVsZSBkaWdlc3QgYW5kIGNlbnN1cwoKIyMgMjAyNi0xMi0wMQoKUnVuIGxlZ2FjeSBhbmQgZXhwbGljaXQgc2NoZWR1bGVzIHRocm91Z2ggb25lIGJvdW5kIGNoYWluIGFuZCByZWFkIHBhc3MgcmVzdWx0cyBmcm9tIGl0cyBjZXJ0aWZpY2F0ZQoKIyMgMjAyNi0xMi0wMQoKUmVjb3JkIENQVSBhY2NlcHRhbmNlLCBieXRlIGlkZW50aXR5LCBhbmQgdGhlIHR3byB1bnVzZWQgYmFycmVsIGV4cG9ydHMgcmVtb3ZlZCBieSB0aGUgbWlncmF0aW9uCg=="
+    },
+    {
+      "path": "index.md",
+      "before": "b5886ec22685c33717bc45a2e7880933aff6c68e041414b7bb7149afe16de8fa",
+      "after": "LS0tClRpdGxlOiBUaXggc2NoZWR1bGUgYXMgYSBjaGFpbiB0ZXJtClRpY2tldDogSVJXQi0xMzYKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIGNvbXBpbGVyCiAgICAtIHRlbnNvcgogICAgLSBhdXRvdHVuaW5nCkRvY1R5cGU6IGluZGV4CkludGVudDogbG9uZy10ZXJtCk93bmVyczogW10KUmVsYXRlZEZpbGVzOiBbXQpFeHRlcm5hbFNvdXJjZXM6IFtdClN1bW1hcnk6ICIiCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTAxVDA5OjEwOjI5LjA4MDcyNzY0NS0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBUaXggc2NoZWR1bGUgYXMgYSBjaGFpbiB0ZXJtCgojIyBPdmVydmlldwoKTGFuZSA3Qy0yIHJ1bnMgVGl4IHNjaGVkdWxpbmcgYXMgYSBjaGVja2VkIGNoYWluIHdoaWxlIHByZXNlcnZpbmcgdGhlIGVzdGFibGlzaGVkIENVREEgYW5kIFJWMzIgYmFzZWxpbmVzLgoKIyMgS2V5IExpbmtzCgotIFtEZXNpZ24gbm90ZV0oZGVzaWduLWRvYy8wMS1zY2hlZHVsZS10ZXJtLWRlc2lnbi5tZCkKLSBbRGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkKLSBbUmVwb3J0XShyZWZlcmVuY2UvMDItcmVwb3J0Lm1kKQoKLSAqKlJlbGF0ZWQgRmlsZXMqKjogU2VlIGZyb250bWF0dGVyIFJlbGF0ZWRGaWxlcyBmaWVsZAotICoqRXh0ZXJuYWwgU291cmNlcyoqOiBTZWUgZnJvbnRtYXR0ZXIgRXh0ZXJuYWxTb3VyY2VzIGZpZWxkCgojIyBTdGF0dXMKCkN1cnJlbnQgc3RhdHVzOiAqKmFjdGl2ZSoqCgojIyBUb3BpY3MKCi0gY29tcGlsZXIKLSB0ZW5zb3IKLSBhdXRvdHVuaW5nCgojIyBUYXNrcwoKU2VlIFt0YXNrcy5tZF0oLi90YXNrcy5tZCkgZm9yIHRoZSBjdXJyZW50IHRhc2sgbGlzdC4KCiMjIENoYW5nZWxvZwoKU2VlIFtjaGFuZ2Vsb2cubWRdKC4vY2hhbmdlbG9nLm1kKSBmb3IgcmVjZW50IGNoYW5nZXMgYW5kIGRlY2lzaW9ucy4KCiMjIFN0cnVjdHVyZQoKLSBkZXNpZ24vIC0gQXJjaGl0ZWN0dXJlIGFuZCBkZXNpZ24gZG9jdW1lbnRzCi0gcmVmZXJlbmNlLyAtIFByb21wdCBwYWNrcywgQVBJIGNvbnRyYWN0cywgY29udGV4dCBzdW1tYXJpZXMKLSBwbGF5Ym9va3MvIC0gQ29tbWFuZCBzZXF1ZW5jZXMgYW5kIHRlc3QgcHJvY2VkdXJlcwotIHNjcmlwdHMvIC0gVGVtcG9yYXJ5IGNvZGUgYW5kIHRvb2xpbmcKLSB2YXJpb3VzLyAtIFdvcmtpbmcgbm90ZXMgYW5kIHJlc2VhcmNoCi0gYXJjaGl2ZS8gLSBEZXByZWNhdGVkIG9yIHJlZmVyZW5jZS1vbmx5IGFydGlmYWN0cwo="
+    }
+  ]
+}
