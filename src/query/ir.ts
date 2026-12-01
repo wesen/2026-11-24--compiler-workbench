@@ -15,7 +15,7 @@ function validate(value: unknown): void {
     const fail = (id: string, message: string): never => {
       throw Error(`node ${id}: ${message}`);
     };
-    function visit(id: string): Map<string, ColumnType> {
+    function visit(id: string): Map<string, ColumnType | 'null'> {
       const n = q.nodes[id];
       if (!n) return fail(id, 'dangling input');
       if (active.has(id)) return fail(id, 'cycle');
@@ -31,7 +31,9 @@ function validate(value: unknown): void {
             return e.value === null
               ? 'null'
               : typeof e.value === 'number'
-                ? 'float'
+                ? Number.isSafeInteger(e.value)
+                  ? 'int'
+                  : 'float'
                 : typeof e.value === 'boolean'
                   ? 'bool'
                   : 'string';
@@ -84,16 +86,16 @@ function validate(value: unknown): void {
           predicate(n.cond);
           break;
         case 'project': {
-          const out = new Map<string, ColumnType>();
+          const out = new Map<string, ColumnType | 'null'>();
           for (const item of n.exprs) {
             const t = expr(item.expr);
-            out.set(item.id, t === 'null' ? 'string' : t);
+            out.set(item.id, t);
           }
           cols = out;
           break;
         }
         case 'aggregate': {
-          const out = new Map<string, ColumnType>();
+          const out = new Map<string, ColumnType | 'null'>();
           for (const group of n.group) {
             const t = cols.get(group);
             if (!t) return fail(id, `unproduced column ${group}`);
@@ -139,7 +141,8 @@ function validate(value: unknown): void {
     for (const c of q.output) {
       const t = output.get(c.id);
       if (!t) fail(q.root, `unproduced output column ${c.id}`);
-      if (t !== c.type && !(t === 'int' && c.type === 'float')) fail(q.root, `output type mismatch ${c.id}`);
+      if (t !== 'null' && t !== c.type && !(t === 'int' && c.type === 'float'))
+        fail(q.root, `output type mismatch ${c.id}`);
     }
   }
 }

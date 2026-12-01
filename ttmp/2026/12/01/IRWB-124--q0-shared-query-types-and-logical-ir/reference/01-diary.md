@@ -101,3 +101,34 @@ Review typing around NULL and aggregate output types when the binder is integrat
 
 ### Code review instructions
 Read `src/query/model.ts`, then `src/query/ir.ts`, then the tests. The design-first commit is 8774e58.
+
+## Step 3: Acceptance and literal typing
+
+The baseline oracle matched and the CPU test run exposed four sandbox failures. Their escalated retry passed. Review also exposed a literal typing issue, which I corrected and rechecked narrowly.
+
+### Prompt Context
+See step 1.
+
+### What I did
+Ran the requested CPU test files: 123 file passes, four file failures. Retried `node --test --test-reporter=tap tests/typed/format.test.mjs tests/typed/reference-check.test.mjs tests/workbench/candela.test.mjs tests/workbench/site.test.mjs` with escalation: 15 passed, one skipped. Ran the baseline check once: `no differences`. Ran all five Q1 executable probes; probe 05 measured five nested-loop/hash median ratios at 16×16 of 0.83, 0.81, 0.84, 0.79 and 0.82. Changed literal inference to preserve NULL and safe integral literals, then rebuilt, checked TypeScript and reran the three query tests successfully. `node tests/framework/c0-laws.test.mjs` reported 369 declarations and 192 public names.
+
+### Why
+NULL has no intrinsic column type and should remain compatible with an output's context. A safe integral literal can serve an integer column.
+
+### What worked
+The baseline matched, and the escalated retry passed. Framework files and the public barrel are unchanged, so the before and after counts match.
+
+### What didn't work
+The sandboxed full command reported `test failed` for `tests/typed/format.test.mjs`, `tests/typed/reference-check.test.mjs`, `tests/workbench/candela.test.mjs`, and `tests/workbench/site.test.mjs` without a detailed child diagnostic. `npm run format:check` reported pre-existing formatting warnings for `src/framework/core/data.ts`, `src/framework/ir/store.ts`, and `src/typed/candela-render.ts`; these are outside the lane.
+
+### What I learned
+The default sandbox test reporter reports per-file results; the escalated retry exposes individual tests. The full suite and oracle ran before the final localized literal inference fix, which affects query validation only; the focused tests and build were rerun after it.
+
+### What was tricky
+The guide's exact physical alias requires a type in a future lane and cannot compile in isolation.
+
+### What warrants a second pair of eyes
+Type inference and NULL handling should be exercised against Q-A's binder, especially integral floating-point literals, whose source spelling is absent from `Value`.
+
+### Code review instructions
+Review the literal inference and compare the report's test coverage with the validator conditions.
