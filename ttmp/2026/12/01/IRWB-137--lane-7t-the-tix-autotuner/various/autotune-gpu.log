@@ -1,0 +1,21 @@
+✔ softmax: the chosen unit is checked, every switch holds, and the records replay (130061.445472ms)
+ℹ tix.autotune.softmax.schedule: default (incumbent-not-beaten, 1 looks)
+ℹ tix.autotune.softmax.width.m: none (incumbent-not-beaten, 1 looks)
+ℹ tix.autotune.softmax.width.s: none (incumbent-not-beaten, 3 looks)
+ℹ tix.autotune.softmax.final: default (only-one-accepted, 0 looks)
+✔ attention: the chosen unit is checked, every switch holds, and the records replay (153814.666916ms)
+ℹ tix.autotune.attention.schedule: p:score|shift,e,z,weight,out (faster, 1 looks)
+ℹ tix.autotune.attention.width.score: none (incumbent-not-beaten, 1 looks)
+ℹ tix.autotune.attention.width.shift: shift^32 (faster, 1 looks)
+ℹ tix.autotune.attention.width.z: none (incumbent-not-beaten, 3 looks)
+ℹ tix.autotune.attention.width.out: none (incumbent-not-beaten, 1 looks)
+ℹ tix.autotune.attention.final: p:score|shift,e,z,weight,out+shift^32 (incumbent-not-beaten, 1 looks)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 284000.322813
+node --test tests/tensor/autotune-gpu.test.mjs  81.50s user 10.99s system 32% cpu 4:44.04 total

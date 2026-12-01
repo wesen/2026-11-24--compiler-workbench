@@ -221,3 +221,30 @@ then the brief's CPU acceptance.
 
 ### Code review instructions
 - `scripts/03-acceptance.mjs`; the table in `03-acceptance.reduced.out.txt`.
+
+## Step 5: the GPU test, once; the report
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** run `tests/tensor/autotune-gpu.test.mjs` once at the end, then report.
+**Inferred user intent:** the coordinator's merge run should hold no surprise.
+
+### What I did
+`node --test tests/tensor/autotune-gpu.test.mjs` (log `various/autotune-gpu.log`), alone on the GPU. Wrote
+`reference/02-report-lane-7t.md`.
+
+### What worked
+2 of 2 pass, 4 min 44 s. Softmax `[1024, 256]` (130 s): default everywhere. Attention `[256, 64]` (154 s): stage S
+`p:score|shift,e,z,weight,out` (faster, one look), `shift^32` (faster, one look), final kept the tuned unit; all
+switches `holds`; checked; replayed.
+
+### What I learned
+A second program where a partition beats the rule's grouping at a small shape: `out` (a contraction) in the block
+kernel with the row reductions, instead of a tiled kernel of its own.
+
+### What warrants a second pair of eyes
+The guide's acceptance item 3 expects the default to be left on layernorm and attention at full shapes; at reduced
+shapes attention left it through stage S, not only stage W. The full-shape run is the coordinator's.
+
+### Code review instructions
+`various/autotune-gpu.log`; the report.
