@@ -266,7 +266,8 @@ test('a fused product sum keeps its exact terms while a neighboring reduction st
     return y;
   }`);
   const { artifact } = applyTransformationSync(contractPass, program.current, {
-    inputs: { origin: program.origin, toleranceRule: 'running' },
+    origin: program.origin,
+    inputs: { toleranceRule: 'running' },
   });
   const p = planFusion(artifact.value.functions[0]);
   assert.deepEqual(p.termRefusals, [

@@ -25,12 +25,14 @@ const outcomeOf = (t, input, { ensures, outputId, params, ...ctx } = {}) => {
 
 const run = (p, pass, rule) =>
   applyTransformationSync(pass, p.current, {
-    inputs: { origin: p.origin, ...(rule ? { toleranceRule: rule } : {}) },
+    origin: p.origin,
+    inputs: { ...(rule ? { toleranceRule: rule } : {}) },
   });
 /** A transformation's candidate, prepared with its check owed (`pending`), for calling the gate directly. */
 const candidateOf = (pass, p, rule) =>
   applyTransformationSync(pass, p.current, {
-    inputs: { origin: p.origin, ...(rule ? { toleranceRule: rule } : {}) },
+    origin: p.origin,
+    inputs: { ...(rule ? { toleranceRule: rule } : {}) },
     pending: { reason: 'the candidate only; the gate is called directly below' },
   }).artifact;
 const gate = (p, rule) => meaningGate(p.origin, 'tolerance', rule ? { rule } : {});
@@ -61,13 +63,15 @@ test('the gate agrees on a legal split and differs on a mutant, under both rules
     // the application statuses the runner derives from those verdicts
     assert.equal(
       outcomeOf(splitPass, p.current, {
-        inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) },
+        origin: p.origin,
+        inputs: { ...(rule === 'running' ? { toleranceRule: rule } : {}) },
       }).status,
       'accepted',
     );
     assert.equal(
       outcomeOf(addsFour, p.current, {
-        inputs: { origin: p.origin, ...(rule === 'running' ? { toleranceRule: rule } : {}) },
+        origin: p.origin,
+        inputs: { ...(rule === 'running' ? { toleranceRule: rule } : {}) },
       }).status,
       'rejected',
     );
@@ -108,7 +112,8 @@ test('D5: no conclusive case is unknown under the running rule, a decided reject
   assert.equal(gateRunning.strength, 'sampled');
   // the application is undecided and publishes nothing; today's driver still throws the same error
   const outcome = outcomeOf(splitPass, p.current, {
-    inputs: { origin: p.origin, toleranceRule: 'running' },
+    origin: p.origin,
+    inputs: { toleranceRule: 'running' },
   });
   assert.equal(outcome.status, 'undecided');
   assert.equal(outcome.evidence.verdict, 'unknown');

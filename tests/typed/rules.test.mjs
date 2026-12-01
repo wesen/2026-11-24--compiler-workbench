@@ -58,7 +58,7 @@ async function compareOnCorpus(ids, alt) {
       for (const name of PIPELINES[pl]) {
         const pass = PASSES[name];
         const checked = { ...pass, obligations: { ...pass.obligations, ensures: [contract] } };
-        const r = await applyTransformation(checked, cur, { manager, inputs: { origin: r0 } });
+        const r = await applyTransformation(checked, cur, { manager, origin: r0 });
         if (alt[name]) {
           const got = sig(await applyTransformation(alt[name], cur, { manager: new AnalysisManager() }));
           compared++;

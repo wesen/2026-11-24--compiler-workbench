@@ -284,7 +284,7 @@ export function typedPass(spec: TypedPassSpec): TypedPass {
  *
  * IRWB-117 (lane 5E-2): the meaning check as an obligation (`differentialCheck`), on the application's origin and
  * candidate; its claim is `typed.optimization`, the id of the v6 contract it replaces, which `Program`'s step record
- * keys on. The origin is the application's (`options.origin`, else `inputs.origin`, else the input).
+ * keys on. The origin is the application's (`options.origin`, else the input).
  */
 export function optimizationContract(params: MeaningParams = {}) {
   return differentialCheck(

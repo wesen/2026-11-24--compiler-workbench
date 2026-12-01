@@ -225,7 +225,7 @@ export function composeCertificate(a: Certificate, b: Certificate): Certificate 
 }
 
 function* runChain(term: Term, input: Artifact, ctx: RunContext): Steps<ChainOutcome> {
-  const origin = ctx.origin ?? (ctx.inputs?.origin as Artifact | undefined) ?? input;
+  const origin = ctx.origin ?? input;
   const inputs = { ...ctx.inputs, origin };
   const fused = ctx.mode === 'fused';
   if (ctx.pending && ctx.store)

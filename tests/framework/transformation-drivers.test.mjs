@@ -61,12 +61,15 @@ test('Tix inline: the same revisions from both drivers, an explicit gate and opt
     const today = applyTransformationSync(
       {
         ...inlinePass,
-        obligations: { ...inlinePass.obligations, ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }] },
+        obligations: {
+          ...inlinePass.obligations,
+          ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }],
+        },
       },
       p.current,
     );
-    const sync = applyTransformationSync(inlinePass, p.current, { inputs: { origin: p.origin } });
-    const async_ = await applyTransformation(inlinePass, p.current, { inputs: { origin: p.origin } });
+    const sync = applyTransformationSync(inlinePass, p.current, { origin: p.origin });
+    const async_ = await applyTransformation(inlinePass, p.current, { origin: p.origin });
     assert.deepEqual(summary(sync), summary(today), name);
     assert.deepEqual(summary(async_), summary(today), name);
     assert.equal(T.optimizeTix(p, ['inline']).program.current.revision, sync.artifact.revision, name);
@@ -85,7 +88,9 @@ test('Tix inline: the same revisions from both drivers, an explicit gate and opt
 });
 
 test('Tix inline: the gate travels with the transformation, so a wrong candidate is rejected by both drivers', async () => {
-  const p = T.compileTix(readFileSync(new URL('../../corpus/tensor/attention/main.tix', import.meta.url), 'utf8'));
+  const p = T.compileTix(
+    readFileSync(new URL('../../corpus/tensor/attention/main.tix', import.meta.url), 'utf8'),
+  );
   // a transformation with inline's obligations whose `prepare` drops the last statement's producer chain
   const wrong = transformation({
     ...inlinePass,
@@ -101,15 +106,15 @@ test('Tix inline: the gate travels with the transformation, so a wrong candidate
     }),
   });
   const rejected = e => e instanceof PassError && e.code === 'contractRejected';
-  assert.throws(() => applyTransformationSync(wrong, p.current, { inputs: { origin: p.origin } }), rejected);
-  await assert.rejects(applyTransformation(wrong, p.current, { inputs: { origin: p.origin } }), rejected);
+  assert.throws(() => applyTransformationSync(wrong, p.current, { origin: p.origin }), rejected);
+  await assert.rejects(applyTransformation(wrong, p.current, { origin: p.origin }), rejected);
 });
 
 /** Typed's meaning check as a synchronous obligation: the specification of the contract's invariant, decided here. */
 const typedMeaning = params => ({
   id: 'typed.meaning-kept',
-  check({ candidate, inputs }) {
-    const evidence = runDifferential(differentialSpec(meaningKept(params)), { origin: inputs.origin, candidate });
+  check({ candidate, origin }) {
+    const evidence = runDifferential(differentialSpec(meaningKept(params)), { origin, candidate });
     return { ok: evidence.status === 'agree', reason: evidence.counterexamples[0]?.reason, evidence };
   },
 });
@@ -119,28 +124,39 @@ const records = manager =>
   manager
     .snapshot()
     .analyses.filter(a => NAMES.includes(a.analysis.id))
-    .map(a => [a.analysis.id, a.subject.revision, a.assurance, a.valid, a.assurance === 'checked' ? a.id : 'transfer'])
+    .map(a => [
+      a.analysis.id,
+      a.subject.revision,
+      a.assurance,
+      a.valid,
+      a.assurance === 'checked' ? a.id : 'transfer',
+    ])
     .sort();
 
 async function threeWays(p, input) {
-  const params = { inputs: p.inputs, count: 40, seed: 7, ...(p.options.entries ? { roots: p.options.entries } : {}) };
+  const params = {
+    inputs: p.inputs,
+    count: 40,
+    seed: 7,
+    ...(p.options.entries ? { roots: p.options.entries } : {}),
+  };
   const contract = optimizationContract(params);
   const managers = [new AnalysisManager(), new AnalysisManager(), new AnalysisManager()];
   const today = await applyTransformation(
     { ...strength, obligations: { ...strength.obligations, ensures: [contract] } },
     input,
-    { manager: managers[0], inputs: { origin: p.origin }, auditPreservation: true },
+    { manager: managers[0], origin: p.origin, auditPreservation: true },
   );
   const async_ = await applyTransformation(strength, input, {
     manager: managers[1],
     ensures: [contract],
-    inputs: { origin: p.origin },
+    origin: p.origin,
     auditPreservation: true,
   });
   const sync = applyTransformationSync(strength, input, {
     manager: managers[2],
     ensures: [typedMeaning(params)],
-    inputs: { origin: p.origin },
+    origin: p.origin,
     auditPreservation: true,
   });
   return { today, async_, sync, managers };
@@ -242,7 +258,8 @@ const cse = extra =>
       const ns = structuredClone(before.value.nodes);
       if (!ns.squareCopy) return;
       delete ns.squareCopy;
-      for (const n of Object.values(ns)) if (n.args) n.args = n.args.map(x => (x === 'squareCopy' ? 'square' : x));
+      for (const n of Object.values(ns))
+        if (n.args) n.args = n.args.map(x => (x === 'squareCopy' ? 'square' : x));
       return {
         native: { root: before.value.root, nodes: ns },
         correspondence: [{ from: ['square', 'squareCopy'], to: ['square'], relation: 'cse' }],
@@ -327,14 +344,21 @@ test('requires and eligible refuse before prepare; eligible reads facts; preserv
   };
   const illegal = message => e => e instanceof PassError && e.code === 'illegal' && message.test(e.message);
   const before = r0();
-  const small = counted({ eligible: ({ facts }) => ({ ok: facts.n > 100, reason: `only ${facts.n} nodes` }) });
+  const small = counted({
+    eligible: ({ facts }) => ({ ok: facts.n > 100, reason: `only ${facts.n} nodes` }),
+  });
   const needsOrigin = counted({
-    obligations: { requires: [{ id: 'has-origin', check: ({ inputs }) => ({ ok: !!inputs.origin, reason: 'no origin' }) }] },
+    obligations: {
+      requires: [{ id: 'has-origin', check: ({ inputs }) => ({ ok: !!inputs.origin, reason: 'no origin' }) }],
+    },
   });
   for (const apply of [applyTransformationSync, applyTransformation]) {
     const manager = new AnalysisManager();
     await assert.rejects(async () => apply(small, before, { manager }), illegal(/only \d+ nodes/));
-    await assert.rejects(async () => apply(needsOrigin, before, { manager }), illegal(/requires has-origin: no origin/));
+    await assert.rejects(
+      async () => apply(needsOrigin, before, { manager }),
+      illegal(/requires has-origin: no origin/),
+    );
     assert.equal(prepared, 0);
     const ok = await apply(needsOrigin, before, { manager, inputs: { origin: before } });
     assert.deepEqual(
@@ -388,5 +412,8 @@ test('an edit-style prepare gives the same revision as a native one under both d
   assert.equal((await applyTransformation(edit, before)).artifact.revision, expected);
   assert.equal(applyTransformationSync(edit, viaSync.artifact).changed, false);
   // The async driver also accepts the native prepare with a manager.
-  assert.equal((await applyTransformation(native, before, { manager: new AnalysisManager() })).artifact.revision, expected);
+  assert.equal(
+    (await applyTransformation(native, before, { manager: new AnalysisManager() })).artifact.revision,
+    expected,
+  );
 });

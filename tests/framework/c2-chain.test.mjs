@@ -372,7 +372,7 @@ test("9. one Outcome: the chain's accepted outcome records the application's obl
   const today = await outcomeOf(pass, p.head, {
     manager: await primed(pass, p.head),
     ensures: [contract],
-    inputs: { origin: p.origin },
+    origin: p.origin,
   });
   assert.equal(today.status, 'accepted');
   for (const mode of MODES) {
@@ -567,7 +567,7 @@ const blendOptimization = (pass, count) => {
   return {
     pass,
     input: p.head,
-    options: { inputs: { origin: p.origin } },
+    options: { origin: p.origin },
     also: [P.optimizationContract({ inputs: p.inputs, count, seed: 7 })],
   };
 };
@@ -729,24 +729,26 @@ test('the throwing drivers identify the transformation when pending is combined 
   assert.throws(() => applyTransformationSync(pass, r0(), options), expected);
 });
 
-test('a chain step reads both origin channels and receives the supplied inputs', () => {
+test('a chain step reads its origin from the origin option only, and receives the supplied inputs as given', () => {
   const input = r0();
   const origin = createArtifact(ExpressionIR, 'origin', exampleExpression());
   let seen;
   const pass = cse({
     obligations: { ensures: [{ id: 'c2.sees-origin', check: ctx => ((seen = ctx), { ok: true }) }] },
   });
-  for (const [options, inputs] of [
-    [{ origin }, {}],
-    [{ inputs: { origin } }, { origin }],
+  // IRWB-113 cleanup: an `origin` inside `inputs` is an input like any other, not the chain's origin; without the
+  // option the origin is the chain's input
+  for (const [options, inputs, expected] of [
+    [{ origin }, {}, origin],
+    [{ inputs: { origin } }, { origin }, input],
   ]) {
     // Exercise both bare and composed terms, since both prepare applications in the chain.
     for (const term of [step(pass), seq(attemptStep(pass))]) {
       const outcome = runSync(term, input, options);
       assert.equal(outcome.status, 'accepted');
-      assert.equal(seen.origin, origin);
+      assert.equal(seen.origin, expected);
       assert.deepEqual(seen.inputs, inputs);
-      assert.deepEqual(outcome.certificate.origin, { artifact: origin.id, revision: origin.revision });
+      assert.deepEqual(outcome.certificate.origin, { artifact: expected.id, revision: expected.revision });
     }
   }
 });

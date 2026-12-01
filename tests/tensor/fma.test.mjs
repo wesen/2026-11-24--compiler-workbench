@@ -18,7 +18,7 @@ const PROGRAMS = ['attention', 'conv2d', 'layernorm', 'matmul', 'mlp', 'softmax'
 const corpus = name => compileTix(fs.readFileSync(`corpus/tensor/${name}/main.tix`, 'utf8'));
 const same = (a, b) => Object.is(a, b) || (a !== a && b !== b);
 const apply = (p, pass, rule, current = p.current) =>
-  applyTransformationSync(pass, current, { inputs: { origin: p.origin, toleranceRule: rule } });
+  applyTransformationSync(pass, current, { origin: p.origin, inputs: { toleranceRule: rule } });
 const contracted = p => ({ origin: p.origin, current: apply(p, contractPass, 'running').artifact });
 const marks = fn => {
   let fma = 0,

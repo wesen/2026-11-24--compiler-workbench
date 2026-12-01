@@ -3,7 +3,6 @@
 //     on a toy and on Typed's meaning check (against the paired v6 contract `typed.optimization` was before IRWB-117
 //     deleted it, rebuilt here, and against `optimizationContract`, which is the check since then);
 //   - a check replays the verdicts its invariant memoized on the same ports (IRWB-117, from the 5E-1 review);
-//   - `coverage(req)` refuses and accepts as the manager's correspondence requirement does, with the same record;
 //   - `onUnavailable`: an executor whose promise rejects leaves its cases undecided, memoizes nothing, and makes the
 //     check `unknown` and the application `undecided`; the invariant path still rejects; faults still throw;
 //   - `tallyOf` finds a differential's tally at depth;
@@ -117,7 +116,7 @@ test('a differential check decides as its invariant on the same ports (Typed mea
     const apply = ensures =>
       outcomeOf(P.PASSES[pass], r0, {
         manager: new C.AnalysisManager(),
-        inputs: { origin: r0 },
+        origin: r0,
         ensures,
       });
     const viaContract = await apply([pairedContract(params)]);
@@ -234,98 +233,6 @@ const lowering = ({ empty = false, ensures = [], output } = {}) =>
     obligations: { ensures },
   });
 const r0 = () => C.createArtifact(L.ExpressionIR, 'e', L.exampleExpression());
-const requirement = coverage => ({
-  id: 'compiled',
-  from: 'program',
-  to: 'code',
-  relation: 'compiled-to',
-  coverage,
-});
-const coverageContract = coverage =>
-  C.defineTransformation({
-    id: `c5.coverage-${coverage}`,
-    version: '1',
-    description: 'only a correspondence requirement',
-    inputs: { program: L.ExpressionIR },
-    outputs: { code: StackIR },
-    correspondence: [requirement(coverage)],
-    ensures: [],
-  });
-
-// A mapping with no entry at all. The runner completes a producer's correspondence over both entity lists (every
-// unmapped entity becomes a removed or inserted entry), so a runner-built record is never empty in `checkCoverage`'s
-// sense; an empty one reaches a requirement only through a supplied correspondence (the option both forms take,
-// which the spanning check uses).
-const emptied = app => ({ ...app.correspondence, entries: [] });
-
-test("a coverage check refuses an empty mapping under nonempty, accepts it under partial, with the manager's record", async () => {
-  for (const coverage of ['nonempty', 'partial', 'source', 'target', 'both'])
-    for (const mapping of ['full', 'empty', 'empty producer list']) {
-      const option = mapping === 'empty' ? { correspondence: emptied } : {};
-      const t = ensures => lowering({ empty: mapping === 'empty producer list', ensures });
-      const manager = new C.AnalysisManager();
-      const viaContract = await outcomeOf(t([K.contractCheck(coverageContract(coverage), option)]), r0(), {
-        manager,
-      });
-      const check = K.coverage({
-        id: 'compiled',
-        relation: 'compiled-to',
-        coverage,
-        from: L.ExpressionIR,
-        to: StackIR,
-        ...option,
-      });
-      const viaCheck = await outcomeOf(t([check]), r0());
-      const label = `${coverage}, ${mapping}`;
-      assert.equal(viaCheck.status, viaContract.status, `${label}: the same decision`);
-      const contractEvidence = viaContract.obligations[0].check,
-        checkEvidence = viaCheck.obligations[0].check;
-      assert.equal(checkEvidence.claim, 'compiled');
-      assert.equal(checkEvidence.method, 'coverage');
-      assert.equal(checkEvidence.strength, 'proved');
-      if (viaContract.status === 'accepted') {
-        const record = manager
-          .snapshot()
-          .executions.at(-1)
-          .checks.find(c => c.phase === 'correspondence').evidence;
-        assert.deepEqual(checkEvidence.detail, record, `${label}: the record the manager validated`);
-        assert.equal(checkEvidence.verdict, 'holds');
-      } else {
-        assert.equal(checkEvidence.verdict, 'fails');
-        assert.equal(checkEvidence.reason, contractEvidence.reason, `${label}: the manager's message`);
-      }
-    }
-  // the brief's two cases, by name
-  const under = async coverage =>
-    (
-      await outcomeOf(
-        lowering({
-          ensures: [
-            K.coverage({
-              id: 'compiled',
-              relation: 'compiled-to',
-              coverage,
-              from: L.ExpressionIR,
-              to: StackIR,
-              correspondence: emptied,
-            }),
-          ],
-        }),
-        r0(),
-      )
-    ).status;
-  assert.equal(await under('nonempty'), 'rejected');
-  assert.equal(await under('partial'), 'accepted');
-  // the manager's message is the check's reason
-  const o = await outcomeOf(
-    lowering({
-      ensures: [K.coverage({ id: 'compiled', from: L.ExpressionIR, to: StackIR, correspondence: emptied })],
-    }),
-    r0(),
-  );
-  assert.equal(o.obligations[0].check.reason, 'Correspondence mapping is empty', 'nonempty by default');
-});
-
 test('correspondenceFailure answers what the manager throws, as a reason', () => {
   assert.equal(typeof IR.correspondenceFailure, 'function');
   const from = r0(),

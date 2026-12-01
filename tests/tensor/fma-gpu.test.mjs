@@ -14,7 +14,8 @@ const corpus = name =>
 const contract = (p, current = p.current) => ({
   origin: p.origin,
   current: applyTransformationSync(contractPass, current, {
-    inputs: { origin: p.origin, toleranceRule: 'running' },
+    origin: p.origin,
+    inputs: { toleranceRule: 'running' },
   }).artifact,
 });
 
@@ -22,7 +23,8 @@ test('the contracted corpus lowers exactly (fused kernels and one kernel per sta
   for (const name of ['attention', 'conv2d', 'layernorm', 'matmul', 'mlp']) {
     const p = corpus(name);
     const split = applyTransformationSync(splitPass, p.current, {
-      inputs: { origin: p.origin, toleranceRule: 'running' },
+      origin: p.origin,
+      inputs: { toleranceRule: 'running' },
     }).artifact;
     for (const program of [contract(p), contract(p, split)])
       for (const fuse of [true, false])

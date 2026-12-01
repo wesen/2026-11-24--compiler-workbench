@@ -213,7 +213,7 @@ export const tixMeaning: EnsuresCheck<Module, unknown> = {
   check({ before, candidate, relation, origin, inputs }) {
     // `inputs.toleranceRule` selects how a tolerance pass is judged (contract.ts); absent, the fixed bound
     const rule = inputs.toleranceRule as ToleranceRule | undefined;
-    return meaningGate((origin ?? inputs.origin) as Artifact<Module>, relation, { rule })(before, candidate);
+    return meaningGate(origin as Artifact<Module>, relation, { rule })(before, candidate);
   },
 };
 function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixPass {

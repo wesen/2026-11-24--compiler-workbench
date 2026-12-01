@@ -249,7 +249,7 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
     const result = await apply(strength, p.artifact(), {
       manager,
       ensures: [contract],
-      inputs: { origin: p.origin },
+      origin: p.origin,
       auditPreservation: true,
     });
     return { result, snapshot: JSON.parse(JSON.stringify(manager.snapshot())) };
@@ -277,7 +277,7 @@ function passByPass(program, names) {
   const steps = names.map(pass => {
     try {
       const r = applyTransformationSync(pass === 'inline' ? inlinePass : splitPass, current, {
-        inputs: { origin: program.origin },
+        origin: program.origin,
       });
       current = r.artifact;
       // IRWB-090-A: the steps carry each application's evidence, so the oracle does too

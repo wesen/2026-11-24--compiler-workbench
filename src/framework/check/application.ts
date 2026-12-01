@@ -11,7 +11,6 @@ import type {
 import { drive, wait, type Steps } from '../core/steps.js';
 import type { Artifact } from '../core/types.js';
 import type { EntityCorrespondence } from '../ir/index.js';
-import { correspondenceFailure, type Coverage } from '../ir/correspondence.js';
 import { discardEvidence, semanticCorrespondence } from '../passes/define-pass.js';
 import type {
   ApplicationInputs,
@@ -259,88 +258,6 @@ export function* contractSteps(
       detail: { execution: prepared.execution.id, status: prepared.execution.status },
     },
     prepared,
-  };
-}
-
-/**
- * A v6 contract as a check (`contractSteps`). `correspondence` overrides the application's (a spanning check that
- * has a cheaper equal one), and `bind` its ports.
- */
-export function contractCheck(
-  def: TransformationDefinition<any, any>,
-  options: {
-    readonly correspondence?: (app: Application<any, any>) => EntityCorrespondence;
-    /** The contract's ports; absent, the application's (`app.ports`). */
-    readonly bind?: (app: Application<any, any>) => ContractPorts;
-  } = {},
-): Check<Application<any, any>> {
-  return {
-    id: def.id,
-    version: def.version,
-    run: app =>
-      drive(
-        (function* (): Steps<Evidence> {
-          return (yield* contractSteps(def, app, options)).evidence;
-        })(),
-      ),
-  };
-}
-
-/** IRWB-116-A: a correspondence requirement, as a v6 contract states one, between an application's two artifacts. */
-interface CoverageRequirement {
-  /** The claim, and the record's id (a contract's requirement id: `covers`, `kernels`). */
-  readonly id: string;
-  /** The record's relation (default `semanticCorrespondence`'s). */
-  readonly relation?: string;
-  /** Default `nonempty`, as a contract's requirement. */
-  readonly coverage?: Coverage;
-  readonly from: IRType<any>;
-  readonly to: IRType<any>;
-  /** The correspondence to check (a spanning check's cheaper equal one); absent, the application's. */
-  readonly correspondence?: (app: Application<any, any>) => EntityCorrespondence;
-}
-
-/**
- * IRWB-116-A (lane 5E-1): a correspondence requirement as a check. The record is built as `contractSteps` builds it
- * for the manager (across IRs, restricted to the entities the two types declare), and judged by
- * `correspondenceFailure`, the manager's own validation: so the check refuses what the requirement refuses, with
- * the manager's message as its reason, and its `detail` is the record the manager would have kept. It decides the
- * claim for this pair of artifacts exactly: `proved`.
- */
-export function coverage(req: CoverageRequirement): Check<Application<any, any>> {
-  return {
-    id: req.id,
-    version: '1',
-    run(app) {
-      const c = req.correspondence?.(app) ?? app.correspondence;
-      const record = semanticCorrespondence(
-        c,
-        req.id,
-        req.relation,
-        app.cross
-          ? {
-              source: declaredEntities(req.from, app.before),
-              target: declaredEntities(req.to, app.candidate),
-            }
-          : undefined,
-      );
-      const failure = correspondenceFailure(
-        record,
-        app.before,
-        app.candidate,
-        { source: req.from, target: req.to },
-        req.coverage ?? 'nonempty',
-      );
-      return {
-        claim: req.id,
-        verdict: failure === undefined ? 'holds' : 'fails',
-        strength: 'proved',
-        method: 'coverage',
-        premises: [],
-        ...(failure !== undefined ? { reason: failure } : {}),
-        detail: record,
-      };
-    },
   };
 }
 

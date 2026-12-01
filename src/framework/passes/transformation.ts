@@ -541,7 +541,7 @@ export function* prepareApplication<S, N extends Needs, P>(
     step: t.id,
     before,
     candidate: after,
-    origin: options.origin ?? (inputs.origin as Artifact | undefined) ?? before,
+    origin: options.origin ?? before,
     relation: phase.claimed ?? t.claimed,
     spelling: t.relation,
     get correspondence() {

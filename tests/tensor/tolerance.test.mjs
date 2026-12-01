@@ -123,7 +123,8 @@ test('every corpus pass accepted under the fixed rule is accepted under the runn
       let current = p.current;
       for (const pass of passes)
         current = applyTransformationSync(pass === 'inline' ? inlinePass : splitPass, current, {
-          inputs: { origin: p.origin, toleranceRule: 'running' },
+          origin: p.origin,
+          inputs: { toleranceRule: 'running' },
         }).artifact;
       assert.equal(current.revision, optimizeTix(p, passes).program.current.revision, `${name} ${passes}`);
     }
@@ -168,7 +169,8 @@ test('non-finite references: a case the fixed rule does not sample is compared, 
   // either, so the published revisions are the same)
   const never = compileTix('fn f(x:f32[N,K]):f32[N]{y[i]=(sum(k)x[i,k])/(x[i,0]-x[i,0]);return y;}');
   const outcome = outcomeOf(splitPass, never.current, {
-    inputs: { origin: never.origin, toleranceRule: 'running' },
+    origin: never.origin,
+    inputs: { toleranceRule: 'running' },
   });
   assert.equal(outcome.status, 'undecided');
   assert.equal(outcome.evidence.verdict, 'unknown');

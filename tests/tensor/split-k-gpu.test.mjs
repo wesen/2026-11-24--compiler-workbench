@@ -11,11 +11,12 @@ import { checkSplitLowering, lowerSplitCuda } from '../../dist/tensor/split-lowe
 
 function split(text, width) {
   const p = compileTix(text);
-  const inputs = { origin: p.origin, toleranceRule: 'running' };
-  const k = applyTransformationSync(splitKPass, p.current, { params: { width }, inputs }).artifact;
+  const inputs = { toleranceRule: 'running' },
+    origin = p.origin;
+  const k = applyTransformationSync(splitKPass, p.current, { params: { width }, origin, inputs }).artifact;
   return {
     origin: p.origin,
-    current: applyTransformationSync(splitMaxPass, k, { params: { width }, inputs }).artifact,
+    current: applyTransformationSync(splitMaxPass, k, { params: { width }, origin, inputs }).artifact,
   };
 }
 const corpus = name => readFileSync(new URL(`../../corpus/tensor/${name}/main.tix`, import.meta.url), 'utf8');
