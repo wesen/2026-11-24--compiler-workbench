@@ -1,0 +1,7 @@
+sort stable  true
+JSON -0  [0,null,"NULL",true,10000000000000000,0.1]
+JSON Infinity  [null,null]
+code-unit order  true  true  false
+-0  true  false  zero
+bits of 0.1  3fb999999999999a  true
+order matters  0  1

@@ -1,0 +1,35 @@
+# Probe 02: relations for a query language
+
+## 1. what transformation() accepts as a relation
+relation: { kind: 'bag', observe: 'query.rows' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: { kind: 'equivalence', observe: 'query.rows', equivalence: 'bag' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: exact('query.bag')  (bag equality as equality of a bag observation)
+    -> {"kind":"exact","observe":"query.bag","anchor":"input"}
+relation: 'exact' (the string spelling): the observation defaults to the IR id
+    -> {"kind":"exact","observe":"probe.toy","anchor":"input"}
+
+## 2. composeRelation on the observations a query chain has
+exact('query.list') ; exact('query.bag')   (an ORDER BY query, then a bag-only rewrite)
+    -> undefined
+exact('query.bag') ; exact('query.list')
+    -> undefined
+exact('query.bag') ; within('query.bag', 'sum-reorder')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+within('query.bag', 'sum-reorder') ; exact('query.bag')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+exact('query.bag') ; { kind: 'bag', observe: 'query.bag' }  (an unknown kind after exact)
+    -> {"kind":"exact","observe":"query.bag","anchor":"input"}
+{ kind: 'bag', observe: 'query.bag' } ; exact('query.bag')  (an unknown kind, then exact)
+    -> {"kind":"bag","observe":"query.bag","anchor":"input"}
+exact('query.logical') ; exact('query.physical')  (default observations of a rewrite and a lowering)
+    -> undefined
+
+## 3. step() and the chain with a relation transformation() would refuse
+step(t, { relation: { kind: 'bag', ... } }).relation
+    -> {"kind":"bag","observe":"query.bag","anchor":"input"}
+runSync(seq(step(t, bag), step(t))): status accepted; certificate.relation {"kind":"bag","observe":"query.bag","anchor":"input"}
+  evidence holds/declared (all); parts probe.reverse:holds/declared/declared, probe.reverse:holds/declared/declared
+runSync(seq(step(t, exact list), step(t, exact bag))): certificate.relation undefined
+  (undefined: the chain cannot state that list equality implies bag equality)
