@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonical } from '../../dist/framework/core/data.js';
-import { createIRArtifact,openIR,traceEntity,composeCorrespondence } from '../../dist/framework/ir/index.js';
-import { AnalysisManager } from '../../dist/framework/contracts/index.js';
+import {
+  AnalysisManager,
+  canonical,
+  composeCorrespondence,
+  createIRArtifact,
+  openIR,
+  traceEntity,
+} from '../../dist/framework/index.js';
 import { matchAll } from '../../dist/labs/patterns.js';
 import { IR_LAB_DOMAINS,runIRLab,getIRLabAdapter,defaultIRLabSource,exampleExpression,expressionPolynomial,evaluateExpression,validateExpression,exampleScene,scenePlacements,exampleMesh,fanCheck,meshBoundaryError,exampleConstraints,constraintComponents,solveConstraints,rref,normalizedEquation,duplicateConstraintPattern,predicateRegistry,expressionContract,sceneContract,meshContract,constraintContract } from '../../dist/labs/index.js';
 

@@ -13,8 +13,7 @@ import { projectFiles } from '../../tools/corpus.mjs';
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const B = await import('../../dist/typed/backend/index.js');
-const { run, step } = await import('../../dist/framework/strategy/index.js');
-const { PassError } = await import('../../dist/framework/passes/index.js');
+const { PassError, run, step } = await import('../../dist/framework/index.js');
 const { checkedImage } = await import('../../dist/workbench/checked.js');
 
 /**

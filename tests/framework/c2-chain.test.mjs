@@ -32,7 +32,8 @@ const { AnalysisManager, createArtifact, defineAnalysis, FiniteNumber } = await 
 const { applyTransformation, applyTransformationSync, transformation } = await import(
   '../../dist/framework/passes/index.js'
 );
-const { IRStore } = await import('../../dist/framework/ir/index.js');
+// IRWB-121 (5P-2): the backend no longer re-exports `correspondencePairs` (decision 5P-5 (b))
+const { IRStore, correspondencePairs } = await import('../../dist/framework/ir/index.js');
 const { within } = await import('../../dist/framework/relation.js');
 const S = await import('../../dist/framework/strategy/index.js');
 const { run, runSync, seq, step, attemptStep } = S;
@@ -68,7 +69,7 @@ const primed = async (pass, input) => {
   for (const def of pass.obligations.preserves) await m.analyse(def, input);
   return m;
 };
-const pairs = c => [...B.correspondencePairs(c)].sort();
+const pairs = c => [...correspondencePairs(c)].sort();
 
 /** The toy same-IR transformation of c1-evidence: merge `squareCopy` into `square`. */
 const cse = extra =>

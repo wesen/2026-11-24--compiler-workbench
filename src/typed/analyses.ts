@@ -21,16 +21,19 @@
  * operand to all of them). The analysis manager therefore answers them with one query per function, keyed by the
  * function part's hash (parts.ts), and a pass that changed three functions recomputes three functions' facts.
  */
-import { separable, type Partition, type SubjectPart } from '../framework/contracts/analysis-manager.js';
-import { defineAnalysis, defineType } from '../framework/contracts/definitions.js';
-import type { AnalysisDefinition } from '../framework/contracts/types.js';
-import { canonical } from '../framework/core/data.js';
 import {
+  type AnalysisDefinition,
+  canonical,
   dataflow,
   type DataflowAnalysis,
   type DataflowResult,
+  defineAnalysis,
+  defineType,
   type FlowRegion,
-} from '../framework/dataflow/analysis.js';
+  type Partition,
+  separable,
+  type SubjectPart,
+} from '../framework/index.js';
 import { intervalLattice, mapLattice, setLattice, type Interval } from '../stdlib/lattice/lattices.js';
 import type { FlowGraph } from '../stdlib/flow/solve.js';
 import {

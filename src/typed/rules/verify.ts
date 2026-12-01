@@ -25,8 +25,7 @@
  * records of the older format (`RuleRecord`, five strengths), read as evidence by `fromRuleRecord`; the mapping is
  * stated there and in the lane's design note.
  */
-import type { Evidence, Verdict } from '../../framework/check/evidence.js';
-import { fingerprint } from '../../framework/core/data.js';
+import { type Evidence, fingerprint, type Verdict } from '../../framework/index.js';
 import {
   enumerateCases,
   exhaustiveCases,

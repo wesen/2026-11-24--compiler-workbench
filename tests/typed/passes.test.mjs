@@ -11,8 +11,7 @@ const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const { listing } = await import('../../dist/typed/listing.js');
 const { storeOf } = await import('../../dist/typed/ir.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyTransformation, PassError } = await import('../../dist/framework/passes/index.js');
+const { AnalysisManager, applyTransformation, PassError } = await import('../../dist/framework/index.js');
 const { TxError } = await import('../../dist/typed/tx.js');
 const { loopsAnalysis } = await import('../../dist/typed/analyses.js');
 

@@ -54,7 +54,7 @@ export async function engineFor(kind, { policy = 'kernel', head = null, unchecke
   if (kind === 'image') {
     const { lowerToImage, runImage } = await import('../dist/typed/backend/index.js');
     const { blocksAdapter } = await import('../dist/typed/ir.js');
-    const { createIRArtifact } = await import('../dist/framework/ir/index.js');
+    const { createIRArtifact } = await import('../dist/framework/index.js');
     const native = head
       ? JSON.parse(readFileSync(head, 'utf8'))
       : (await import('../dist/typed/lift.js'))

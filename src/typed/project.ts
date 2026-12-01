@@ -4,12 +4,17 @@
  * remaining `.typed` files in name order; they are concatenated (each ending in a newline) into one program whose
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
-import { attemptStep, run, seq, step } from '../framework/strategy/chain.js';
-import { orThrow } from '../framework/passes/outcome.js';
-import type { TransformationResult } from '../framework/passes/transformation.js';
-import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
-import type { Artifact } from '../framework/core/types.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
+import {
+  type AnalysisManager,
+  type Artifact,
+  attemptStep,
+  createIRArtifact,
+  orThrow,
+  run,
+  seq,
+  step,
+  type TransformationResult,
+} from '../framework/index.js';
 import type { ProgramInputs } from './evaluate.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';

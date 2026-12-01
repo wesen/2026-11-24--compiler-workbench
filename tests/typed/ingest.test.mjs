@@ -9,8 +9,7 @@ const { ingest, LiftError } = await import('../../dist/typed/lift.js');
 const { listing, lineage, linesOf } = await import('../../dist/typed/listing.js');
 const { Store } = await import('../../dist/typed/model.js');
 const { BlocksIR, blocksAdapter, rebuildBlocks, validateBlocks } = await import('../../dist/typed/ir.js');
-const { project, createIRArtifact, openIR, diff } = await import('../../dist/framework/ir/index.js');
-const { canonical } = await import('../../dist/framework/core/data.js');
+const { canonical, createIRArtifact, diff, openIR, project } = await import('../../dist/framework/index.js');
 
 const source = id => readFileSync(`corpus/projects/${id}/main.typed`, 'utf8');
 const projects = readdirSync('corpus/projects').filter(id => existsSync(`corpus/projects/${id}/main.typed`));

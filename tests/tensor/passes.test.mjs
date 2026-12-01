@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { compileTix, optimizeTix, runTix } from '../../dist/tensor/index.js';
 import { meaningGate } from '../../dist/tensor/contract.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/index.js';
 const checked = (p, pass, relation) => {
   const gate = meaningGate(p.origin, relation);
   return applyTransformationSync(

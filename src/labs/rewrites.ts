@@ -1,18 +1,21 @@
-import { canonical, immutable } from '../framework/core/data.js';
-import type { Artifact } from '../framework/core/types.js';
-import type {
-  EditOptions,
-  IREdit,
-  IRView,
-  RevisionRef,
-  EditResult,
-  IRVersionRef,
-} from '../framework/ir/types.js';
+import {
+  type Artifact,
+  canonical,
+  compareText,
+  type EditOptions,
+  type EditResult,
+  immutable,
+  type IREdit,
+  type IRReader,
+  type IRVersionRef,
+  type IRView,
+  readIR,
+  type RevisionRef,
+  syncFunction,
+  synchronous,
+} from '../framework/index.js';
 import { describePattern, orderedCandidates, PatternBudgetError, searchPattern } from './patterns.js';
 import type { PatternDescriptor, PatternInput, PatternMatch, PatternPredicateRegistry } from './patterns.js';
-import { compareText, syncFunction, synchronous } from '../framework/ir/common.js';
-import { readIR } from '../framework/ir/readers.js';
-import type { IRReader } from '../framework/ir/readers.js';
 export type RewriteGuardResult =
   | boolean
   | {

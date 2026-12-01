@@ -20,9 +20,7 @@ const { tableBody } = await import('../../dist/typed/rules/compile.js');
 const { rule, ruleSet, op, v, c, ruleText, patternVars } = await import('../../dist/typed/rules/form.js');
 const { rulesListing, RULE_SETS } = await import('../../dist/typed/rules/listing.js');
 const { binop, F32_EDGES } = await import('../../dist/typed/evaluate.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyTransformation } = await import('../../dist/framework/passes/index.js');
-const { canonical } = await import('../../dist/framework/core/data.js');
+const { AnalysisManager, applyTransformation, canonical } = await import('../../dist/framework/index.js');
 
 const FULL = process.env.IRWB_FULL === '1';
 const SUBSET = [

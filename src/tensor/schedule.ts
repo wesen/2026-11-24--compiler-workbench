@@ -9,17 +9,18 @@
 //     variant at launch (`select`).
 // IRWB-057: a schedule starts as stage 2's one kernel per statement and is changed by two transformations, each
 // taking a plan as its parameter (K6, below): `fusePass` (the grouping) and `loopsPass` (the loop nests).
-import { defineIR, type CheckResult } from '../framework/contracts/index.js';
 import {
-  defineAdapter,
+  type Artifact,
+  canonical,
+  type CheckResult,
   type CorrespondenceEntry,
+  createIRArtifact,
+  decision,
+  defineAdapter,
+  defineIR,
   type IREntity,
   type IRRelation,
-} from '../framework/ir/index.js';
-import { decision } from '../framework/passes/index.js';
-import { createIRArtifact } from '../framework/ir/index.js';
-import { canonical } from '../framework/core/data.js';
-import type { Artifact } from '../framework/core/types.js';
+} from '../framework/index.js';
 import { distanceVector } from '../stdlib/affine/distances.js';
 import { direction, orderViolation, stripMine, type Direction } from '../stdlib/affine/directions.js';
 import {

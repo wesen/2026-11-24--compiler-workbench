@@ -1,6 +1,5 @@
 /** Run after building: node dist/conformance/01-runtime.js */
-import { QueryRuntime } from '../framework/core/runtime.js';
-import { assert, task, type Task } from '../framework/core/types.js';
+import { assert, QueryRuntime, task, type Task } from '../framework/index.js';
 
 interface Scalar {
   value: number;

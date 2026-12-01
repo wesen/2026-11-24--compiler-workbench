@@ -8,11 +8,16 @@
  * new revision is published. Correspondence between the revisions comes from the origin records the transaction
  * wrote and from the `because` of each removal, so `why` can walk any entity back to the front end.
  */
-import { differentialCheck } from '../framework/contracts/differential.js';
-import type { Artifact } from '../framework/core/types.js';
-import type { CorrespondenceEntry } from '../framework/ir/types.js';
-import { transformation, type Transformation } from '../framework/passes/transformation.js';
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import {
+  type Artifact,
+  type CorrespondenceEntry,
+  type DataflowResult,
+  type DerivationStep,
+  differentialCheck,
+  makeDerivation,
+  transformation,
+  type Transformation,
+} from '../framework/index.js';
 import {
   ANALYSES,
   domView,
@@ -33,7 +38,6 @@ import {
 import { F32_OPERANDS, F32_RESULT } from './f32.js';
 import { BlocksIR, blocksAdapter, blocksEntities, entityIdSet } from './ir.js';
 import { hash, meaningKept, type MeaningParams } from './evaluate.js';
-import { makeDerivation, type DerivationStep } from '../framework/ir/derivation.js';
 import { tableBody } from './rules/compile.js';
 import { FOLD_RULES } from './rules/fold.js';
 import { SIMPLIFY_RULES } from './rules/simplify.js';

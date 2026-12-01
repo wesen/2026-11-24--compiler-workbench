@@ -1,13 +1,14 @@
 import {
+  type Artifact,
+  declared,
   differential,
   differentialSpec,
+  type Evidence,
+  fromDifferential,
+  type Relation,
   runDifferential,
   seededRandom,
-} from '../framework/contracts/index.js';
-import { fromDifferential } from '../framework/check/application.js';
-import { declared, type Evidence } from '../framework/check/evidence.js';
-import type { Artifact } from '../framework/core/types.js';
-import type { Relation } from '../framework/passes/transformation.js';
+} from '../framework/index.js';
 import { evaluate, OutsideSample, size, type BufferValue } from './evaluate.js';
 import type { CudaInputs } from './cuda-runtime.js';
 import { TixIR } from './ir.js';

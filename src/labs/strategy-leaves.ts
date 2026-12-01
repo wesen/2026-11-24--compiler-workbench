@@ -7,16 +7,16 @@
  * Importing this module registers both kinds once per process. A plan that contains them validates and runs only
  * after that import. The kind names and plan JSON are the ones the framework used before the move.
  */
-import { immutable } from '../framework/core/data.js';
 import {
-  StrategyFault,
-  StrategyRejected,
-  registerStrategyLeaf,
   type AlgorithmRef,
   type CallOptions,
+  immutable,
   type NodeBase,
+  registerStrategyLeaf,
+  StrategyFault,
+  StrategyRejected,
   type Template,
-} from '../framework/strategy/index.js';
+} from '../framework/index.js';
 
 interface VerifyNode extends NodeBase, CallOptions {
   readonly kind: 'verify';

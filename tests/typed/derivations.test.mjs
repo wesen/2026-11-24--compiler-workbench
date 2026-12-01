@@ -9,13 +9,16 @@ await installVendor();
 const { Program } = await import('../../dist/typed/program.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { PIPELINES, revisionCorrespondence } = await import('../../dist/typed/passes.js');
-const { correspondenceFromDerivation, inPlaceInput, locality, validateDerivation } = await import(
-  '../../dist/framework/ir/derivation.js'
-);
-const { makeCorrespondence } = await import('../../dist/framework/ir/correspondence.js');
-const { canonical } = await import('../../dist/framework/core/data.js');
+const {
+  applyTransformationSync,
+  canonical,
+  correspondenceFromDerivation,
+  inPlaceInput,
+  locality,
+  makeCorrespondence,
+  validateDerivation,
+} = await import('../../dist/framework/index.js');
 const T = await import('../../dist/tensor/index.js');
-const { applyTransformationSync } = await import('../../dist/framework/passes/index.js');
 const { inlinePass, mergedInto } = await import('../../dist/tensor/passes.js');
 
 const open = id => Program.fromProject(projectSource(id, projectFiles(id)));

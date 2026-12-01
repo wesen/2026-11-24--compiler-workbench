@@ -1,27 +1,29 @@
 import {
   AnalysisManager,
+  type Artifact,
+  composeCertificate,
+  composeCorrespondence,
+  type Correspondence,
+  type CorrespondenceEntry,
   createArtifact,
+  createIRArtifact,
+  type CrossResult,
+  type Decided,
+  defineAdapter,
   defineIR,
   defineType,
   differential,
   differentialCheck,
-  type Correspondence,
-  type Decided,
-} from '../framework/contracts/index.js';
-import type { Artifact } from '../framework/core/types.js';
-import {
-  composeCorrespondence,
-  createIRArtifact,
-  defineAdapter,
+  type IREntity,
   makeCorrespondence,
   openIR,
-  type CorrespondenceEntry,
-  type IREntity,
-} from '../framework/ir/index.js';
-import { transformation, type CrossResult } from '../framework/passes/index.js';
-import type { Outcome } from '../framework/passes/outcome.js';
-import { tallyOf } from '../framework/check/application.js';
-import { composeCertificate, run, step, type RunContext } from '../framework/strategy/chain.js';
+  type Outcome,
+  run,
+  type RunContext,
+  step,
+  tallyOf,
+  transformation,
+} from '../framework/index.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';

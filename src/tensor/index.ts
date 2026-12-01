@@ -1,21 +1,19 @@
-import type { DifferentialEvidence } from '../framework/contracts/index.js';
-import type { Evidence } from '../framework/check/evidence.js';
-import type { Artifact } from '../framework/core/types.js';
-import { createIRArtifact } from '../framework/ir/index.js';
 import {
   applyTransformationSync,
-  orThrow,
-  type Transformation,
-  type TransformationResult,
-} from '../framework/passes/index.js';
-import {
+  type Artifact,
   attemptStep,
+  type Certificate,
   composeCertificate,
+  createIRArtifact,
+  type DifferentialEvidence,
+  type Evidence,
+  orThrow,
   passAlgorithm,
   runSync,
   seq,
-  type Certificate,
-} from '../framework/strategy/index.js';
+  type Transformation,
+  type TransformationResult,
+} from '../framework/index.js';
 import { evaluate, type Inputs, type Precision, type BufferValue } from './evaluate.js';
 import { adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';

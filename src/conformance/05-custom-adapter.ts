@@ -1,7 +1,5 @@
 /** A fifth tutorial: introduce a native representation without changing the engine. */
-import { assert } from '../framework/core/types.js';
-import { defineAdapter, createIRArtifact, openIR } from '../framework/ir/index.js';
-import type { IREntity } from '../framework/ir/index.js';
+import { assert, createIRArtifact, defineAdapter, type IREntity, openIR } from '../framework/index.js';
 
 interface SphereSet {
   spheres: Record<string, { radius: number }>;

@@ -1,16 +1,17 @@
 /** Semantic contracts remain domain-owned; generic edits are only structural candidates. */
-import { canonical } from '../framework/core/data.js';
 import {
+  canonical,
+  type CheckResult,
   CheckResultType,
-  FiniteNumber,
-  JsonValue,
   defineAnalysis,
   defineInvariant,
   defineProperty,
   defineTransformation,
-} from '../framework/contracts/index.js';
+  FiniteNumber,
+  type IRType,
+  JsonValue,
+} from '../framework/index.js';
 import { defineObjective } from './objectives.js';
-import type { IRType, CheckResult } from '../framework/contracts/index.js';
 import {
   ExpressionIR,
   expressionPolynomial,

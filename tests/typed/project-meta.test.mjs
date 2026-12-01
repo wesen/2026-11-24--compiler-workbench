@@ -6,7 +6,7 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 await installVendor();
 const { Program } = await import('../../dist/typed/program.js');
 const { projectSource, ingestProject, runPipeline } = await import('../../dist/typed/project.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager } = await import('../../dist/framework/index.js');
 
 // A frame array makes the default (Wasm inspection) ingest fail with "unknown tape opcode 252".
 const MAIN = `function sumTo(n: i32): i32 {

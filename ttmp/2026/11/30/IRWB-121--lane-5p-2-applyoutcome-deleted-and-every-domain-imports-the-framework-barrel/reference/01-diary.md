@@ -231,3 +231,132 @@ throwing alias's result or error), and to drop only the comparisons against the 
 `git show <this commit> -- src/framework tests tools` and read the eight helpers first; each is the same three
 lines. Then check the two trimmed tests against the reasoning above. The baselines were run after `npm run
 build` at this state.
+
+## Step 3 — Part 2: probes on the merged tree, the barrel's domain-test group, and a scripted rewrite that needed three fixes
+
+Part 2 is implemented: the barrel carries the eight names only domain tests use, every file outside `src/framework`
+reaches the framework through one declaration from it, `typed/backend/index.ts` no longer re-exports framework
+names, both `public-api` tests are live, and the suites, `tsc`, the site build and the oracle are green.
+
+### What I did
+
+1. Copied IRWB-113's probes 02 and 04 into this ticket as `scripts/01-barrel-inventory.mjs` and
+   `scripts/02-barrel-draft.mjs`, retargeting their output paths at this ticket (they write into the coupling
+   ticket's `various/` otherwise) and pointing them at the checkout's prettier (this worktree has no
+   `node_modules`). Result on the merged tree: **1,413 bindings from 162 files, 220 symbols, 184 imported by a
+   domain area (107 values + 77 types), 36 only by tests, 0 unresolved**; one collision left (`diff`:
+   `ir/diff` / `strategy/editing`), which 5P-1 resolved as `diffPlans`. Probe 04's draft has 184 names in 168
+   formatted lines, and estimates 452 → 495 framework import lines over 74 non-test files.
+
+2. Compared the draft's name set with the committed barrel: **identical, all 183 unique names** (184 lines, one
+   per name). Regeneration therefore came to nothing except the group rule R2 needs; the one-name-per-line style
+   of 5P-1 is kept (the probe's draft puts a module's names on one line, which is neither the brief's rule nor
+   reviewable per name).
+
+3. Added the eight names only domain tests import to `src/framework/index.ts` in a commented group
+   "used by domain tests": `PassError`, `semanticCorrespondence` (`passes/define-pass.js`), `isCross`
+   (`passes/transformation.js`), `deserializeIR`, `project` (`ir/adapters.js`), `correspondenceFromDerivation`,
+   `validateDerivation` (`ir/derivation.js`), `attempt` (`strategy/builders.js`). Barrel: 184 → **192** names.
+   The three differential measurement hooks are *not* added: the rewrite sends them to
+   `dist/framework/contracts/differential.js`, the one allow-listed path.
+
+4. Deleted `typed/backend/index.ts`'s re-export of `correspondencePairs` and `traceBack` (decision 5P-5 (b)) and
+   left a comment saying where they went; `backend-chain.test.mjs` now imports `correspondencePairs` from the
+   barrel.
+
+5. Wrote `scripts/03-rewrite-imports.mjs`: a TypeScript-checker-driven rewrite (not a regular expression) for
+   `src/typed`, `src/tensor`, `src/workbench`, `src/labs`, `src/conformance`, `tools/`, `site-src/engine-worker.js`
+   and the domain tests. It resolves each imported name to its declaration, looks the declaration up in the
+   barrel's export list, and emits one declaration per file (`import { a, type B }`, `import type { … }` when every
+   name is a type, `public as local` for the one aliased name); it expands the two namespace imports and the two
+   dynamic namespaces to named imports, rewrites `S.foo` → `foo`, merges a file's top-level dynamic imports into
+   one, and sends the three hooks to the allow-listed module. **130 files rewritten, 0 unresolved.**
+
+6. Flipped both `todo: '5P-2'` tests in `tests/framework/public-api.test.mjs`; the third test's input set gained
+   `tests/typed`, `tests/tensor`, `tests/workbench`, `tests/labs`, because under R2 the barrel also carries the
+   domain-test group (without it the test compares the barrel against a smaller set and fails).
+
+7. Ran `npm run check`, `npm run build`, every CPU suite, the oracle, `npm run format:check` and
+   `node tools/build-site.mjs`; wrote `scripts/04-import-lines.mjs` to measure the import lines and declarations
+   before and after from `git show HEAD:<file>`.
+
+### Why
+
+The brief's part 2 and decision 5P-5 (b); rule R2 keeps the barrel meaningful (a user's API plus a small, named
+concession to domain tests) while the framework's own tests stay white-box.
+
+### What worked
+
+- The checker-driven script: every name resolved to exactly one public spelling, so `tsc` was clean on the first
+  full run and stayed clean after each fix.
+- The suites: `node --test tests/framework/*.test.mjs` 292 pass / 0 fail; `tests/typed` 274 pass / 0 fail / 2 skipped;
+  `tests/tensor` (non-GPU) 110 / 0; `tests/workbench` 35 / 0 / 1 skipped; `tests/labs` 73 / 0; `tests/stdlib`
+  93 / 0.
+- The oracle after part 2: `no differences`, `timing: inline on attention 0.562 -> 0.719 ms per application`.
+- `npm run format:check` reports only the three files that were already unformatted at `cae92ec`
+  (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`; verified by piping
+  `git show HEAD:<file>` through prettier).
+
+### What didn't work
+
+- **The shared barrel record was mutated.** The first dry run wrote `import { type AnalysisManager, … }` into a
+  `.mjs` file, and prettier refused the file:
+
+```
+[error] tests/tensor/fusion.test.mjs: SyntaxError: Unexpected token, expected "," (5:15)
+[error] >  5 | import { type AnalysisManager, applyTransformationSync, run, tallyOf } from '../../dist/framework/index.js';
+```
+
+  Cause: `add()` stored the barrel's own record object and one file's `import type` wrote `typeOnly: true` into
+  it, so every later file saw `AnalysisManager` as a type. Fix: copy the record instead of mutating it.
+- **A dynamic namespace's expanded names were not declared**, found by the typed suite:
+  `ReferenceError: AnalysisManager is not defined` at `tests/typed/parallel.test.mjs:29`. Fix: a
+  `const X = await import('<framework module>')` is replaced *in place* by the destructuring of the names its
+  property accesses became (barrel names and hooks separately), so the file's load order does not change.
+- **The whole-file prettier pass reformatted files that were never prettier-formatted** (`site-src/engine-worker.js`
+  gained three unrelated wrapped lines). Fix: only `src/**` files are formatted whole (they are prettier-clean
+  before, `format:check` guarantees it); elsewhere only the declarations the script writes are formatted.
+- **The merge of dynamic imports compared the wrong node.** `entry.declaration.parent?.parent?.parent` is the
+  `SourceFile`, not the `VariableStatement`, so the first merge attempt did nothing (four `await import` lines
+  stayed in `tests/typed/lowering.test.mjs`). Fix: two `parent`s, and `tests/typed/lowering.test.mjs` now has one
+  declaration of 13 names.
+- **The backend's removed re-export had a third reader**, `tests/framework/c0-laws.test.mjs`
+  (`TypeError: B.correspondencePairs is not a function`), and `tests/typed/backend-steps.test.mjs` had a second.
+  Both are updated: the framework test imports `correspondencePairs` from `dist/framework/ir/index.js` (white-box,
+  rule R2), the domain test from the barrel.
+
+### What I learned
+
+- `runChain` gives a *step's* application `inputs: ctx.inputs` unchanged and the origin-enriched bag only to a
+  `spanning` application — the guide's M2 is narrower than its text reads.
+- The barrel and the merged tree had not drifted: 5D and 5E kept it exact, so "regenerate" was a verification,
+  and the only real addition is R2's group.
+- A namespace import cannot survive R2: the third `public-api` test compares *named* import lists, so a namespace
+  would make the barrel's names look unused. Four files therefore had to expand (`tests/labs/effects-objectives`,
+  `tests/labs/strategy-leaves`, `tests/typed/meaning-memo`, `tests/typed/parallel`).
+
+### What was tricky
+
+- Deciding what "one declaration per file" means for `await import('…/framework/…')`: the brief names the path
+  change for tools. I kept a dynamic import that sits inside a function (two files: `tests/typed/candela.test.mjs`,
+  `tests/workbench`-style helpers, `tests/typed/outcome-consumers.test.mjs`) and merged the top-level ones, so no
+  lazy load became eager.
+- `localFor()`: the labs test declares `const plan = …` and expands `S.plan`, so the imported name is aliased
+  `plan as frameworkPlan` instead of shadowing the file's own helper.
+
+### What warrants a second pair of eyes
+
+- The four namespace expansions: the property accesses became bare names, which is a change *inside* the file
+  body, not only in import lines. It is the only way to satisfy the third test, but a reviewer should read those
+  four files rather than trust the script.
+- The third `public-api` test's widened input set: it now enforces "the barrel is exactly what the domains **and
+  the domain tests** import".
+- The eight names in the domain-test group: is `semanticCorrespondence` (a helper `contractSteps` used to call)
+  really the API a domain test should see, or should the two Tix tests build the record another way? It is the
+  name the tests already used; the group is the honest place for it.
+
+### Code review instructions
+
+`git show <this commit> --stat` first (135 files); then read `scripts/03-rewrite-imports.mjs` (it is the change),
+then `src/framework/index.ts`'s new group, then the four namespace-expanded tests. The rewrite is mechanical, so
+the risk is concentrated in the script's exceptions, which section 3 of the design note lists.

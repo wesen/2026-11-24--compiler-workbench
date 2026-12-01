@@ -13,16 +13,16 @@
  * is an attribute (a list of typed.blocks ids). `imageCorrespondence` turns it into a v6 correspondence between
  * the typed.blocks revision and the image.
  */
-import { defineIR } from '../../framework/contracts/definitions.js';
-import type { Artifact } from '../../framework/core/types.js';
-import { defineAdapter } from '../../framework/ir/adapters.js';
-import { makeCorrespondence } from '../../framework/ir/correspondence.js';
-import type {
-  CorrespondenceEntry,
-  EntityCorrespondence,
-  IREntity,
-  IRRelation,
-} from '../../framework/ir/types.js';
+import {
+  type Artifact,
+  type CorrespondenceEntry,
+  defineAdapter,
+  defineIR,
+  type EntityCorrespondence,
+  type IREntity,
+  type IRRelation,
+  makeCorrespondence,
+} from '../../framework/index.js';
 import { blocksEntities } from '../ir.js';
 import type { TypedBlocks } from '../model.js';
 import { fail } from './errors.js';

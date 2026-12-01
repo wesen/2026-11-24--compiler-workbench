@@ -14,8 +14,7 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 import { symbolicPlants } from './select-symbolic-plants.mjs';
 
 await installVendor();
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
+const { AnalysisManager, createIRArtifact } = await import('../../dist/framework/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const { livenessAnalysis, rangesAnalysis } = await import('../../dist/typed/analyses.js');

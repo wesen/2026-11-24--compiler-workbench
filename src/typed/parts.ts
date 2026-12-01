@@ -21,8 +21,7 @@
  * (inline, dfe, the mutation harness) reads it instead of walking statement trees, and `callGraphOf` gives the same
  * graph over a working store, where a value record names its function by id.
  */
-import { canonical, immutable, isCanonical } from '../framework/core/data.js';
-import { sha256Parts } from '../framework/core/sha256.js';
+import { canonical, immutable, isCanonical, sha256Parts } from '../framework/index.js';
 import type { BlockRec, Entity, FnRec, OpRec, StmtRec, Store, TypedBlocks, ValueRec } from './model.js';
 
 export interface FunctionPart {

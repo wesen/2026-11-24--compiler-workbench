@@ -4,16 +4,18 @@
  * order, labels resolved, and every instruction encoded with every entry known. A port of Compiler Workbench's
  * backend.js `finish` and `compileAt`, producing the native value of `rv32.image` instead of store entities.
  */
-import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
-import type { Artifact } from '../../framework/core/types.js';
-import type { DataflowResult } from '../../framework/dataflow/analysis.js';
-import type { EntityCorrespondence, IRStore } from '../../framework/ir/index.js';
 import {
-  transformation,
+  type AnalysisManager,
+  applyTransformation,
+  applyTransformationSync,
+  type Artifact,
   type CrossTransformation,
+  type DataflowResult,
+  type EntityCorrespondence,
+  type IRStore,
+  transformation,
   type TransformationResult,
-} from '../../framework/passes/transformation.js';
-import { applyTransformation, applyTransformationSync } from '../../framework/strategy/chain.js';
+} from '../../framework/index.js';
 import { livenessAnalysis, liveView, rangesAnalysis, rangeView } from '../analyses.js';
 import { BlocksIR, blocksAdapter, storeOf } from '../ir.js';
 import { typeClass, type Store, type TypedBlocks, type WorkFn } from '../model.js';

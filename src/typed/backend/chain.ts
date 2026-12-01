@@ -13,22 +13,24 @@
  * is attempted with the default tolerance: when no function chose it, it is skipped; when its check refuses, the run
  * is rejected in either mode. A refusal is `StepRejected`, read off the outcome and its certificate.
  */
-import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
-import { tallyOf } from '../../framework/check/application.js';
-import type { Artifact } from '../../framework/core/types.js';
-import { traceBack, type EntityCorrespondence, type IRStore } from '../../framework/ir/index.js';
-import type { Outcome } from '../../framework/passes/outcome.js';
-import type { TransformationResult } from '../../framework/passes/transformation.js';
-import { exact } from '../../framework/relation.js';
 import {
+  type AnalysisManager,
+  type Artifact,
   attemptStep,
+  type Certificate,
+  type EntityCorrespondence,
+  exact,
+  type IRStore,
+  type Outcome,
   run,
   seq,
+  type SeqTerm,
   spanning,
   step,
-  type Certificate,
-  type SeqTerm,
-} from '../../framework/strategy/chain.js';
+  tallyOf,
+  traceBack,
+  type TransformationResult,
+} from '../../framework/index.js';
 import { storeOf } from '../ir.js';
 import type { TypedBlocks } from '../model.js';
 import type { Lowered } from './compile.js';

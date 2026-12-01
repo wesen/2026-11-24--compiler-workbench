@@ -1,8 +1,14 @@
-import type { Artifact } from '../framework/core/types.js';
-import { relationOf } from '../framework/relation.js';
-import { step } from '../framework/strategy/chain.js';
-import { transformation, type EnsuresCheck, type Transformation } from '../framework/passes/index.js';
-import { makeDerivation, type Derivation, type DerivationStep } from '../framework/ir/derivation.js';
+import {
+  type Artifact,
+  type Derivation,
+  type DerivationStep,
+  type EnsuresCheck,
+  makeDerivation,
+  relationOf,
+  step,
+  transformation,
+  type Transformation,
+} from '../framework/index.js';
 import {
   indexRules as termIndexRules,
   type Bindings,

@@ -179,6 +179,8 @@ test(
     const { projectSource } = await import('../../dist/typed/project.js');
     const { Program } = await import('../../dist/typed/program.js');
     const B = await import('../../dist/typed/backend/index.js');
+    // IRWB-121 (5P-2): the backend no longer re-exports a framework name (decision 5P-5 (b))
+    const { correspondencePairs } = await import('../../dist/framework/ir/index.js');
     for (const id of projectIds().slice(0, 3)) {
       const blocks = Program.fromProject(projectSource(id, projectFiles(id))).artifact();
       const chain = B.backendTerm({});
@@ -192,8 +194,8 @@ test(
       );
       assert.equal(fused.result.artifact.revision, stepwise.result.artifact.revision, `${id}: same artifact`);
       assert.deepEqual(
-        B.correspondencePairs(fused.certificate.correspondence),
-        B.correspondencePairs(stepwise.certificate.correspondence),
+        correspondencePairs(fused.certificate.correspondence),
+        correspondencePairs(stepwise.certificate.correspondence),
         `${id}: same pairs`,
       );
       assert.deepEqual(

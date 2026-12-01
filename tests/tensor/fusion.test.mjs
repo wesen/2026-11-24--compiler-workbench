@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AnalysisManager } from '../../dist/framework/contracts/index.js';
-import { tallyOf } from '../../dist/framework/check/index.js';
-import { applyTransformationSync, semanticCorrespondence } from '../../dist/framework/passes/index.js';
-import { run } from '../../dist/framework/strategy/index.js';
+import {
+  AnalysisManager,
+  applyTransformationSync,
+  run,
+  semanticCorrespondence,
+  tallyOf,
+} from '../../dist/framework/index.js';
 import { contractPass } from '../../dist/tensor/passes.js';
 import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
 import { emitCuda } from '../../dist/tensor/cuda-source.js';

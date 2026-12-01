@@ -112,5 +112,5 @@ export {
   type StepTrace,
   type SteppedLowering,
 } from './chain.js';
-// moved to the framework (IRWB-105), re-exported for the backend's callers
-export { correspondencePairs, traceBack } from '../../framework/ir/index.js';
+// IRWB-121 (5P-2): `correspondencePairs` and `traceBack` were re-exported here after IRWB-105 moved them into the
+// framework; a domain module is not a second path to a framework name, so the callers import the barrel instead.

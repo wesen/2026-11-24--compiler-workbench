@@ -9,8 +9,7 @@ import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
 import { meaningGate } from '../../dist/tensor/contract.js';
 import { splitPass } from '../../dist/tensor/passes.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
-import { runSync, step } from '../../dist/framework/strategy/index.js';
+import { applyTransformationSync, runSync, step } from '../../dist/framework/index.js';
 
 /**
  * One step of `t` under the synchronous driver, without the chain's certificate: what the deleted

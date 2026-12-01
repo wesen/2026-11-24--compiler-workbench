@@ -17,9 +17,13 @@
  * (`affected`), a finite input domain for exhaustive comparison (`finiteDomain`), and a comparison of two revisions
  * on a list of cases (`compareOn`).
  */
-import type { Counts, Evidence } from '../framework/check/evidence.js';
-import { decideCase, type DifferentialSpec } from '../framework/contracts/differential.js';
-import type { PortValues } from '../framework/contracts/types.js';
+import {
+  type Counts,
+  decideCase,
+  type DifferentialSpec,
+  type Evidence,
+  type PortValues,
+} from '../framework/index.js';
 import { hasEffect, isPure, readsOf, type LiveView } from './analyses.js';
 import { agrees, evaluate, Memory, type Case, type FunctionInputs, type RunResult } from './evaluate.js';
 import { F32_RESULT } from './f32.js';

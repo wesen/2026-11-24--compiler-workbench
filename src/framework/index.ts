@@ -281,3 +281,24 @@ export { serialize } from './strategy/serialization.js';
 
 // ./strategy/validation.js
 export { assertValid } from './strategy/validation.js';
+
+// ---- used by domain tests (rule R2: a domain test imports like a domain; tests/framework and tests/stdlib stay
+// white-box and import modules directly) ----
+
+// ./ir/adapters.js
+export { deserializeIR } from './ir/adapters.js';
+export { project } from './ir/adapters.js';
+
+// ./ir/derivation.js
+export { correspondenceFromDerivation } from './ir/derivation.js';
+export { validateDerivation } from './ir/derivation.js';
+
+// ./passes/define-pass.js
+export { PassError } from './passes/define-pass.js';
+export { semanticCorrespondence } from './passes/define-pass.js';
+
+// ./passes/transformation.js
+export { isCross } from './passes/transformation.js';
+
+// ./strategy/builders.js
+export { attempt } from './strategy/builders.js';

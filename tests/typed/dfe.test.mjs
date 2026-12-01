@@ -5,7 +5,7 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 await installVendor();
 const { Program } = await import('../../dist/typed/program.js');
 const { BindingsIR } = await import('../../dist/typed/specialize.js');
-const { createArtifact } = await import('../../dist/framework/contracts/index.js');
+const { createArtifact } = await import('../../dist/framework/index.js');
 
 const SRC = `record Q { a: i32; mode: i32; }
 function one(x: i32): i32 { return x + 1; }

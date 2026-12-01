@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/index.js';
 import { checkLowering, compileTix, runTix, runTixCuda } from '../../dist/tensor/index.js';
 import { contractPass, splitPass } from '../../dist/tensor/passes.js';
 import { fmaF32 } from '../../dist/stdlib/num/fma.js';

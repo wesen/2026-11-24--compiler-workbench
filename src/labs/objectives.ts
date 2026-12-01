@@ -2,14 +2,14 @@
  * Objectives: a finite numerical analysis with a min/max direction. Moved from the framework's contract layer
  * (IRWB-095): no compiler domain uses them; the mesh lab chooses its candidate by one.
  */
-import { deepFreeze } from '../framework/core/data.js';
-import type { Artifact } from '../framework/core/types.js';
 import {
-  ContractError,
   type AnalysisDefinition,
   type AnalysisManager,
   type AnalysisRecord,
-} from '../framework/contracts/index.js';
+  type Artifact,
+  ContractError,
+  deepFreeze,
+} from '../framework/index.js';
 
 export interface ObjectiveDefinition<S = unknown> {
   readonly id: string;

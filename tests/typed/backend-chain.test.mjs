@@ -17,9 +17,7 @@ import { projectFiles } from '../../tools/corpus.mjs';
 import { plants } from './backend-steps-plants.mjs';
 
 await installVendor();
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { IRStore } = await import('../../dist/framework/ir/index.js');
-const { run } = await import('../../dist/framework/strategy/index.js');
+const { AnalysisManager, correspondencePairs, IRStore, run } = await import('../../dist/framework/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const { livenessAnalysis, rangesAnalysis } = await import('../../dist/typed/analyses.js');
@@ -28,7 +26,7 @@ const B = await import('../../dist/typed/backend/index.js');
 const source = id => projectSource(id, projectFiles(id));
 const blocksOf = id => Program.fromProject(source(id)).artifact();
 const core = e => ({ verdict: e.verdict, strength: e.strength });
-const sorted = c => [...B.correspondencePairs(c)].sort();
+const sorted = c => [...correspondencePairs(c)].sort();
 const SAMPLE = ['first-steps', 'regalloc-lab', 'div-magic', 'f32-dsp', 'strings'];
 // projects with a block the symbolic check leaves open (probe 02 of the ticket: lz-roundtrip, regex-nfa, sha-chacha)
 const OPEN = ['first-steps', 'regex-nfa'];

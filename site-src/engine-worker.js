@@ -23,7 +23,7 @@ import {
   liftCandela,
   renderProgressive,
 } from '../src/workbench/candela.ts';
-import { createIRArtifact } from '../src/framework/ir/adapters.ts';
+import { createIRArtifact } from '../src/framework/index.ts';
 import { blocksAdapter, storeOf } from '../src/typed/ir.ts';
 import { assembleParts, missingParts, parsePart, partHash, partsOf, partsRef } from '../src/typed/parts.ts';
 

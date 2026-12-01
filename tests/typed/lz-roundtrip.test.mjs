@@ -4,7 +4,7 @@ import { projectAllFiles } from '../../tools/corpus.mjs';
 import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor({ reference: true });
-const { createArtifact } = await import('../../dist/framework/contracts/index.js');
+const { createArtifact } = await import('../../dist/framework/index.js');
 const { imageFromCode, lowerToImage, runImage } = await import('../../dist/typed/backend/index.js');
 const { agrees, benchCase, casesFrom, evaluate, readBuffer } = await import('../../dist/typed/evaluate.js');
 const { storeOf } = await import('../../dist/typed/ir.js');

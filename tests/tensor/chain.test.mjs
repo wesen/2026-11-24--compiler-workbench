@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
 const { compileTix, optimizeTix, lowerTixCuda } = await import('../../dist/tensor/index.js');
-const { run, runSync, seq, step, attemptStep } = await import('../../dist/framework/strategy/index.js');
+const { run, runSync, seq, step, attemptStep } = await import('../../dist/framework/index.js');
 const { inlineStep, splitStep, lowerStep, TIX_OBSERVATION } = await import('../../dist/tensor/chain.js');
 const { contractPass, inlinePass, splitPass, tixStep } = await import('../../dist/tensor/passes.js');
 const { splitKPass, splitMaxPass } = await import('../../dist/tensor/split-k.js');

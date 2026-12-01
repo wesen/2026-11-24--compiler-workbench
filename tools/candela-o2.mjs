@@ -9,10 +9,9 @@ import { candelaInputs, candelaSource, MAX_SOURCE } from './candela.mjs';
 await installVendor();
 const { ingest } = await import('../dist/typed/lift.js');
 const { blocksAdapter } = await import('../dist/typed/ir.js');
-const { createIRArtifact } = await import('../dist/framework/ir/index.js');
+const { AnalysisManager, createIRArtifact } = await import('../dist/framework/index.js');
 const { runPipeline } = await import('../dist/typed/project.js');
 const { meaningKept } = await import('../dist/typed/evaluate.js');
-const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
 
 const args = process.argv.slice(2);
 const flag = (name, d) => (args.includes(name) ? args[args.indexOf(name) + 1] : d);

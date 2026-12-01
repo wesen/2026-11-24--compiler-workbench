@@ -1,43 +1,44 @@
 /** Composition root for the three reusable layers: strategies, semantics, and native IR edits. */
-import { assert, task, type Artifact, type PassContext, type Task } from '../framework/core/types.js';
-import { immutable } from '../framework/core/data.js';
-import { QueryRuntime, type CompilationRun } from '../framework/core/runtime.js';
 import {
-  AnalysisManager,
-  defineTransformation,
-  type Correspondence,
-  type IRType,
-  type PropertyDefinition,
-  type TransformationDefinition,
-  type PreparedTransformation,
-} from '../framework/contracts/index.js';
-import { evaluateObjective } from './objectives.js';
-import {
-  openIR,
-  composeCorrespondence,
-  makeCorrespondence,
-  diff,
-  type EntityCorrespondence,
-  type IRAdapter,
-  type IRView,
-  type EditResult,
-  type EditOptions,
-} from '../framework/ir/index.js';
-import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';
-import { saturate, type RewriteResult } from './rewrites.js';
-import {
-  AlgorithmRegistry,
   algorithm,
+  AlgorithmRegistry,
+  AnalysisManager,
   apply,
+  type Artifact,
+  assert,
   chooseBest,
+  type CompilationRun,
+  composeCorrespondence,
+  type Correspondence,
+  defineTransformation,
+  diff,
+  type EditOptions,
+  type EditResult,
+  type EntityCorrespondence,
   execute,
   fork,
+  immutable,
+  type IRAdapter,
+  type IRType,
+  type IRView,
+  makeCorrespondence,
+  openIR,
+  type PassContext,
   plan,
+  type PreparedTransformation,
+  type PropertyDefinition,
+  QueryRuntime,
   ref,
   sequence,
-  type StrategyPlan,
   type StrategyExecution,
-} from '../framework/strategy/index.js';
+  type StrategyPlan,
+  task,
+  type Task,
+  type TransformationDefinition,
+} from '../framework/index.js';
+import { evaluateObjective } from './objectives.js';
+import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';
+import { saturate, type RewriteResult } from './rewrites.js';
 import { checkpoint } from './strategy-leaves.js';
 import {
   ExpressionIR,

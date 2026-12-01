@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/index.js';
 import { checkLowering, compileTix } from '../../dist/tensor/index.js';
 import { checkCudaLowering, cudaArtifact } from '../../dist/tensor/cuda-contract.js';
 import { splitKPass, splitMaxPass } from '../../dist/tensor/split-k.js';

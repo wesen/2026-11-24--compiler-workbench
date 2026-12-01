@@ -7,8 +7,7 @@
  * belongs to a `SyncContext` (scripts, queries, the console) they are synchronous: recorded outcomes replay, new
  * ones suspend the attempt (see sync.ts). On a free handle they return Promises.
  */
-import type { Artifact } from '../framework/core/types.js';
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import type { Artifact, DataflowResult, StrategyPlan } from '../framework/index.js';
 import {
   cfgOf,
   dominatorsOf,
@@ -36,7 +35,6 @@ import {
   type Rv32Image,
 } from '../typed/backend/index.js';
 import { benchCase, casesFrom, hash, readBuffer } from '../typed/evaluate.js';
-import type { StrategyPlan } from '../framework/strategy/ir.js';
 import { USER_PASSES } from '../typed/builder.js';
 import { runStrategy, toJson } from '../typed/strategies.js';
 import { storeOf } from '../typed/ir.js';

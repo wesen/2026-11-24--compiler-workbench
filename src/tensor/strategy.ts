@@ -4,22 +4,22 @@
 // analysis algorithm whose result, a serializable plan, is bound and handed to the transformation as its argument
 // (K6: decisions as data). The decisions below are policy and are not trusted: `fusePass` and `loopsPass`
 // (schedule.ts) check each plan with `eligible` before applying it, and the execution records hold both plans.
-import type { Artifact } from '../framework/core/types.js';
-import type { TransformationResult } from '../framework/passes/index.js';
 import {
-  AlgorithmRegistry,
   algorithm,
+  AlgorithmRegistry,
   apply,
+  type Artifact,
   binding,
   executeSync,
   passAlgorithm,
   plan,
   require,
   sequence,
-  StrategyExecutionError,
   type StrategyAlgorithm,
   type StrategyExecution,
-} from '../framework/strategy/index.js';
+  StrategyExecutionError,
+  type TransformationResult,
+} from '../framework/index.js';
 import { decideFusion, fusionPlan, type FusionChoice } from './fusion.js';
 import {
   contractionForm,

@@ -15,8 +15,7 @@
  * with it: the program is checked against r0 only on cases that satisfy the bindings (`Program.assume`), and every
  * later pass is held to the same restricted contract.
  */
-import { defineIR } from '../framework/contracts/definitions.js';
-import type { Artifact } from '../framework/core/types.js';
+import { type Artifact, defineIR } from '../framework/index.js';
 import { TxError } from './tx.js';
 import { typedPass } from './passes.js';
 import type { StmtRec, Store, ValueRec, WorkFn } from './model.js';

@@ -15,13 +15,13 @@
  * the comparison needed are premises, recorded on the block's derivation step.
  */
 import {
+  type Artifact,
   checkCoverage,
-  makeDerivation,
+  type DataflowResult,
   type Derivation,
   type DerivationStep,
-} from '../../framework/ir/index.js';
-import type { Artifact } from '../../framework/core/types.js';
-import type { DataflowResult } from '../../framework/dataflow/index.js';
+  makeDerivation,
+} from '../../framework/index.js';
 import { liveView, rangeView, MAX as RMAX, MIN as RMIN, type RangeView } from '../analyses.js';
 import { argumentLocations, resultLocations, type Location } from '../ilp32f.js';
 import { storeOf } from '../ir.js';

@@ -6,8 +6,7 @@
  * runs the same specification (`differentialSpec(meaningKept(params))`) through the same `decideCase`, so the
  * verdicts, and the evidence assembled from them in case order, are the same.
  */
-import type { Decided } from '../framework/contracts/differential.js';
-import type { Artifact } from '../framework/core/types.js';
+import type { Artifact, Decided } from '../framework/index.js';
 import type { Case, MeaningParams } from './evaluate.js';
 import type { TypedBlocks } from './model.js';
 

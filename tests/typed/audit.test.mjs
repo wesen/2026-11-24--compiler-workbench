@@ -7,8 +7,7 @@ import { projectFiles } from '../../tools/corpus.mjs';
 await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../../dist/typed/project.js');
 const P = await import('../../dist/typed/passes.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyTransformation, PassError } = await import('../../dist/framework/passes/index.js');
+const { AnalysisManager, applyTransformation, PassError } = await import('../../dist/framework/index.js');
 
 test("audit: Compiler Workbench's dce claimed to preserve loops; ramp@r3 shows it does not", async () => {
   const p = projectSource('ramp', projectFiles('ramp')), r0 = ingestProject(p);

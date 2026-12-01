@@ -14,9 +14,7 @@
  * id: `makeCorrespondence` retains an unmapped id present on both sides, which would be wrong for index 7 of two
  * different codes. Relations: `contains` (fn -> item, in order).
  */
-import { defineIR } from '../../framework/contracts/definitions.js';
-import { defineAdapter } from '../../framework/ir/adapters.js';
-import type { IREntity, IRRelation } from '../../framework/ir/types.js';
+import { defineAdapter, defineIR, type IREntity, type IRRelation } from '../../framework/index.js';
 import { REGS, type MInsn } from './encode.js';
 import type { ImageSig } from './image.js';
 import type { BackendOptions } from './options.js';

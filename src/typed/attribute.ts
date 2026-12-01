@@ -19,10 +19,13 @@
  * between the first revision and the last, so every instruction of the difference is credited exactly once and
  * none is estimated.
  */
-import type { Artifact } from '../framework/core/types.js';
-import { creditLink, type NamingRecord } from '../framework/ir/attribution.js';
-import type { Derivation } from '../framework/ir/derivation.js';
-import type { EntityCorrespondence } from '../framework/ir/types.js';
+import {
+  type Artifact,
+  creditLink,
+  type Derivation,
+  type EntityCorrespondence,
+  type NamingRecord,
+} from '../framework/index.js';
 import { lowerToImage, runImage, type BackendOptionsInput } from './backend/index.js';
 import { storeOf } from './ir.js';
 import { showStmt } from './listing.js';
