@@ -231,6 +231,7 @@ export { sequence } from './strategy/builders.js';
 export { applyTransformation } from './strategy/chain.js';
 export { applyTransformationSync } from './strategy/chain.js';
 export { attemptStep } from './strategy/chain.js';
+export { bind } from './strategy/chain.js';
 export { composeCertificate } from './strategy/chain.js';
 export { run } from './strategy/chain.js';
 export { runSync } from './strategy/chain.js';
@@ -240,6 +241,7 @@ export { step } from './strategy/chain.js';
 
 // ./strategy/chain.js
 export type { Certificate } from './strategy/chain.js';
+export type { Decider } from './strategy/chain.js';
 export type { RunContext } from './strategy/chain.js';
 export type { SeqTerm } from './strategy/chain.js';
 
