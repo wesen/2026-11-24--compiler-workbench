@@ -1,0 +1,35 @@
+✔ all: the strength of unknown is the weakest unknown part, of fails the strongest failing part (7.751605ms)
+✔ firstDecided is monotone in the graded order when the checks are strongest first and agree at equal strength (70.866911ms)
+✔ firstDecided: the counterexamples of design 13.1, and why the precondition is needed (1.729727ms)
+✔ the differential tally is Evidence with counts in unit case, and its CheckResult keeps the reason texts (9.39791ms)
+✔ the runner records evidence for every obligation form (113.689241ms)
+✔ applyOutcome gives each status, and orThrow throws what applyTransformation throws (156.467988ms)
+✔ applyOutcome: accepted, unchanged and owed give the result applyTransformation gives (49.744585ms)
+✔ requires, eligible and ensures accept equivalent shorthand and evidence answers (54.407403ms)
+✔ a same-IR pass is unchanged: the result, the head it advances and the rejection (21.484837ms)
+✔ a cross-IR transformation: the output is another kind, with a completed correspondence, published in its own lineage (25.608784ms)
+✔ ensures rejects a wrong output of a cross-IR transformation and nothing is published (12.287536ms)
+✔ a pending application records its ensures as owed, runs none of them and publishes nothing (2.958576ms)
+✔ the cross form is checked: from and to, no writes or preserves, a correspondence from prepare (3.704112ms)
+✔ a contract among ensures sees the application through bind, with the correspondence restricted to its port entities (16.110917ms)
+✔ decision refuses an ineligible plan and checks candidate conformance (1.500009ms)
+✔ decision eligibility and conformance accept equivalent evidence and shorthand (3.138746ms)
+✔ the cleanup rule: a rejected synchronous application leaves the manager and the store as the asynchronous one does (33.742121ms)
+✔ the cleanup rule: an application the synchronous driver abandons leaves nothing prepared, and the manager still works (15.335774ms)
+✔ the synchronous driver records a contract execution and its facts, exactly as the asynchronous one (18.328621ms)
+✔ Typed: the optimization contract runs under the synchronous driver and is recorded as under the asynchronous one (140.810786ms)
+✔ optimizeTix, a chain under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program (640.57815ms)
+✔ executeSync runs the interpreter that execute runs, in order, and stops at an asynchronous algorithm (8.728907ms)
+✔ every Typed and Tix pass is a transformation that declares its relation; the earlier fields are gone (0.391767ms)
+✔ F34: sampled and exhaustive checks record different assurance; unknown evidence is never exact (1.375137ms)
+✔ F33: a candidate the contract rejects does not become a store head (1.835991ms)
+✔ F33: no accepted execution or fact survives a later preservation failure (3.487432ms)
+✔ F35: zero mapping groups and a false group are rejected; the honest mapping is accepted (3.401178ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2021.474276

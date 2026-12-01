@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "779eca09453b01633a6e0ec6a0d7280569eb3d17acc1b322ea3fda8ef4dd718d",
+  "request": {
+    "ticket": "IRWB-120",
+    "status": "complete",
+    "intent": "",
+    "entry": "Delivered evidence-only runner records in 3d719de. Corpus oracle matched and all five CPU suites exited zero."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-6756d46a701f8d0fc57b4d0b1e620611",
+    "state": "committed",
+    "created_at": "2026-12-01T00:01:13.948999726Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "032b10f9b3e2a700576d019e22338d541435fe350ae132b0eee836efec4c9877",
+      "index.md": "ac7aa31e5d69c23c920390ee9dfc862344ccac51a68c8ecec450393c3ef65a22"
+    },
+    "after": {
+      "changelog.md": "49af3b90d25363dbd1f81433efa55da9cf83749b444840cf591b67545d07960c",
+      "index.md": "a3143a26992d99b38c7c035baa6ca03a2cb8314d06b7c0e9febd6b1e51d4b9aa"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "032b10f9b3e2a700576d019e22338d541435fe350ae132b0eee836efec4c9877",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTEtMzAKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMS0zMAoKRGVsaXZlcmVkIGV2aWRlbmNlLW9ubHkgcnVubmVyIHJlY29yZHMgaW4gM2Q3MTlkZS4gQ29ycHVzIG9yYWNsZSBtYXRjaGVkIGFuZCBhbGwgZml2ZSBDUFUgc3VpdGVzIGV4aXRlZCB6ZXJvLgo="
+    },
+    {
+      "path": "index.md",
+      "before": "ac7aa31e5d69c23c920390ee9dfc862344ccac51a68c8ecec450393c3ef65a22",
+      "after": "LS0tClRpdGxlOiBFdmlkZW5jZSBhcyB0aGUgcnVubmVyIHJlc3VsdCBzaGFwZQpUaWNrZXQ6IElSV0ItMTIwClN0YXR1czogY29tcGxldGUKVG9waWNzOgogICAgLSBmcmFtZXdvcmsKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6IFtdCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogIiIKTGFzdFVwZGF0ZWQ6IDIwMjYtMTEtMzBUMTk6MDE6MTMuOTQ4ODk4OTU0LTA1OjAwCldoYXRGb3I6ICIiCldoZW5Ub1VzZTogIiIKLS0tCgojIEV2aWRlbmNlIGFzIHRoZSBydW5uZXIgcmVzdWx0IHNoYXBlCgpUaGUgcnVubmVyIG5vcm1hbGl6ZXMgc2hvcnRoYW5kIGNhbGxiYWNrIGFuc3dlcnMgdG8gRXZpZGVuY2UuIFRoZSB0aWNrZXQgcmVjb3JkcyB0aGUgY2FsbGJhY2sgY29udmVyc2lvbiwgZG9tYWluIGFuZCB0ZXN0IG1pZ3JhdGlvbiwgYW5kIGJ5dGUtZm9yLWJ5dGUgY29tcGlsZXIgYmFzZWxpbmUgY29tcGFyaXNvbi4KCi0gW0Rlc2lnbiBhbmQgZGVjaXNpb25zXShkZXNpZ24tZG9jLzAxLWV2aWRlbmNlLWF0LXRoZS1jYWxsYmFjay1ib3VuZGFyeS5tZCkKLSBbSW1wbGVtZW50YXRpb24gZGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkKLSBbRGVsaXZlcnkgcmVwb3J0IGFuZCBtZWFzdXJlbWVudHNdKHJlZmVyZW5jZS8wMi1yZXBvcnQubWQpCi0gW0JsZW5kIGlucHV0IGhvb2tdKHNjcmlwdHMvMDEtYmxlbmQtaW5wdXQubWpzKQotIFtDUFUgc3VpdGUgcnVubmVyXShzY3JpcHRzLzAyLXZlcmlmeS5zaCkK"
+    }
+  ]
+}
