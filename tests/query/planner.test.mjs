@@ -43,7 +43,7 @@ function rewritten(id, sql) {
   return { r0, a };
 }
 const corpus = schema => rewritten(schema, readFileSync(`corpus/query/${schema}/main.sql`, 'utf8'));
-const physical = m => materialize(m, physicalChoice(m), 'cost', 'p').output;
+const physical = m => materialize(m, physicalChoice(m), 'p').output;
 /** The estimated cost of every query of `m` with `trees` as its join orders, lowered by the cost planner. */
 const costWith = (m, plan) => {
   const p = physical(rebuild(m, plan).module);
@@ -280,7 +280,7 @@ test('the cost table with every node’s true row count equals the executor’s 
       ['cost', planners.cost(m)],
       ['merge', merge(m)],
     ]) {
-      const p = materialize(m, choice, name, 'p').output;
+      const p = materialize(m, choice, 'p').output;
       for (const q of p.queries)
         for (const db of dbs) {
           let work;

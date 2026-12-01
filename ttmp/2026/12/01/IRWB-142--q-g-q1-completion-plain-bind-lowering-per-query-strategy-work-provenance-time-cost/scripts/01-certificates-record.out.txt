@@ -1,0 +1,271 @@
+{
+  "graph/estimate": {
+    "physical": "e1c100a8cb9adec2471325065397cee5beb46822b3d53c4c5a3bb18f0a50cce3",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        62574480.333333336
+      ],
+      [
+        "syntactic",
+        62574480.333333336
+      ],
+      [
+        "naive",
+        95530240341.33334
+      ]
+    ]
+  },
+  "graph/work": {
+    "physical": "d4450b90bff3357e3ca10509f7457dd5340b696ed93310ec5523b1979f8afff2",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        52332
+      ],
+      [
+        "syntactic",
+        52332
+      ],
+      [
+        "naive",
+        2399648
+      ]
+    ]
+  },
+  "shop/estimate": {
+    "physical": "88740bc8eb942272d8b1382c174403babc0044377cd550950bd22048a70fbfb8",
+    "relation": {
+      "kind": "within",
+      "observe": "query.result",
+      "anchor": "origin",
+      "bound": "query.sum-running/binary64"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        12425705.375686813
+      ],
+      [
+        "syntactic",
+        12425705.375686813
+      ],
+      [
+        "naive",
+        20010117357.44643
+      ]
+    ]
+  },
+  "shop/work": {
+    "physical": "c945946a6f27def2d36e18bd3e29f14c2a5de1b8d128bb0c6354f6b4672216d4",
+    "relation": {
+      "kind": "within",
+      "observe": "query.result",
+      "anchor": "origin",
+      "bound": "query.sum-running/binary64"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        39359
+      ],
+      [
+        "syntactic",
+        39359
+      ],
+      [
+        "naive",
+        536124
+      ]
+    ]
+  },
+  "star/estimate": {
+    "physical": "14f001d30e89d1877fd682386e50e8c62cc5d108fe532330d7114ee170142a14",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.join-order:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        664846
+      ],
+      [
+        "syntactic",
+        1421581.4166666667
+      ],
+      [
+        "naive",
+        216742696.33333334
+      ]
+    ]
+  },
+  "star/work": {
+    "physical": "e5bc0f5ff6683bcd873d31c3ea05de2fb5b62d9cc6d57105a7dd60ea18de929d",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:proved",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.join-order:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        2419
+      ],
+      [
+        "syntactic",
+        2839
+      ],
+      [
+        "naive",
+        6023
+      ]
+    ]
+  },
+  "uni/estimate": {
+    "physical": "e4692df206099ae2832179aec5a2118a9678e3a4abc5b29b4bfb2a0359fc2fe7",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:sampled",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.join-order:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "optimizer",
+    "totals": [
+      [
+        "optimizer",
+        819555.6666666666
+      ],
+      [
+        "syntactic",
+        840155.6666666666
+      ],
+      [
+        "naive",
+        81776451.66666666
+      ]
+    ]
+  },
+  "uni/work": {
+    "physical": "3cb84b6f7cef138dfa12ca9f998af2308ac042e66528684b49ee9383ba8b69e4",
+    "relation": {
+      "kind": "exact",
+      "observe": "query.result",
+      "anchor": "origin"
+    },
+    "evidence": [
+      "holds",
+      "sampled"
+    ],
+    "parts": [
+      "query.normalize:holds:sampled",
+      "query.push-selections:holds:proved",
+      "query.prune-columns:holds:proved",
+      "query.lower:holds:sampled"
+    ],
+    "chosen": "syntactic",
+    "totals": [
+      [
+        "optimizer",
+        1872
+      ],
+      [
+        "syntactic",
+        1824
+      ],
+      [
+        "naive",
+        2923
+      ]
+    ]
+  }
+}

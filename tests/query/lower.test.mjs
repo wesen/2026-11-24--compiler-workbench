@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { once } from 'node:events';
-import { createIRArtifact, runSync, step } from '../../dist/framework/index.js';
+import { createIRArtifact, exact, runSync, step } from '../../dist/framework/index.js';
 import { bindQuery } from '../../dist/query/bind.js';
 import { parseQuery } from '../../dist/query/parser.js';
 import { logicalAdapter } from '../../dist/query/ir.js';
@@ -67,15 +67,15 @@ if (!isMainThread && workerData?.mutant) {
     },
   });
   try {
-    const { lowerStep } = await import('../../dist/query/lower.js');
+    const { lowerStep, physicalPlanners } = await import('../../dist/query/lower.js');
     const m = bind(schema + 'QUERY q AS ' + mutant.query + ';');
-    const result = run(lowerStep(m, mutant.planner ?? 'rule'), m);
+    const result = run(lowerStep(physicalPlanners[mutant.planner ?? 'rule']), m);
     parentPort.postMessage({ status: result.status, evidence: result.evidence });
   } finally {
     hook.deregister();
   }
 } else {
-  const { lower, lowerStep, fixedPlanners } = await import('../../dist/query/lower.js');
+  const { lower, lowerStep, fixedPlanners, physicalPlanners } = await import('../../dist/query/lower.js');
   test('the actual aggregate and argument type determine the certified relation and sampled evidence', () => {
     for (const [expr, planner, kind] of [
       ['SUM(x)', 'naive', 'exact'],
@@ -87,7 +87,7 @@ if (!isMainThread && workerData?.mutant) {
       ['SUM(3.0)', 'rule', 'within'],
     ]) {
       const m = bind(schema + `QUERY q AS SELECT ${expr} AS a FROM t;`);
-      const result = run(lowerStep(m, planner), m);
+      const result = run(lowerStep(physicalPlanners[planner]), m);
       assert.equal(result.status, 'accepted');
       assert.deepEqual(
         result.certificate.relation,
@@ -96,7 +96,12 @@ if (!isMainThread && workerData?.mutant) {
           : { kind, observe: 'query.result', anchor: 'origin' },
       );
       assert.equal(result.certificate.evidence.strength, 'sampled');
-      assert.equal(result.certificate.steps[0].outcome.result.report.decision, 'query.lower.' + planner);
+      // IRWB-142: the planner decides the lowering's parameter (was: report.decision 'query.lower.<planner>')
+      assert.equal(result.certificate.steps[0].decided.by, `query.physical.${planner}@1`);
+      const plain = value => JSON.parse(JSON.stringify(value));
+      assert.deepEqual(plain(result.certificate.steps[0].outcome.result.report), {
+        choice: plain(fixedPlanners[planner](m)),
+      });
     }
   });
 
@@ -112,18 +117,29 @@ if (!isMainThread && workerData?.mutant) {
       { q: { n3: { op: 'nljoin', build: 'left' } } },
       { q: { n3: { op: 'nljoin' }, n1: { op: 'hashagg' } } },
     ]) {
-      const r = run(lowerStep(m, 'bad', { bad: () => choice }), m);
+      const r = run(step(lower, { params: choice }), m);
       assert.equal(r.status, 'ineligible', JSON.stringify(choice));
     }
     const eq = bind(schema + 'QUERY q AS SELECT a.k FROM t a JOIN t b ON a.k=b.k;');
     assert.equal(
-      run(lowerStep(eq, 'bad', { bad: () => ({ q: { n3: { op: 'hashjoin', build: 'other' } } }) }), eq)
-        .status,
+      run(step(lower, { params: { q: { n3: { op: 'hashjoin', build: 'other' } } } }), eq).status,
       'ineligible',
     );
     const floats = bind(schema + 'QUERY q AS SELECT SUM(x) AS s FROM t;');
-    assert.equal(run(step(lower('exact'), { params: { planner: 'rule' } }), floats).status, 'ineligible');
-    assert.equal(run(lowerStep(m, 'absent'), m).status, 'ineligible');
+    // IRWB-142: the claim follows the choice, so no choice is refused for its relation (was: lower('exact') with
+    // the rule planner on a FLOAT sum ineligible); an explicit exact relation over-claims and the obligation refuses it
+    assert.equal(
+      run(step(lower, { params: fixedPlanners.rule(floats) }), floats).certificate.relation.kind,
+      'within',
+    );
+    assert.equal(
+      run(
+        step(lower, { params: fixedPlanners.rule(floats), relation: exact('query.result', 'origin') }),
+        floats,
+      ).status,
+      'rejected',
+    );
+    assert.equal(run(step(lower), m).status, 'ineligible');
     assert.equal(fixedPlanners.rule(m).q.n3.op, 'nljoin');
     assert.deepEqual(fixedPlanners.rule(eq).q.n3, { op: 'hashjoin', build: 'right' });
     assert.deepEqual(fixedPlanners.naive(eq).q.n3, { op: 'nljoin' });
@@ -141,7 +157,7 @@ if (!isMainThread && workerData?.mutant) {
     q.nodes.sorted = { op: 'sort', input: 'n1', keys };
     q.nodes.n3 = { ...q.nodes.n3, left: 'sorted' };
     const result = run(
-      lowerStep(m, 'merge', { merge: () => ({ q: { n3: { op: 'mergejoin' }, [agg]: { op: 'sortagg' } } }) }),
+      step(lower, { params: { q: { n3: { op: 'mergejoin' }, [agg]: { op: 'sortagg' } } } }),
       m,
     );
     assert.equal(result.status, 'accepted');

@@ -3,7 +3,8 @@
  * (passes/transformation.ts), with a certificate. Phase 2 guide section 4.
  *
  * A term is a `step` (a transformation with its relation, its obligations and any added `also`), a `seq` of
- * terms, a `choose` among checked alternatives, or an `attemptStep` (the step, or the identity when it refuses in a way the caller tolerates; by default
+ * terms, a `choose` among checked alternatives, an `eachPart` (a term run on each independent part of the artifact),
+ * or an `attemptStep` (the step, or the identity when it refuses in a way the caller tolerates; by default
  * only `ineligible`). A `seq` may carry `spanning` checks on the chain's input and result.
  *
  * Every step is `prepareApplication` followed by its discharge (ensures, added obligations, preservation claims)
@@ -27,13 +28,17 @@ import type { Artifact } from '../core/types.js';
 import type { AnalysisManager } from '../contracts/analysis-manager.js';
 import {
   composeCorrespondence,
+  makeCorrespondence,
+  project,
   type EntityCorrespondence,
+  type IRAdapter,
   type IRStore,
   type RevisionRef,
 } from '../ir/index.js';
 import { PassError, publishAccepted, type FactValues, type Needs } from '../passes/define-pass.js';
 import { orThrow, type Outcome } from '../passes/outcome.js';
 import {
+  claimOf,
   dischargeChecks,
   prepareApplication,
   type ApplicationInputs,
@@ -47,7 +52,7 @@ import {
 } from '../passes/transformation.js';
 import { all, either, type Check, type Evidence } from '../check/evidence.js';
 import { Publication, type Application } from '../check/application.js';
-import { composeRelation, type Relation } from '../relation.js';
+import { composeRelation, productRelation, type Relation } from '../relation.js';
 
 type AnyTransformation = Transformation<any, any, any> | CrossTransformation<any, any, any, any>;
 type SpanningCheck = Check<Application<any, any>> & {
@@ -65,6 +70,11 @@ export interface StepTerm {
   readonly also?: readonly Ensures<any, any, any>[];
   /** This step's parameters; absent, the run's. */
   readonly params?: unknown;
+  /**
+   * IRWB-142: the step's relation on its actual input and parameters, when its transformation declares `claims` and
+   * the step gives no relation; `relation` is then the declared (weakest) one until the step runs.
+   */
+  readonly claims?: (input: Artifact, params: unknown) => Relation;
   /** The step's checks run outside this process (e.g. `'gpu'`): under `owed` they are left owed. */
   readonly external?: string;
   readonly outputId?: string;
@@ -112,7 +122,42 @@ export interface BindTerm {
   readonly decider: Decider<any, any, any>;
   readonly body: (value: any, input: Artifact<any>) => StepTerm;
 }
-export type Term = StepTerm | SeqTerm | AttemptTerm | ChooseTerm | BindTerm;
+/** One independent part of an artifact (`Parts.split`): its name and its own artifact. */
+export interface Part<T = unknown> {
+  readonly name: string;
+  readonly artifact: Artifact<T>;
+}
+/**
+ * The independent parts of an artifact (IRWB-142): the domain states that the whole's observation is the product of
+ * its parts' observations, so a relation that holds on every part holds on the whole (`productRelation`).
+ */
+export interface Parts<S, T = unknown> {
+  readonly id: string;
+  readonly version: string;
+  /** The input IR's adapter: an unchanged part corresponds to itself, entity by entity. */
+  readonly adapter: IRAdapter<S>;
+  /** The parts, with distinct names; a part's entity ids are the whole's. */
+  split(artifact: Artifact<S>): readonly Part<S>[];
+  /** The whole made of the parts' results, in `split`'s order. */
+  assemble(input: Artifact<S>, results: readonly Part[]): Artifact<T>;
+}
+/** `eachPart(parts, term)`: `term` run on each part of the artifact (with the origin's part as its origin). */
+export interface PartsTerm {
+  readonly kind: 'parts';
+  readonly parts: Parts<any, any>;
+  readonly term: Term;
+}
+export type Term = StepTerm | SeqTerm | AttemptTerm | ChooseTerm | BindTerm | PartsTerm;
+
+/**
+ * The congruence `all(term)` of strategic rewriting over independent parts (IRWB-142): one step, `parts.id`, whose
+ * relation is the product of the parts' relations, whose evidence is the conjunction of the parts' (one part per
+ * name, counts in unit `part`), whose correspondence is the union of the parts', and whose report keeps each part's
+ * certificate. The parts' choices enter the certificate labelled with their part. Stepwise, without a store.
+ */
+export function eachPart(parts: Parts<any, any>, term: Term | AnyTransformation): PartsTerm {
+  return { kind: 'parts', parts, term: asTerm(term) };
+}
 
 export function choose(
   id: string,
@@ -163,6 +208,8 @@ export function bind(
 }
 export interface ChoiceRecord {
   readonly id: string;
+  /** The part of an `eachPart` the choice was made on (nested parts joined by `/`). */
+  readonly part?: string;
   readonly cost: Pick<Cost<any>, 'id' | 'version' | 'unit' | 'kind'>;
   /** The cost's provenance (device, workload, protocol), when it declares one. */
   readonly provenance?: Readonly<Record<string, string>>;
@@ -210,12 +257,20 @@ export function step(t: AnyTransformation, options: StepOptions = {}): StepTerm 
       : options.relation;
   if (relation?.kind !== 'exact' && relation?.kind !== 'within')
     throw new Error(`Pass ${t.id} must declare its relation`);
+  const claims =
+    options.relation === undefined && t.claims
+      ? (input: Artifact, params: unknown) => {
+          const claim = claimOf(t, input, params);
+          return observe === undefined ? claim : { ...claim, observe };
+        }
+      : undefined;
   return {
     ...rest,
     kind: 'step',
     id: t.id,
     transformation: t,
     relation,
+    ...(claims && { claims }),
   };
 }
 const asTerm = (x: Term | AnyTransformation): Term => ('kind' in x ? x : step(x));
@@ -260,6 +315,8 @@ export interface RunContext {
 
 export interface StepReport {
   readonly decided?: { readonly by: string; readonly params: string; readonly value: unknown };
+  /** An `eachPart` step: each part's name and certificate, in `split`'s order. */
+  readonly parts?: readonly { readonly name: string; readonly certificate: Certificate }[];
   readonly id: string;
   readonly status: Outcome<any>['status'];
   readonly evidence: Evidence;
@@ -285,7 +342,7 @@ type ChainOutcome = Outcome<any, any> & { readonly certificate: Certificate };
 type Prepared = PreparedApplication<any>;
 
 const ref = (a: Artifact): RevisionRef => ({ artifact: a.id, revision: a.revision });
-const flatten = (term: Term): (StepTerm | AttemptTerm | ChooseTerm | BindTerm)[] =>
+const flatten = (term: Term): (StepTerm | AttemptTerm | ChooseTerm | BindTerm | PartsTerm)[] =>
   term.kind === 'seq' ? term.terms.flatMap(flatten) : [term];
 
 function certificate(
@@ -590,6 +647,148 @@ function* runChoice(
   }
 }
 
+/** The parts of `input` (and of `origin`, by name), each run through `term.term`; see `eachPart`. */
+function* runParts(
+  term: PartsTerm,
+  input: Artifact,
+  origin: Artifact,
+  ctx: RunnerContext,
+): Steps<{ outcome: Outcome<any, any>; report: StepReport; choices: ChoiceRecord[]; branch: Branch }> {
+  const { parts } = term;
+  if (ctx.mode === 'fused') throw new PassError('badResult', `eachPart ${parts.id} runs stepwise only`);
+  if (ctx.store) throw new PassError('badResult', `eachPart ${parts.id} publishes nothing to a store`);
+  const pieces = parts.split(input);
+  const names = pieces.map(p => p.name);
+  if (names.includes('') || new Set(names).size !== names.length)
+    throw new PassError('badResult', `eachPart ${parts.id} needs parts with distinct, nonempty names`);
+  const origins = new Map(
+    (same(ref(origin), ref(input)) ? pieces : parts.split(origin)).map(p => [p.name, p.artifact]),
+  );
+  const branch = new Branch();
+  const runs: { name: string; outcome: ChainOutcome }[] = [];
+  let refusal: ChainOutcome | undefined;
+  for (const piece of pieces) {
+    const partOrigin = origins.get(piece.name);
+    if (!partOrigin)
+      throw new PassError('badResult', `eachPart ${parts.id}: the origin has no part ${piece.name}`);
+    const sub = new Branch();
+    let outcome: ChainOutcome;
+    try {
+      outcome = yield* runChain(term.term, piece.artifact, {
+        ...ctx,
+        origin: partOrigin,
+        branch: sub,
+        onStep: undefined,
+      });
+    } catch (error) {
+      sub.rollback(String(error));
+      branch.rollback(String(error));
+      throw error;
+    }
+    runs.push({ name: piece.name, outcome });
+    if (!('result' in outcome)) {
+      sub.rollback(`Part ${piece.name} was refused`);
+      refusal = outcome;
+      break;
+    }
+    branch.adopt(sub);
+  }
+  const each = runs.map(({ name, outcome }) => ({ ...outcome.certificate.evidence, claim: name }));
+  const count = (v: Evidence['verdict']) => each.filter(e => e.verdict === v).length;
+  const evidence: Evidence = {
+    ...all(parts.id, ...each),
+    method: 'by-part',
+    premises: [
+      ...new Set([
+        ...each.flatMap(e => e.premises),
+        `${parts.id}@${parts.version}: the observation of the whole is the product of its parts' observations`,
+      ]),
+    ],
+    counts: { unit: 'part', holds: count('holds'), fails: count('fails'), unknown: count('unknown') },
+  };
+  const choices = runs.flatMap(({ name, outcome }) =>
+    (outcome.certificate.choices ?? []).map(c => ({ ...c, part: c.part ? `${name}/${c.part}` : name })),
+  );
+  const partReports = runs.map(({ name, outcome }) => ({ name, certificate: outcome.certificate }));
+  if (refusal) {
+    branch.rollback(`Part of ${parts.id} was refused`);
+    const { certificate: _certificate, ...refused } = refusal;
+    const outcome = { ...refused, evidence } as Outcome<any, any>;
+    return {
+      outcome,
+      choices,
+      branch,
+      report: { id: parts.id, status: outcome.status, evidence, outcome, parts: partReports },
+    };
+  }
+  const results = runs.map(({ name, outcome }) => ({
+    name,
+    artifact: (outcome as Extract<ChainOutcome, { result: unknown }>).result.artifact as Artifact,
+  }));
+  const changed = runs.some(r => 'result' in r.outcome && r.outcome.result.changed);
+  const assembled = changed ? parts.assemble(input, results) : input;
+  const relations = runs.flatMap(({ outcome }) =>
+    outcome.certificate.chain.length ? [outcome.certificate.relation] : [],
+  );
+  const relation = relations.every(r => r !== undefined)
+    ? productRelation(relations as Relation[])
+    : undefined;
+  const owed = runs.map(r => ('result' in r.outcome ? r.outcome.result.pending : undefined)).find(Boolean);
+  let correspondence: EntityCorrespondence | undefined;
+  const result: TransformationResult<any, any> = {
+    pass: { id: parts.id, version: parts.version },
+    before: input,
+    artifact: assembled,
+    changed,
+    relation: relation?.kind === 'within' ? 'tolerance' : 'exact',
+    edits: runs.reduce((n, r) => n + ('result' in r.outcome ? r.outcome.result.edits : 0), 0),
+    preserved: [],
+    obligations: [],
+    evidence,
+    // The union of the parts' composed correspondences; an unchanged part corresponds to itself.
+    get correspondence() {
+      return (correspondence ??= (() => {
+        const sources = new Set<string>(),
+          targets = new Set<string>(),
+          entries: EntityCorrespondence['entries'][number][] = [];
+        runs.forEach(({ outcome }, i) => {
+          const c = outcome.certificate.correspondence;
+          if (c) {
+            c.sourceEntities.forEach(id => sources.add(id));
+            c.targetEntities.forEach(id => targets.add(id));
+            entries.push(...c.entries);
+          } else
+            for (const { id } of project(parts.adapter, results[i].artifact.value).entities) {
+              sources.add(id);
+              targets.add(id);
+            }
+        });
+        return makeCorrespondence(ref(input), ref(assembled), [...sources], [...targets], entries);
+      })());
+    },
+    ...(owed !== undefined ? { pending: owed } : {}),
+  };
+  const outcome: Outcome<any, any> =
+    owed !== undefined
+      ? { status: 'undecided', candidate: assembled, result, obligations: [], evidence }
+      : { status: changed ? 'accepted' : 'unchanged', result, obligations: [], evidence };
+  return {
+    outcome,
+    choices,
+    branch,
+    report: {
+      id: parts.id,
+      status: outcome.status,
+      evidence,
+      outcome,
+      parts: partReports,
+      get correspondence() {
+        return changed ? result.correspondence : undefined;
+      },
+    },
+  };
+}
+
 const stepOf = (term: StepTerm | AttemptTerm): StepTerm => (term.kind === 'attempt' ? term.term : term);
 function decidedStep(term: BindTerm, value: unknown, input: Artifact): StepTerm {
   const s = term.body(value, input);
@@ -822,12 +1021,47 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
           return finish(outcome);
         continue;
       }
+      if (itemTerm.kind === 'parts') {
+        const start = ctx.onStep ? performance.now() : 0;
+        const done = yield* runParts(itemTerm, current, origin, ctx);
+        const { outcome, report } = done;
+        choices.push(...done.choices);
+        const position = reports.length;
+        reports.push(report);
+        obligationsByPosition[position] = outcome.obligations;
+        const claimed = report.parts!.flatMap(p =>
+          p.certificate.chain.length ? [p.certificate.relation] : [],
+        );
+        const partsRelation = claimed.every(r => r !== undefined)
+          ? productRelation(claimed as Relation[])
+          : undefined;
+        firstRelation ??= partsRelation;
+        if ('result' in outcome && outcome.result.changed) {
+          relation = kept.length
+            ? relation && partsRelation && composeRelation(relation, partsRelation)
+            : partsRelation;
+          kept.push(outcome.result);
+          parts.push(outcome.evidence);
+          current = outcome.result.artifact;
+          owes = outcome.result.pending ?? owes;
+        }
+        if ('result' in outcome && (outcome.status !== 'undecided' || ctx.pending)) {
+          if (ctx.branch) ctx.branch.adopt(done.branch);
+          else done.branch.commit();
+        }
+        ctx.onStep?.(report, performance.now() - start);
+        if (!('result' in outcome) || (outcome.status === 'undecided' && !ctx.pending))
+          return finish(outcome);
+        continue;
+      }
       const start = ctx.onStep ? performance.now() : 0;
       const decider = itemTerm.kind === 'bind' ? itemTerm.decider : (stepOf(itemTerm).decider ?? undefined);
       const decided = decider && (yield* decideOn(decider, current, ctx.manager));
       const term = itemTerm.kind === 'bind' ? decidedStep(itemTerm, decided!.value, current) : itemTerm;
-      const step = stepOf(term);
-      const value = step.decider ? decided!.value : undefined;
+      const declared = stepOf(term);
+      const params = declared.decider ? decided!.value : (declared.params ?? ctx.params);
+      // A relation that depends on the application is resolved on this input and these parameters (IRWB-142).
+      const step = declared.claims ? { ...declared, relation: declared.claims(current, params) } : declared;
       firstRelation ??= step.relation;
       const pending =
         ctx.pending ?? (step.external && ctx.owed !== undefined ? { reason: ctx.owed } : undefined);
@@ -838,7 +1072,7 @@ function* runChain(term: Term, input: Artifact, ctx: RunnerContext): Steps<Chain
           origin,
           inputs: ctx.inputs,
           manager: ctx.manager,
-          params: step.decider ? value : (step.params ?? ctx.params),
+          params,
           outputId: step.outputId,
           ensures: step.also,
           store: pending ? undefined : store,

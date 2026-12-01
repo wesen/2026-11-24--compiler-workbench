@@ -16,6 +16,16 @@ const schemas = readdirSync(corpus, { withFileTypes: true }).filter(entry => ent
 function strategy(certificate) {
   return certificate.choices.find(choice => choice.id === 'query.strategy');
 }
+// IRWB-142: one `query.strategy` choice per query (`eachPart`), each labelled with its query.
+function strategies(certificate, queries) {
+  const choices = certificate.choices.filter(choice => choice.id === 'query.strategy');
+  assert.deepEqual(
+    choices.map(choice => choice.part),
+    queries.map(query => query.name),
+  );
+  return choices;
+}
+const partsOf = certificate => certificate.steps.find(step => step.parts).parts;
 
 function joinShape(query, id = query.root) {
   const node = query.nodes[id];
@@ -73,35 +83,45 @@ for (const { name, source } of inputs) {
     });
     assert.ok(kind === 'exact' || kind === 'within');
 
-    const choice = strategy(certificate);
+    const choices = strategies(certificate, queries);
     assert.deepEqual(certificate.choices, optimizeQuery(origin).certificate.choices);
-    assert.deepEqual(
-      choice.alternatives.map(alt => alt.name),
-      ['optimizer', 'syntactic', 'naive'],
-    );
-    const totals = choice.alternatives.map(alt => {
-      assert.equal(alt.status, 'accepted');
-      return alt.observation.values[0];
-    });
+    let minima = 0;
+    for (const [i, choice] of choices.entries()) {
+      assert.deepEqual(
+        choice.alternatives.map(alt => alt.name),
+        ['optimizer', 'syntactic', 'naive'],
+      );
+      const totals = choice.alternatives.map(alt => {
+        assert.equal(alt.status, 'accepted');
+        return alt.observation.values[0];
+      });
+      const chosen = planCost(physical.value.queries[i], catalog).total;
+      assert.equal(chosen, Math.min(...totals), choice.part);
+      assert.equal(choice.chosen, choice.alternatives[totals.indexOf(chosen)].name);
+      assert.ok(choice.comparisons.length > 0);
+      assert.ok(choice.comparisons.every(evidence => evidence.strength === 'proved'));
+      minima += chosen;
+    }
     const estimated = physical.value.queries.reduce((sum, plan) => sum + planCost(plan, catalog).total, 0);
-    assert.equal(estimated, Math.min(...totals));
-    assert.equal(choice.chosen, choice.alternatives[totals.indexOf(estimated)].name);
-    assert.ok(choice.comparisons.length > 0);
-    assert.ok(choice.comparisons.every(evidence => evidence.strength === 'proved'));
+    assert.equal(estimated, minima);
 
-    const binder = materialize(origin.value, fixedPlanners.naive(origin.value), 'naive', 'binder').output;
-    const lowering = certificate.steps.find(step => step.id === 'query.lower');
-    const ordering = certificate.steps.find(step => step.id === 'query.join-order');
-    const rewritten = (ordering ?? lowering).outcome.result.before.value;
-    const syntactic = materialize(rewritten, planners.cost(rewritten), 'cost', 'syntactic').output;
+    const binder = materialize(origin.value, fixedPlanners.naive(origin.value), 'binder').output;
+    const perQuery = certificate.steps.at(-1);
+    assert.equal(perQuery.id, 'query.per-query');
+    const rewritten = perQuery.outcome.result.before.value;
+    const syntactic = materialize(rewritten, planners.cost(rewritten), 'syntactic').output;
     const unrewrittenTotal = binder.queries.reduce((sum, query) => sum + planCost(query, catalog).total, 0);
     assert.ok(estimated <= unrewrittenTotal, `${name}: unrewritten binder module cost`);
-    assert.equal(lowering.status, 'accepted');
-    assert.equal(lowering.evidence.strength, 'sampled');
-    assert.ok(lowering.outcome.result.report.choice);
-    if (ordering) {
-      assert.ok(ordering.decided.value);
-      if (ordering.status === 'accepted') assert.equal(ordering.evidence.strength, 'proved');
+    for (const { name: part, certificate: c } of partsOf(certificate)) {
+      const lowering = c.steps.find(step => step.id === 'query.lower');
+      const ordering = c.steps.find(step => step.id === 'query.join-order');
+      assert.equal(lowering.status, 'accepted', part);
+      assert.equal(lowering.evidence.strength, 'sampled');
+      assert.ok(lowering.outcome.result.report.choice);
+      if (ordering) {
+        assert.ok(ordering.decided.value);
+        if (ordering.status === 'accepted') assert.equal(ordering.evidence.strength, 'proved');
+      }
     }
     const origins = new Set(certificate.correspondence.entries.flatMap(entry => entry.from));
     const destinations = new Set(certificate.correspondence.entries.flatMap(entry => entry.to));
@@ -140,24 +160,34 @@ for (const { name, source } of inputs) {
     const origin = compileQuery(scaled);
     const result = optimizeQuery(origin, { cost: 'work' });
     const { certificate, physical } = result;
-    const choice = strategy(certificate);
-    assert.equal(choice.cost.id, 'query.work');
+    const choices = strategies(certificate, origin.value.queries);
     assert.deepEqual(certificate.choices, optimizeQuery(origin, { cost: 'work' }).certificate.choices);
-    assert.deepEqual(
-      choice.alternatives.map(alt => alt.name),
-      ['optimizer', 'syntactic', 'naive'],
-    );
-    const totals = choice.alternatives.map(alt => alt.observation.values[0]);
     const db = sampleDatabase(origin.value, seededRandom(1));
-    const work = physical.value.queries.reduce(
-      (sum, plan) => sum + runQuery(physical, plan.name, db).work,
-      0,
-    );
-    assert.equal(work, Math.min(...totals));
-    assert.equal(choice.chosen, choice.alternatives[totals.indexOf(work)].name);
+    // IRWB-142 (item 3): the record says what the work was counted on
+    const rows = Object.entries(db)
+      .map(([table, rows]) => `${table}=${rows.length}`)
+      .join(', ');
+    for (const [i, choice] of choices.entries()) {
+      assert.equal(choice.cost.id, 'query.work');
+      assert.deepEqual(choice.provenance, {
+        generator: 'query.sample@1 (sampleDatabase)',
+        seed: '1',
+        rows,
+        scale: 'catalog STATS rows',
+      });
+      assert.deepEqual(
+        choice.alternatives.map(alt => alt.name),
+        ['optimizer', 'syntactic', 'naive'],
+      );
+      const totals = choice.alternatives.map(alt => alt.observation.values[0]);
+      const plan = physical.value.queries[i];
+      const work = runQuery(physical, plan.name, db).work;
+      assert.equal(work, Math.min(...totals), plan.name);
+      assert.equal(choice.chosen, choice.alternatives[totals.indexOf(work)].name);
+      assert.ok(choice.comparisons.every(evidence => evidence.strength === 'proved'));
+    }
     assert.equal(certificate.evidence.verdict, 'holds');
     assert.equal(certificate.evidence.strength, 'sampled');
-    assert.ok(choice.comparisons.every(evidence => evidence.strength === 'proved'));
   });
 }
 
@@ -276,16 +306,17 @@ const W3_RECORDED = {
     ],
   ],
 };
+// IRWB-142 (item 1): the lowering is a plain `bind(planner, lower)` whose relation `query.lower` claims from the
+// decided choice. Under the module-level choice the certificates keep exactly the relation and the evidence
+// strengths recorded at the base; per query, the module's relation is the product of the queries' and its evidence
+// is the rewrites' then one `query.per-query` part.
 for (const { name, source } of inputs) {
-  test(`${name}: the optimizer's lowering is a decided step, and the certificate keeps its relation and strengths`, () => {
-    const { certificate } = estimateFor(name, source);
-    assert.ok(
-      certificate.choices.every(choice => choice.alternatives.length > 1),
-      'no one-alternative choice',
-    );
+  test(`${name}: the lowering is a plain bind, and the certificate keeps its relation and strengths`, () => {
+    const origin = compileQuery(source);
+    const { certificate } = optimizeQuery(origin, { choice: 'module' });
     assert.deepEqual(
-      certificate.choices.map(choice => choice.id),
-      ['query.strategy'],
+      certificate.choices.map(choice => [choice.id, choice.alternatives.length]),
+      [['query.strategy', 3]],
     );
     const [relation, parts] = W3_RECORDED[name];
     assert.equal(certificate.relation.kind, relation);
@@ -294,13 +325,36 @@ for (const { name, source } of inputs) {
       certificate.evidence.parts.map(part => `${part.claim}:${part.strength}`),
       parts,
     );
+    const plain = value => JSON.parse(JSON.stringify(value));
     const lowering = certificate.steps.at(-1);
     assert.equal(lowering.id, 'query.lower');
     assert.equal(lowering.decided.by, 'query.physical.cost@1');
-    const plain = value => JSON.parse(JSON.stringify(value));
     assert.deepEqual(
       plain(lowering.decided.value),
       plain(planners.cost(lowering.outcome.result.before.value)),
     );
+
+    const perQuery = estimateFor(name, source).certificate;
+    assert.equal(perQuery.relation.kind, relation);
+    assert.deepEqual(
+      perQuery.evidence.parts.map(part => `${part.claim}:${part.strength}`),
+      [...parts.filter(part => !/^query\.(join-order|lower):/.test(part)), 'query.per-query:sampled'],
+    );
+    let runningQueries = 0;
+    for (const { name: query, certificate: c } of partsOf(perQuery)) {
+      const step = c.steps.at(-1);
+      assert.equal(step.id, 'query.lower', query);
+      assert.equal(step.decided.by, `query.physical.${c.choices[0].chosen === 'naive' ? 'naive' : 'cost'}@1`);
+      // the query's relation is the one its decided choice requires: within when a FLOAT sum is a hash aggregate
+      const [q] = step.outcome.result.before.value.queries;
+      const types = columnTypes(q, step.outcome.result.before.value.catalog);
+      const running = Object.entries(q.nodes).some(
+        ([id, node]) => step.decided.value[query][id]?.op === 'hashagg' && floatSum(node, types),
+      );
+      assert.equal(c.relation.kind, running ? 'within' : 'exact', query);
+      assert.equal(step.outcome.result.relation, running ? 'tolerance' : 'exact');
+      runningQueries += running;
+    }
+    assert.equal(runningQueries > 0, relation === 'within');
   });
 }
