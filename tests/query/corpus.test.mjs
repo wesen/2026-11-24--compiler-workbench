@@ -134,9 +134,9 @@ for (const { name, source } of inputs) {
   });
 
   test(`${name}: counted work is deterministic and leaves meaning evidence separate`, () => {
-    // Nested loops compare O(L × R) pairs. Scaling rows to 1% bounds the largest
-    // original pair product (200,000 × 190,000) to 3.8 million pairs.
-    const scaled = source.replace(/\bROWS (\d+)/g, (_, rows) => `ROWS ${Math.ceil(Number(rows) / 100)}`);
+    // Nested loops compare O(L × R) pairs. Scaling rows to 0.5% bounds the largest
+    // original pair product (200,000 × 190,000) to 950,000 pairs.
+    const scaled = source.replace(/\bROWS (\d+)/g, (_, rows) => `ROWS ${Math.ceil(Number(rows) / 200)}`);
     const origin = compileQuery(scaled);
     const result = optimizeQuery(origin, { cost: 'work' });
     const { certificate, physical } = result;

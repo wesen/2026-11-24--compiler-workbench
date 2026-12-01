@@ -1,0 +1,71 @@
+
+File tests/query/evaluate.test.mjs
+✔ the guide's worked example: [(Bergen, 3, 17), (Tromsø, 1, 8)] (10.504847ms)
+✔ join, then selection: an order without a customer disappears; NULL <> Oslo is unknown and drops the row (1.960872ms)
+✔ GROUP BY treats NULLs as one group; COUNT(*), COUNT, SUM, MIN, MAX, AVG skip NULL inputs (0.927871ms)
+✔ aggregates over an empty input: no grouping gives one row (COUNT 0, SUM NULL); grouping gives none (1.135494ms)
+✔ DISTINCT: one copy of each row, NULL equal to NULL, -0 equal to 0; COUNT(DISTINCT e) (1.161925ms)
+✔ ORDER BY: NULL first ascending, last descending, later keys break ties; LIMIT takes the first rows (1.898239ms)
+✔ σ_p(E) ⊎ σ_{NOT p}(E) loses the rows where p is unknown (probe 04) (0.990038ms)
+✔ overflow is a QueryError: INT arithmetic and SUM outside the safe integers; FLOAT only outside the finite range (1.544035ms)
+✔ errors are strict: FALSE AND an overflowing comparison still raises; NULL arithmetic is NULL (0.640079ms)
+✔ a FLOAT SUM is exact whatever the row order, and carries a bound every summation order satisfies (0.775181ms)
+✔ a bounded column read by HAVING or an undecided sort makes the bounds no claim; a decided sort keeps it (0.335235ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.618166
+
+File tests/query/execute.test.mjs
+✔ graph / naive: every query on 100 generated databases (151.143309ms)
+✔ graph / rule: every query on 100 generated databases (103.621396ms)
+✔ shop / naive: every query on 100 generated databases (101.316326ms)
+✔ shop / rule: every query on 100 generated databases (86.00638ms)
+✔ star / naive: every query on 100 generated databases (167.179923ms)
+✔ star / rule: every query on 100 generated databases (172.251659ms)
+✔ uni / naive: every query on 100 generated databases (100.203739ms)
+✔ uni / rule: every query on 100 generated databases (75.39682ms)
+✔ strict arithmetic residual on nonmatching keys and computed keys against an empty input (9.024049ms)
+✔ exact integer totals and FLOAT cancellation distinguish sorted and arrival-order SUM and AVG (9.801849ms)
+✔ both hash build sides and merge preserve duplicate runs, composite keys, NULL and residuals (9.241908ms)
+✔ merge enforcers defer computed equality keys on empty pairs but explicit child sorts stay strict (3.403151ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1079.851021
+
+File tests/query/observe.test.mjs
+✔ a row is the JSON of its output values in output order; a bag is sorted, a list kept in order (1.297848ms)
+✔ sameOutcomes compares query by query: kinds, error codes, row counts and texts (0.350991ms)
+✔ within: bounded columns leave the text, pair by the exact columns, and compare within the reference bound (0.537283ms)
+✔ within: the reference is not pairable when exact texts repeat, a bound is infinite, or the claim was lost (0.241826ms)
+✔ observeAll evaluates every query of a logical artifact; a QueryError is the outcome error (1.902437ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.9501
+
+File tests/query/values.test.mjs
+✔ and, or and not are Kleene's strong three-valued logic (min, max, and 1 - x on false < unknown < true) (1.084471ms)
+✔ a comparison with NULL on either side is unknown; otherwise numbers, strings and booleans compare (0.28848ms)
+✔ order puts NULL first and is total; sameValue makes NULL equal NULL and -0 equal 0 (0.172755ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72.46356

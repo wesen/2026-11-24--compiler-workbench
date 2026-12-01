@@ -338,3 +338,43 @@ Check that false-of-OR multiplies false fractions, and false-of-AND combines fal
 ### Code review instructions
 
 Compare `scripts/04-unrewritten-cost.out.txt` to the before-fix result in step 6. Run the SQL UNKNOWN regression and the corpus assertions.
+
+## Step 8 · Verify the estimator correction and record the acceptance limits
+
+The corrected estimator brings both raw and chosen `uni.threshold` costs to 24,000. The raw per-query cost assertions now pass on every query. The remaining red checks are the expanded corpus totals in two existing files.
+
+### Prompt Context
+
+See step 1, acceptance and the one-word schema-list restriction.
+
+### What I did
+
+Committed the estimator correction and raw bound test as `8690b2f`. Re-ran the join-order, cost, 1,000-case and paired-work scripts. Ran each required suite on CPU and excluded the eight GPU files. Rebuilt and re-ran the baseline and site checks.
+
+### Why
+
+The corpus-specific bound can be verified after correcting the estimator. Separate per-file runs give comparable query durations. The validation output must retain the existing assertion failures until a change beyond the schema lists is authorized.
+
+### What worked
+
+The selected plans still reorder 11 queries. The held-out script again reported 40,000 comparisons. Both suites of exact SQL and error-oriented work tests passed. `npm run check`, `node tools/build-site.mjs` and the changed-file formatting check passed. The final baseline invocation printed `no differences`. The framework census stayed at 393 declarations and grew from 195 to 197 barrel names.
+
+### What didn't work
+
+`node --test tests/query/passes.test.mjs` and `node --test tests/query/reorder.test.mjs` still failed the four exact count checks listed in step 3. Their schema list edits remain one word each. The preliminary timing run was concurrent with the oracle and compilation and reported 100.39 s, so I re-ran timing after those completed. The 27.29 s repeat includes 9.19 s of new end-to-end tests. Individual timing outliers on evaluate, execute, observe and values did not reproduce on separate repeats.
+
+### What I learned
+
+The work-mode tests can use a 0.5% catalog while checking the same determinism and numeric cost properties. This reduces the largest shop pair product to 950,000. The report's four workload comparisons use their own larger stated scales.
+
+### What was tricky
+
+The suite-wide exact fixture totals and the one-word edit scope conflict. Leaving the totals visible preserves the existing assertions and accurately reports the acceptance blocker.
+
+### What warrants a second pair of eyes
+
+Review the affected exact count fixtures if scope expands. The normal-form verification counters per query, the selected join shape assertions and the raw binder cost checks should remain strict.
+
+### Code review instructions
+
+Read the report's acceptance table and `scripts/08-test-census.out.txt`. Inspect `scripts/04-unrewritten-cost.out.txt` for the raw/selected calculation and `scripts/08-baselines-final.out.txt` for the Typed/Tix oracle.
