@@ -189,3 +189,27 @@ test('the certificate names the alternatives in each comparison claim', () => {
   });
   assert.deepEqual(tied.comparisonClaims, [['syntactic faster than optimizer']]);
 });
+
+// IRWB-142: one strategy choice per query; the panel lists each query's relation, evidence and choice.
+test('the certificate panel shows each query’s strategy, relation and evidence', () => {
+  const queries = origin.value.queries.map(q => q.name);
+  const step = certificate.steps.find(s => s.parts);
+  assert.equal(step.id, 'query.per-query');
+  assert.deepEqual(
+    history.panel.parts.map(p => p.name),
+    queries,
+  );
+  for (const [i, part] of history.panel.parts.entries()) {
+    const { certificate: c } = step.parts[i];
+    assert.deepEqual(part.relation, c.relation);
+    assert.deepEqual([part.verdict, part.strength], [c.evidence.verdict, c.evidence.strength]);
+    assert.deepEqual(part.choices, [
+      { id: 'query.strategy', chosen: c.choices[0].chosen, reason: c.choices[0].reason },
+    ]);
+  }
+  assert.deepEqual(
+    history.panel.choices.map(c => c.part),
+    queries,
+  );
+  assert.deepEqual(W.certificateData({ ...certificate, steps: [] }).parts, []);
+});
