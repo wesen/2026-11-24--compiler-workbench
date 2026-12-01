@@ -13,12 +13,14 @@ export function decide(
 ) {
   const premises = [`cost ${cost.id}@${cost.version}`];
   if (cost.kind === 'exact') {
+    const margin = options.margin ?? 0;
     let winner = 0;
     const comparisons = [];
     for (let i = 1; i < observations.length; i++) {
-      const evidence = compareExact(observations[i], observations[winner], { premises });
+      const evidence = compareExact(observations[i], observations[0], { margin, premises });
       comparisons.push(evidence);
-      if (evidence.verdict === 'holds') winner = i;
+      if (evidence.verdict === 'holds' && observations[i].values[0] < observations[winner].values[0])
+        winner = i;
     }
     return { winner, comparisons, decided: true };
   }

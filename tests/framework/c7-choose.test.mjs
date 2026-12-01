@@ -11,6 +11,8 @@ import {
   bind,
   choose,
   composeCertificate,
+  decide,
+  rank,
   run,
   runSync,
   runSteps,
@@ -18,7 +20,6 @@ import {
   spanning,
   step,
 } from '../../dist/framework/strategy/index.js';
-import { decide } from '../../dist/framework/strategy/choose.js';
 import { ExpressionIR, expressionAdapter, exampleExpression } from '../../dist/labs/expressions.js';
 
 const input = createArtifact(ExpressionIR, 'expr', exampleExpression());
@@ -151,28 +152,32 @@ test('L4 swapping tied alternatives swaps the winner', () => {
   }
 });
 
-test('L5 deterministic prefix factors with its reports, relation and correspondence', () => {
+test('L5 deterministic prefix factors with its reports, relation and correspondence for both costs', async () => {
   const p = alt('9').term;
   const alternatives = [alt('2'), alt('1', { relation: within(ExpressionIR.id, 'origin bound') })];
   const inside = alternatives.map(a => ({ ...a, term: seq(p, a.term) }));
   for (const mode of ['stepwise', 'fused']) {
-    const ctx = { mode };
-    const factored = runSync(seq(p, choose('inner', alternatives, cost)), input, ctx);
-    const expanded = runSync(choose('outer', inside, cost), input, ctx);
-    equivalent(factored, expanded);
-    assert.deepEqual(factored.certificate.relation, alternatives[1].term.relation);
-    assert.deepEqual(
-      choice(factored).alternatives.map(a => a.relation),
-      alternatives.map(a => a.term.relation),
-    );
+    for (const model of [() => cost, () => timing(n => [Number(n)])]) {
+      const ctx = { mode };
+      const factored = await run(seq(p, choose('inner', alternatives, model())), input, ctx);
+      const expanded = await run(choose('outer', inside, model()), input, ctx);
+      equivalent(factored, expanded);
+      assert.equal(choice(factored).chosen, '1');
+      assert.equal(choice(expanded).chosen, '1');
+      assert.deepEqual(factored.certificate.relation, alternatives[1].term.relation);
+      assert.deepEqual(
+        choice(factored).alternatives.map(a => a.relation),
+        alternatives.map(a => a.term.relation),
+      );
+    }
   }
 });
 
 test('L6 nested exact minima flatten with stable ties and postorder choice records', () => {
   const [a, b, c] = [alt('4'), alt('1'), alt('01')];
   const inner = { name: 'inner', term: choose('sub', [b, c], cost) };
-  const nested = runSync(choose('outer', [a, inner], cost, { margin: 100 }), input);
-  const flat = runSync(choose('flat', [a, b, c], cost), input);
+  const nested = runSync(choose('outer', [a, inner], cost, { margin: 0 }), input);
+  const flat = runSync(choose('flat', [a, b, c], cost, { margin: 0 }), input);
   equivalent(nested, flat);
   assert.deepEqual(
     nested.certificate.choices.map(r => r.chosen),
@@ -184,6 +189,29 @@ test('L6 nested exact minima flatten with stable ties and postorder choice recor
     assert.deepEqual(e.premises, ['cost count@1']);
     assert.equal(e.detail.margin, 0);
   }
+});
+
+test('exact margin applies to each challenger against the incumbent and is replayable', () => {
+  const alternatives = ['100', '80', '79', '78'].map(n => alt(n));
+  const options = { margin: 0.02 };
+  const keep = choice(runSync(choose('keep', [alt('100'), alt('99')], cost, options), input));
+  assert.equal(keep.chosen, '100');
+  assert.equal(keep.comparisons[0].verdict, 'fails');
+  const selected = choice(runSync(choose('pick', alternatives, cost, options), input));
+  assert.equal(selected.chosen, '78');
+  assert.deepEqual(selected.options, options);
+  assert.deepEqual(
+    selected.comparisons.map(e => [e.verdict, e.detail.margin]),
+    [
+      ['holds', 0.02],
+      ['holds', 0.02],
+      ['holds', 0.02],
+    ],
+  );
+  const observations = selected.alternatives.map(a => a.observation);
+  assert.equal(decide(cost, observations, selected.options).winner, 3);
+  const artifacts = alternatives.map(a => runSync(a.term, input).result.artifact);
+  assert.equal(driveSync(rank(cost, artifacts, options), 'replay').winner, 3);
 });
 
 test('L7 both modes check alternatives before costing and publish only the selected path', () => {
@@ -221,6 +249,10 @@ test('L7 both modes check alternatives before costing and publish only the selec
       { mode, store },
     );
     assert.equal(choice(o).chosen, '1');
+    assert.equal(store.head(input.id).revision, o.result.artifact.revision);
+    const revisions = store.revisions(input.id).map(a => a.revision);
+    assert.ok(!revisions.includes(choice(o).alternatives[0].result.revision));
+    assert.equal(revisions.includes(choice(o).alternatives[1].result.revision), mode === 'stepwise');
     assert.deepEqual(
       store.revisions(input.id).map(label),
       mode === 'fused' ? ['x', 'suffix'] : ['x', 'prefix', '1', 'suffix'],
@@ -228,6 +260,54 @@ test('L7 both modes check alternatives before costing and publish only the selec
     outcomes.push(o);
   }
   equivalent(...outcomes);
+});
+
+test('L7 both modes retain identical sampled choice records', async () => {
+  const results = [];
+  for (const mode of ['stepwise', 'fused']) {
+    const term = seq(
+      alt('prefix').term,
+      choose(
+        'l7',
+        [alt('100'), alt('80')],
+        timing(n => [Number(n)]),
+      ),
+      alt('suffix').term,
+    );
+    results.push(await run(term, input, { mode }));
+  }
+  equivalent(...results);
+  assert.equal(choice(results[0]).chosen, '80');
+  assert.equal(
+    JSON.stringify(results[0].certificate.choices),
+    JSON.stringify(results[1].certificate.choices),
+  );
+});
+
+test('L7 a refused fused prefix stops before proposing or observing and keeps the store head', async () => {
+  const proposer = {
+    id: 'unreached',
+    version: '1',
+    alternatives: () => assert.fail('alternatives ran after a refused prefix'),
+  };
+  const store = new IRStore();
+  store.retain(input);
+  const before = store.generation(input.id);
+  const term = seq(
+    alt('prefix').term,
+    alt('bad', { obligations: [check('refuse', 'fails')] }).term,
+    choose(
+      'unreached',
+      proposer,
+      timing(() => assert.fail('sampled a refused prefix')),
+    ),
+  );
+  const outcome = await run(term, input, { mode: 'fused', store });
+  assert.equal(outcome.status, 'rejected');
+  assert.equal(outcome.certificate.choices, undefined);
+  assert.deepEqual(store.revisions(input.id), [input]);
+  assert.equal(store.head(input.id).revision, input.revision);
+  assert.equal(store.generation(input.id), before);
 });
 
 test('L8 replay from a populated session preserves every look and needs no sampler', async () => {
@@ -280,6 +360,7 @@ test('all refusal kinds carry evidence and stay out of the observed set', () => 
   };
   const r = choice(runSync(choose('pick', proposer, cost), input));
   assert.equal(r.proposer, 'plans@3');
+  assert.equal(r.incumbent, '3');
   assert.equal(r.chosen, '1');
   assert.deepEqual(
     r.alternatives.slice(0, 3).map(a => [a.status, a.evidence.verdict, a.observation]),
@@ -291,10 +372,36 @@ test('all refusal kinds carry evidence and stay out of the observed set', () => 
   );
   assert.deepEqual(r.alternatives[1].evidence, evidence('wrong', 'fails'));
   assert.ok(r.alternatives.slice(0, 3).every(a => a.refusal && a.relation.kind === 'exact'));
+  assert.deepEqual(
+    r.alternatives.slice(0, 3).map(a => a.refused),
+    [
+      { phase: 'eligible', id: 'rename' },
+      { phase: 'ensures', id: 'wrong' },
+      { phase: 'ensures', id: 'unsure' },
+    ],
+  );
   const none = runSync(choose('none', refused, noCost), input);
   equivalent(none, runSync(refused[0].term, input));
   assert.equal(choice(none).reason, 'none-accepted');
   assert.equal(choice(none).alternatives.length, 3);
+  for (const mode of ['stepwise', 'fused']) {
+    for (const order of [refused, [refused[1], refused[0]], [refused[2], refused[1]]]) {
+      const outcome = runSync(choose('none', order, noCost), input, { mode });
+      const runs = order.map(a => runSync(a.term, input, { mode }));
+      equivalent(outcome, runs[0]);
+      assert.deepEqual(outcome.refused, runs[0].refused);
+      const record = choice(outcome);
+      assert.deepEqual(
+        [record.incumbent, record.chosen, record.reason],
+        [order[0].name, order[0].name, 'none-accepted'],
+      );
+      assert.deepEqual(
+        record.alternatives.map(a => [a.status, a.refused, a.result, a.observation]),
+        runs.map(o => [o.status, o.refused, undefined, undefined]),
+      );
+      assert.ok(record.alternatives.every(a => a.refusal && a.evidence));
+    }
+  }
 });
 
 test('pending and owed return the incumbent pending outcome without observation', async () => {
@@ -311,6 +418,83 @@ test('pending and owed return the incumbent pending outcome without observation'
       assert.equal(choice(o).reason, 'pending');
       assert.equal(o.result.pending, 'inspect');
     }
+  }
+});
+
+test('pending skips a refused incumbent without observing and works under either driver', async () => {
+  const selected = alt('2').term;
+  const alternatives = [alt('illegal'), { name: 'usable', term: selected }, alt('1')];
+  const sampled = timing(() => assert.fail('sampler ran under pending'));
+  for (const mode of ['stepwise', 'fused']) {
+    const ctx = { mode, pending: { reason: 'inspect' } };
+    const expected = runSync(seq(alt('prefix').term, selected, alt('suffix').term), input, ctx);
+    for (const [execute, model] of [
+      [run, sampled],
+      [runSync, sampled],
+      [runSync, noCost],
+    ]) {
+      const term = seq(alt('prefix').term, choose('defer', alternatives, model), alt('suffix').term);
+      const outcome = await execute(term, input, ctx);
+      equivalent(outcome, expected);
+      assert.equal(outcome.result.pending, 'inspect');
+      const record = choice(outcome);
+      assert.deepEqual(
+        [record.reason, record.incumbent, record.chosen, record.looks],
+        ['pending', 'usable', 'usable', 0],
+      );
+      assert.deepEqual(
+        record.alternatives.map(a => [a.status, a.observation]),
+        [
+          ['ineligible', undefined],
+          ['undecided', undefined],
+          ['undecided', undefined],
+        ],
+      );
+    }
+  }
+});
+
+test('an owed challenger suppresses costing and keeps the first usable result', async () => {
+  for (const mode of ['stepwise', 'fused']) {
+    const [first, external] = [alt('2'), alt('1', { external: 'gpu' })];
+    const store = new IRStore();
+    store.retain(input);
+    const outcome = await run(choose('defer', [alt('illegal'), first, external], noCost), input, {
+      mode,
+      owed: 'inspect',
+      store,
+    });
+    equivalent(outcome, runSync(first.term, input, { mode }));
+    const record = choice(outcome);
+    assert.deepEqual([record.reason, record.incumbent, record.chosen], ['pending', '2', '2']);
+    assert.deepEqual(
+      record.alternatives.map(a => a.status),
+      ['ineligible', 'accepted', 'undecided'],
+    );
+    assert.equal(store.head(input.id).revision, outcome.result.artifact.revision);
+  }
+});
+
+test('a proposer reads the checked prefix and the certificate describes its chosen alternative', () => {
+  const prefix = alt('prefix').term;
+  const a = alt('2');
+  const b = alt('1', { relation: within(ExpressionIR.id, 'origin bound') });
+  const proposer = {
+    id: 'input-sensitive',
+    version: '2',
+    alternatives: a0 => (label(a0) === 'prefix' ? [a, b] : [a]),
+  };
+  for (const mode of ['stepwise', 'fused']) {
+    const select = choose('proposed', proposer, cost);
+    const outcome = runSync(seq(prefix, select), input, { mode });
+    equivalent(outcome, runSync(seq(prefix, b.term), input, { mode }));
+    assert.equal(choice(outcome).proposer, 'input-sensitive@2');
+    assert.equal(choice(outcome).chosen, '1');
+    assert.deepEqual(
+      choice(outcome).alternatives.map(a0 => a0.relation),
+      [a.term.relation, b.term.relation],
+    );
+    assert.equal(choice(runSync(select, input, { mode })).chosen, '2');
   }
 });
 
@@ -360,6 +544,42 @@ test('step rejects unknown relation kinds just as transformation does', () => {
   assert.throws(() => transformation({ ...rename, relation }), /must declare its relation/);
 });
 
+test('bind inside an alternative uses the alternative input and records the selected decision', () => {
+  const decider = {
+    id: 'candidate-plan',
+    version: '1',
+    decide(a) {
+      assert.equal(label(a), 'prefix');
+      return '1';
+    },
+  };
+  for (const mode of ['stepwise', 'fused']) {
+    const bound = { name: 'bound', term: bind(decider, rename) };
+    const outcome = runSync(seq(alt('prefix').term, choose('pick', [alt('2'), bound], cost)), input, {
+      mode,
+    });
+    assert.equal(choice(outcome).chosen, 'bound');
+    assert.equal(label(outcome.result.artifact), '1');
+    assert.deepEqual(outcome.certificate.steps.at(-1).decided, {
+      by: 'candidate-plan@1',
+      params: fingerprint('1'),
+      value: '1',
+    });
+  }
+});
+
+test('choice rejects empty proposals, duplicate names and empty names before running a branch', () => {
+  const unused = {
+    name: 'same',
+    term: bind({ id: 'unused', version: '1', decide: () => assert.fail('invalid alternative ran') }, rename),
+  };
+  for (const alternatives of [[], [unused, unused], [{ ...unused, name: '' }]]) {
+    assert.throws(() => choose('invalid', alternatives, noCost), /distinct, nonempty names/);
+    const proposer = { id: 'invalid-plans', version: '1', alternatives: () => alternatives };
+    assert.throws(() => runSync(choose('invalid', proposer, noCost), input), /distinct, nonempty names/);
+  }
+});
+
 test('runSync rejects a sampled cost even when the sampler is synchronous or unnecessary', () => {
   const k = timing(() => assert.fail('sampler ran'));
   assert.throws(
@@ -375,6 +595,7 @@ test('runSync rejects a sampled cost even when the sampler is synchronous or unn
 test('speculation commits only winning contract records, after fused spanning checks', () => {
   for (const verdict of ['holds', 'fails']) {
     const events = [];
+    const rollbacks = [];
     const holding = {
       id: 'hold',
       version: '1',
@@ -389,6 +610,7 @@ test('speculation commits only winning contract records, after fused spanning ch
             events.push('committed ' + name);
           },
           rollback() {
+            rollbacks.push(name);
             execution.status = 'rejected';
           },
         });
@@ -398,11 +620,12 @@ test('speculation commits only winning contract records, after fused spanning ch
     const candidates = ['2', '1'].map(n => alt(n, { obligations: [holding] }));
     const store = new IRStore();
     store.retain(input);
-    const term = spanning(seq(choose('pick', candidates, cost)), {
+    const prefix = alt('prefix', { obligations: [holding] }).term;
+    const term = spanning(seq(prefix, choose('pick', candidates, cost)), {
       id: 'whole',
       version: '1',
       run() {
-        assert.deepEqual(events, ['checked 2', 'checked 1']);
+        assert.deepEqual(events, ['checked prefix', 'checked 2', 'checked 1']);
         assert.equal(label(store.head(input.id)), 'x');
         return evidence('whole', verdict);
       },
@@ -411,8 +634,9 @@ test('speculation commits only winning contract records, after fused spanning ch
     assert.equal(o.status, verdict === 'holds' ? 'accepted' : 'rejected');
     assert.deepEqual(
       events.filter(e => e.startsWith('committed')),
-      verdict === 'holds' ? ['committed 1'] : [],
+      verdict === 'holds' ? ['committed prefix', 'committed 1'] : [],
     );
+    assert.deepEqual(rollbacks.sort(), verdict === 'holds' ? ['2'] : ['1', '2', 'prefix']);
     assert.equal(label(store.head(input.id)), verdict === 'holds' ? '1' : 'x');
   }
 });

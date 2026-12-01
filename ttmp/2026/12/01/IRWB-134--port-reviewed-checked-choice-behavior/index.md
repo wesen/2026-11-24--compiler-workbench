@@ -1,7 +1,7 @@
 ---
 Title: Port reviewed checked choice behavior
 Ticket: IRWB-134
-Status: active
+Status: complete
 Topics:
     - framework
     - strategy
@@ -11,7 +11,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-12-01T08:15:43.370417712-05:00
+LastUpdated: 2026-12-01T08:26:30.860077478-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
@@ -20,7 +20,7 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Ports the reviewed behavior into checked choice while keeping fused publication atomic. See the [design note](design-doc/01-reviewed-choose-ports.md), [diary](reference/01-diary.md) and [report](reference/02-report.md).
 
 ## Key Links
 
