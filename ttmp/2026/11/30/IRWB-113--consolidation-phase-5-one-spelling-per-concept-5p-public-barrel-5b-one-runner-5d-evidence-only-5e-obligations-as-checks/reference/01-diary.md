@@ -159,3 +159,29 @@ Framework declarations 378 (379), public barrel 187 (186: `contractCheck` out, `
 | 5D, evidence only (option (b)): `evidenceOf`, the compatibility views deleted, `Pass` alias, `ImageVerdict.strength` | IRWB-120 | Codex Astra medium |
 
 Two changes from the guide's ownership table, to keep the two lanes off each other's files: **`applyOutcome*` are not deleted in wave 3** (their nine test files overlap 5D's tests; wave 4 rewrites them with the imports and deletes the aliases), and **`PassResult` is deleted by the coordinator** after 5B-3 moves its importers, unless 5D's branch already has none.
+
+## Step 6: wave 3 merged (5B-3 DeepSeek, 5D Astra); `PassResult` deleted; validated; wave 4 briefed
+
+Both cells finished in one run each. 5B-3 (IRWB-119, Pi DeepSeek Flash xhigh) scored clean against `p5w3-base`. 5D (IRWB-120, Codex Astra medium) scored clean except one labs test (`various/kit/p5w3-score.log`):
+
+```
+tests/labs/effects-objectives.test.mjs:16  output: C.Check  →  Error: Expected type type with runtime validator (portType)
+```
+
+5D renamed the `ValueType` `Check` to `CheckResultType` and fixed `src/labs/contracts.ts`, but its brief listed five suites, not labs, so it never ran this test. The scorer's two "assertion lines removed" in `r3-defects` are the public `assuranceOf` calls, rewritten to read the manager's own record of three invariants (exact, none, a typo): the same three claims. I read 5D's three largest test diffs: the removed lines tested the deleted views (`checkEquations`, `checkSelectionSymbolic`, `.ok`, `.evidence.status`), and the same facts are asserted on the evidence (`.detail`, `.counts`, `.strength`).
+
+The two lanes shared only the barrel; I cherry-picked 5B-3, then 5D, without conflicts. Then, in `8328455`:
+- `tests/labs/effects-objectives.test.mjs` and `src/framework/contracts/README.md`: `C.Check` → `C.CheckResultType`;
+- `PassResult`: after 5B-3 its only importer was `TransformationResult`'s `extends`, so I moved its ten fields into `TransformationResult` and deleted it from `define-pass.ts` (the cleanup the guide gave the coordinator).
+
+Validation (`various/10-validate-wave3.txt`): build, `tsc`, site ok; typed 274, framework 290 (2 todo), workbench 35, tensor 110, stdlib 93, labs 73, no failures; baselines no differences; GPU 31/31; timing 0.562 → 0.587 ms.
+
+### What the two lanes reported
+- **5B-3:** the leaf reads the outcome's status; a false `preserves` claim is now a rejected candidate, not a failed plan (the one intended behaviour change; its test failed before the move). Both `as never` casts in `typed/strategies.ts` are gone. `run` takes the ensures as `step(t, { also })`, the one place the move changed a call's shape. `tools/audit-preservation.mjs` needs `--max-old-space-size=8192` (it OOMs at 4 GB), but its retained heap is identical under `run` and `applyOutcome`, so this is not the lane's doing.
+- **5D:** option (b): `evidenceOf` at the callback boundary; runner and chain records carry `Evidence` only (a test walks the nine probe cases); `ImageVerdict.strength`; blend O2 through `candela-o2` matched on all 16 step reports and the 100/100 tally before and after.
+
+### Measures after wave 3
+Framework declarations 373 (378), public barrel 184 (187), lines 42,347 (42,473).
+
+### Wave 4 (generator `IRWB-039/scripts/44-write-briefs-p5w4.py`, launcher `45-launch-p5w4.sh`, base `p5w4-base`)
+One lane, 5P-2 (IRWB-121, Pi DeepSeek Flash xhigh), in two parts. Part 1 deletes `applyOutcome`/`applyOutcomeSync` after moving the eight test files still calling them to `run`/`runSync`. These are the deletions I took out of wave 3 to keep 5B-3 and 5D apart. Part 2 is the guide's rewrite under rule R2, with 5P-5 (b) and the two `todo` tests flipped. After it: the census and cleanup (origin fallbacks, `coverage()` if unused).
