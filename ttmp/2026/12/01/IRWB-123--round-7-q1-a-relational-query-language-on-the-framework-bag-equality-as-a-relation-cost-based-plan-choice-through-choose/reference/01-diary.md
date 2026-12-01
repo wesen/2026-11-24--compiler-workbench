@@ -212,3 +212,44 @@ Generator `58-write-briefs-r7w4b.py`, launcher `59-`, base `r7w4b-base`. Lane Q-
 - the four schemas as built-in projects.
 
 A test must show a Tix artifact rendered by the same data function. I check the view in a browser after the merge.
+
+## Step 9: Q-W merged (the generic plan view and the `query` project kind); checked in a browser
+
+Q-W (IRWB-139, Astra medium; base `r7w4b-base`) scored clean at 9f00efc:
+- build, `tsc` and formatting ok; no removed assertions; baselines no differences;
+- suites typed 274, framework 339, workbench 41 (six new), tensor 121, stdlib 98, labs 73, query 113.
+
+I cherry-picked it with no conflict (465e44e..0851bcd). The one changed existing assertion is the site's project count, 50 → 54, for the four query schemas.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** decision D6 (b): Q1 visible in the workbench, through a view that is not specific to Q1.
+**Inferred user intent:** see a query's plans, its certificate and the choice that was made, in the tool, not only in a CLI.
+
+### What Q-W built
+- `src/workbench/plan.ts` (104 lines) holds the view's data functions and contains no reference to `src/query`. A test renders a Tix schedule artifact through the same function. It builds:
+  - a tree from the adapter's ordered `dependency` relations, labelled by `describe`;
+  - the certificate's steps, relation and `ChoiceRecord`s;
+  - the correspondence lookup between revisions.
+- `site-src/views.js` renders the Plan tab.
+- `projects.ts` and `workbench.ts`: `.sql` files have the kind `query` and compile on the main thread through Q-F's `compileQuery` and `optimizeQuery`.
+- `tools/build-site.mjs` ships `corpus/query/{graph,shop,star,uni}` as built-in projects, each with a new `project.json`.
+- `app.js` grew from 3,677,946 to 3,867,823 bytes (+5.2%).
+
+### Browser check (`various/q-w-browser/qw-star-{1,2,3}.png`)
+I rebuilt the site at 0851bcd and opened `http://127.0.0.1:8765/#project-query-star`. The server on that port was a five-day-old `node tools/serve-site.mjs` from this checkout. It serves `dist/site`, which I had just rebuilt, so I used it and left it running. With the Plan pane expanded and `coast_formats` selected:
+- **The logical revision** joins `sales` with `shops`, then `regions`.
+- **The physical revision** (`query.lower`) joins `shops` with the filtered `regions` first (`nljoin`, 10 rows estimated), then `sales` (`hashjoin`): the reordering is visible.
+- **The certificate** shows the relation `exact` on `query.result` at the origin, and six passes: four rewrites, `query.join-order` (`proved`) and `query.lower` (`sampled`); the header reads `holds · sampled`.
+- **The `query.strategy` choice:** `optimizer` 664,846, `syntactic` 1,421,581, `naive` 216,742,696 (estimated work for the module); winner `optimizer`, `incumbent-not-beaten`.
+- **The sample result:** one row, `a | 3`, as the lane's report said.
+- **The highlight:** selecting the logical join `n5` highlights the physical `hashjoin` `n5`.
+
+### Rough edges, for the census
+1. Estimates print unrounded (`1041.6666666666665`, `1421581.4166666667`).
+2. The comparison claims print as `faster:<hash>:<hash>` with `fails / proved / exact`. They should name the alternatives ("`syntactic` faster than `optimizer`: fails").
+3. Q-F's singleton proposer `query.lower-ordered` (one alternative, no cost) is listed as a choice. It exists only because `lowerStep` takes the module when the term is built (Q-F's report, "Framework fit"); with census item F1 it would be a plain `bind`.
+4. In the default layout the certificate columns are clipped; the expanded pane is fine.
+
+### What should be done next
+Wave 5: the census (`IRWB-122/various/07-census-draft.md`, plus the four items above), cleanup, and the vault report.
