@@ -174,7 +174,11 @@ function renderBar() {
   $('#presetBtn .ptitle').textContent = pr ? pr.title : 'Pick a project';
   $('#presetBtn .pcode').textContent = pr ? pr.group : '';
   const rev = $('#revPill');
-  if (!p) {
+  const query = !p && pr?.kind === 'query' ? pr.program : null;
+  if (query) {
+    rev.textContent = query.plan ? query.plan.revisions.length + ' revisions' : query.error.message;
+    rev.className = query.plan ? 'pill' : 'pill bad';
+  } else if (!p) {
     rev.innerHTML = '<b>—</b><span>no program</span>';
     rev.className = 'pill';
   } else if (p.status !== 'ok') {
@@ -186,7 +190,11 @@ function renderBar() {
   }
   const ck = $('#checkPill'),
     c = S.lastCheck;
-  if (!c) {
+  if (query?.certificate) {
+    const { verdict, strength } = query.certificate.evidence;
+    ck.textContent = verdict + ' · ' + strength;
+    ck.className = 'pill';
+  } else if (!c) {
     ck.innerHTML = '<b>—</b><span>not checked</span>';
     ck.className = 'pill';
   } else {
@@ -195,7 +203,7 @@ function renderBar() {
     ck.innerHTML = `<b>${a}/${t}</b><span>${c.status} · ${c.rev}</span>`;
     ck.className = 'pill' + (c.status === 'agree' ? '' : ' bad');
   }
-  for (const id of ['stepBtn', 'runBtn', 'undoBtn']) $('#' + id).disabled = !!UI.busy;
+  for (const id of ['stepBtn', 'runBtn', 'undoBtn']) $('#' + id).disabled = !!UI.busy || !!query;
 }
 function presetMenu() {
   const menu = $('#presetMenu');
@@ -230,7 +238,7 @@ UI.loadProject = UI.guarded(function loadProject(id, opts = {}) {
   // on a phone every view is a tab: show the project's first tile, or its source
   if (UI.dock.narrow && !opts.quiet) {
     const own = UI.dock.custom.find(v => UI.views[v] && UI.views[v].owner && UI.views[v].owner.startsWith(id + '/'));
-    UI.open(own || 'source');
+    UI.open(pr.kind === 'query' ? 'plan' : own || 'source');
   }
   const tiles = [...UI.dsl.owners.values()].filter(o => o.project === id).reduce((k, o) => k + o.views.length, 0);
   if (!opts.quiet) UI.toast(`Opened ${pr.title}${tiles ? ` · ${tiles} tile${tiles === 1 ? '' : 's'} of its own` : ''}`);
@@ -244,7 +252,7 @@ function projectOpened(id) {
   const pr = wb.projects.get(id),
     p = wb.current,
     meta = pr.meta;
-  S.fn = p.status === 'ok' ? (meta.focus && p.fns().find(f => p.fn(f).lines().includes(meta.focus))) || p.fns()[0] : null;
+  S.fn = p && p.status === 'ok' ? (meta.focus && p.fns().find(f => p.fn(f).lines().includes(meta.focus))) || p.fns()[0] : null;
   S.pipeline = Array.isArray(meta.pipeline) ? meta.pipeline.slice() : (PIPELINES[meta.pipeline || 'O2'] || []).slice();
   S.pipeName = Array.isArray(meta.pipeline) ? 'custom' : meta.pipeline || 'O2';
   S.pipeIndex = 0;
@@ -256,6 +264,10 @@ function projectOpened(id) {
   S.file2 = null;
   store.set('wb3.project', id);
   UI.dsl.runProject(id);
+  if (pr.kind === 'query') {
+    D.placeView('plan', { tabWith: 'source' });
+    UI.open('plan');
+  } else if (D.custom.includes('plan')) D.removeView('plan');
   setHash();
   UI.refresh();
 }
@@ -453,7 +465,7 @@ function boot() {
   window.addEventListener('hashchange', route);
   D.build();
   route(true);
-  if (!wb.current) {
+  if (!wb.projects.current) {
     const last = store.get('wb3.project');
     UI.loadProject(last && wb.projects.list().some(x => x.id === last) ? last : 'start-here', { quiet: true });
   }
