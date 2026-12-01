@@ -1,0 +1,316 @@
+✔ binds a catalog with primary keys, explicit statistics and defaults (7.15323ms)
+✔ types three-valued expressions and integral FLOAT spellings (12.943935ms)
+✔ types aggregates for global and nonempty groups and places HAVING above aggregation (2.914723ms)
+✔ isolates DISTINCT output values and keeps ordinary ORDER BY input columns in scope (1.734736ms)
+✔ keeps computed ids separate from scan columns and accepts record-like names (3.2273ms)
+✔ positions the requested table, column, grouping, aggregate and LIMIT diagnostics (0.968954ms)
+✔ rejects invalid scopes, types and DISTINCT keys with positioned messages (1.925561ms)
+✔ validates and prints all shop plans in post-order (6.798852ms)
+✔ validates and prints all uni plans in post-order (5.653352ms)
+✔ validates and prints all graph plans in post-order (5.21868ms)
+✔ an integral FLOAT literal keeps its type through the IR: 3.0 * a is FLOAT arithmetic (coordinator, after IRWB-129) (1.306456ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164.347815
+✔ a correct pushdown is accepted: resultKept proves it by the normal form, resultAgrees samples 100/100 (28.929629ms)
+✔ a wrong pushdown (the selection moved below the LIMIT) is refused with a witness database (7.297028ms)
+✔ per query: an unchanged query is proved by the normal form, a changed one sampled; counts in unit query (14.052311ms)
+✔ the R7 mutant: x = x folded to TRUE on a nullable column is refused (a NULL city) (4.400545ms)
+✔ within: the same plan holds; a plan off by more than the bound fails; a HAVING on the float sum is unknown (19.166118ms)
+✔ resultInvariant is memoized by its options (0.303619ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163.436839
+✔ the guide's worked example: [(Bergen, 3, 17), (Tromsø, 1, 8)] (16.085946ms)
+✔ join, then selection: an order without a customer disappears; NULL <> Oslo is unknown and drops the row (2.741244ms)
+✔ GROUP BY treats NULLs as one group; COUNT(*), COUNT, SUM, MIN, MAX, AVG skip NULL inputs (1.048407ms)
+✔ aggregates over an empty input: no grouping gives one row (COUNT 0, SUM NULL); grouping gives none (1.502316ms)
+✔ DISTINCT: one copy of each row, NULL equal to NULL, -0 equal to 0; COUNT(DISTINCT e) (1.719274ms)
+✔ ORDER BY: NULL first ascending, last descending, later keys break ties; LIMIT takes the first rows (2.435822ms)
+✔ σ_p(E) ⊎ σ_{NOT p}(E) loses the rows where p is unknown (probe 04) (1.554688ms)
+✔ overflow is a QueryError: INT arithmetic and SUM outside the safe integers; FLOAT only outside the finite range (2.323722ms)
+✔ errors are strict: FALSE AND an overflowing comparison still raises; NULL arithmetic is NULL (0.928953ms)
+✔ a FLOAT SUM is exact whatever the row order, and carries a bound every summation order satisfies (4.288065ms)
+✔ a bounded column read by HAVING or an undecided sort makes the bounds no claim; a decided sort keeps it (0.63912ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136.78075
+✔ graph / naive: every query on 100 generated databases (204.501403ms)
+✔ graph / rule: every query on 100 generated databases (116.132436ms)
+✔ shop / naive: every query on 100 generated databases (101.759264ms)
+✔ shop / rule: every query on 100 generated databases (84.185376ms)
+✔ star / naive: every query on 100 generated databases (223.633828ms)
+✔ star / rule: every query on 100 generated databases (232.242259ms)
+✔ uni / naive: every query on 100 generated databases (110.735288ms)
+✔ uni / rule: every query on 100 generated databases (106.474969ms)
+✔ strict arithmetic residual on nonmatching keys and computed keys against an empty input (12.061364ms)
+✔ exact integer totals and FLOAT cancellation distinguish sorted and arrival-order SUM and AVG (9.662381ms)
+✔ both hash build sides and merge preserve duplicate runs, composite keys, NULL and residuals (11.132073ms)
+✔ merge enforcers defer computed equality keys on empty pairs but explicit child sorts stay strict (4.477942ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1333.858105
+✔ databases are reproducible by seed and differ across seeds (16.492234ms)
+✔ every value fits its column; NULL only where nullable; keys unique and not null; sizes 0, 1, then up to 6 (21.534163ms)
+✔ pools: compared columns share one pool; constants with ±1; FLOAT values whose sum depends on order, and -0 (7.551203ms)
+✔ exhaustive: every database of at most one row per table, NULL included, refused above the limit (1.384759ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164.838205
+✔ accepts a scan and exposes its entities and relations (5.732576ms)
+✔ rejects invalid plans with the responsible node (2.48307ms)
+✔ accepts aggregation, sorting and limit and orders inputs (13.061016ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 174.011743
+✔ the actual aggregate and argument type determine the certified relation and sampled evidence (108.410508ms)
+✔ eligible rejects missing or illegal choices, absent equality and a stale claimed relation (7.677209ms)
+✔ merge and group enforcers retain node identities and reuse a provided ordering prefix (16.335312ms)
+✔ differential refuses mutant: hash probes with build key (120.99083ms)
+✔ differential refuses mutant: hash groups each NULL separately (188.585688ms)
+✔ differential refuses mutant: sort ignores DESC (158.440317ms)
+✔ differential refuses mutant: sort drops visible tie breakers (92.051555ms)
+✔ differential refuses mutant: limit consumes the unsorted prefix (272.856413ms)
+✔ differential refuses mutant: arrival-order FLOAT sum claims exact (176.417772ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1344.143296
+✔ rewrites inside SPJ blocks keep the skeleton: holds/proved with the premise, and the differential agrees (58.721951ms)
+✔ join association over three tables keeps the skeleton (10.000902ms)
+✔ a changed predicate or a rewrite outside an SPJ block is unknown, never fails; the differential decides (18.920483ms)
+✔ soundness: a block with arithmetic is not normalized, since a split changes which rows can overflow (1.833379ms)
+✔ soundness: a distinct renders its input columns, so pruning beneath it is not proved (1.664154ms)
+✔ soundness: under an ordered query a sort that does not name every output column keeps its block as a tree (2.107202ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 186.185418
+✔ a row is the JSON of its output values in output order; a bag is sorted, a list kept in order (2.049165ms)
+✔ sameOutcomes compares query by query: kinds, error codes, row counts and texts (0.533535ms)
+✔ within: bounded columns leave the text, pair by the exact columns, and compare within the reference bound (0.826137ms)
+✔ within: the reference is not pairable when exact texts repeat, a bound is infinite, or the claim was lost (0.33458ms)
+✔ observeAll evaluates every query of a logical artifact; a QueryError is the outcome error (2.444761ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121.712293
+✔ parses all three corpus files with ten named SELECTs each (7.61039ms)
+✔ preserves expression precedence, decimal spelling, quoted text and positions (0.709798ms)
+✔ locates lexical, syntax, integer and end-of-input errors (0.711793ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.319636
+✖ every corpus query through each pass: accepted or unchanged, relation exact on query.result at the origin (3.198461ms)
+✖ R1, R2, R3 and R8 applications are proved by the normal form, and the differential agrees on every one (882.241567ms)
+✔ R7 on the corpus (threshold: grade = NULL folds to NULL) is decided by the differential, not the normal form (0.252576ms)
+✔ the chain of the four passes: certificate exact on query.result, correspondence n4 to n4 and its split n4.1 (17.370482ms)
+✖ the binder's sort keys name every output column of every ordered corpus query (the normal form's condition) (15.792416ms)
+✔ R4, R5 and R6 push a selection below an aggregate, a projection and a sort: accepted by the differential (8.769589ms)
+✔ R9 removes a DISTINCT over a projection that keeps every grouping column, and not one that drops it (3.357267ms)
+✔ a selection with arithmetic stays where it is (strict errors), and a pass that fires nothing is unchanged (1.049746ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 5
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1240.27764
+
+✖ failing tests:
+
+test at tests/query/passes.test.mjs:56:1
+✖ every corpus query through each pass: accepted or unchanged, relation exact on query.result at the origin (3.198461ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   accepted: 12,
+  +   unchanged: 4
+  -   accepted: 9,
+  -   unchanged: 3
+    }
+
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qf-sm-irwb-138/tests/query/passes.test.mjs:66:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { accepted: 12, unchanged: 4 },
+    expected: { accepted: 9, unchanged: 3 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/query/passes.test.mjs:70:1
+✖ R1, R2, R3 and R8 applications are proved by the normal form, and the differential agrees on every one (882.241567ms)
+  AssertionError [ERR_ASSERTION]: query applications rewritten by R1, R2, R3 or R8 only
+
+  63 !== 40
+
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qf-sm-irwb-138/tests/query/passes.test.mjs:109:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 63,
+    expected: 40,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/query/passes.test.mjs:166:1
+✖ the binder's sort keys name every output column of every ordered corpus query (the normal form's condition) (15.792416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  28 !== 18
+
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qf-sm-irwb-138/tests/query/passes.test.mjs:178:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 28,
+    expected: 18,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+✔ DPccp's enumeration emits every csg-cmp pair exactly once (chain, star, clique, cycle; 2 to 8 vertices) (6.60251ms)
+✔ on generated blocks of 2 to 5 tables the dynamic program costs the minimum over every join tree (brute force) (115.449327ms)
+✔ no cross product in a connected block: every join of the planned block applies a conjunct (122.603955ms)
+✔ the greedy fallback: valid on blocks above the limit, never cheaper than the dynamic program below it (53.985249ms)
+✔ the cost table with every node’s true row count equals the executor’s counted work (corpus, four planners) (381.327385ms)
+✔ the estimator on the guide's worked example (2.3): 2.67 customers kept, 6 orders kept (4.77756ms)
+✔ the cardinality analysis is cached by revision; joinStep reads it through a manager (32.474248ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1203.947536
+✖ every corpus query, bound or rewritten, through joinStep: proved by the normal form, confirmed by the differential (1081.453789ms)
+✔ the planner leaves out the blocks it may not reorder, and the decision refuses them (1.954062ms)
+✔ ineligible plans are refused: unknown query or block, malformed tree, a missing or repeated leaf (25.525658ms)
+✔ conforms refuses a candidate whose block does not have the planned tree (38.333778ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1257.303337
+
+✖ failing tests:
+
+test at tests/query/reorder.test.mjs:32:1
+✖ every corpus query, bound or rewritten, through joinStep: proved by the normal form, confirmed by the differential (1081.453789ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   accepted: 6,
+  +   proved: 60
+  -   accepted: 4,
+  -   proved: 40
+    }
+
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qf-sm-irwb-138/tests/query/reorder.test.mjs:92:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { accepted: 6, proved: 60 },
+    expected: { accepted: 4, proved: 40 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+✔ every rule of the passes has a campaign, and every campaign a recorded evidence matching its fingerprint (8.826308ms)
+✔ a fingerprint changes with the rule, the code it closes over, and its campaign (2.313628ms)
+✔ every recorded rule holds: R1-R3 proved with the domain and the three premises, the others sampled (0.232272ms)
+✔ every rule is sound: its campaign, run again, agrees with the record (3535.894499ms)
+✔ the mutants that are rules are refuted, each with its counterexample (3893.267281ms)
+✔ toTerm and fromTerm keep every node and id of every corpus query (11.17828ms)
+✔ ids are minted from their origin, never reused; two nodes with one id are refused (0.974627ms)
+✔ R7 folds: literals, NULL comparisons, NOT NULL self-equality; never a nullable self-equality or an excluded middle (0.58981ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7631.730352
+✔ and, or and not are Kleene's strong three-valued logic (min, max, and 1 - x on false < unknown < true) (2.796097ms)
+✔ a comparison with NULL on either side is unknown; otherwise numbers, strings and booleans compare (0.646169ms)
+✔ order puts NULL first and is total; sameValue makes NULL equal NULL and -0 equal 0 (0.392841ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164.688655

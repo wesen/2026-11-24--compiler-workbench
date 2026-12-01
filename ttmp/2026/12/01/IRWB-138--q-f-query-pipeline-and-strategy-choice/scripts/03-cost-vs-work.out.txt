@@ -1,0 +1,53 @@
+## Sample sizes
+Both choices use the listed scale, with row counts rounded up. Other STATS entries stay at their stated values.
+- graph (1%): edges 1000, vertices 100.
+- shop (1%): customers 50, orders 2000, payments 1900.
+- star (10%): buyers 600, calendar 37, categories 3, products 120, regions 1, sales 2500, shops 8.
+- uni (10%): courses 6, departments 2, enrollment 1200, offerings 24, students 400.
+
+| Query | Full estimate choice | Scaled estimate choice | Estimate | Work | Scaled work choice | Estimate | Work |
+|---|---|---|---:|---:|---|---:|---:|
+| graph.outgoing | optimizer | optimizer | 12000.00 | 12000 | optimizer | 12000.00 | 12000 |
+| graph.path2 | optimizer | optimizer | 5333.33 | 6000 | optimizer | 5333.33 | 6000 |
+| graph.path3 | optimizer | optimizer | 22008.00 | 22008 | optimizer | 22008.00 | 22008 |
+| graph.triangle | optimizer | optimizer | 7000.11 | 6746 | optimizer | 7000.11 | 6746 |
+| graph.common_neighbors | optimizer | optimizer | 6777.78 | 5000 | optimizer | 6777.78 | 5000 |
+| graph.two_hops_labeled | optimizer | optimizer | 4857.50 | 4877 | optimizer | 4857.50 | 4877 |
+| graph.path6 | optimizer | optimizer | 26000.00 | 26000 | optimizer | 26000.00 | 26000 |
+| graph.visible_pairs | optimizer | optimizer | 5300.00 | 5300 | optimizer | 5300.00 | 5300 |
+| graph.endpoint_weights | optimizer | optimizer | 17000.00 | 22770 | optimizer | 17000.00 | 22770 |
+| graph.labels | optimizer | optimizer | 350.00 | 348 | optimizer | 350.00 | 348 |
+| shop.revenue | optimizer | optimizer | 6514.26 | 6378 | optimizer | 6514.26 | 6378 |
+| shop.all_customers | optimizer | optimizer | 50.00 | 50 | optimizer | 50.00 | 50 |
+| shop.cities | optimizer | optimizer | 390.00 | 280 | optimizer | 390.00 | 280 |
+| shop.top_orders | optimizer | optimizer | 24003.00 | 24003 | optimizer | 24003.00 | 24003 |
+| shop.priced | optimizer | optimizer | 26000.00 | 26000 | optimizer | 26000.00 | 26000 |
+| shop.local_orders | optimizer | optimizer | 4110.88 | 4118 | optimizer | 4110.88 | 4118 |
+| shop.paid_summary | optimizer | optimizer | 15400.00 | 14106 | optimizer | 15400.00 | 14106 |
+| shop.fee_extremes | optimizer | optimizer | 3800.00 | 3800 | optimizer | 3800.00 | 3800 |
+| shop.named_customers | optimizer | optimizer | 149.00 | 150 | optimizer | 149.00 | 150 |
+| shop.range_orders | optimizer | optimizer | 11333.33 | 4045 | optimizer | 11333.33 | 4045 |
+| star.outdoor_brands | optimizer | optimizer | 5318.50 | 5292 | syntactic | 5918.08 | 5942 |
+| star.coast_formats | optimizer | optimizer | 5057.25 | 7583 | syntactic | 5565.25 | 5589 |
+| star.winter_brands | optimizer | optimizer | 5554.25 | 5544 | syntactic | 5984.18 | 6020 |
+| star.member_categories | optimizer | optimizer | 6605.38 | 6588 | syntactic | 7192.25 | 7273 |
+| star.garden_regions | optimizer | optimizer | 5293.96 | 5143 | syntactic | 5839.88 | 5904 |
+| star.coast_brands | optimizer | optimizer | 5333.00 | 7923 | syntactic | 5945.38 | 6030 |
+| star.spring_regions | optimizer | optimizer | 5142.33 | 7676 | syntactic | 5650.33 | 5682 |
+| star.member_shops | optimizer | optimizer | 6310.00 | 8861 | syntactic | 6818.00 | 6867 |
+| star.top_winter_categories | optimizer | optimizer | 5360.83 | 7919 | syntactic | 6041.38 | 6107 |
+| star.outdoor_members | optimizer | optimizer | 6526.39 | 6550 | syntactic | 6599.61 | 6597 |
+| uni.active_students | optimizer | optimizer | 800.00 | 800 | optimizer | 800.00 | 800 |
+| uni.unknown_status | optimizer | optimizer | 820.00 | 815 | optimizer | 820.00 | 815 |
+| uni.graded | optimizer | optimizer | 2400.00 | 2400 | optimizer | 2400.00 | 2400 |
+| uni.names_by_course | optimizer | optimizer | 3858.00 | 3583 | optimizer | 3858.00 | 3583 |
+| uni.course_stats | optimizer | optimizer | 15765.00 | 15660 | optimizer | 15765.00 | 15660 |
+| uni.distinct_credits | optimizer | optimizer | 36.00 | 26 | optimizer | 36.00 | 26 |
+| uni.credits_by_student | optimizer | optimizer | 3018.00 | 2718 | optimizer | 3018.00 | 2718 |
+| uni.grade_report | optimizer | optimizer | 15600.00 | 15600 | optimizer | 15600.00 | 15600 |
+| uni.department_load | optimizer | optimizer | 3576.00 | 3467 | optimizer | 3576.00 | 3467 |
+| uni.threshold | optimizer | optimizer | 2400.00 | 2400 | optimizer | 2400.00 | 2400 |
+
+Selected plans with changed trees (11): star.outdoor_brands, star.coast_formats, star.winter_brands, star.member_categories, star.garden_regions, star.coast_brands, star.spring_regions, star.member_shops, star.top_winter_categories, star.outdoor_members, uni.department_load.
+
+Different choices at sampled scales (10 queries): star.outdoor_brands, star.coast_formats, star.winter_brands, star.member_categories, star.garden_regions, star.coast_brands, star.spring_regions, star.member_shops, star.top_winter_categories, star.outdoor_members.
