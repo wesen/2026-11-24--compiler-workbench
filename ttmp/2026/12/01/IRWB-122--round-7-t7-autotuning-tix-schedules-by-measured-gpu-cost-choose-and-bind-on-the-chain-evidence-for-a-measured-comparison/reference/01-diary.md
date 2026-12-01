@@ -377,3 +377,25 @@ Probe 03 had found layernorm's *variance* split 18% faster. After the mean split
 
 ### What should be done next
 Wave 5: the census and cleanup, then the vault report.
+
+## Step 8: the round's census, decided; wave 5 cleanup launched
+
+I collected every finding from the round's lane reports, plus four from the plan view's browser check, into `various/07-census.md`. I checked each against the code at 0fadbf8 and recorded a decision per item. Two corrections came out of the check:
+- F7 is already resolved: an exhaustive case list that agrees is `proved`, through Q-FW's `exhaustive` option.
+- D4 is larger than Q-B reported: expression typing exists three times (`ir.ts`, `evaluate.ts`, `physical.ts`), not twice.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** close the round by moving general machinery found in the domains into the framework or the stdlib, and by removing the duplicates the lanes reported.
+**Inferred user intent:** the framework-first rule ([[framework-first-theory-grounded]]): domain-local general machinery is a smell, fixed from standard theory.
+
+### Wave 5 (generator `IRWB-039/scripts/60-write-briefs-r7w5.py`, launcher `61-`, base `r7w5-base` = 5e71896)
+| Lane | Ticket | Cell | Items |
+|---|---|---|---|
+| C1, framework follow-ups to `choose` | IRWB-140 | Opus Agent, worktree `.claude/worktrees/r7-c1-op-irwb-140` | F1 `Decider.needs`, F3 `replayChoice`, F4 `composeCertificate` keeps `choices`, F5 `Cost.provenance`, F6 the reuse bound as an option, F11/S2 one `median`; adoption D3 and W3; then F2, which is reverted if the baselines move |
+| C2, Q1 and stdlib cleanup | IRWB-141 | Codex Sol medium | D4 one `exprType`, D1 `orderReaches` once, D2 no import cycles, S1 `csgCmpPairs` to `stdlib/graph`, F8 `campaign` to `stdlib/term/verify.ts`, W1/W2/W4 in the plan view |
+
+Left, with reasons in the census: F9, F10, F12, D5, D6.
+
+### What should be done next
+Merge C1 and C2, run the GPU validation, write the vault report, and remove the review worktrees.
