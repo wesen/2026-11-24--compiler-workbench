@@ -91,13 +91,19 @@ file store took 0.1 s and no sample.
 In both, "default faster than chosen by 2 %" `fails` in the fresh session (item 2), every alternative was accepted
 and measured only after its check (item 1).
 
-**GPU test** — see the final section.
+**GPU test** (`node --test tests/tensor/autotune-gpu.test.mjs`, run once, `various/autotune-gpu.log`): **2 of 2
+pass** in 4 min 44 s. Softmax `[1024, 256]` (130 s): default kept everywhere (`width.s` undecided through three
+looks). Attention `[256, 64]` (154 s): stage S chose `p:score|shift,e,z,weight,out` (`out` joins the block kernel)
+at the first look, stage W added `shift^32`, and the final kept `p:score|shift,e,z,weight,out+shift^32`; every switch
+`faster` with a `holds` comparison, the chosen unit checked, every record replayed.
 
 ## Findings
 
-1. **The fusion rule is beaten on mlp at a smaller shape** (guide finding 16 is shape-dependent): at `[256, 64]`,
-   `h | g,y` is 15 % faster than the rule's grouping, in the autotuner's session and in a fresh one. The guide's
-   probe 03 tried only `h | g | y` for mlp, at 1024 × 256. Stage S found it because it enumerates partitions.
+1. **The fusion rule is beaten at smaller shapes** (guide finding 16 is shape-dependent): on mlp at `[256, 64]`,
+   `h | g,y` is 15 % faster than the rule's grouping, in the autotuner's session and in a fresh one; on attention at
+   `[256, 64]` stage S chose `score | shift,e,z,weight,out` (the second contraction in the block kernel) with a
+   `holds` comparison. The guide's probe 03 tried few partitions for these two, at larger shapes. Stage S found them
+   because it enumerates partitions.
 2. **Replay is not in the framework.** The tests and the script each recompute a record's looks with `decide`
    (about 15 lines). Both T7 and Q-F replay records; a `replayChoice(record)` beside `decide`/`rank` in
    `strategy/choose.ts` is the missing concept (L8). I did not add it: `choose.ts` is not in this lane's scope.
