@@ -23,6 +23,7 @@ import {
   cudaLoweringStep,
   type CudaCheckResult,
   type CudaUnit,
+  type SchedulePlan,
 } from './cuda-contract.js';
 import { runCudaBatch, type CudaInputs, type CudaResult } from './cuda-runtime.js';
 import { parse } from './parser.js';
@@ -104,10 +105,18 @@ export function tixAlgorithm(
 }
 
 export interface LoweringOptions {
-  /** Fuse statements into fewer kernels (stage 3, the default); `false` is stage 2's one kernel per statement. */
+  /**
+   * Fuse statements into fewer kernels (stage 3, the default); `false` is stage 2's one kernel per statement.
+   * Not consulted when `schedule` is given: the plan names the grouping (IRWB-127).
+   */
   fuse?: boolean;
   /** Use the split-aware schedule for chunked reductions. */
   split?: boolean;
+  /**
+   * IRWB-127 (7C-1): build the schedule from this plan (the fusion grouping, the loop nests, the warp lanes)
+   * instead of the rule; absent is today's rule, byte for byte.
+   */
+  schedule?: SchedulePlan;
 }
 export const lowerStep = cudaLoweringStep(cudaLowering);
 
@@ -118,7 +127,7 @@ export const lowerStep = cudaLoweringStep(cudaLowering);
  */
 export function lowerTixCuda(program: TixProgram, fn: string, options?: LoweringOptions) {
   return applyTransformationSync(cudaLowering, program.current, {
-    params: { fn, fuse: options?.fuse !== false, split: options?.split },
+    params: { fn, fuse: options?.fuse !== false, split: options?.split, schedule: options?.schedule },
     pending: { reason: 'the unit only; tensor.cuda-meaning runs on the GPU in checkLowering' },
   });
 }
@@ -197,5 +206,6 @@ export function checkLowering(
   return checkCudaLowering(program.current, fn, undefined, {
     fuse: options?.fuse !== false,
     split: options?.split,
+    schedule: options?.schedule,
   });
 }

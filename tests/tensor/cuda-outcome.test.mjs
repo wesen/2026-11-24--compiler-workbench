@@ -2,7 +2,8 @@
 // and undecided answers are 1C's (tests/tensor/evidence.test.mjs); this pins the part 1D changed: the rejected
 // reason is the counterexample read from the outcome's own evidence (the ensures obligation's check), not from a
 // dig through the manager's snapshot — the reason names the case, which the manager's own message does not.
-// `ineligible` is unreachable: the lowering declares no `requires` or `eligible`. No GPU: the engine is planted.
+// `ineligible` is not exercised here: the lowering's only `eligible` is the schedule plan's fusion grouping
+// (IRWB-127), which `schedule-plan.test.mjs` covers. No GPU: the engine is planted.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installVendor } from '../../tools/node-vendor.mjs';
