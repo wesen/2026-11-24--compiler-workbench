@@ -216,3 +216,11 @@ Commit `2f11d32` (with step 3's tests in the same commit).
 ### Code review instructions
 - Re-run the four commands: `npm run build`; `node --test tests/tensor/schedule-plan.test.mjs`; the baselines `check`; `npm run check`.
 - The report is `reference/02-report-lane-7c-1.md`; this diary's steps 2–3 say what changed and which two claims the tests had to correct.
+
+## Step 5: a tidy-up commit, re-verified
+
+`export type { SchedulePlan } from './strategy.js'` had landed *between* the import lines of `src/tensor/cuda-contract.ts`
+when I added the re-export; moved it below the imports with its doc comment (commit `8907cc0`). Re-verified after it:
+`npm run check` clean, `npx prettier --check src/tensor/cuda-contract.ts` clean, `node --test` on
+`schedule-plan`, `lowering` and `cuda-outcome` (15 tests, 15 pass), and the baselines `check` again → `no differences`.
+Nothing else changed; the working tree is clean and `8907cc0` is the last commit.
