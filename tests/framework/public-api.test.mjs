@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import * as api from '../../dist/framework/index.js';
@@ -69,7 +69,9 @@ test('outside the framework imports use its barrel', () => {
       if (!spec.includes('/framework/')) continue;
       const target = resolved(file, spec);
       assert.ok(
-        /\/framework\/index\.(?:js|ts)$/.test(target) || allow.has(target),
+        /\/framework\/index\.(?:js|ts)$/.test(target) || allow.has(target) ||
+          (/\/framework\/node\.(?:js|ts)$/.test(target) &&
+            (file.startsWith('tools/') || file === 'src/tensor/autotune.ts')),
         `${file} imports ${spec}`,
       );
     }
@@ -130,4 +132,23 @@ test('no framework module imports the public barrel', () => {
       assert.notEqual(target, barrel, `${file} imports ${spec}`);
     }
   }
+});
+
+// Follow source imports, including re-exports and dynamic imports, from every site entry.
+test('site-reachable modules cannot import the Node-only framework entry', () => {
+  const seen = new Set();
+  const visit = file => {
+    file = path.resolve(file);
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const { spec } of imports(file)) {
+      if (!spec.startsWith('.')) continue;
+      const target = resolved(file, spec);
+      assert.ok(!/\/framework\/(?:node|measure\/file-store)\.(?:js|ts)$/.test(target), `${file} imports ${spec}`);
+      const source = target.replace(/\.js$/, '.ts');
+      if (existsSync(source)) visit(source);
+      else if (existsSync(target)) visit(target);
+    }
+  };
+  for (const file of files('site-src')) visit(file);
 });
