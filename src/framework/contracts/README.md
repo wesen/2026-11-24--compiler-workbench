@@ -30,7 +30,7 @@ const MeshIR = C.defineIR<Mesh>({
 });
 const ManifoldCheck = C.defineAnalysis({
   id: 'mesh.manifold-check', version: '1', description: 'Closed topology',
-  input: MeshIR, output: C.Check,
+  input: MeshIR, output: C.CheckResultType,
   run: (_ctx, artifact) => ({
     ok: meshMetrics(artifact.value).watertight,
     reason: 'Every oriented edge must have its opposite partner'

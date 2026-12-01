@@ -96,21 +96,6 @@ export interface PreservationOutcome {
   readonly evidence: unknown;
 }
 
-/** `Out` is the output's IR; it differs from `S` only for a cross-IR transformation (IRWB-061). */
-export interface PassResult<S, Out = S> {
-  readonly pass: { readonly id: string; readonly version: string };
-  readonly changed: boolean;
-  readonly before: Artifact<S>;
-  readonly artifact: Artifact<Out>;
-  readonly changes?: ChangeSet;
-  readonly correspondence?: EntityCorrespondence;
-  /** IRWB-056-B: the producer's record of why, next to the edits and the correspondence. */
-  readonly derivation?: Derivation;
-  readonly edits: number;
-  readonly preserved: readonly PreservationOutcome[];
-  readonly report?: unknown;
-}
-
 const glob = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 

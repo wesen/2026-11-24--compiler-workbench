@@ -71,7 +71,6 @@ import {
   type FactValues,
   type NativeResult,
   type Needs,
-  type PassResult,
   type PassRunContext,
   type PreservationOutcome,
 } from './define-pass.js';
@@ -282,7 +281,22 @@ export interface ObligationEvidence {
   /** IRWB-084: the obligation's evidence; an owed one is `unknown`, `owed: <reason>`. */
   readonly check: Evidence;
 }
-export interface TransformationResult<S, Out = S> extends PassResult<S, Out> {
+/**
+ * The result of an accepted application: what changed, how the output corresponds to the input, and the evidence.
+ * `Out` is the output's IR; it differs from `S` only for a cross-IR transformation (IRWB-061).
+ */
+export interface TransformationResult<S, Out = S> {
+  readonly pass: { readonly id: string; readonly version: string };
+  readonly changed: boolean;
+  readonly before: Artifact<S>;
+  readonly artifact: Artifact<Out>;
+  readonly changes?: ChangeSet;
+  readonly correspondence?: EntityCorrespondence;
+  /** IRWB-056-B: the producer's record of why, next to the edits and the correspondence. */
+  readonly derivation?: Derivation;
+  readonly edits: number;
+  readonly preserved: readonly PreservationOutcome[];
+  readonly report?: unknown;
   readonly relation: Relation;
   readonly obligations: readonly ObligationEvidence[];
   /** The reason the application's `ensures` were left pending, when they were. */
