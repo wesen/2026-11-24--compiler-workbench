@@ -62,8 +62,9 @@ test('every corpus query through each pass: accepted or unchanged, relation exac
       assert.deepEqual(outcome.certificate.relation, RELATION, `${schema} ${pass.id}`);
       assert.equal(outcome.evidence.verdict, 'holds', `${schema} ${pass.id}`);
     }
-  // normalize, push-selections and prune change every schema; nothing in the corpus is a DISTINCT over a grouping
-  assert.deepEqual(seen, { accepted: 9, unchanged: 3 });
+  // normalize, push-selections and prune change every schema (four since IRWB-138 added star); nothing in the corpus
+  // is a DISTINCT over a grouping
+  assert.deepEqual(seen, { accepted: 12, unchanged: 4 });
   for (const runs of RUNS.values()) assert.equal(runs[3].outcome.status, 'unchanged');
 });
 
@@ -106,11 +107,11 @@ test('R1, R2, R3 and R8 applications are proved by the normal form, and the diff
         }
       }
     }
-  assert.equal(proved, 40, 'query applications rewritten by R1, R2, R3 or R8 only');
+  assert.equal(proved, 63, 'query applications rewritten by R1, R2, R3 or R8 only'); // 40 before star (IRWB-138)
   assert.equal(
     checked,
-    89,
-    'every normal-form decision of the corpus (90 query applications less one) ran through the differential',
+    119, // 89 before star (IRWB-138)
+    'every normal-form decision of the corpus ran through the differential',
   );
 });
 
@@ -175,7 +176,7 @@ test("the binder's sort keys name every output column of every ordered corpus qu
         );
       ordered++;
     }
-  assert.equal(ordered, 18);
+  assert.equal(ordered, 28); // 18 before star (IRWB-138)
 });
 
 // ---------- R4, R5, R6, R9 on hand-built plans (the binder never puts a selection above them) ----------

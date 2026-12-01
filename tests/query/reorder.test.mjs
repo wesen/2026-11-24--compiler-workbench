@@ -88,8 +88,8 @@ test('every corpus query, bound or rewritten, through joinStep: proved by the no
     }
   }
   // the binder's comma joins of every schema are reordered (conjuncts at the lowest covering join); after the
-  // rewrites only uni's department_load is (shop and graph keep their trees under their statistics)
-  assert.deepEqual({ accepted, proved }, { accepted: 4, proved: 40 });
+  // rewrites uni's department_load and every star query are (shop and graph keep their trees under their statistics)
+  assert.deepEqual({ accepted, proved }, { accepted: 6, proved: 60 });
   assert.ok(reordered >= 10, `${reordered} blocks reordered`);
 });
 
