@@ -115,3 +115,7 @@ Q0 (IRWB-124, Codex Terra low) finished in one run. It wrote `src/query/model.ts
 ### What I did
 - `tests/query` added to the suite lists of the scorer (`IRWB-039/scripts/04-score-cell.sh`) and of the merge validation (`IRWB-093/scripts/02-validate-merged.sh`); neither ran it before.
 - Wave 1's briefs: generator `IRWB-039/scripts/48-write-briefs-r7w1.py` (T7 lanes get the T7 guide in their diary paragraph, Q1 lanes the Q1 guide), launcher `49-launch-r7w1.sh`, base `r7w1-base`. Six cells: 7A IRWB-125 (Sol), 7M IRWB-126 (Terra low), 7C-1 IRWB-127 (DeepSeek xhigh), Q-FW IRWB-128 (Sol), Q-A IRWB-129 (Sol), Q-B IRWB-130 (Opus, an Agent in a worktree I create at the tag).
+
+## Step 5: wave 1 merged and validated; the literal type; wave 2
+
+Recorded in IRWB-122's diary, step 3: the two tickets' wave 1 merged together. For Q1: Q-A's parser, binder, printer and 30-query corpus; Q-B's semantics and checks; Q-FW's framework and library additions; `exactSum` moved to the stdlib; integral FLOAT literals typed in the IR. Query tests: 52, all passing. Wave 2 for Q1: Q-D (IRWB-132, Opus) and Q-E1 (IRWB-133, Astra).

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createIRArtifact } from '../../dist/framework/index.js';
 import { bindQuery } from '../../dist/query/bind.js';
+import { evaluate } from '../../dist/query/evaluate.js';
 import { logicalAdapter } from '../../dist/query/ir.js';
 import { parseQuery } from '../../dist/query/parser.js';
 import { printLogicalQuery } from '../../dist/query/print.js';
@@ -63,7 +64,8 @@ test('types three-valued expressions and integral FLOAT spellings', () => {
       ['bare', 'string', true],
     ],
   );
-  assert.deepEqual(q.nodes.n3.exprs[0].expr, { kind: 'lit', value: 3 });
+  // the IR carries an integral FLOAT literal's type (coordinator, after IRWB-129's report)
+  assert.deepEqual(q.nodes.n3.exprs[0].expr, { kind: 'lit', value: 3, type: 'float' });
 });
 
 test('types aggregates for global and nonempty groups and places HAVING above aggregation', () => {
@@ -410,3 +412,22 @@ for (const [project, trees] of Object.entries(expected)) {
     }
   });
 }
+
+test('an integral FLOAT literal keeps its type through the IR: 3.0 * a is FLOAT arithmetic (coordinator, after IRWB-129)', () => {
+  const module = bind(`${schema} QUERY q AS SELECT 3.0 * a AS x FROM t;`);
+  const [q] = module.queries;
+  assert.deepEqual(
+    q.output.map(c => [c.name, c.type]),
+    [['x', 'float']],
+  );
+  const lits = Object.values(q.nodes).flatMap(n =>
+    n.op === 'project' ? n.exprs.map(e => e.expr.args?.[0]) : [],
+  );
+  assert.deepEqual(lits, [{ kind: 'lit', value: 3, type: 'float' }]);
+  // as INT arithmetic, 3 * 2^52 leaves the safe integers and the evaluator reports overflow; as FLOAT it is exact
+  const rows = evaluate(q, module.catalog, { t: [[2 ** 52, null, null, null]] });
+  assert.deepEqual(
+    rows.map(r => r[q.output[0].id]),
+    [3 * 2 ** 52],
+  );
+});

@@ -29,7 +29,8 @@ export type ColumnId = string;
 /** Scalar expressions, typed by the binder. */
 export type Expr =
   | { readonly kind: 'col'; readonly id: ColumnId }
-  | { readonly kind: 'lit'; readonly value: Value }
+  /** `type` is present only where the value's own type is not the literal's: an integral FLOAT literal (`3.0`). */
+  | { readonly kind: 'lit'; readonly value: Value; readonly type?: 'float' }
   | {
       readonly kind: 'cmp';
       readonly op: '=' | '<>' | '<' | '<=' | '>' | '>=';

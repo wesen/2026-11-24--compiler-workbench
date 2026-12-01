@@ -4,13 +4,12 @@
  *   - Kleene's strong three-valued logic for predicates: a comparison with NULL on either side is `unknown`.
  *   - `order`: ORDER BY's total order on one column's values, NULL first ascending.
  *   - `sameValue`: the equality GROUP BY and DISTINCT use; NULL equals NULL, -0 equals 0.
- *   - `exactSum`: the exactly rounded sum of binary64 values (Shewchuk's algorithm, as Python's `math.fsum`), which
- *     does not depend on the order of its terms; SUM and AVG are defined with it.
+ *   SUM and AVG are defined with `exactSum` (`src/stdlib/num/exact-sum.ts`), which does not depend on the order of
+ *   its terms.
  *
  * The values compared are of one column type (the IR's validator rejects comparisons across types), except INT
  * against FLOAT, which compare as numbers. Floats are finite (the evaluator reports `overflow` otherwise).
  */
-import type { FloatFormat } from '../stdlib/num/error-bound.js';
 import type { Value } from './model.js';
 
 export type Truth = 'true' | 'false' | 'unknown';
@@ -56,54 +55,3 @@ export function order(a: Value, b: Value): -1 | 0 | 1 {
   if (a === null || b === null) return a === b ? 0 : a === null ? -1 : 1;
   return cmp(a, b);
 }
-
-/**
- * The exactly rounded sum of binary64 values (round to nearest, ties to even), independent of their order:
- * Shewchuk's adaptive-precision summation keeps the sum as non-overlapping partials, then rounds them once, with
- * the half-way correction of Python's `math.fsum`. Specified for finite inputs whose absolute values sum to at most
- * `Number.MAX_VALUE`, so that no partial overflows. The empty sum is 0.
- */
-export function exactSum(xs: readonly number[]): number {
-  const partials: number[] = [];
-  for (let x of xs) {
-    let i = 0;
-    for (let y of partials) {
-      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
-      const hi = x + y,
-        lo = y - (hi - x);
-      if (lo !== 0) partials[i++] = lo;
-      x = hi;
-    }
-    partials.length = i;
-    partials.push(x);
-  }
-  let n = partials.length;
-  if (n === 0) return 0;
-  let hi = partials[--n],
-    lo = 0;
-  while (n > 0) {
-    const x = hi,
-      y = partials[--n];
-    hi = x + y;
-    lo = y - (hi - x);
-    if (lo !== 0) break;
-  }
-  // the rest of the partials lie below lo: if they push it past the half-way point, round the other way
-  if (n > 0 && ((lo < 0 && partials[n - 1] < 0) || (lo > 0 && partials[n - 1] > 0))) {
-    const y = lo * 2,
-      x = hi + y;
-    if (y === x - hi) hi = x;
-  }
-  return hi;
-}
-
-/**
- * IEEE 754 binary64 as a bound format (stdlib `num/error-bound.ts` has binary32 only): 53 significant bits,
- * smallest subnormal 2^-1074, no rounding of constants (they are binary64 already).
- */
-export const BINARY64: FloatFormat = {
-  u: 2 ** -53,
-  eta: 2 ** -1075,
-  max: Number.MAX_VALUE,
-  round: x => x,
-};

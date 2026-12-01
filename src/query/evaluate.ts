@@ -15,9 +15,11 @@
  *   - A bounded column read by anything but a plain column reference above its aggregate, or a sort whose order
  *     between two adjacent rows the bounds cannot decide, makes the bounds no claim for the query (`claim: false`).
  */
-import { sumBound } from '../stdlib/num/error-bound.js';
+import { BINARY64, sumBound } from '../stdlib/num/error-bound.js';
+import { exactSum } from '../stdlib/num/exact-sum.js';
 import type { Catalog, ColumnId, ColumnType, Expr, LogicalNode, Query, Value } from './model.js';
-import { and, BINARY64, compare, exactSum, not, or, order, type Truth } from './values.js';
+import { literalType } from './ir.js';
+import { and, compare, not, or, order, type Truth } from './values.js';
 
 export type Row = Readonly<Record<ColumnId, Value>>;
 /** Every table of the catalog: its rows, each in the table's column order. */
@@ -80,15 +82,7 @@ function typeOf(e: Expr, types: ReadonlyMap<ColumnId, Type>): Type {
       return t;
     }
     case 'lit':
-      return e.value === null
-        ? 'null'
-        : typeof e.value === 'number'
-          ? Number.isSafeInteger(e.value)
-            ? 'int'
-            : 'float'
-          : typeof e.value === 'boolean'
-            ? 'bool'
-            : 'string';
+      return literalType(e);
     case 'arith':
       return e.args.some(a => typeOf(a, types) === 'float') ? 'float' : 'int';
     default:

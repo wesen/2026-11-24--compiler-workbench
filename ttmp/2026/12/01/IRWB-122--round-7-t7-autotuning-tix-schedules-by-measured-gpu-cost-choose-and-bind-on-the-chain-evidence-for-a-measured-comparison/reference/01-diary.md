@@ -116,3 +116,44 @@ T7's §6.9 meets I2 (exact costs compared numerically, ties to the earlier alter
 | 4 | GPU acceptance, census, cleanup (coordinator) | acceptance, census |
 
 Wave 1 has six independent cells. They share only `src/framework/index.ts`, which needs one-line merges.
+
+## Step 3: round 7 wave 1 merged (six cells); three coordinator fixes; validated; wave 2 briefed
+
+All six wave 1 cells finished in one run each. Q-B (Opus) took 31 minutes; the five Codex and Pi cells ran in parallel. All six scored clean against `r7w1-base` (`IRWB-039/various/kit/r7w1-score.log`): build, `tsc`, no new format issues, no assertion lines removed, baselines no differences, every suite including `query`. They changed disjoint files, so I cherry-picked all six without conflict.
+
+| Lane | Ticket, cell | Built |
+|---|---|---|
+| 7A | IRWB-125, Sol | `check/compare.ts`: Hodges–Lehmann with Moses' interval, exact Mann–Whitney up to 30 per side, normal approximation with ties; 10 tests; probe 02 replayed (agreement within one trial per cell away from the margin) |
+| 7M | IRWB-126, Terra low | `framework/measure/` (observations, sessions, costs, memory store), `framework/node.ts` (`fileStore`, atomic), the public-API rule for Node-only imports |
+| 7C-1 | IRWB-127, DeepSeek xhigh | `CudaLoweringParams.schedule`. Scheduling one function costs 0.47–12.1 ms (median 2.43), against 0.011–0.046 ms for a memo hit, so **the memo stays, keyed by the plan** (T7-10). |
+| Q-FW | IRWB-128, Sol | `composeRelation` refuses unknown kinds; opt-in `exhaustive`/`soundCompare` on the differential; `rewriteInnermost` |
+| Q-A | IRWB-129, Sol | parser, binder, printer; corpus `shop`, `uni`, `graph` (30 queries) |
+| Q-B | IRWB-130, Opus | values, evaluator, observation, generators, result check, normal form; 37 tests |
+
+### What the lanes found
+- **7C-1:** `{fusion, loops, warps: 'rule'}` equals today's source on every corpus program as written, but not after `inline` + `split-sum`: there `warps: 'rule'` prints lanes that today's plain strategy never asks for, because `schedulePlan` has no warp node. 7C-1 kept the knob independent, which is the guide's wording. Also, `CudaCheckResult` has no `ineligible`: an illegal plan through `checkLowering` reports `undecided`.
+- **Q-B:** the guide's normal form is unsound in three places, each guarded and shown with a counterexample database: arithmetic in a block, pruning below `distinct`, and a join reordered under a sort whose keys miss an output column. Its other findings:
+  - `exactSum` is general numerics written in the domain;
+  - the differential's reuse cache holds four entries, so with six queries a rerun replays nothing;
+  - `ir.ts` does not export its column typing, so `evaluate.ts` repeats about 40 lines.
+- **Q-A:** an integral FLOAT literal (`3.0 * a`) needs a typed IR literal. A `SELECT` without `FROM` would need a one-row operator; deferred.
+- **7A, 7M:** no barrel names added, because nothing outside the framework imports them yet. 7T and Q-F add them with their first import.
+
+### The coordinator's fixes (before the validation)
+- **`exactSum` and `BINARY64` moved to the standard library:** `src/stdlib/num/exact-sum.ts`, and `BINARY64` beside `BINARY32` in `num/error-bound.ts`, both exported from `src/stdlib/index.ts`. The exact-sum tests moved to `tests/stdlib/exact-sum.test.mjs`. This follows the standing rule: domain-local general machinery is moved to the library, not kept.
+- **The FLOAT literal's type:** `lit` gains an optional `type: 'float'`, set by the binder only for an integral FLOAT literal. One `literalType` in `ir.ts` is used by the validator and the evaluator; that removes one of the two duplicate typing paths, and the rest of the duplication stays a census item. A new test checks that `3.0 * a` with `a = 2^52` evaluates to `3·2^52` (as INT arithmetic it would overflow). Q-A's test that pinned the untyped literal now expects the type.
+- **The query suite** is now in the scorer and the merge validation (step 4 of IRWB-123).
+
+### Validation (`various/02-validate-r7w1.txt`)
+- build, `tsc`, site ok;
+- suites: typed 274, framework 311, workbench 35, tensor 117, stdlib 98, labs 73, query 52, with no failures;
+- baselines no differences; GPU 31/31; timing 0.647 ms (one reading, not an interleaved probe).
+
+Framework declarations 369 → 383 (7A +5, 7M +9); barrel 192; `src/query` 2,424 lines.
+
+### Wave 2 (generator `IRWB-039/scripts/50-write-briefs-r7w2.py`, launcher `51-launch-r7w2.sh`, base `r7w2-base`)
+| Lane | Ticket | Cells |
+|---|---|---|
+| 7B `choose` and `bind` | IRWB-131-A, -B | Opus; Codex Astra medium; blind review. The brief carries the five reconciled points. |
+| Q-D rules and passes | IRWB-132 | Opus |
+| Q-E1 physical IR, executor, lowering | IRWB-133 | Codex Astra medium; owns `observe.ts` and `contract.ts` this wave for the physical case |

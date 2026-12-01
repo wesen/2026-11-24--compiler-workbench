@@ -88,7 +88,13 @@ interface ScopeColumn extends OutputColumn {
 }
 
 function literal(value: Value, type: Bound['type']): Bound {
-  return { expr: { kind: 'lit', value }, type, nullable: value === null };
+  // an integral FLOAT literal (`3.0`) is the number 3: the IR carries its type (coordinator, after IRWB-129's report)
+  const float = type === 'float' && typeof value === 'number' && Number.isSafeInteger(value);
+  return {
+    expr: { kind: 'lit', value, ...(float ? { type: 'float' as const } : {}) },
+    type,
+    nullable: value === null,
+  };
 }
 
 function reference(column: OutputColumn): Bound {

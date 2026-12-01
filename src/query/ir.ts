@@ -28,15 +28,7 @@ function validate(value: unknown): void {
           case 'col':
             return cols.get(e.id) ?? fail(id, `unproduced column ${e.id}`);
           case 'lit':
-            return e.value === null
-              ? 'null'
-              : typeof e.value === 'number'
-                ? Number.isSafeInteger(e.value)
-                  ? 'int'
-                  : 'float'
-                : typeof e.value === 'boolean'
-                  ? 'bool'
-                  : 'string';
+            return literalType(e);
           case 'cmp': {
             const a = expr(e.args[0]),
               b = expr(e.args[1]);
@@ -202,6 +194,21 @@ function* relations(m: LogicalModule): Generator<IRRelation> {
     }
   }
 }
+/** A literal's type: its `type` when present (an integral FLOAT literal), else its value's. */
+export function literalType(e: Extract<Expr, { kind: 'lit' }>): ColumnType | 'null' {
+  if (e.type) return e.type;
+  const v = e.value;
+  return v === null
+    ? 'null'
+    : typeof v === 'number'
+      ? Number.isSafeInteger(v)
+        ? 'int'
+        : 'float'
+      : typeof v === 'boolean'
+        ? 'bool'
+        : 'string';
+}
+
 export const LogicalIR = defineIR<LogicalModule>({
   id: 'query.logical',
   version: '1',

@@ -33,6 +33,17 @@ export const BINARY32: FloatFormat = {
   round: Math.fround,
 };
 
+/**
+ * IEEE 754 binary64 as a bound format: 53 significant bits,
+ * smallest subnormal 2^-1074, no rounding of constants (they are binary64 already).
+ */
+export const BINARY64: FloatFormat = {
+  u: 2 ** -53,
+  eta: 2 ** -1075,
+  max: Number.MAX_VALUE,
+  round: x => x,
+};
+
 /** The operators the rules know: the arithmetic ones of an expression tree, without a fused multiply-add. */
 export type BoundOp = '+' | '-' | '*' | '/' | 'neg' | 'max' | 'min' | 'exp' | 'log' | 'sqrt' | 'tanh';
 

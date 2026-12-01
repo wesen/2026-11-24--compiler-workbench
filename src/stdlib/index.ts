@@ -50,7 +50,16 @@ export type { FloatOrder, MinMax, MinMaxProfile } from './num/minmax.js';
 export { binary32, BITS, CANONICAL_NAN, fromBits, isNaNBits, toBits } from './num/binary32.js';
 export type { Binary32Ops } from './num/binary32.js';
 export { fmaF32 } from './num/fma.js';
-export { BINARY32, constantBound, fmaBound, fusedSumBound, opBound, sumBound } from './num/error-bound.js';
+export {
+  BINARY32,
+  BINARY64,
+  constantBound,
+  fmaBound,
+  fusedSumBound,
+  opBound,
+  sumBound,
+} from './num/error-bound.js';
+export { exactSum } from './num/exact-sum.js';
 export type { BoundOp, FloatFormat } from './num/error-bound.js';
 export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liveness.js';
 
