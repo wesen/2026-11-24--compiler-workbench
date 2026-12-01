@@ -72,3 +72,34 @@ The chosen fresh semantics and per-round sampler calls should be checked against
 
 ### Code review instructions
 Read the design note and guide sections 6.5 and 7.3 first.
+
+## Step 2: Implement and exercise observations
+
+Implemented the portable cost and store interfaces and the separate Node file store, then tested the prescribed cases with a scripted sampler.
+
+### Prompt Context
+See step 1.
+
+### What I did
+Added observations, exact and sampled costs, deterministic interleaving and recorded round orders; implemented atomic file publication and the browser reachability rule. Added four measurement tests and one public API test.
+
+### Why
+Session-local measurements avoid pooling across drift; atomic rename prevents partial JSON when processes compete.
+
+### What worked
+`npm run check`, `npm run build`, `node tests/framework/c7-measure.test.mjs` (4 passed), and `node tests/framework/public-api.test.mjs` (5 passed). `node tools/build-site.mjs` built successfully. After census: 378 declarations and 192 public barrel names.
+
+### What didn't work
+The first design commit command failed with `fatal: Unable to create .../index.lock: Read-only file system`; escalation allowed the same commit, `defb55c`.
+
+### What I learned
+The default test runner hides per-test diagnostics when given files; direct execution exposes the census and individual cases.
+
+### What was tricky
+Resuming a session advances the deterministic shuffle stream by the recorded number of rounds. File store writers use unique temporary names and rename within the destination directory.
+
+### What warrants a second pair of eyes
+The public barrel has no new exports because the lane cannot add a domain importer within its specified scope. Consumers will need to expose names alongside their first domain import. The optional rounds field records ordering while allowing the guide's minimal session shape.
+
+### Code review instructions
+Read `measure/cost.ts` for interleaving, `measure/file-store.ts` for publication, then the scripted and concurrent tests.
