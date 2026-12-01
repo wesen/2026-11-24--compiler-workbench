@@ -1,5 +1,5 @@
 import { canonical, defineAdapter, defineIR, type IREntity } from '../framework/index.js';
-import { literalType, LogicalIR, logicalAdapter } from './ir.js';
+import { exprType, LogicalIR, logicalAdapter } from './ir.js';
 import type {
   Catalog,
   ColumnType,
@@ -40,21 +40,7 @@ export type PhysicalNode = (
 export type PhysicalModule = Module<PhysicalNode>;
 type Types = ReadonlyMap<string, ColumnType | 'null'>;
 
-export function exprType(e: Expr, types: Types): ColumnType | 'null' {
-  switch (e.kind) {
-    case 'col': {
-      const type = types.get(e.id);
-      if (!type) throw Error(`unproduced column ${e.id}`);
-      return type;
-    }
-    case 'lit':
-      return literalType(e);
-    case 'arith':
-      return e.args.some(a => exprType(a, types) === 'float') ? 'float' : 'int';
-    default:
-      return 'bool';
-  }
-}
+export { exprType } from './ir.js';
 
 function operands(e: Expr): readonly Expr[] {
   return 'args' in e ? e.args : 'arg' in e ? [e.arg] : [];

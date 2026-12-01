@@ -63,6 +63,7 @@ export { exactSum } from './num/exact-sum.js';
 export type { BoundOp, FloatFormat } from './num/error-bound.js';
 export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liveness.js';
 
+export { csgCmpPairs } from './graph/dpccp.js';
 export { predecessors } from './graph/digraph.js';
 export type { Digraph, Edge } from './graph/digraph.js';
 export { depthFirst } from './graph/orders.js';
@@ -116,8 +117,9 @@ export type {
   Template,
   TermRule,
 } from './term/terms.js';
-export { enumerateCases, exhaustiveCases, Rng, sampleCases, verifyRule } from './term/verify.js';
+export { campaign, enumerateCases, exhaustiveCases, Rng, sampleCases, verifyRule } from './term/verify.js';
 export type {
+  CaseCampaign,
   CaseResult,
   CaseSemantics,
   CaseSet,

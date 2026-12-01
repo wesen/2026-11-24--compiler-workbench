@@ -147,3 +147,45 @@ test('SQL files follow manifest order and recover from a failed source edit', ()
   p.files.write('a.sql', files['a.sql']);
   assert.equal(p.program.status, 'ok');
 });
+
+test('plan estimates display three significant digits and retain their numeric values', () => {
+  const entity = [...logicalAdapter.entities(origin.value)][0].id;
+  for (const [estimate, expected] of [
+    [1041.6666666666665, '1.04e+3'],
+    [0.00123456, '0.00123'],
+    [9.996, '10.0'],
+    [0, '0.00'],
+  ]) {
+    const [row] = planData(origin, logicalAdapter, {
+      roots: [entity],
+      estimates: new Map([[entity, estimate]]),
+    });
+    assert.equal(row.estimateText, expected);
+    assert.equal(row.attributes.estimate, estimate);
+  }
+});
+
+test('the certificate names the alternatives in each comparison claim', () => {
+  const index = history.panel.choices.findIndex(choice => choice.id === 'query.strategy');
+  assert.deepEqual(history.panel.comparisonClaims[index], [
+    'syntactic faster than optimizer',
+    'naive faster than optimizer',
+  ]);
+
+  const choice = history.panel.choices[index];
+  const [incumbent, challenger] = choice.alternatives;
+  const { key } = incumbent.observation;
+  const tied = W.certificateData({
+    ...certificate,
+    choices: [
+      {
+        ...choice,
+        alternatives: [incumbent, { ...challenger, observation: incumbent.observation }],
+        comparisons: [
+          { ...choice.comparisons[0], claim: `faster:${key}:${key}`, detail: { keys: [key, key] } },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(tied.comparisonClaims, [['syntactic faster than optimizer']]);
+});

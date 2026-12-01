@@ -1,6 +1,7 @@
 import {
   type Artifact,
   type Certificate,
+  type ChoiceRecord,
   type EntityCorrespondence,
   type IRAdapter,
   type IRRelation,
@@ -15,6 +16,7 @@ export interface PlanRow {
   readonly reference: boolean;
   readonly label: string;
   readonly kind: string;
+  readonly estimateText?: string;
   readonly attributes: Readonly<Record<string, unknown>>;
 }
 
@@ -47,6 +49,7 @@ export function planData<T>(
       const { id, depth } = pending.pop()!;
       const entity = entities.get(id)!;
       const estimate = options.estimates?.get(id);
+      const displayedEstimate = estimate ?? entity.attributes.estimate;
       const reference = seen.has(id);
       rows.push({
         id,
@@ -54,6 +57,7 @@ export function planData<T>(
         reference,
         kind: entity.kind,
         label: adapter.describe(value, id).label,
+        ...(typeof displayedEstimate === 'number' && { estimateText: displayedEstimate.toPrecision(3) }),
         attributes: estimate === undefined ? entity.attributes : { ...entity.attributes, estimate },
       });
       if (reference) continue;
@@ -71,11 +75,26 @@ export function planData<T>(
   return rows;
 }
 
+function comparisonClaims(choice: ChoiceRecord): string[] {
+  const observed = choice.alternatives.filter(a => a.observation !== undefined);
+  const names = new Map(observed.map(a => [a.observation!.key, a.name]));
+  return choice.comparisons.map(({ claim, detail }, i) => {
+    const keys = (detail as { keys?: unknown } | undefined)?.keys;
+    if (!claim.startsWith('faster:') || !Array.isArray(keys) || keys.length !== 2) return claim;
+    // Exact comparisons follow proposal order. Use that order to disambiguate a key shared by two names.
+    const challenger = choice.cost.kind === 'exact' ? observed[i + 1] : undefined;
+    const a = challenger && challenger.observation?.key === keys[0] ? challenger.name : names.get(keys[0]);
+    const b = observed[0]?.observation?.key === keys[1] ? choice.incumbent : names.get(keys[1]);
+    return a !== undefined && b !== undefined ? `${a} faster than ${b}` : claim;
+  });
+}
+
 export function certificateData({ steps, relation, choices }: Certificate) {
   return {
     steps: steps.map(({ id, status, evidence }) => ({ id, status, evidence })),
     relation,
     choices: choices ?? [],
+    comparisonClaims: choices?.map(comparisonClaims) ?? [],
   };
 }
 

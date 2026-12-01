@@ -23,7 +23,7 @@ import {
   type Evidence,
 } from '../framework/index.js';
 import { firstMatch, indexRules, type Bindings } from '../stdlib/term/terms.js';
-import type { CaseSemantics, CaseVar } from '../stdlib/term/verify.js';
+import { campaign, type CaseCampaign, type CaseSemantics, type CaseVar } from '../stdlib/term/verify.js';
 import { evaluate, QueryError, type Database } from './evaluate.js';
 import { LogicalIR } from './ir.js';
 import recorded from './rules-evidence.json' with { type: 'json' };
@@ -88,26 +88,12 @@ export interface CampaignOptions {
   readonly proof?: readonly string[];
 }
 
-/** Every case of the product of the variables' domains (the last variable varies fastest) on which `holds`. */
-function casesOf<V, O>(sem: CaseSemantics<V, O>): V[][] {
-  let out: V[][] = [[]];
-  for (const x of sem.variables) {
-    const d = x.domain(0);
-    if (d === null) throw new Error(`campaign: variable ${x.name} has no finite domain`);
-    out = out.flatMap(p => d.map(v => [...p, v]));
-  }
-  return out.filter(env => sem.holds(env, 0));
-}
-
-/**
- * Run a rule's semantics over its whole domain as a differential (the rule's left side the baseline, its right side
- * the subject). The evidence is the differential's, with the rule as its claim, `method` named, and the domain (and,
- * when it holds under `proof`, the proof's premises) as premises.
- */
-export function campaign<V, O>(claim: string, sem: CaseSemantics<V, O>, options: CampaignOptions): Evidence {
-  const cases = casesOf(sem);
-  if (!cases.length) throw new Error(`campaign ${claim}: no case satisfies the side conditions`);
-  const names = sem.variables.map(x => x.name);
+/** Run the library's case set with the framework runner and add Q1's method and premises. */
+function campaignEvidence<V, O>(
+  claim: string,
+  { cases, lhs, rhs, compare, describeCase }: CaseCampaign<V, O>,
+  options: CampaignOptions,
+): Evidence {
   const invariant = differential({
     id: claim,
     version: '1',
@@ -118,16 +104,15 @@ export function campaign<V, O>(claim: string, sem: CaseSemantics<V, O>, options:
     count: cases.length,
     cases: () => cases,
     run: (_side, f, env: readonly V[]) => (f as Side<V, O>)(env),
-    compare: (a: O, b: O) =>
-      sem.agree(a, b, 0) || { ok: false, reason: `${JSON.stringify(a)} against ${JSON.stringify(b)}` },
+    compare,
     soundCompare: true,
     ...(options.proof ? { exhaustive: { domain: options.domain } } : {}),
-    describeCase: (env: readonly V[]) => Object.fromEntries(names.map((n, i) => [n, env[i]])),
+    describeCase,
     maxCounterexamples: 1,
   });
   const e = runDifferential(differentialSpec(invariant), {
-    lhs: ((env: readonly V[]) => sem.lhs(env, 0)) as Side<unknown, unknown>,
-    rhs: ((env: readonly V[]) => sem.rhs(env, 0)) as Side<unknown, unknown>,
+    lhs: lhs as Side<unknown, unknown>,
+    rhs: rhs as Side<unknown, unknown>,
   });
   const premises =
     e.verdict === 'holds'
@@ -800,7 +785,8 @@ export interface RuleRecord {
 /** Run one campaign and record it. */
 export function verifyRule(c: RuleCampaign): RuleRecord {
   const t = performance.now();
-  const evidence = campaign(`rule:${c.rule.name}@${c.rule.version}`, c.semantics(), c.options);
+  const claim = `rule:${c.rule.name}@${c.rule.version}`;
+  const evidence = campaign(claim, c.semantics(), cases => campaignEvidence(claim, cases, c.options));
   return {
     rule: c.rule.name,
     version: c.rule.version,

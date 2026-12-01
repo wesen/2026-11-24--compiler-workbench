@@ -87,6 +87,13 @@ function hasArith(e: Expr): boolean {
         : e.args.some(hasArith);
 }
 
+/** Whether a logical operator's input row order can reach the observation through it. */
+export function orderReaches(q: Query<LogicalNode>, n: LogicalNode, ordered: boolean): boolean {
+  if (n.op === 'limit') return true;
+  if (n.op !== 'sort') return ordered;
+  return ordered && !q.output.every(c => n.keys.some(k => k.expr.kind === 'col' && k.expr.id === c.id));
+}
+
 /** The query with each maximal SPJ block replaced by its sorted leaves and conjuncts, as canonical text. */
 export function skeleton(q: Query<LogicalNode>): string {
   const produced = (id: string): string[] => {
@@ -111,18 +118,10 @@ export function skeleton(q: Query<LogicalNode>): string {
     const n = q.nodes[id];
     if (spj(n)) return block(id, ordered);
     const { input: _i, ...attrs } = n as LogicalNode & { input: string };
-    switch (n.op) {
-      case 'sort': {
-        const total = q.output.every(c => n.keys.some(k => k.expr.kind === 'col' && k.expr.id === c.id));
-        return `sort${canonical(attrs)}(${skel(n.input, ordered && !total)})`;
-      }
-      case 'limit':
-        return `limit${canonical(attrs)}(${skel(n.input, true)})`;
-      case 'distinct':
-        return `distinct${canonical({ columns: sortedUnique(produced(n.input)) })}(${skel(n.input, ordered)})`;
-      default:
-        return `${n.op}${canonical(attrs)}(${skel(n.input, ordered)})`;
-    }
+    const input = skel(n.input, orderReaches(q, n, ordered));
+    return n.op === 'distinct'
+      ? `distinct${canonical({ columns: sortedUnique(produced(n.input)) })}(${input})`
+      : `${n.op}${canonical(attrs)}(${input})`;
   }
 
   /** A maximal SPJ block: its normal form, or its tree when the normal form would not be sound. */

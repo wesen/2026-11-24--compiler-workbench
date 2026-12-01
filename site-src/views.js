@@ -1440,21 +1440,21 @@ V.reference = {
 
 // A dependency may occur under several operators. Only its first occurrence carries the attributes.
 function planTree(rows, title, side) {
-  const estimated = rows.some(row => 'estimate' in row.attributes);
+  const estimated = rows.some(row => row.estimateText !== undefined);
   const body = rows.map(row => {
-    const { estimate, ...attrs } = row.attributes;
+    const { estimate: _estimate, ...attrs } = row.attributes;
     const attributes = !row.reference && Object.keys(attrs).length
       ? `<details><summary>Attributes</summary><pre>${esc(JSON.stringify(attrs, null, 2))}</pre></details>` : '';
     return `<tr><td style="padding-left:${row.depth}em"><button class="nid" data-plan-side="${side}"
       data-plan-node="${esc(row.id)}" aria-pressed="false">${row.reference ? '↪ ' : ''}${esc(row.label)}</button>
-      <small>${esc(row.kind)}</small></td>${estimated ? `<td>${row.reference ? '' : esc(estimate ?? '')}</td>` : ''}<td>${attributes}</td></tr>`;
+      <small>${esc(row.kind)}</small></td>${estimated ? `<td>${row.reference ? '' : esc(row.estimateText ?? '')}</td>` : ''}<td>${attributes}</td></tr>`;
   }).join('');
   return `<section class="block" style="overflow:auto"><header><h2>${esc(title)}</h2></header>
     <table><thead><tr><th>Entity</th>${estimated ? '<th>Estimate</th>' : ''}<th>Attributes</th></tr></thead>
     <tbody>${body}</tbody></table></section>`;
 }
 
-function planCertificate({ steps, relation, choices }) {
+function planCertificate({ steps, relation, choices, comparisonClaims }) {
   const json = value => esc(JSON.stringify(value));
   function counts(e) {
     if (e.counts) return [`${esc(e.claim)} · ${json(e.counts)}`];
@@ -1465,16 +1465,16 @@ function planCertificate({ steps, relation, choices }) {
     return `<tr><td>${esc(id)}</td><td>${esc(status)}</td><td>${esc(e.verdict)}</td><td>${esc(e.strength)}</td>
       <td>${esc(e.method)}</td><td>${tally.length ? `<details><summary>Counts</summary>${tally.join('<br>')}</details>` : '—'}</td></tr>`;
   });
-  return `<section class="block" style="overflow:auto"><header><h2>Certificate</h2></header>
+  return `<section class="block" style="min-width:0;overflow-wrap:anywhere"><header><h2>Certificate</h2></header>
     <p>Composed relation <code>${json(relation ?? null)}</code></p>
-    <table><thead><tr><th>Pass</th><th>Status</th><th>Verdict</th><th>Strength</th><th>Method</th><th>Counts</th></tr></thead>
-    <tbody>${records.join('')}</tbody></table>
-    ${choices.map(c => `<h3>${esc(c.id)}</h3><p>Winner <b>${esc(c.chosen)}</b> · ${esc(c.reason)}</p>
-      <table><thead><tr><th>Alternative</th><th>Status</th><th>${esc(c.cost.id)} (${esc(c.cost.unit)})</th></tr></thead>
+    <div style="overflow-x:auto"><table><thead style="white-space:nowrap"><tr><th>Pass</th><th>Status</th><th>Verdict</th><th>Strength</th><th>Method</th><th>Counts</th></tr></thead>
+    <tbody>${records.join('')}</tbody></table></div>
+    ${choices.map((c, i) => `<h3>${esc(c.id)}</h3><p>Winner <b>${esc(c.chosen)}</b> · ${esc(c.reason)}</p>
+      <div style="overflow-x:auto"><table><thead style="white-space:nowrap"><tr><th>Alternative</th><th>Status</th><th>${esc(c.cost.id)} (${esc(c.cost.unit)})</th></tr></thead>
       <tbody>${c.alternatives.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.status)}</td>
-      <td>${a.observation ? esc(a.observation.values.join(', ')) : '—'}</td></tr>`).join('')}</tbody></table>
-      ${c.comparisons.map(e => `<details><summary>${esc(e.claim)} · ${esc(e.verdict)} / ${esc(e.strength)} / ${esc(e.method)}</summary>
-        <pre>${esc(JSON.stringify(e, null, 2))}</pre></details>`).join('')}`).join('')}</section>`;
+      <td>${a.observation ? esc(a.observation.values.join(', ')) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      ${c.comparisons.map((e, j) => `<details><summary>${esc(comparisonClaims[i][j])} · ${esc(e.verdict)} / ${esc(e.strength)} / ${esc(e.method)}</summary>
+        <pre style="overflow:auto">${esc(JSON.stringify(e, null, 2))}</pre></details>`).join('')}`).join('')}</section>`;
 }
 
 function planSample(sample) {

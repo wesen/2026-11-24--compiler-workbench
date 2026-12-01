@@ -262,3 +262,243 @@ Review the traversal for every expression-bearing logical operator and confirm a
 ### Code review instructions
 
 Run the numbered baseline probe against the pre-refactor build, then run `node --test tests/query/expr-type.test.mjs` against either build.
+
+## Step 6 — Consolidate scalar expression typing
+
+The validator’s scalar switch now serves validation, reference evaluation and physical column typing.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Moved the switch to exported `exprType` in `ir.ts`. Threaded the validator’s node diagnostic and evaluator’s `QueryError` through it. Kept physical IR’s export for its existing executor caller and pointed the corpus test at `ir.ts`.
+
+### Why
+
+The validator already checks operands and handles integral FLOAT literals and NULL arithmetic. Keeping that implementation preserves the stricter logical IR checks.
+
+### What worked
+
+The same fixture passed after the move. The evaluator and logical IR regression tests passed.
+
+### What didn't work
+
+No failures in the expression-typing tests.
+
+### What I learned
+
+The alternatives shared the result type on valid expressions but the validator also checks operand compatibility. The common entry retains those checks.
+
+### What was tricky
+
+The physical IR still has a direct export because `execute.ts` imports it and lies outside the lane’s edit scope.
+
+### What warrants a second pair of eyes
+
+Check nullable and integer-to-float expressions, and the validator’s node-specific messages.
+
+### Code review instructions
+
+Run `node --test tests/query/expr-type.test.mjs tests/query/ir.test.mjs tests/query/evaluate.test.mjs`.
+
+## Step 7 — Share row-order propagation and remove the planner cycles
+
+Planning helpers now live below the planner and both transformations. The source and emitted query graphs are acyclic.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Moved SPJ block analysis, join-key splitting and aggregate rounding helpers into `planning.ts`. Moved the order transfer to `normal-form.ts`. Added a test that couples block eligibility with skeleton equality for total and partial sorts.
+
+### Why
+
+The normal form retains local observations when it traverses bag-block leaves. Sharing an operator transfer preserves that behavior and the planner’s separate block traversal.
+
+### What worked
+
+The import probe reports 22 modules and zero cycles in each graph. The order regression and existing normal-form and reorder tests pass.
+
+### What didn't work
+
+`npm run build` initially reported `src/query/lower.ts(38,37): error TS2304: Cannot find name 'Choice'.` Fixed it by moving the related operator-choice type into the shared module and importing it in the fixed planner.
+
+### What I learned
+
+The two planner cycles were one connected component. Moving only the lowering helpers would still leave the reorder edge.
+
+### What was tricky
+
+Lowering keeps `floatSum` and reorder keeps `blocksOf` available as direct exports for the unchanged query tests. Neither export is used by the planner.
+
+### What warrants a second pair of eyes
+
+Check that a `LIMIT` can observe the partial-sort input even when the output is a bag.
+
+### Code review instructions
+
+Run `02-query-import-cycles.mjs` from this ticket and `node --test tests/query/order-reaches.test.mjs tests/query/reorder.test.mjs`.
+
+## Step 8 — Move DPccp enumeration and its fixture
+
+The connected-subgraph/complement enumeration is in the graph library with the original chain, star, clique and cycle oracle.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Moved `csgCmpPairs` and its traversal, shared the neighbor-mask helper with the planner, and moved the enumeration test to `tests/stdlib/dpccp.test.mjs`.
+
+### Why
+
+The graph algorithm takes only adjacency masks. Keeping enumeration order preserves the order in which the existing dynamic program considers equal-cost trees.
+
+### What worked
+
+The moved test matched every brute-force pair and the existing closed formulas. The original planner assertions passed after restoring their local helper.
+
+### What didn't work
+
+`node --test --test-isolation=none` on the affected query and stdlib files found `ReferenceError: bit is not defined` in two planner tests. The moved test and the planner fixture both used the helper, so I restored a local definition in the planner test.
+
+### What I learned
+
+The planner test file used the enumeration section’s bit helper in its independent search-space oracle.
+
+### What was tricky
+
+The algorithm’s mask representation supports at most 30 vertices. The query planner calls it only within its existing dynamic-programming bound.
+
+### What warrants a second pair of eyes
+
+Check that support for disconnected query join graphs still belongs to `joinGraph`, before DPccp runs.
+
+### Code review instructions
+
+Run `node --test tests/stdlib/dpccp.test.mjs tests/query/planner.test.mjs`.
+
+## Step 9 — Extract finite rule campaigns below framework evidence
+
+The stdlib prepares the case product and comparison for the existing differential runner.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Added `campaign` beside `CaseSemantics`. It uses the shared Cartesian product, filters side conditions, and hands the evaluator and case descriptions to the injected runner. Kept the framework ports and evidence policy in Q1.
+
+### Why
+
+The stdlib layering test forbids imports from the framework. Using the existing runner also retains all counts and the first counterexample.
+
+### What worked
+
+The existing rule suite passed the fingerprint, recomputed evidence and mutant assertions. The new stdlib fixture passed its order and comparison checks.
+
+### What didn't work
+
+No failures in the rule or campaign tests.
+
+### What I learned
+
+The generic input is a finite level-zero domain. Q1 continues to decide which premises permit the stronger evidence.
+
+### What was tricky
+
+The recorded rule evidence keeps the old case order and reason strings. The library reports results through the caller’s injection.
+
+### What warrants a second pair of eyes
+
+Confirm `rules-evidence.json` is unchanged and that `campaignEvidence` still configures `soundCompare`.
+
+### Code review instructions
+
+Run `node --test tests/stdlib/campaign.test.mjs tests/query/rules.test.mjs`.
+
+## Step 10 — Format the plan certificate and verify it in a browser
+
+The plan view renders rounded estimates and alternative names, and the certificate table has its own scrollport.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Added display estimates and comparison claims in `plan.ts`. Updated `views.js` to use them and wrap claims. Added tests for precision and shared observation keys. Built the site and inspected the star project in a browser with the saved `03-plan-panel-browser.mjs`.
+
+### Why
+
+The data projection retains raw numerics and evidence. Exact comparisons follow proposal order, which lets the display distinguish two names for the same observation key. A local overflow container keeps wide tables within the panel.
+
+### What worked
+
+The 28-test focused run passed. At a 714 px viewport the certificate’s 350 px content fit its 350 px panel. At 200 px the 264 px table scrolled 111 px inside a 153 px scrollport while the panel stayed 185 px wide. The browser showed the rounded `60.0` estimate and both named claims.
+
+### What didn't work
+
+`npm run build` first reported `src/workbench/plan.ts(86,58): error TS18048: 'challenger' is possibly 'undefined'.` An explicit existence guard fixed it. The first browser pass wrapped headings too, so even the narrow viewport would not scroll. Keeping headings on one line made the narrow case scroll while claims still wrapped.
+
+### What I learned
+
+The comparison evidence carries ordered keys in its detail as well as in the claim string. Using the detail avoids parsing delimiters.
+
+### What was tricky
+
+The browser service did not need an external test dependency. I ran the local service in an isolated tmux session and stopped only its recorded server PID.
+
+### What warrants a second pair of eyes
+
+Verify the raw claim remains in the expanded evidence and that the comparison summary shows the challenger before the incumbent.
+
+### Code review instructions
+
+Run `node --test tests/workbench/query.test.mjs` and inspect the Plan tab in the built star project.
+
+## Step 11 — Check formatting and prepare the implementation commit
+
+The touched TypeScript files pass Prettier and the query tree is 51 TypeScript lines smaller.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Ran the repo-wide formatting check, rechecked the exact edited TypeScript files and inspected the scope diff. Kept the coordinator and baseline files read-only.
+
+### Why
+
+The repo-wide check distinguishes local formatting from existing branch debt.
+
+### What worked
+
+The targeted Prettier check and `git diff --check` passed.
+
+### What didn't work
+
+`npm run format:check` reported `[warn] src/framework/core/data.ts`, `[warn] src/framework/ir/store.ts` and `[warn] src/typed/candela-render.ts`. These files are outside lane scope and have no diff.
+
+### What I learned
+
+The framework barrel stays at 322 lines because the workbench uses its existing `ChoiceRecord` export.
+
+### What was tricky
+
+The enumeration moved tests without altering the other planner assertions. The corpus typing test changed only its import to the newly canonical module.
+
+### What warrants a second pair of eyes
+
+Check that `planner.ts` does not change `joinPlanner`, and `reorder.ts` does not change `joinStep` options.
+
+### Code review instructions
+
+Review `git diff --check` and the changed paths against the lane scope.

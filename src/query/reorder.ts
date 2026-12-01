@@ -31,113 +31,19 @@ import {
 } from '../framework/index.js';
 import { resultKept } from './contract.js';
 import { LogicalIR, logicalAdapter } from './ir.js';
-import type { Catalog, Expr, LogicalModule, LogicalNode, Query } from './model.js';
-import { columnTypes } from './physical.js';
+import type { LogicalModule, LogicalNode, Query } from './model.js';
 import { joinPlanner } from './planner.js';
-import { conjunction, conjuncts, reads, safe } from './rules.js';
+import {
+  blocksOf,
+  joinConjuncts,
+  leafGroups,
+  type Block,
+  type JoinOrders,
+  type JoinTree,
+} from './planning.js';
+import { conjunction } from './rules.js';
 
-export type JoinTree = { readonly leaf: string } | { readonly join: readonly [JoinTree, JoinTree] };
-/** The planner's proposal: per query, per block root node, a join tree over the block's leaves. */
-export type JoinOrders = Readonly<Record<string, Readonly<Record<string, JoinTree>>>>;
-
-export interface Conjunct {
-  readonly expr: Expr;
-  /** The node it came from (a selection or a join of the block). */
-  readonly origin: string;
-  /** The leaves it reads, as a bit set over `Block.leaves`. */
-  readonly reads: number;
-  /** Where it is placed: `reads`, or every leaf for a conjunct that reads none (it goes to the root join). */
-  readonly mask: number;
-}
-export interface Block {
-  readonly root: string;
-  readonly leaves: readonly string[];
-  /** Its selections and joins, in pre-order (the root first). */
-  readonly interior: readonly string[];
-  readonly conjuncts: readonly Conjunct[];
-  /** Its current join tree. */
-  readonly tree: JoinTree;
-  /** Why it may not be reordered, if it may not. */
-  readonly refusal?: string;
-}
-
-/** The largest block the planner and the rebuild handle: leaf sets are bit sets in a 32-bit integer. */
-export const MAX_LEAVES = 30;
-const isSPJ = (n: LogicalNode) => n.op === 'select' || n.op === 'join';
-const inputs = (n: LogicalNode): string[] =>
-  'input' in n ? [n.input] : 'left' in n ? [n.left, n.right] : [];
-export const bits = (mask: number) => {
-  let k = 0;
-  for (let m = mask; m; m &= m - 1) k++;
-  return k;
-};
-
-/** Whether each node's row order can reach the observation (the normal form's condition, `normal-form.ts`). */
-function orderReaches(q: Query<LogicalNode>): Map<string, boolean> {
-  const out = new Map<string, boolean>();
-  (function visit(id: string, ordered: boolean) {
-    out.set(id, ordered);
-    const n = q.nodes[id];
-    if (n.op === 'sort') {
-      const total = q.output.every(c => n.keys.some(k => k.expr.kind === 'col' && k.expr.id === c.id));
-      visit(n.input, ordered && !total);
-    } else if (n.op === 'limit') visit(n.input, true);
-    else for (const i of inputs(n)) visit(i, ordered);
-  })(q.root, q.ordered);
-  return out;
-}
-
-/** The blocks of a query with at least two leaves. */
-export function blocksOf(q: Query<LogicalNode>, catalog: Catalog): Block[] {
-  const parent = new Map<string, string>();
-  for (const [id, n] of Object.entries(q.nodes)) for (const i of inputs(n)) parent.set(i, id);
-  const types = columnTypes(q, catalog);
-  const ordered = orderReaches(q);
-  const out: Block[] = [];
-  for (const [root, n] of Object.entries(q.nodes)) {
-    const up = parent.get(root);
-    if (!isSPJ(n) || (up !== undefined && isSPJ(q.nodes[up]))) continue;
-    const leaves: string[] = [],
-      interior: string[] = [],
-      found: { expr: Expr; origin: string }[] = [];
-    const tree = (function visit(id: string): JoinTree {
-      const n = q.nodes[id];
-      if (n.op === 'select') {
-        interior.push(id);
-        for (const expr of conjuncts(n.pred)) found.push({ expr, origin: id });
-        return visit(n.input);
-      }
-      if (n.op === 'join') {
-        interior.push(id);
-        for (const expr of conjuncts(n.cond)) found.push({ expr, origin: id });
-        return { join: [visit(n.left), visit(n.right)] };
-      }
-      leaves.push(id);
-      return { leaf: id };
-    })(root);
-    if (leaves.length < 2) continue;
-    const all = (1 << leaves.length) - 1;
-    const owner = new Map<string, number>();
-    leaves.forEach((leaf, i) => {
-      for (const column of types.get(leaf)!.keys()) owner.set(column, i);
-    });
-    const blockConjuncts = found.map(({ expr, origin }) => {
-      let mask = 0;
-      for (const column of reads(expr)) mask |= 1 << owner.get(column)!;
-      return { expr, origin, reads: mask, mask: mask || all };
-    });
-    const refusal =
-      leaves.length > MAX_LEAVES
-        ? `more than ${MAX_LEAVES} tables (leaf sets are 32-bit sets)`
-        : blockConjuncts.some(c => !safe(c.expr))
-          ? 'a conjunct can raise (arithmetic): a reordering evaluates it on other rows'
-          : ordered.get(root)
-            ? 'the order of its rows reaches the observation'
-            : undefined;
-    out.push({ root, leaves, interior, conjuncts: blockConjuncts, tree, ...(refusal ? { refusal } : {}) });
-  }
-  return out;
-}
+export { blocksOf } from './planning.js';
 
 /** The leaves of a tree, in order. */
 export function treeLeaves(t: JoinTree): string[] {
@@ -151,27 +57,6 @@ function wellFormed(t: unknown): t is JoinTree {
   if (keys[0] === 'leaf') return typeof x.leaf === 'string';
   return keys[0] === 'join' && Array.isArray(x.join) && x.join.length === 2 && x.join.every(wellFormed);
 }
-
-/**
- * The selections a leaf carries after the rebuild, bottom-up: the conjuncts placed on it (those reading only it),
- * grouped by the node they came from, the group from the deepest origin nearest the leaf.
- */
-export function leafGroups(block: Block, leaf: number): { origin: string; exprs: Expr[] }[] {
-  const groups: { origin: string; exprs: Expr[] }[] = [];
-  for (const c of block.conjuncts) {
-    if (c.mask !== 1 << leaf) continue;
-    const g = groups.find(g => g.origin === c.origin);
-    if (g) g.exprs.push(c.expr);
-    else groups.push({ origin: c.origin, exprs: [c.expr] });
-  }
-  return groups.reverse();
-}
-
-/** The conjuncts a join of the leaf sets `a` and `b` applies: those it covers and neither side covers alone. */
-export const joinConjuncts = (block: Block, a: number, b: number): Expr[] =>
-  block.conjuncts
-    .filter(c => (c.mask & (a | b)) === c.mask && (c.mask & a) !== c.mask && (c.mask & b) !== c.mask)
-    .map(c => c.expr);
 
 /** The block rebuilt on `tree`: its new interior nodes (the root keeps its id) and the ids it no longer uses. */
 function rebuildBlock(
