@@ -11,7 +11,7 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Supported terms, winner publication, cost comparison and decided parameters."
 LastUpdated: 2026-12-01T07:18:14.40546741-05:00
 WhatFor: ""
 WhenToUse: ""
