@@ -5,7 +5,6 @@ Status: active
 Topics:
     - framework
     - ir
-    - imports
 DocType: index
 Intent: long-term
 Owners: []
@@ -51,7 +50,6 @@ declarations → 135, 589 lines → 631); `typed/backend/index.ts` no longer re-
 
 - framework
 - ir
-- imports
 
 ## Tasks
 

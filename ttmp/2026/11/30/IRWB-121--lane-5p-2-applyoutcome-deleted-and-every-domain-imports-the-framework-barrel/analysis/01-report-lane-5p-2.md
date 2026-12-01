@@ -5,7 +5,6 @@ Status: active
 Topics:
     - framework
     - ir
-    - imports
 DocType: analysis
 Intent: long-term
 Owners: []
