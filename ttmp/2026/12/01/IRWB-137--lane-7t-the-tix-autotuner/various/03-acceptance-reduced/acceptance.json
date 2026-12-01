@@ -1,0 +1,483 @@
+{
+ "device": "manuel@bling; NVIDIA GB10, driver 580.178.04; /usr/local/cuda-13.0/bin/nvcc 13.0 V13.0.88 -O3 -arch=sm_121",
+ "shapes": "reduced",
+ "programs": {
+  "layernorm": {
+   "shapes": {
+    "x": [
+     1024,
+     256
+    ],
+    "gamma": [
+     256
+    ],
+    "beta": [
+     256
+    ],
+    "eps": [
+     1
+    ]
+   },
+   "autotuneSeconds": 175.5,
+   "plan": {
+    "fusion": "rule",
+    "loops": "rule",
+    "warps": "rule",
+    "split": true
+   },
+   "choices": [
+    {
+     "id": "tix.autotune.layernorm.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.01066
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.07264
+      },
+      {
+       "name": "p:mean|centered,variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.03923
+      },
+      {
+       "name": "p:mean,centered|variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.01549
+      },
+      {
+       "name": "p:mean,centered,variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.01571
+      },
+      {
+       "name": "p:mean|centered|variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04282
+      },
+      {
+       "name": "p:mean|centered,variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04397
+      },
+      {
+       "name": "p:mean,centered|variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04413
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.6880165516614349,
+        "lower": 0.6646216811515261,
+        "upper": 0.7322175444343338,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.width.mean",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 3,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.01062
+      },
+      {
+       "name": "mean=8",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.0104
+      },
+      {
+       "name": "mean=32",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.01034
+      },
+      {
+       "name": "mean=64",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.01037
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0308642535338923,
+        "lower": 0.9907407598704879,
+        "upper": 1.1133333178112912,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.030395102630367,
+        "lower": 0.9968943863593062,
+        "upper": 1.0869565005788644,
+        "confidence": 0.9861603947558486
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0252366017485985,
+        "lower": 0.9968943863593062,
+        "upper": 1.0562500659383676,
+        "confidence": 0.9839659776628619
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.width.variance",
+     "chosen": "variance=32",
+     "reason": "faster",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.01072
+      },
+      {
+       "name": "variance=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.00947
+      },
+      {
+       "name": "variance=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.00858
+      },
+      {
+       "name": "variance=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.00944
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "holds",
+       "speedup": {
+        "estimate": 1.2359551125184625,
+        "lower": 1.0410095007940205,
+        "upper": 1.3167939885257587,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.final",
+     "chosen": "default+variance=32",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default+variance=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.00912
+      },
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.01056
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.865443463181517,
+        "lower": 0.7801204705738793,
+        "upper": 0.9204893110615743,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": false,
+    "switchesHold": true,
+    "fresh": {
+     "seconds": 24.1,
+     "medians": {
+      "default": 0.01085,
+      "chosen": 0.00896
+     },
+     "defaultFaster": "fails",
+     "speedupOfDefault": {
+      "estimate": 0.8189654775884199,
+      "lower": 0.7959770477827188,
+      "upper": 0.8459215024822228,
+      "confidence": 0.9536595058196878
+     },
+     "ratio": 0.826
+    },
+    "neverSlower": true
+   },
+   "item3": "left the default for default+variance=32",
+   "item4": {
+    "sameWords": true,
+    "elements": 262144
+   },
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 20.9,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  },
+  "mlp": {
+   "shapes": {
+    "x": [
+     256,
+     64
+    ],
+    "w": [
+     64,
+     256
+    ],
+    "bias": [
+     256
+    ],
+    "v": [
+     256,
+     64
+    ],
+    "outBias": [
+     64
+    ]
+   },
+   "autotuneSeconds": 63.7,
+   "plan": {
+    "fusion": {
+     "groups": [
+      {
+       "statements": [
+        "h"
+       ],
+       "depth": 2,
+       "reasons": []
+      },
+      {
+       "statements": [
+        "g",
+        "y"
+       ],
+       "depth": 1,
+       "reasons": []
+      }
+     ],
+     "refusals": []
+    },
+    "loops": "rule"
+   },
+   "choices": [
+    {
+     "id": "tix.autotune.mlp.schedule",
+     "chosen": "p:h|g,y",
+     "reason": "faster",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02794
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02986
+      },
+      {
+       "name": "p:h|g,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02381
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "holds",
+       "speedup": {
+        "estimate": 1.1715818330295247,
+        "lower": 1.1588784712632119,
+        "upper": 1.1840325433605734,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.width.h",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02362
+      },
+      {
+       "name": "h=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02746
+      },
+      {
+       "name": "h=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02586
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.913366323438367,
+        "lower": 0.8949938782456367,
+        "upper": 0.9239401506213958,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.width.y",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02371
+      },
+      {
+       "name": "y=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.05238
+      },
+      {
+       "name": "y=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.028
+      },
+      {
+       "name": "y=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.02781
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.8527042717189935,
+        "lower": 0.8453607828123514,
+        "upper": 0.8581314857985061,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.final",
+     "chosen": "p:h|g,y",
+     "reason": "only-one-accepted",
+     "looks": 0,
+     "alternatives": [
+      {
+       "name": "p:h|g,y",
+       "status": "accepted"
+      }
+     ],
+     "comparisons": []
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": false,
+    "switchesHold": true,
+    "fresh": {
+     "seconds": 21.4,
+     "medians": {
+      "default": 0.02781,
+      "chosen": 0.02362
+     },
+     "defaultFaster": "fails",
+     "speedupOfDefault": {
+      "estimate": 0.8472064138604589,
+      "lower": 0.8415051160685337,
+      "upper": 0.8520642292164274,
+      "confidence": 0.9537568213428197
+     },
+     "ratio": 0.849
+    },
+    "neverSlower": true
+   },
+   "item3": "left the default for p:h|g,y",
+   "item4": "not a split program",
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 30.1,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  }
+ }
+}
