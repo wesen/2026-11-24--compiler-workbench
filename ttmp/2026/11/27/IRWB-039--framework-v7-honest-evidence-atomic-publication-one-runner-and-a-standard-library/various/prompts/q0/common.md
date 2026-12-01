@@ -1,0 +1,41 @@
+You are working in a git worktree of the IR Workbench repository (TypeScript, Node 24). It compiles two languages on one IR framework (`src/framework/`: `core`, `ir`, `contracts`, `passes`, `dataflow`, `strategy`):
+- **Typed,** a small statically typed language compiled to 32-bit RISC-V (`src/typed/`; the corpus in `corpus/projects/`);
+- **Tix,** an index-notation tensor language compiled to CUDA (`src/tensor/`; its corpus in `corpus/tensor/`).
+
+Every optimization is a checked pass: a meaning contract compares a pass's output with its input on generated cases, and every edit carries a correspondence back to the IR before it. The framework is being refactored in small steps (ticket `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/`, design doc `design-doc/01-...md`; this round is ticket IRWB-123 (Q1)). Your step is one of them.
+
+Your ticket is <ID>. This is a **new-domain foundation lane**, in one session of up to two hours. Create your ticket with docmgr under `ttmp/2026/12/01/`. **Read the intern guide first:** `ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/design-doc/01-q1-intern-guide-a-relational-query-language.md` is Q1's intern guide (a relational query language, `src/query/`): read sections 1–2, section 3 for the parts your lane builds, section 4 (lanes, file ownership, waves) and section 5 (findings) in full; the decisions D1–D10 of its section 7 are taken as recommended there, with D6 (b): a plan view in the workbench in wave 3 (the coordinator's diary, `ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/reference/01-diary.md` step 2); its probes are in `ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/` (run them, do not edit them). Keep a **detailed diary** in your ticket (`reference/01-diary.md`) as you work, one step per significant action (a design decision, a change, a failure and its fix, a measurement, a commit), more often than you commit. Each step has: a short prose summary; Prompt Context (the task, quoted once in step 1); What I did; Why; What worked; What didn't work (exact commands and error text); What I learned; What was tricky; What warrants a second pair of eyes; Code review instructions. Write a short design note before you change code, and end with a report in the ticket. **Write your design note before you change code** and commit it first. **Temporary programs, probes and analysis scripts go in your ticket's `scripts/`,** numbered (`01-...`). **Never kill processes by name or pattern** (`pkill -f`, `killall`): other agents share this machine; kill only the exact PIDs you started, and leave no background process running when you finish. Never `git stash`. Do not run `tools/cuda-remote.mjs` or any `*-gpu.test.mjs` file: the coordinator runs the GPU suites at merge. **Read-only for you:** the IRWB-039 baselines script and `various/baselines/`, and the IRWB-122 and IRWB-123 tickets (their guides and probes). **A new domain must not change Typed's or Tix's behaviour:** the baselines must print `no differences`.
+
+## Your task: lane Q0, the shared types and the logical IR (Q1 guide section 4.1 "Q0", with section 3.2)
+Create the files every later Q1 lane imports, exactly as section 3.2 writes them out, so they cannot diverge:
+- `src/query/model.ts`: section 3.2's types (catalog, columns and their types and nullability, statistics, expressions, the logical plan nodes with ids, the module).
+- `src/query/ir.ts`: `LogicalIR` (`defineIR` through the barrel `src/framework/index.ts` only), its validator (a dangling input, a shared node, an unproduced column, an aggregate outside `aggregate`, and the other conditions section 3.2 lists, each refused with a message naming the node), and `logicalAdapter` with section 3.2's entities and relations.
+- `tests/query/ir.test.mjs`: hand-built plans the validator accepts and rejects (each rejection asserted with its message), and the adapter's entities and relations on one plan.
+- `corpus/query/README.md`: what the corpus will hold (Q-A writes the queries).
+- `tests/framework/public-api.test.mjs`: add `'tests/query'` to the `checked` list and `'src/query'`, `'tests/query'` to the barrel-exactness list (finding 6), and nothing else.
+Import the framework only from `src/framework/index.ts` (rule R2 applies to `tests/query` as to every domain test). If a name you need is not in the barrel, add exactly that name to the barrel, and report it. Do not write the parser, the evaluator or anything of later lanes.
+
+## Acceptance (all of these, checked on your last commit)
+- **Your tests:** `tests/query/ir.test.mjs`; `tests/framework/public-api.test.mjs` passes with the new lists.
+- **Your numbers:** framework declarations and the public barrel's size (`node --test tests/framework/c0-laws.test.mjs` prints both) and lines of `src/query` (and of any framework file you touch), before and after. Every test you add listed with what it checks.
+- **The baselines:** `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` (after `npm run build`) prints `no differences`. It compares RV32 image hashes, instruction counts and edit records for every corpus project under r0, O2 and `speed`, and the CUDA source and `optimizeTix` revisions for every Tix program. A new domain cannot change them; run the check once at the end.
+- **The suites:** `tests/typed/*.test.mjs`, `tests/framework/*.test.mjs`, `tests/workbench/*.test.mjs`, `tests/stdlib/*.test.mjs`, `tests/labs/*.test.mjs`, `tests/query/*.test.mjs` (once it exists), and `tests/tensor/*.test.mjs` except the `*-gpu.test.mjs` files, all pass.
+- `npm run check` (tsc) is clean, and `node tools/build-site.mjs` builds if you changed `src/framework/`, `src/stdlib/` or `src/workbench/`.
+
+## Repository facts
+- **Build and test:** build with `npm run build` (`tsc`, into `dist/`). Tests are `node --test tests/<dir>/<name>.test.mjs` and import from `../../dist/...`; on Node 24, pass files, not a bare directory. Do not run the full suite (`npm test`) and do not run the `*-gpu.test.mjs` files: other agents share this machine, and the coordinator runs the GPU suite at merge. Prettier: 110 columns, single quotes; `npm run format:check` covers `src/**/*.ts`; run Prettier on the files you create or change that were formatted before.
+- **Existing tests:** do not weaken an assertion to make your change pass. If an existing test asserts behaviour your step is meant to change, update it and say which test and why in your report.
+- **The coordinator's files are read-only:** never modify anything under `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/` (its baselines and scripts are the oracle). If the baselines differ, report the differences; do not re-record them.
+- **Scope:** `src/query/model.ts`, `src/query/ir.ts` (new), `tests/query/ir.test.mjs` (new), `corpus/query/README.md` (new), `tests/framework/public-api.test.mjs` (the two lists), `src/framework/index.ts` (only names you import). Nothing else.
+- **Scripts:** put every probe and temporary program you write in your ticket's `scripts/` directory, numbered (`01-name.mjs`), and commit them.
+- **Sandboxed sessions:** a test that spawns `node` can fail with EPERM. Request escalation for that command.
+- **Commits:** commit on your current branch with messages starting `<ID>:`, as you go, so that your last commit always holds working code. Do not push.
+- **Never use `git stash`:** every worktree of this repository shares one stash stack with other agents' worktrees. To set work aside, make a temporary commit.
+- **Outside your worktree,** use nothing.
+
+## Final message
+- the ticket and report paths;
+- what you changed, file by file, in one line each;
+- the acceptance results: your tests, the baselines check output, the suites' pass/fail counts;
+- anything you left out or believe is wrong in the brief;
+- the last commit hash.
