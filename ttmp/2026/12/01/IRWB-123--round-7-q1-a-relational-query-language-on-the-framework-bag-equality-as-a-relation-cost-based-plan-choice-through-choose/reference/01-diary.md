@@ -253,3 +253,18 @@ I rebuilt the site at 0851bcd and opened `http://127.0.0.1:8765/#project-query-s
 
 ### What should be done next
 Wave 5: the census (`IRWB-122/various/07-census-draft.md`, plus the four items above), cleanup, and the vault report.
+
+## Step 10: Q1 closed; wave 5 cleanup merged
+
+Details are in IRWB-122's diary, step 9. For Q1, C2 (IRWB-141):
+- left one `exprType` in `ir.ts` (the three copies agreed on all 493 corpus expressions, now a recorded test);
+- left one "row order reaches the observation" function in `normal-form.ts`;
+- removed every import cycle (zero across 22 modules), through a new `planning.ts`;
+- moved DPccp's enumeration to `stdlib/graph/dpccp.ts` and the case campaign to `stdlib/term/verify.ts`, with `rules-evidence.json`'s fingerprints unchanged;
+- fixed the plan view's rounding, its comparison names and its table layout.
+
+C1 (IRWB-140):
+- `joinPlanner` reads `cardinality` through `Decider.needs`;
+- the singleton proposer is gone: the lowering is a decided step whose relation follows the planner's choice.
+
+Q1 at the end of round 7: 6,169 lines in `src/query`, 118 query tests, four schemas and 40 queries, 11 of them reordered by the cost-based planner. `optimizeQuery` runs one chain term with `choose` among three strategies, under estimated cost or counted work. The plan view is in the workbench.

@@ -399,3 +399,48 @@ Left, with reasons in the census: F9, F10, F12, D5, D6.
 
 ### What should be done next
 Merge C1 and C2, run the GPU validation, write the vault report, and remove the review worktrees.
+
+## Step 9: wave 5 merged (C1, C2); the final GPU validation; round 7's numbers
+
+Both cleanup lanes scored clean against `r7w5-base`.
+- **C2** (IRWB-141, Sol medium) at 35a4423: workbench 43, stdlib 100, query 114, all passing. Merged with no conflict (ce74366..0689cd1).
+- **C1** (IRWB-140, Opus) at d9b70ce: framework 350, tensor 123, query 117, all passing. It conflicted with C2 in one place: `planner.ts`'s imports, where C1 dropped `AnalysisManager` and C2 added the `stdlib/graph/dpccp.js` import; I kept both changes. `tsc` then found one cross-lane break: C2 had moved the `PhysicalChoice` type into `planning.ts`, while C1's `src/query/index.ts` imported it from `lower.js`. I changed that import inside the cherry-picked commit d34c294. Merged as b4ef395..2b93f08.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** close the round: the census's decisions merged and validated on the GPU.
+**Inferred user intent:** the round ends with the framework holding what the domains needed, checked.
+
+### What C1 did beyond its brief (`IRWB-140/reference/02-report.md`)
+- **W3 needed a new term, not `bind`.** The query lowering's relation (`exact` or `within`) depends on the planner's choice, and `lower(mode)` fixes the relation when the step is built. A decider that only sets the parameters cannot change it. C1 added a dependent form, `bind(decider, (value, input) => step)` (a `BindTerm`), in which the decided value chooses the whole step: the chain's form of monadic bind.
+  - Across the four query projects, under both costs, the physical plans, relations and evidence trees are identical to the base.
+  - The only differences are the lowering's `decided` value and the removed singleton choice.
+  - It becomes a plain `bind` when `lower.ts` takes the decided choice as its parameter and claims its relation from it (C1's "Later").
+- **F2 stayed in.** The baselines record no evidence, so they could not differ. Its effect is that Tix's `schedule.fuse` and `schedule.loops` decisions are now `proved` (method `conforms`) instead of `sampled` (IRWB-140 `scripts/07`).
+- **F4 was half done:** `composeCertificate` already concatenated `choices`. What was missing was a unit for runs that do not compose, now `identityCertificate`.
+- **F6's bound is process-wide** (`reserveDifferentialReuse(n)`, which can only raise it), because the reuse cache is process-wide. With it, a second `autotuneTix` on the same store makes 0 engine calls; held at 4, it makes 54.
+- `decide` left the public barrel: the tests now call `replayChoice`.
+
+### Final validation (`various/08-validate-r7w5.txt`, at 2b93f08)
+- build and `tsc` ok;
+- suites typed 274, framework 350, workbench 43, tensor 123, stdlib 100, labs 73, query 118, with no failures;
+- baselines no differences; site ok;
+- GPU 33/33: autotune 2, cuda 11, fma 3, fusion 5, gate-choice 1, run-checked 1, schedule 3, split-k 4, terms 3;
+- declarations 397, barrel 204.
+
+### Round 7 in numbers (`p5-done` 328d70e → 2b93f08; 93 commits, 89 of them lane commits)
+| Tree | Lines at `p5-done` | Lines now | Change |
+|---|---:|---:|---:|
+| `src/framework` | 12,723 | 13,797 | +1,074 (`choose`, `bind`, measurement, observation stores, replay) |
+| `src/stdlib` | 2,279 | 2,486 | +207 (`exactSum`, `BINARY64`, `median`, DPccp, `campaign`) |
+| `src/tensor` | 5,265 | 5,721 | +456 (the autotuner, net of the schedule's simplification) |
+| `src/query` | 0 | 6,169 | new language |
+| `src/workbench` + `site-src` | 10,627 | 10,954 | +327 (the plan view, the query project kind) |
+| `tests` | 24,798 | 30,403 | +5,605 |
+
+Framework declarations went 369 → 397 and the barrel 192 → 204. The additions are the vocabulary two new clients needed: `choose`, `bind`, `Cost`, observations, sessions and replay.
+
+### What should be done next
+- The vault report.
+- Remove the review worktrees `review-7b-x` and `review-7b-y`.
+- Suggest merging PR #1 to the user.
