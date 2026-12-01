@@ -1,0 +1,26 @@
+# Probe 04: relational identities through stdlib verifyRule
+
+## two-valued: values {0, 1}, bags of at most 2 rows: 15 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 900, sampled pass 1310 (46 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 917 (19 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 225, sampled pass 2064 (72 ms)
+  sound    select-commute: exhaustive pass 480, sampled pass 2256 (9 ms)
+  sound    select-split (p or not p keeps every row): exhaustive pass 3600, sampled pass 3024 (79 ms)
+
+## with NULL: values {0, 1, NULL}, bags of at most 2 rows: 55 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 12100, sampled pass 1310 (243 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 12157 (126 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 3025, sampled pass 2064 (185 ms)
+  sound    select-commute: exhaustive pass 1760, sampled pass 2256 (7 ms)
+  unsound  select-split (p or not p keeps every row): exhaustive fail 9 (8 ms); counterexample {"q":"a=0","L":[[0,0],[null,0]]}
+
+## with NULL: values {0, 1, NULL}, bags of at most 3 rows: 220 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 193600, sampled pass 1310 (4410 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 193822 (3804 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 48400, sampled pass 2064 (2798 ms)
+  sound    select-commute: exhaustive pass 7040, sampled pass 2256 (13 ms)
+  unsound  select-split (p or not p keeps every row): exhaustive fail 10 (211 ms); counterexample {"q":"a=0","L":[[0,0],[0,0],[null,0]]}
+
+## a differential over all 15 databases of its domain (select(p, R) against select(p, select(p, R)))
+  verdict holds, strength sampled, method sampled, counts {"unit":"case","holds":15,"fails":0,"unknown":0}
+  (the case list is the whole bounded domain, so the claim is decided for that domain; the tally cannot say so)
