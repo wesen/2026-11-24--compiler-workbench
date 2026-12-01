@@ -502,3 +502,43 @@ Check that `planner.ts` does not change `joinPlanner`, and `reorder.ts` does not
 ### Code review instructions
 
 Review `git diff --check` and the changed paths against the lane scope.
+
+## Step 12 — Run CPU acceptance and write the report
+
+Implementation commit `0f20140` passed the seven CPU suites and the Typed/Tix oracle. I closed the ticket tasks and recorded the results and scope in the report.
+
+### Prompt Context
+
+See the acceptance list in step 1.
+
+### What I did
+
+Ran `npm run build`, `npm run check`, the cycle probe, the site builder, the read-only baselines command and each of the seven suites with explicit test files. Excluded every `*-gpu.test.mjs` file. Related the implementation files to the report and linked the design, diary and report from the index.
+
+### Why
+
+The baselines check the existing domains' artifacts and edit records. The CPU suites and the recorded rule campaign assertions cover the new query and stdlib paths.
+
+### What worked
+
+The oracle printed `no differences`. The suites passed 1,064 tests with no failures and three existing opt-in skips. The framework census stayed at 393 declarations and 202 public names. There are 6,160 query TypeScript lines and 278 evidence JSON lines.
+
+### What didn't work
+
+The first suite loop assigned `status=0`, which zsh rejected with `zsh:3: read-only variable: status`. Using the task-specific variable `suite_exit` let the requested suites run. The repo-wide formatting result is recorded in step 11.
+
+### What I learned
+
+The default test configuration skips two Typed Candela cases and one workbench Candela case. The Typed chess-search fixture accounts for much of the suite time and completed successfully.
+
+### What was tricky
+
+The report records the implementation revision. A final acceptance run on the report commit covers the requested final HEAD.
+
+### What warrants a second pair of eyes
+
+Review the report's pass and skip counts and check that the final implementation paths remain within the C2 ownership boundaries.
+
+### Code review instructions
+
+Read the acceptance table and run its commands from this worktree. Use the recorded baselines only in check mode.
