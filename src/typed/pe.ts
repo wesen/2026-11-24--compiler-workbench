@@ -11,7 +11,7 @@
  * Specialization keeps the meaning only on inputs that satisfy the bindings; the pass runs under the contract the
  * program's assumptions restrict (`Program.specialize` sets them), like the `specialize` pass.
  */
-import type { Artifact } from '../framework/core/types.js';
+import type { Artifact } from '../framework/index.js';
 import { binop, Trap } from './evaluate.js';
 import type { BlockRec, StmtRec, Store, ValueRec, WorkFn } from './model.js';
 import { PIPELINES, typedPass } from './passes.js';

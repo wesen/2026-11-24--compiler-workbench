@@ -11,17 +11,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { AnalysisManager } from '../../dist/framework/contracts/index.js';
-import { tallyOf } from '../../dist/framework/check/index.js';
-import { IRStore, openIR } from '../../dist/framework/ir/index.js';
 import {
+  AnalysisManager,
   applyTransformation,
   applyTransformationSync,
+  IRStore,
   isCross,
+  openIR,
   PassError,
+  run,
   semanticCorrespondence,
-} from '../../dist/framework/passes/index.js';
-import { run } from '../../dist/framework/strategy/index.js';
+  tallyOf,
+} from '../../dist/framework/index.js';
 import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
 import {
   createCudaLowering,

@@ -5,7 +5,7 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor({ reference: true });
 
-const { sha256 } = await import('../../dist/framework/core/data.js');
+const { sha256 } = await import('../../dist/framework/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const { storeOf } = await import('../../dist/typed/ir.js');

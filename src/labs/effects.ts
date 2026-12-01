@@ -12,21 +12,23 @@
  * one commit and re-validated its evidence first; here a stale-evidence failure after a successful resource commit
  * leaves the resources written.
  */
-import { deepFreeze, fingerprint, immutable } from '../framework/core/data.js';
 import {
-  ContractError,
-  defineTransformation,
-  describeDefinition,
   type AnalysisManager,
+  ContractError,
   type ContractExecution,
   type Correspondence,
+  deepFreeze,
+  defineTransformation,
+  describeDefinition,
   type ExecutionOptions,
-  type PortValues,
+  fingerprint,
+  immutable,
   type Ports,
+  type PortValues,
   type PreparedTransformation,
   type TransformationDefinition,
   type ValueType,
-} from '../framework/contracts/index.js';
+} from '../framework/index.js';
 
 export interface ResourceStamp {
   readonly resource: string;

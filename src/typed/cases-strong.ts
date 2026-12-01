@@ -22,11 +22,11 @@
  * `typed.optimization` of the same version. Nothing calls them by default.
  */
 import {
+  type Artifact,
   differential,
   differentialCheck,
   type DifferentialInvariant,
-} from '../framework/contracts/differential.js';
-import type { Artifact } from '../framework/core/types.js';
+} from '../framework/index.js';
 import {
   agrees,
   casesFrom,

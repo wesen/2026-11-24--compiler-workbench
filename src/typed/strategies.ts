@@ -9,31 +9,29 @@
  * metrics or its rejection. `runStrategy` publishes only the winning chain into the program's revision timeline,
  * one revision per pass, with each pass's edits and correspondence intact, so `why` works as for any pipeline.
  */
-import type { Artifact } from '../framework/core/types.js';
-import type { TransformationResult } from '../framework/passes/transformation.js';
 import {
   algorithm,
+  AlgorithmRegistry,
   apply,
+  type Artifact,
+  assertValid,
   chooseBest,
+  deserialize,
+  execute,
   fork,
   identityAlgorithm,
   literal,
+  type NodeExecution,
+  passAlgorithm,
   plan,
   repeatUntilStable,
   sequence,
-} from '../framework/strategy/builders.js';
-import { execute } from '../framework/strategy/interpreter.js';
-import type {
-  NodeExecution,
-  StrategyAlgorithm,
-  StrategyNode,
-  StrategyPlan,
-  TraceEvent,
-} from '../framework/strategy/ir.js';
-import { passAlgorithm } from '../framework/strategy/leaves.js';
-import { AlgorithmRegistry } from '../framework/strategy/registry.js';
-import { deserialize } from '../framework/strategy/serialization.js';
-import { assertValid } from '../framework/strategy/validation.js';
+  type StrategyAlgorithm,
+  type StrategyNode,
+  type StrategyPlan,
+  type TraceEvent,
+  type TransformationResult,
+} from '../framework/index.js';
 import { formatJson, joinText, TILE_WIDTH } from './format.js';
 import { lowerToImage, runImage } from './backend/index.js';
 import { USER_PASSES } from './builder.js';

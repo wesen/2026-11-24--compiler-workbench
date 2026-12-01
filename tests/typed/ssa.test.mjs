@@ -9,15 +9,15 @@ await installVendor();
 const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
 const { ingest } = await import('../../dist/typed/lift.js');
 const { blocksAdapter, storeOf } = await import('../../dist/typed/ir.js');
-const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
+const { AnalysisManager, applyTransformation, createIRArtifact } = await import(
+  '../../dist/framework/index.js'
+);
 const A = await import('../../dist/typed/analyses.js');
 const S = await import('../../dist/typed/ssa.js');
 const { sccp, sccpOf, runPasses, SSA_PIPELINES } = await import('../../dist/typed/sccp.js');
 const { PASSES, PIPELINES, optimizationContract } = await import('../../dist/typed/passes.js');
 const { Program } = await import('../../dist/typed/program.js');
 const { Store } = await import('../../dist/typed/model.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { applyTransformation } = await import('../../dist/framework/passes/index.js');
 
 const facts = async art => {
   const m = new AnalysisManager();

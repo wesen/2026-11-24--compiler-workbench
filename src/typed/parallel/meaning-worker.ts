@@ -8,7 +8,7 @@
  * case on the main thread.
  */
 import { parentPort } from 'node:worker_threads';
-import { decideCase, differentialSpec, type Decided } from '../../framework/contracts/differential.js';
+import { decideCase, type Decided, differentialSpec } from '../../framework/index.js';
 import { meaningKept, type Case } from '../evaluate.js';
 import type { TypedBlocks } from '../model.js';
 import { assembleParts, parsePart, type PartRecords } from '../parts.js';

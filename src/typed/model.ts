@@ -17,7 +17,7 @@
  * the prototype's in-memory shapes (a function's `blocks` are block records), and `toNative` writes it back.
  */
 
-import { isCanonical } from '../framework/core/data.js';
+import { isCanonical } from '../framework/index.js';
 
 export type StmtOp = 'set' | 'store' | 'eval' | 'br' | 'br_if' | 'return' | 'trap' | 'zero';
 /**
@@ -233,7 +233,8 @@ export function copyJson<T>(x: T): T {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(x)) {
     const v = copyJson((x as Record<string, unknown>)[k]);
-    if (k === '__proto__') Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
+    if (k === '__proto__')
+      Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
     else out[k] = v;
   }
   return out as T;

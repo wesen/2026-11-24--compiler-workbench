@@ -56,8 +56,7 @@ import { FOLD_RULES } from './rules/fold.js';
 import type { Num, Rule, RuleSet } from './rules/form.js';
 import { SIMPLIFY_RULES } from './rules/simplify.js';
 import type { Edit, ValueHandle } from './tx.js';
-import { inPlaceInput, locality } from '../framework/ir/derivation.js';
-import type { Derivation, DerivationStep } from '../framework/ir/derivation.js';
+import { type Derivation, type DerivationStep, inPlaceInput, locality } from '../framework/index.js';
 import { instantiate, type Build } from '../stdlib/term/terms.js';
 
 export type EditClass = 'local' | 'structural' | 'other';

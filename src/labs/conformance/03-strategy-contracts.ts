@@ -1,38 +1,37 @@
 /** Run: npm run build && node dist/labs/conformance/03-strategy-contracts.js */
 import assert from 'node:assert/strict';
-import type { Artifact } from '../../framework/core/types.js';
 import {
+  algorithm,
+  AlgorithmRegistry,
   AnalysisManager,
-  FiniteNumber,
-  Integer,
+  apply,
+  type Artifact,
+  binding,
+  type Correspondence,
   createArtifact,
   defineAnalysis,
   defineInvariant,
-  validateArtifact,
-  type Correspondence,
-} from '../../framework/contracts/index.js';
-import {
-  AlgorithmRegistry,
-  algorithm,
-  apply,
-  binding,
   deserialize,
-  diff,
+  diffPlans as diff,
+  type EditAcceptance,
+  type EditResult,
   executeOrThrow,
   find,
+  FiniteNumber,
   insertAfter,
+  Integer,
+  openIR,
   plan,
   ref,
   require as requireAnalysis,
   sequence,
   serialize,
+  validateArtifact,
   walk,
-} from '../../framework/strategy/index.js';
+} from '../../framework/index.js';
 import { checkpoint, verify } from '../strategy-leaves.js';
-import { openIR } from '../../framework/ir/index.js';
 import { saturate } from '../rewrites.js';
 import { EffectRunner, MemoryResources, defineEffect, defineEffectfulTransformation } from '../effects.js';
-import type { EditAcceptance, EditResult } from '../../framework/ir/types.js';
 import {
   ExpressionIR,
   expressionAdapter,

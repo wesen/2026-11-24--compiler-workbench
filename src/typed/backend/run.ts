@@ -8,12 +8,12 @@
  * s0-s11 hold what they held at the call. A violation is a fault, reported apart from a trap, and never agrees.
  */
 import {
+  type Artifact,
+  canonical,
   differential,
   differentialCheck,
   type DifferentialInvariant,
-} from '../../framework/contracts/differential.js';
-import { canonical } from '../../framework/core/data.js';
-import type { Artifact } from '../../framework/core/types.js';
+} from '../../framework/index.js';
 import { BlocksIR, storeOf } from '../ir.js';
 import {
   agrees,

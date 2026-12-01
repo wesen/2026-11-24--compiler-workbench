@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileTix, cudaSource, lowerTixCuda } from '../../dist/tensor/index.js';
 import { checkCudaLowering, createCudaLowering } from '../../dist/tensor/cuda-contract.js';
-import { differentialSpec, setDifferentialReuse } from '../../dist/framework/contracts/index.js';
+import { differentialSpec } from '../../dist/framework/index.js';
+import { setDifferentialReuse } from '../../dist/framework/contracts/differential.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 
 const p = compileTix('fn f(x:f32[N]):f32[N] { y[i] = x[i] * 2; return y; }');

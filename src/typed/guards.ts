@@ -14,7 +14,7 @@
  * passes the dominating point again. So "the name `y.2` is what `y` holds here" and "`state.3` is in [0, 8]" are
  * true wherever the walk has them in scope.
  */
-import { ScopedMap, walkDominatorTree } from '../framework/dataflow/scoped.js';
+import { ScopedMap, walkDominatorTree } from '../framework/index.js';
 import { evalRange, isPure, MAX, MIN, stmtValues, type Loop } from './analyses.js';
 import { typeClass, type BlockRec, type StmtRec, type Store, type ValueRec, type WorkFn } from './model.js';
 import { VIRTUAL_ENTRY, type SsaFn } from './ssa.js';

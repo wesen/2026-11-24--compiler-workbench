@@ -26,8 +26,7 @@ import {
 import { evaluate, hash } from '../typed/evaluate.js';
 import { lowerToImage, runImage } from '../typed/backend/index.js';
 import { blocksAdapter } from '../typed/ir.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
-import type { Artifact } from '../framework/core/types.js';
+import { type Artifact, createIRArtifact } from '../framework/index.js';
 import type { TypedBlocks } from '../typed/model.js';
 import { ingest } from '../typed/lift.js';
 import { vendor } from '../typed/vendor.js';

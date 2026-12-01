@@ -22,9 +22,7 @@
  * The pass is built by `makeInline(correspond)`, which passes.ts calls with its correspondence function, so this
  * module imports nothing from passes.ts at load time.
  */
-import { transformation } from '../framework/passes/transformation.js';
-import type { CorrespondenceEntry } from '../framework/ir/types.js';
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import { type CorrespondenceEntry, type DataflowResult, transformation } from '../framework/index.js';
 import { ANALYSES, hasEffect, liveView, stmtValues } from './analyses.js';
 import { stronglyConnected } from '../stdlib/graph/scc.js';
 import { callGraphOf, type CallGraph } from './parts.js';

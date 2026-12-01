@@ -8,10 +8,13 @@ import { cases, meaningGate, runningVerdict, seed } from '../../dist/tensor/cont
 import { evaluate, evaluateBounded } from '../../dist/tensor/evaluate.js';
 import { constantBound, opBound, sumBound, U } from '../../dist/tensor/error-bound.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
-import { runSync, step } from '../../dist/framework/strategy/index.js';
-import { createIRArtifact } from '../../dist/framework/ir/index.js';
-import { seededRandom } from '../../dist/framework/contracts/index.js';
+import {
+  applyTransformationSync,
+  createIRArtifact,
+  runSync,
+  seededRandom,
+  step,
+} from '../../dist/framework/index.js';
 import { adapter, TixIR } from '../../dist/tensor/ir.js';
 import { CLASSES, legal, mutants } from './mutants.mjs';
 

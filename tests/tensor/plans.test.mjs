@@ -9,8 +9,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
-import { deserialize, executeSync, serialize } from '../../dist/framework/strategy/index.js';
+import { applyTransformationSync, deserialize, executeSync, serialize } from '../../dist/framework/index.js';
 import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
 import { decodeCudaCases, runCudaBatch } from '../../dist/tensor/cuda-runtime.js';
 import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';

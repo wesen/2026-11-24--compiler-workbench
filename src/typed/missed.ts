@@ -17,8 +17,7 @@
  *
  * The counts are the emulator's: the rows of each table sum to the executed instructions of the calls.
  */
-import type { Artifact } from '../framework/core/types.js';
-import { provenanceLabels, type ProvenanceLink } from '../framework/ir/attribution.js';
+import { type Artifact, provenanceLabels, type ProvenanceLink } from '../framework/index.js';
 import type { AttributedCall } from './attribute.js';
 import { lowerToImage, runImage, type BackendOptionsInput } from './backend/index.js';
 import { storeOf } from './ir.js';

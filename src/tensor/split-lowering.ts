@@ -1,4 +1,4 @@
-import type { Artifact } from '../framework/core/types.js';
+import type { Artifact } from '../framework/index.js';
 import { checkCudaLowering, type CudaUnit } from './cuda-contract.js';
 import type { CudaInputs } from './cuda-runtime.js';
 import { lowerTixCuda, runTixCuda, type CudaRun, type CudaRunOptions, type TixProgram } from './index.js';

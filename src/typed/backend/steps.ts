@@ -22,19 +22,23 @@
  * `byParts` over the blocks of `firstDecided(symbolic, sampled)` (`symbolicSelection`), the one implementation the
  * runner's obligation uses. The obligations answer that evidence, so the premises reach the chain's certificate.
  */
-import { byParts, firstDecided, type Check, type Evidence } from '../../framework/check/evidence.js';
-import { fromDifferential } from '../../framework/check/application.js';
 import {
+  type Artifact,
+  byParts,
+  canonical,
+  type Check,
+  type CorrespondenceEntry,
+  type CrossTransformation,
   differential,
   differentialCheck,
   differentialSpec,
-  runDifferential,
   type DifferentialSpec,
-} from '../../framework/contracts/differential.js';
-import { canonical } from '../../framework/core/data.js';
-import type { Artifact } from '../../framework/core/types.js';
-import type { CorrespondenceEntry } from '../../framework/ir/index.js';
-import { transformation, type CrossTransformation } from '../../framework/passes/transformation.js';
+  type Evidence,
+  firstDecided,
+  fromDifferential,
+  runDifferential,
+  transformation,
+} from '../../framework/index.js';
 import { livenessAnalysis, liveView, rangesAnalysis, rangeView } from '../analyses.js';
 import { agrees, casesFrom, evaluate, hash, outcome, rng, type Case, type RunResult } from '../evaluate.js';
 import { needsConvention, type CallSignature } from '../ilp32f.js';

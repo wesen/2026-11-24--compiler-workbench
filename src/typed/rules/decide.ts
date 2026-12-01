@@ -26,7 +26,7 @@ import {
   polyText as polyTextOf,
   type Poly,
 } from '../../stdlib/term/poly.js';
-import { firstDecided, type Check, type Evidence } from '../../framework/check/evidence.js';
+import { type Check, type Evidence, firstDecided } from '../../framework/index.js';
 import type { Signature } from '../../stdlib/term/terms.js';
 import type { Pat, Rule, Tpl } from './form.js';
 import { verifyRule, type MethodResult, type RuleEvidence, type VerifyOptions } from './verify.js';

@@ -18,7 +18,7 @@ const P = await import('../../dist/typed/passes.js');
 const { runPasses } = await import('../../dist/typed/sccp.js');
 const { USER_PASSES } = await import('../../dist/typed/builder.js');
 const { loopsAnalysis } = await import('../../dist/typed/analyses.js');
-const { PassError } = await import('../../dist/framework/passes/index.js');
+const { PassError } = await import('../../dist/framework/index.js');
 
 const program = id => Program.fromProject(projectSource(id, projectFiles(id)));
 
@@ -67,7 +67,7 @@ test('pipeline and runPasses record a gate rejection and continue; runPipeline r
 
   const source = projectSource('wrong-shift', projectFiles('wrong-shift')),
     r0 = ingestProject(source);
-  const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+  const { AnalysisManager } = await import('../../dist/framework/index.js');
   const pip = await runPipeline(r0, 'broken', { manager: new AnalysisManager(), inputs: source.meta.inputs });
   assert.equal(pip.steps.length, 1);
   assert.equal(pip.steps[0].pass, 'div-to-shift');

@@ -61,7 +61,7 @@ test('every value the barrel names exists', () => {
     if (!typeOnly) assert.notEqual(api[name], undefined, name);
 });
 
-test('outside the framework imports use its barrel', { todo: '5P-2' }, () => {
+test('outside the framework imports use its barrel', () => {
   for (const file of checked
     .flatMap(files)
     .filter(file => !path.resolve(file).startsWith(`${root}${path.sep}`))) {
@@ -76,7 +76,7 @@ test('outside the framework imports use its barrel', { todo: '5P-2' }, () => {
   }
 });
 
-test('the barrel exports exactly what domains import', { todo: '5P-2' }, () => {
+test('the barrel exports exactly what domains import', () => {
   const names = new Set();
   for (const file of [
     'src/typed',
@@ -86,6 +86,12 @@ test('the barrel exports exactly what domains import', { todo: '5P-2' }, () => {
     'src/conformance',
     'tools',
     'site-src',
+    // IRWB-121 (rule R2): a domain test imports like a domain, so the names only its group of the barrel carries are
+    // part of what the barrel must export
+    'tests/typed',
+    'tests/tensor',
+    'tests/workbench',
+    'tests/labs',
   ].flatMap(files)) {
     for (const { spec, node } of imports(file)) {
       if (!/\/framework\/index\.(?:js|ts)$/.test(spec)) continue;

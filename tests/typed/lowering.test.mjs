@@ -13,17 +13,21 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 
 await installVendor();
-const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager, describeDefinition } = await import(
-  '../../dist/framework/contracts/index.js'
-);
-const { composeCorrespondence, createIRArtifact, IRStore, openIR, traceEntity } = await import(
-  '../../dist/framework/ir/index.js'
-);
-const { tallyOf } = await import('../../dist/framework/check/index.js');
-const { applyTransformation, applyTransformationSync, isCross, PassError } = await import(
-  '../../dist/framework/passes/index.js'
-);
+const {
+  AnalysisManager,
+  applyTransformation,
+  applyTransformationSync,
+  canonical,
+  composeCorrespondence,
+  createIRArtifact,
+  describeDefinition,
+  IRStore,
+  isCross,
+  openIR,
+  PassError,
+  tallyOf,
+  traceEntity,
+} = await import('../../dist/framework/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { BlocksIR, blocksAdapter } = await import('../../dist/typed/ir.js');
 const { Program } = await import('../../dist/typed/program.js');

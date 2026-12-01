@@ -1,5 +1,4 @@
-import { defineIR } from '../framework/contracts/index.js';
-import { defineAdapter, type IREntity, type IRRelation } from '../framework/ir/index.js';
+import { defineAdapter, defineIR, type IREntity, type IRRelation } from '../framework/index.js';
 import {
   extentWidth,
   plain,

@@ -8,15 +8,25 @@
  *
  * Methods that run passes, analyses or checks are async (the framework's analyses and contracts are).
  */
-import { all, type Evidence } from '../framework/check/evidence.js';
-import { AnalysisManager } from '../framework/contracts/analysis-manager.js';
-import { runDifferential, type DifferentialEvidence } from '../framework/contracts/differential.js';
-import type { Artifact } from '../framework/core/types.js';
-import type { EntityCorrespondence } from '../framework/ir/types.js';
-import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import type { TransformationResult } from '../framework/passes/transformation.js';
-import { applyTransformation, run, step } from '../framework/strategy/chain.js';
-import { orThrow, type Outcome } from '../framework/passes/outcome.js';
+import {
+  all,
+  AnalysisManager,
+  applyTransformation,
+  type Artifact,
+  createIRArtifact,
+  type Derivation,
+  type DifferentialEvidence,
+  type EntityCorrespondence,
+  type Evidence,
+  orThrow,
+  type Outcome,
+  run,
+  runDifferential,
+  step,
+  type TransformationResult,
+  whyEntity,
+  type WhyNode,
+} from '../framework/index.js';
 import { ANALYSES } from './analyses.js';
 import {
   agrees,
@@ -37,8 +47,6 @@ import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type Type
 import { ingestProject, pipelineTerm, projectSource, type ProjectSource } from './project.js';
 import { USER_PASSES } from './builder.js';
 import type { Edit } from './tx.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
-import type { Derivation } from '../framework/ir/derivation.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 

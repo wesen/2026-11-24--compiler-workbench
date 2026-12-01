@@ -10,8 +10,7 @@ import { evaluate, evaluateBounded } from '../../dist/tensor/evaluate.js';
 import { fmaF32 } from '../../dist/stdlib/num/fma.js';
 import { ETA, fmaBound, fusedSumBound, sumBound, U } from '../../dist/tensor/error-bound.js';
 import { contractPass, splitPass } from '../../dist/tensor/passes.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
-import { seededRandom } from '../../dist/framework/contracts/index.js';
+import { applyTransformationSync, seededRandom } from '../../dist/framework/index.js';
 import { TixIR } from '../../dist/tensor/ir.js';
 import { visit } from '../../dist/tensor/model.js';
 

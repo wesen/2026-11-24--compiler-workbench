@@ -1,8 +1,18 @@
-import { canonical, fingerprint, immutable } from '../framework/core/data.js';
-import type { EntityTarget, IREntity, IRRef, RevisionRef, IRVersionRef } from '../framework/ir/types.js';
-import { compareText, syncFunction, synchronous } from '../framework/ir/common.js';
-import { readIR } from '../framework/ir/readers.js';
-import type { IRReader } from '../framework/ir/readers.js';
+import {
+  canonical,
+  compareText,
+  type EntityTarget,
+  fingerprint,
+  immutable,
+  type IREntity,
+  type IRReader,
+  type IRRef,
+  type IRVersionRef,
+  readIR,
+  type RevisionRef,
+  syncFunction,
+  synchronous,
+} from '../framework/index.js';
 /** Patterns are finite data. Callback code lives in a separately versioned registry. */
 export type NodePattern =
   | {

@@ -8,10 +8,9 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 await installVendor({ reference: true });
 const { ingest } = await import('../../dist/typed/lift.js');
 const { blocksAdapter, storeOf } = await import('../../dist/typed/ir.js');
-const { createIRArtifact, openIR, traceEntity, deserializeIR } = await import(
-  '../../dist/framework/ir/index.js'
+const { AnalysisManager, createIRArtifact, deserializeIR, openIR, traceEntity } = await import(
+  '../../dist/framework/index.js'
 );
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 const E = await import('../../dist/typed/evaluate.js');
 const { linesOf } = await import('../../dist/typed/listing.js');
 const B = await import('../../dist/typed/backend/index.js');

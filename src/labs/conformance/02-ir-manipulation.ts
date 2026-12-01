@@ -1,18 +1,20 @@
 /** Run after the strict build: node dist/labs/conformance/02-ir-manipulation.js */
 import assert from 'node:assert/strict';
 import {
-  IRStore,
-  createIRArtifact,
-  openIR,
-  diff,
   affectedEntities,
   composeCorrespondence,
+  createIRArtifact,
+  diff,
+  type EditOptions,
+  type EditResult,
   invertCorrespondence,
+  IRStore,
+  openIR,
+  type RevisionRef,
   traceEntity,
-} from '../../framework/ir/index.js';
+} from '../../framework/index.js';
 import { capture, entity, op, pattern, matchAll, explainMatch } from '../patterns.js';
 import { rewrite, innermost } from '../rewrites.js';
-import type { EditOptions, RevisionRef, EditResult } from '../../framework/ir/index.js';
 import { expressionAdapter, expressionPolynomial, evaluateExpression } from '../expressions.js';
 import type { ExpressionProgram } from '../expressions.js';
 

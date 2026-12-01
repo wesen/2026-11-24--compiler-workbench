@@ -8,10 +8,8 @@
  * style synchronous code against it: `fn` gets a root bound to a SyncContext, on which they are synchronous.
  * Scripts, UI scripts, the console and the agent all run this way.
  */
-import { dataflow } from '../framework/dataflow/analysis.js';
+import { dataflow, plan as planOf, type StrategyNode, type StrategyPlan } from '../framework/index.js';
 import { intervalLattice, mapLattice, setLattice } from '../stdlib/lattice/lattices.js';
-import { plan as planOf } from '../framework/strategy/builders.js';
-import type { StrategyNode, StrategyPlan } from '../framework/strategy/ir.js';
 import { ANALYSES, flowGraph } from '../typed/analyses.js';
 import { BuilderError, passBuilder as kernelPassBuilder, USER_PASSES } from '../typed/builder.js';
 import { hash } from '../typed/evaluate.js';

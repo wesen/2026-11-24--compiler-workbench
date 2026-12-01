@@ -5,11 +5,10 @@ import { projectIds, projectFiles } from './corpus.mjs';
 await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../dist/typed/project.js');
 const { PASSES } = await import('../dist/typed/passes.js');
-const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
+const { AnalysisManager, run: apply } = await import('../dist/framework/index.js');
 // IRWB-119 (5B-3): the chain's `run` is the one entry for one application; its outcome is the runner's outcome
 // plus a certificate. 5P-2 deleted the `applyOutcome*` spellings.
 // (`run` locally names the pipeline's result below, so the driver is bound as `apply`.)
-const { run: apply } = await import('../dist/framework/strategy/index.js');
 const violations = new Map();
 let applications = 0;
 for (const id of projectIds()) {

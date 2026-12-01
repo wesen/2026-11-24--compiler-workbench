@@ -12,7 +12,7 @@
 // Only one level of split is expressible: a second level would split a lane axis, whose length min(C, K - C*s) is
 // not an affine form over the shape symbols that an extent's `dim` must be (ir.ts). A statement named for a split
 // whose reduction is already split is rejected with an error (design note, section 7: the extent it would need).
-import { transformation, type Transformation } from '../framework/passes/index.js';
+import { transformation, type Transformation } from '../framework/index.js';
 import { indexRules, type Bindings } from '../stdlib/term/terms.js';
 import { rewriteBottomUp } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';

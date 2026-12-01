@@ -12,10 +12,15 @@
  *   control      succ (block -> block, ordered), jump (stmt -> block, attribute field = to|then|else)
  * Relation ids are position-based (`operand:v:f.3:0`), so redirecting an edge keeps its identity (v6 §9.2).
  */
-import { defineIR } from '../framework/contracts/definitions.js';
-import { immutable, isCanonical } from '../framework/core/data.js';
-import { defineAdapter } from '../framework/ir/adapters.js';
-import type { IREntity, IRGraph, IRRelation } from '../framework/ir/types.js';
+import {
+  defineAdapter,
+  defineIR,
+  immutable,
+  type IREntity,
+  type IRGraph,
+  type IRRelation,
+  isCanonical,
+} from '../framework/index.js';
 import {
   Store,
   type BlockRec,
@@ -342,12 +347,22 @@ function fnEntities(f: FnRec & { blocks: readonly string[] }): IREntity[] {
     ...f.locals.map(l => entity(localId(f.id, l.index), 'local', { ...l, fn: f.id })),
   ];
 }
-const blockEntity = (b: BlockRec) => [entity(b.id, 'block', omit(b as never, ['id', 'kind', 'stmts', 'succ']))];
+const blockEntity = (b: BlockRec) => [
+  entity(b.id, 'block', omit(b as never, ['id', 'kind', 'stmts', 'succ'])),
+];
 const stmtEntity = (s: StmtRec) => [
-  entity(s.id, `stmt.${s.op}`, omit(s as never, ['id', 'kind', 'op', 'local', ...USE_FIELDS, ...JUMP_FIELDS])),
+  entity(
+    s.id,
+    `stmt.${s.op}`,
+    omit(s as never, ['id', 'kind', 'op', 'local', ...USE_FIELDS, ...JUMP_FIELDS]),
+  ),
 ];
 const valueEntity = (x: ValueRec) => [
-  entity(x.id, `value.${x.op}`, omit(x as never, ['id', 'kind', 'op', 'args', ...(x.op === 'get' ? ['imm'] : [])])),
+  entity(
+    x.id,
+    `value.${x.op}`,
+    omit(x as never, ['id', 'kind', 'op', 'args', ...(x.op === 'get' ? ['imm'] : [])]),
+  ),
 ];
 const opEntity = (o: OpRec) => [entity(o.id, 'op', omit(o as never, ['id', 'kind']))];
 
@@ -381,10 +396,12 @@ function blockRelations(b: BlockRec): IRRelation[] {
 function stmtRelations(s: StmtRec): IRRelation[] {
   const out: IRRelation[] = [];
   USE_FIELDS.forEach((k, i) => {
-    if (s[k] !== undefined) out.push(rel(`uses:${s.id}:${k}`, 'uses', 'dependency', s.id, s[k]!, i, { field: k }));
+    if (s[k] !== undefined)
+      out.push(rel(`uses:${s.id}:${k}`, 'uses', 'dependency', s.id, s[k]!, i, { field: k }));
   });
   JUMP_FIELDS.forEach((k, i) => {
-    if (s[k] !== undefined) out.push(rel(`jump:${s.id}:${k}`, 'jump', 'control', s.id, s[k]!, i, { field: k }));
+    if (s[k] !== undefined)
+      out.push(rel(`jump:${s.id}:${k}`, 'jump', 'control', s.id, s[k]!, i, { field: k }));
   });
   if (s.op === 'set') out.push(rel(`writes:${s.id}`, 'writes', 'binding', s.id, localId(s.fn, s.local!)));
   return out;
@@ -392,7 +409,8 @@ function stmtRelations(s: StmtRec): IRRelation[] {
 function valueRelations(x: ValueRec): IRRelation[] {
   const out: IRRelation[] = [];
   x.args.forEach((a, i) => out.push(rel(`operand:${x.id}:${i}`, 'operand', 'dependency', x.id, a, i)));
-  if (x.op === 'get') out.push(rel(`reads:${x.id}`, 'reads', 'dependency', x.id, localId(x.fn, x.imm as number)));
+  if (x.op === 'get')
+    out.push(rel(`reads:${x.id}`, 'reads', 'dependency', x.id, localId(x.fn, x.imm as number)));
   return out;
 }
 
@@ -400,10 +418,14 @@ export function blocksRelations(v: TypedBlocks): IRRelation[] {
   const out: IRRelation[] = [];
   for (const f of Object.values(v.fns)) out.push(...perRecord(RECORD_RELATIONS, f, () => fnRelations(f)));
   for (const o of Object.values(v.ops))
-    out.push(...perRecord(RECORD_RELATIONS, o, () => [rel(`emits:${o.id}`, 'emits', 'containment', o.fn, o.id)]));
-  for (const b of Object.values(v.blocks)) out.push(...perRecord(RECORD_RELATIONS, b, () => blockRelations(b)));
+    out.push(
+      ...perRecord(RECORD_RELATIONS, o, () => [rel(`emits:${o.id}`, 'emits', 'containment', o.fn, o.id)]),
+    );
+  for (const b of Object.values(v.blocks))
+    out.push(...perRecord(RECORD_RELATIONS, b, () => blockRelations(b)));
   for (const s of Object.values(v.stmts)) out.push(...perRecord(RECORD_RELATIONS, s, () => stmtRelations(s)));
-  for (const x of Object.values(v.values)) out.push(...perRecord(RECORD_RELATIONS, x, () => valueRelations(x)));
+  for (const x of Object.values(v.values))
+    out.push(...perRecord(RECORD_RELATIONS, x, () => valueRelations(x)));
   return out.sort(byId);
 }
 

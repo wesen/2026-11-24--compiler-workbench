@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/index.js';
 import { compileTix, cudaSource } from '../../dist/tensor/index.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import * as S from '../../dist/tensor/schedule.js';

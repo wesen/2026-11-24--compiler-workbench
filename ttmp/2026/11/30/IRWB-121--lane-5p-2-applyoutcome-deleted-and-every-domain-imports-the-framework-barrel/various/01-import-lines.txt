@@ -1,0 +1,14 @@
+files: 131
+framework import lines: 589 -> 631 (+42)
+framework import declarations: 353 -> 135
+
+| Area | Files | Lines before | Lines after | Declarations before | Declarations after |
+|---|---:|---:|---:|---:|---:|
+| site-src | 1 | 1 | 1 | 1 | 1 |
+| src/conformance | 2 | 5 | 2 | 5 | 2 |
+| src/labs | 16 | 172 | 189 | 61 | 16 |
+| src/tensor | 9 | 88 | 95 | 36 | 9 |
+| src/typed | 35 | 173 | 196 | 116 | 34 |
+| src/workbench | 4 | 14 | 12 | 14 | 4 |
+| tests | 57 | 124 | 129 | 108 | 62 |
+| tools | 7 | 12 | 7 | 12 | 7 |

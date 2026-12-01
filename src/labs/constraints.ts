@@ -1,8 +1,5 @@
 /** Native linear constraint storage is sparse equations plus a variable environment. */
-import { assert } from '../framework/core/types.js';
-import { defineIR } from '../framework/contracts/index.js';
-import { defineAdapter } from '../framework/ir/index.js';
-import type { IRGraph } from '../framework/ir/types.js';
+import { assert, defineAdapter, defineIR, type IRGraph } from '../framework/index.js';
 import {
   array,
   closedGraph,

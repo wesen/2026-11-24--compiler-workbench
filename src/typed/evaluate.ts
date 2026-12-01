@@ -4,9 +4,7 @@
  * A port of Compiler Workbench's evaluator.js (and its xorshift32 generator from base.js), so its case sets and
  * verdicts are reproduced exactly; the check is a framework `differential()` invariant (E5).
  */
-import { differential, type DifferentialInvariant } from '../framework/contracts/differential.js';
-import { sha256 } from '../framework/core/data.js';
-import type { Artifact } from '../framework/core/types.js';
+import { type Artifact, differential, type DifferentialInvariant, sha256 } from '../framework/index.js';
 import { f32Op, toBits } from './f32.js';
 import { BlocksIR, storeOf } from './ir.js';
 import { meaningExecutor } from './meaning-exec.js';

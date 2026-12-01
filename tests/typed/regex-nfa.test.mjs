@@ -4,8 +4,7 @@ import { projectAllFiles } from '../../tools/corpus.mjs';
 import { installVendor } from '../../tools/node-vendor.mjs';
 
 await installVendor({ reference: true });
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { tallyOf } = await import('../../dist/framework/check/index.js');
+const { AnalysisManager, tallyOf } = await import('../../dist/framework/index.js');
 const { benchCase, casesFrom, evaluate, readBuffer } = await import('../../dist/typed/evaluate.js');
 const { storeOf } = await import('../../dist/typed/ir.js');
 const { imageFromCode, lowerToImage, runImage } = await import('../../dist/typed/backend/index.js');

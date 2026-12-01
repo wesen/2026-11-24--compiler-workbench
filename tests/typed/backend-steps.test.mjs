@@ -15,11 +15,10 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 import { plants } from './backend-steps-plants.mjs';
 
 await installVendor();
-const { canonical } = await import('../../dist/framework/core/data.js');
+const { AnalysisManager, canonical, correspondencePairs, createIRArtifact, IRStore, isCross } = await import(
+  '../../dist/framework/index.js'
+);
 const { encodingEvidence } = await import('../../dist/typed/backend/steps.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { createIRArtifact, IRStore } = await import('../../dist/framework/ir/index.js');
-const { isCross } = await import('../../dist/framework/passes/index.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const { storeOf } = await import('../../dist/typed/ir.js');
@@ -37,8 +36,8 @@ async function sameAsDirect(art, options, check, label) {
   const got = await B.lowerImageStepped(art, options, { manager: new AnalysisManager(), check });
   assert.equal(got.image.revision, want.image.revision, `${label}: image`);
   assert.deepEqual(got.image.value, want.image.value, `${label}: image value`);
-  const a = B.correspondencePairs(got.correspondence),
-    b = B.correspondencePairs(want.correspondence);
+  const a = correspondencePairs(got.correspondence),
+    b = correspondencePairs(want.correspondence);
   assert.deepEqual([...a].sort(), [...b].sort(), `${label}: correspondence`);
   return got;
 }

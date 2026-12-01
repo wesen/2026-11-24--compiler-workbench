@@ -1,7 +1,7 @@
 // IRWB-029-D: fused lowerings checked on the GB10. Needs the GPU machine (tools/cuda-remote.mjs).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { seededRandom } from '../../dist/framework/contracts/index.js';
+import { seededRandom } from '../../dist/framework/index.js';
 import {
   checkLowering,
   compileTix,

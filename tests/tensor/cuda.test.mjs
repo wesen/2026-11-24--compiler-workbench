@@ -145,7 +145,7 @@ test('lowering rejects statement IDs absent from the Tix artifact', async () => 
 });
 
 test('kernel inventories reject invented and omitted CUDA kernels', async () => {
-  const { AnalysisManager, defineTransformation } = await import('../../dist/framework/contracts/index.js');
+  const { AnalysisManager, defineTransformation } = await import('../../dist/framework/index.js');
   const { TixIR } = await import('../../dist/tensor/ir.js');
   const subject = cudaArtifact('f', 'source', [{ name: 'k0', mapping: 'thread', statements: ['y'] }]);
   const pass = defineTransformation({

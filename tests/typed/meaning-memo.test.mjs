@@ -11,8 +11,11 @@ const { projectSource, ingestProject, runPipeline } = await import('../../dist/t
 const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const parts = await import('../../dist/typed/parts.js');
-const C = await import('../../dist/framework/contracts/index.js');
-const { applyTransformation } = await import('../../dist/framework/passes/index.js');
+const { AnalysisManager, applyTransformation, createArtifact, differentialSpec, runDifferential } =
+  await import('../../dist/framework/index.js');
+const { differentialStats, runDifferentialAsync, setDifferentialReuse } = await import(
+  '../../dist/framework/contracts/differential.js'
+);
 
 const project = id => projectSource(id, projectFiles(id));
 
@@ -22,7 +25,7 @@ test('IRWB-004 F1: a pass that changes some functions keeps the other functions\
     r0 = ingestProject(p);
   const before = parts.partsOf(r0.value);
   assert.equal(parts.partsOf(r0.value), before, 'cached per value');
-  const { artifact } = await runPipeline(r0, 'O2', { manager: new C.AnalysisManager(), inputs: p.meta.inputs });
+  const { artifact } = await runPipeline(r0, 'O2', { manager: new AnalysisManager(), inputs: p.meta.inputs });
   assert.notEqual(artifact.revision, r0.revision);
   const after = parts.partsOf(artifact.value);
   let kept = 0,
@@ -84,18 +87,18 @@ test('IRWB-004 D1: reuse gives the evidence of evaluating every case, agreeing a
   for (const [id, passes] of cases) {
     const p = project(id),
       r0 = ingestProject(p);
-    const run = await runPipeline(r0, passes, { manager: new C.AnalysisManager(), inputs: p.meta.inputs });
+    const run = await runPipeline(r0, passes, { manager: new AnalysisManager(), inputs: p.meta.inputs });
     const check = meaningKept({ inputs: p.meta.inputs });
     const subjects = [r0, ...run.steps.filter(s => s.changed).map(s => s.result.artifact)];
-    C.setDifferentialReuse(false);
+    setDifferentialReuse(false);
     const want = [];
     for (const s of subjects) want.push(await evidenceOf(check, r0, s));
-    C.setDifferentialReuse(true);
-    C.differentialStats(true);
+    setDifferentialReuse(true);
+    differentialStats(true);
     for (let round = 0; round < 2; round++)
       for (let i = 0; i < subjects.length; i++)
         assert.deepEqual(await evidenceOf(check, r0, subjects[i]), want[i], `${id} subject ${i} round ${round}`);
-    const stats = C.differentialStats(true);
+    const stats = differentialStats(true);
     const total = want.reduce((n, e) => n + e.total, 0);
     assert.equal(stats.baselineRuns, want[0].total, `${id}: the origin's outcome is computed once per case`);
     assert.equal(stats.subjectRuns + stats.replayed, 2 * total);
@@ -104,13 +107,13 @@ test('IRWB-004 D1: reuse gives the evidence of evaluating every case, agreeing a
   // a candidate that disagrees: the same counterexamples, in the same order
   const p = project('wrong-shift'),
     r0 = ingestProject(p);
-  const bad = await applyTransformation(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
+  const bad = await applyTransformation(P.PASSES['div-to-shift'], r0, { manager: new AnalysisManager() });
   assert.ok(bad.changed);
   const check = meaningKept({ inputs: p.meta.inputs });
-  C.setDifferentialReuse(false);
+  setDifferentialReuse(false);
   const want = await evidenceOf(check, r0, bad.artifact);
   assert.ok(want.disagree > 0 && want.counterexamples.length > 0);
-  C.setDifferentialReuse(true);
+  setDifferentialReuse(true);
   assert.deepEqual(await evidenceOf(check, r0, bad.artifact), want);
   assert.deepEqual(await evidenceOf(check, r0, bad.artifact), want, 'replayed');
 });
@@ -129,7 +132,7 @@ test('IRWB-004 F4: a decide hook gets exactly the cases nobody decided, and the 
     run: (side, _v, n) => (side === 'baseline' ? n % 2 : n % 3 === 0 ? 1 - (n % 2) : n % 2),
     compare: (a, b, n) => (a === b ? true : { ok: false, reason: `case ${n}` }),
   };
-  const here = C.runDifferential(spec, {});
+  const here = runDifferential(spec, {});
   const decide = (_inputs, cases, todo) => {
     seen.push(...todo);
     // decide in reverse, to show the order of completion does not matter
@@ -140,7 +143,7 @@ test('IRWB-004 F4: a decide hook gets exactly the cases nobody decided, and the 
       }),
     );
   };
-  const there = await C.runDifferentialAsync({ ...spec, decide }, {});
+  const there = await runDifferentialAsync({ ...spec, decide }, {});
   assert.deepEqual(there, here);
   assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(here.counterexamples.map(c => c.reason), ['case 0', 'case 3', 'case 6', 'case 9']);
@@ -152,10 +155,10 @@ test('a callee edit decides precisely its own and its callers’ regenerated cas
   const square = Object.values(value.values).find(x => x.fn === 'fn:sq' && x.op === 'mul');
   square.op = 'add';
   const { BlocksIR } = await import('../../dist/typed/ir.js');
-  const candidate = C.createArtifact(BlocksIR, origin.id, value);
+  const candidate = createArtifact(BlocksIR, origin.id, value);
   const inputs = { origin, candidate };
   const ranges = { sq: { x: [2, 8] } };
-  const spec = C.differentialSpec(meaningKept({ inputs: ranges }));
+  const spec = differentialSpec(meaningKept({ inputs: ranges }));
   const fresh = () => spec.cases(inputs, spec.random(spec.seed), spec.count);
   const expected = fresh();
   ranges.sq.x[0] = 100;
@@ -175,8 +178,8 @@ test('a callee edit decides precisely its own and its callers’ regenerated cas
       batches.push(todo.map(i => cases[i].fn));
     },
   };
-  await C.runDifferentialAsync(instrumented, { origin, candidate: origin });
-  const evidence = await C.runDifferentialAsync(instrumented, inputs);
+  await runDifferentialAsync(instrumented, { origin, candidate: origin });
+  const evidence = await runDifferentialAsync(instrumented, inputs);
   assert.ok(evidence.disagree > 0);
   assert.equal(generations, 1);
   assert.deepEqual(batches[0], expected.map(c => c.fn));

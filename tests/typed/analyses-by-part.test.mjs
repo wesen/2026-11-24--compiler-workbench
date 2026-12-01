@@ -9,8 +9,7 @@ await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../../dist/typed/project.js');
 const { ANALYSES } = await import('../../dist/typed/analyses.js');
 const { BlocksIR } = await import('../../dist/typed/ir.js');
-const { AnalysisManager, createArtifact } = await import('../../dist/framework/contracts/index.js');
-const { canonical } = await import('../../dist/framework/core/data.js');
+const { AnalysisManager, canonical, createArtifact } = await import('../../dist/framework/index.js');
 
 const project = id => projectSource(id, projectFiles(id));
 /** The analysis as its whole-program `run` defines it, without the manager. */

@@ -15,8 +15,7 @@
  */
 import { Worker } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import type { Decided } from '../../framework/contracts/differential.js';
-import type { Artifact } from '../../framework/core/types.js';
+import type { Artifact, Decided } from '../../framework/index.js';
 import type { Case } from '../evaluate.js';
 import type { MeaningExecutor, MeaningJob } from '../meaning-exec.js';
 import type { TypedBlocks } from '../model.js';

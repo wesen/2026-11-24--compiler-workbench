@@ -40,7 +40,12 @@ deletes `typed/backend/index.ts`'s two framework re-exports, and flips the two `
 
 ## Status
 
-Design written; implementation in progress.
+Lane 5P-2 is implemented and locally verified: `applyOutcome`/`applyOutcomeSync` are deleted and their eight test
+files run one step on the chain; `src/framework/index.ts` carries 192 names (184 for the domains, 8 for domain
+tests only, rule R2) and every framework import outside `src/framework` is one declaration from it (353
+declarations → 135, 589 lines → 631); `typed/backend/index.ts` no longer re-exports framework names; both
+`public-api` tests are live. The suites pass (877 pass, 0 fail, 3 skipped), `tsc` is clean, the oracle prints
+`no differences`, and the site builds. Awaiting the coordinator's merge (and its GPU suite).
 
 ## Topics
 

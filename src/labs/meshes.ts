@@ -1,8 +1,5 @@
 /** Native mesh storage: packed vertex tuples and a keyed triangle table. */
-import { assert } from '../framework/core/types.js';
-import { defineIR } from '../framework/contracts/index.js';
-import { defineAdapter } from '../framework/ir/index.js';
-import type { IRGraph, IREdit } from '../framework/ir/types.js';
+import { assert, defineAdapter, defineIR, type IREdit, type IRGraph } from '../framework/index.js';
 import {
   array,
   closedGraph,

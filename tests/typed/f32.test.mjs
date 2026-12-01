@@ -8,15 +8,15 @@ import { F32_FIXTURE } from './f32-fixture.mjs';
 await installVendor({ reference: true });
 const { ingest } = await import('../../dist/typed/lift.js');
 const { blocksAdapter, storeOf, validateBlocks } = await import('../../dist/typed/ir.js');
-const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
+const { AnalysisManager, applyTransformation, createIRArtifact, PassError } = await import(
+  '../../dist/framework/index.js'
+);
 const { listing } = await import('../../dist/typed/listing.js');
 const E = await import('../../dist/typed/evaluate.js');
 const F = await import('../../dist/typed/f32.js');
 const P = await import('../../dist/typed/passes.js');
 const { runPipeline } = await import('../../dist/typed/project.js');
 const { referenceCompile, referenceRun } = await import('../../dist/typed/reference.js');
-const { applyTransformation, PassError } = await import('../../dist/framework/passes/index.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 
 const lifted = () => createIRArtifact(blocksAdapter, 'fixture', ingest('fixture', F32_FIXTURE, { tape: true }).toNative());
 const b = F.toBits;

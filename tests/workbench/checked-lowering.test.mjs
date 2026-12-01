@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { W, makeWb } from './helpers.mjs';
 import { projectFiles } from '../../tools/corpus.mjs';
 
-const { run, step } = await import('../../dist/framework/strategy/index.js');
+const { run, step } = await import('../../dist/framework/index.js');
 /**
  * One step of `t` without the chain's certificate: what the deleted `applyOutcome` gave (IRWB-121, 5P-2).
  */

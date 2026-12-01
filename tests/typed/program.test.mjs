@@ -89,7 +89,7 @@ test('P3.1: front-end errors and unknown names are refusals with codes', async (
 });
 
 test('onStep delivers the certificate reports once in term order, including immediate and deferred outcomes', async () => {
-  const { attemptStep, seq, run, runSync } = await import('../../dist/framework/strategy/chain.js');
+  const { attemptStep, seq, run, runSync } = await import('../../dist/framework/index.js');
   const { cfg, fold } = await import('../../dist/typed/passes.js');
   const unavailable = { ...fold, eligible: () => ({ ok: false, reason: 'unavailable' }) };
   const term = seq(cfg, attemptStep(unavailable), cfg, fold);

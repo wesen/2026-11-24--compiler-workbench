@@ -11,7 +11,7 @@ import {
   PatternPredicateRegistry,
 } from './patterns.js';
 import { rewrite } from './rewrites.js';
-import type { IREdit, IRView } from '../framework/ir/types.js';
+import type { IREdit, IRView } from '../framework/index.js';
 import { entity, relationId } from './common.js';
 import { EXPRESSION_ROOT, type ExpressionProgram } from './expressions.js';
 import { type NativeScene } from './scenes.js';
