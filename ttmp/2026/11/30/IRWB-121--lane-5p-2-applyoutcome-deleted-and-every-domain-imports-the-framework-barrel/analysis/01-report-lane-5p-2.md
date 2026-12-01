@@ -37,7 +37,8 @@ Base commit: `cae92ec` (waves 2 and 3 merged). Two commits:
 |---|---|
 | `28d1a2d` | the design note and the base measurements |
 | `b9a3607` | part 1: the aliases deleted, the eight test files on `run`/`runSync` |
-| the commit this report is in | part 2: the barrel's domain-test group, the rewrite, the two `public-api` tests, the report |
+| `139be02` | part 2: the barrel's domain-test group, the rewrite of 129 files, the two `public-api` tests, this report |
+| `cf4dc9f` | the rewrite script's idempotence rule (a file already through it is skipped), found by re-running it |
 
 ## 2. Part 1: `applyOutcome` and `applyOutcomeSync` deleted
 
@@ -235,7 +236,8 @@ rewrites, the two `todo` removals, the widened directory list and the four `B.co
 ## 9. Where to look
 
 - `scripts/01-barrel-inventory.mjs`, `02-barrel-draft.mjs` — the guide's probes, with this ticket's output paths.
-- `scripts/03-rewrite-imports.mjs` — the rewrite; its comments name each exception.
+- `scripts/03-rewrite-imports.mjs` — the rewrite; its comments name each exception. It is idempotent: a dry run
+  on the committed tree reports `0 file(s) would change`.
 - `scripts/04-import-lines.mjs` — the before/after import-line measurement.
 - `various/04-barrel-inventory.json`, `05-barrel-inventory.md`, `06-barrel-draft.ts`, `07-barrel-names.json`,
   `01-import-lines.txt` — the probe outputs.
