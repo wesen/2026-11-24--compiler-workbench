@@ -169,3 +169,55 @@ code the GPU runs, with only the engine and the sampler replaced.
 ### What warrants a second pair of eyes
 - Run 2's 0.1 s includes no GPU check because the differential's verdict cache is per process; a rerun in a new
   process re-checks every alternative (2–3 s each) but still takes no sample.
+
+## Step 4: the acceptance script, run on layernorm and mlp at reduced shapes; the CPU suites; baselines
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** write guide section 9's script (items 1–5), run it on two programs at reduced shapes,
+then the brief's CPU acceptance.
+**Inferred user intent:** numbers the coordinator can compare with the full-shape run at the end of the round.
+
+### What I did
+- `scripts/03-acceptance.mjs` (full shapes by default, `--reduced`, `--programs`, `--store`).
+- GPU: `node ttmp/2026/12/01/IRWB-137--*/scripts/03-acceptance.mjs --reduced --programs layernorm,mlp`
+  (output `scripts/03-acceptance.reduced.out.txt`, `various/03-acceptance-reduced/acceptance.json` and the session
+  files). Layernorm `x [1024, 256]`, `eps = 1e-5`; mlp `x [256, 64]`, `w [64, 256]`, `v [256, 64]`.
+- CPU (concurrently; nothing local affects a GPU event time): `bash scripts/04-cpu-suites.sh various/cpu-suites`.
+- `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check`, `node tools/build-site.mjs`, `npm run check`,
+  Prettier on the three changed `src` files.
+
+### What worked
+- **layernorm** (175.5 s): stage S kept `default` (0.01066 ms; best other partition 0.01549, `fails` [0.665, 0.732]);
+  `width.mean` kept `none` (`unknown` three looks, last [0.997, 1.056]); `width.variance` chose `variance=32` at the
+  first look (0.00858 against 0.01072, `holds` [1.041, 1.317]); final kept `default+variance=32` (0.00912 against
+  0.01056, `fails` [0.780, 0.920]). Item 2's fresh session (15 + 15, 24.1 s): chosen 0.00896, default 0.01085, ratio
+  0.826; "default faster by 2 %" `fails` (speedup of the default [0.796, 0.846]). Item 4: 262,144 words equal to the
+  checked scalar lowering. Item 5: comparisons and winners replay; the second run (20.9 s, all re-checks, the
+  process's verdict cache holds four baselines) took no new sample and made the same choices.
+- **mlp** (63.7 s): **stage S left the default** for `p:h|g,y` at the first look (0.02381 against 0.02794, `holds`
+  [1.159, 1.184]); no split helped (`h` `fails` [0.895, 0.924], `y` `fails` [0.845, 0.858]; `y=8` doubled the time).
+  Fresh session (21.4 s): chosen 0.02362, default 0.02781, ratio 0.849, "default faster" `fails`. Item 4 not
+  applicable (no split). Item 5 as for layernorm (second run 30.1 s).
+- Every alternative was accepted (no refusal) and every measured one checked first (item 1); every switch has a
+  `holds` comparison.
+- CPU suites: typed 274 pass (2 skipped), framework 339, workbench 35 (1 skipped), stdlib 98, labs 73, query 98,
+  tensor 121 (117 + 4 new); no failures. Baselines: `no differences`. Site built (50 projects). `tsc` clean.
+
+### What didn't work
+- The script printed `undefined` as the median of the final choice's only alternative (no observation under L1);
+  fixed to print `-`.
+
+### What I learned
+- **Guide finding 16 is shape-dependent.** At `[256, 64]` mlp's rule grouping (`h,g | y`, both tiled) is 15 % slower
+  than `h | g,y` (g and y in one block-mode kernel), confirmed in a fresh session. The guide's probe 03 tried only
+  `h | g | y` for mlp, at 1024 × 256.
+- Layernorm's variance split gains at reduced shape too (0.83, the guide's full-shape figure was 0.82 for both sums);
+  the mean split did not decide in 15 samples.
+
+### What warrants a second pair of eyes
+- A rerun in the same process still spends 20–30 s on checks: the differential's reuse keeps four baselines, and a
+  stage W baseline is a different (split) program each time. Correct, not cheap.
+
+### Code review instructions
+- `scripts/03-acceptance.mjs`; the table in `03-acceptance.reduced.out.txt`.
