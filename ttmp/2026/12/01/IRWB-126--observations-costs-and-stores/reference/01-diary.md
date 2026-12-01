@@ -103,3 +103,34 @@ The public barrel has no new exports because the lane cannot add a domain import
 
 ### Code review instructions
 Read `measure/cost.ts` for interleaving, `measure/file-store.ts` for publication, then the scripted and concurrent tests.
+
+## Step 3: Acceptance and report
+
+The baseline oracle matched; the broad suite's four sandbox failures passed on an escalated rerun. The implementation commit is `e77d436`.
+
+### Prompt Context
+See step 1.
+
+### What I did
+Ran the CPU suites, baseline check, census, site build and formatting; reran four failures outside the sandbox and wrote the report.
+
+### Why
+The acceptance requires unchanged language output and all CPU suites, while subprocess tests need the documented sandbox exception.
+
+### What worked
+Baseline printed `no differences`. Broad run: 124 of 128 test files passed; the four rerun files passed 15 tests with one existing skip. Targeted measurement tests: 4 passed; public API: 5 passed.
+
+### What didn't work
+`node --test tests/typed/*.test.mjs ...` reported failures in `format`, `reference-check`, `candela`, and `site`. Direct reruns showed `spawnSync /home/manuel/.nvm/versions/node/v24.18.0/bin/node EPERM` in three; `reference-check` reported `SyntaxError: Unexpected end of JSON input` after its subprocess returned no output. Escalated `node --test tests/typed/format.test.mjs tests/typed/reference-check.test.mjs tests/workbench/candela.test.mjs tests/workbench/site.test.mjs` passed.
+
+### What I learned
+The sandbox's subprocess restriction can hide as a JSON parsing failure, so the escalated rerun was necessary to distinguish it from a regression.
+
+### What was tricky
+The test runner summarizes files rather than individual tests under the sandbox; the rerun uses individual test counts.
+
+### What warrants a second pair of eyes
+Review future barrel exposure when the first domain imports the library; the design specifies no concurrent session merging.
+
+### Code review instructions
+Read the report for the complete acceptance and size census, then inspect the implementation commit and test cases.
