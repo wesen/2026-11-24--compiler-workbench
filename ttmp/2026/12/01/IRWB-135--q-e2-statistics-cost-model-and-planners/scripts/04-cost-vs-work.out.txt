@@ -1,0 +1,49 @@
+
+## shop (F = 0.01; rows: customers 50, orders 2000, payments 1900)
+
+| query | reordered | est@stats | est@db | true-card | work (cost) | est@stats / work | work (naive) | work (rule) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| revenue |  | 6514 | 6484 | 6397 | 6397 | 1.02 | 102561 | 6362 |
+| all_customers |  | 50.0 | 50.0 | 50 | 50 | 1.00 | 50 | 50 |
+| cities |  | 390 | 300 | 305 | 305 | 1.28 | 305 | 305 |
+| top_orders |  | 24003 | 24003 | 24003 | 24003 | 1.00 | 24003 | 24003 |
+| priced |  | 26000 | 26000 | 26000 | 26000 | 1.00 | 26000 | 26000 |
+| local_orders |  | 4111 | 4109 | 4102 | 4102 | 1.00 | 202050 | 202050 |
+| paid_summary |  | 15400 | 15400 | 14618 | 14618 | 1.05 | 3819401 | 17411 |
+| fee_extremes |  | 3800 | 3800 | 3800 | 3800 | 1.00 | 3800 | 3800 |
+| named_customers |  | 149 | 148 | 150 | 150 | 0.99 | 150 | 150 |
+| range_orders |  | 11333 | 4050 | 4045 | 4045 | 2.80 | 4045 | 4045 |
+
+## uni (F = 0.01; rows: students 1, courses 1, enrollment 120, departments 1, offerings 1)
+
+| query | reordered | est@stats | est@db | true-card | work (cost) | est@stats / work | work (naive) | work (rule) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| active_students |  | 2.00 | 2.00 | 2 | 2 | 1.00 | 2 | 2 |
+| unknown_status |  | 2.00 | 2.00 | 2 | 2 | 1.00 | 2 | 2 |
+| graded |  | 240 | 240 | 240 | 240 | 1.00 | 240 | 240 |
+| names_by_course |  | 243 | 243 | 243 | 243 | 1.00 | 243 | 367 |
+| course_stats |  | 1245 | 1226 | 1159 | 1159 | 1.07 | 1159 | 1159 |
+| distinct_credits |  | 3.00 | 3.00 | 3 | 3 | 1.00 | 3 | 3 |
+| credits_by_student |  | 245 | 246 | 249 | 249 | 0.98 | 257 | 255 |
+| grade_report |  | 1080 | 1080 | 1080 | 1080 | 1.00 | 1080 | 1080 |
+| department_load | yes | 167 | 126 | 126 | 126 | 1.33 | 250 | 383 |
+| threshold |  | 738 | 738 | 240 | 240 | 3.08 | 240 | 240 |
+
+## graph (F = 0.01; rows: vertices 100, edges 1000)
+
+| query | reordered | est@stats | est@db | true-card | work (cost) | est@stats / work | work (naive) | work (rule) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| outgoing |  | 12000 | 12000 | 12000 | 12000 | 1.00 | 22000 | 12000 |
+| path2 |  | 5333 | 5333 | 5997 | 5997 | 0.89 | 1003000 | 7000 |
+| path3 |  | 22008 | 22008 | 22008 | 22008 | 1.00 | 2014008 | 22008 |
+| triangle |  | 7000 | 7000 | 7536 | 7536 | 0.93 | 2003001 | 10002 |
+| common_neighbors |  | 6778 | 8017 | 6581 | 6581 | 1.03 | 1010378 | 10162 |
+| two_hops_labeled |  | 4858 | 4862 | 4865 | 4865 | 1.00 | 212230 | 6942 |
+| path6 |  | 26000 | 26000 | 26000 | 26000 | 1.00 | 5006000 | 26000 |
+| visible_pairs |  | 5300 | 4800 | 4800 | 4800 | 1.10 | 20200 | 20200 |
+| endpoint_weights |  | 17000 | 17000 | 22700 | 22700 | 0.75 | 22700 | 22700 |
+| labels |  | 350 | 355 | 358 | 358 | 0.98 | 358 | 358 |
+
+30 queries. est@stats / work: median 1.00, range [0.749, 3.08]; est@db / work: median 1.00, range [0.749, 3.07]
+total work: cost 199659, rule 425279, naive 15499716
+queries where the cost plan did more work than rule: shop/revenue (6397 > 6362)

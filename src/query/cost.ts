@@ -3,7 +3,8 @@
  *
  * Estimation is System R's (Selinger et al., SIGMOD 1979) with the independence assumption. Every node gets an
  * estimate: its rows and, per column it produces, the distinct non-NULL values, the NULL fraction and a numeric
- * range. Distinct counts are capped by the rows (`min(ndv, rows)`) after every operator except a join, which keeps
+ * range. A scan's distinct counts are the catalog's, bounded by the column's domain (two for BOOL, the integers of a
+ * declared range for INT). Distinct counts are capped by the rows (`min(ndv, rows)`) after every operator except a join, which keeps
  * its inputs': the estimated rows of a set of joined tables is then the product of the leaves' rows and of the
  * selectivities of the conjuncts the set covers, whatever the join tree. That is the property the join-order dynamic
  * program needs (one cardinality per subset of tables, Selinger's principle of optimality).
@@ -109,13 +110,27 @@ function capped(columns: NodeEstimate['columns'], rows: number): NodeEstimate {
 }
 const computed = (rows: number): ColumnEstimate => ({ ndv: rows, nulls: 0 });
 
+/** The distinct values a column's type allows: two for BOOL, the integers of a declared range for INT. */
+function domainSize(table: Table, column: string): number {
+  const type = table.columns.find(c => c.name === column)?.type;
+  const range = table.stats.range[column];
+  return type === 'bool'
+    ? 2
+    : type === 'int' && range
+      ? Math.floor(range[1]) - Math.ceil(range[0]) + 1
+      : Infinity;
+}
 export function scanEstimate(table: Table, alias: string, columns: readonly string[]): NodeEstimate {
   const { rows, ndv, nulls, range } = table.stats;
   return capped(
     Object.fromEntries(
       columns.map(c => [
         `${alias}.${c}`,
-        { ndv: ndv[c] ?? rows, nulls: nulls[c] ?? 0, ...(range[c] ? { range: range[c] } : {}) },
+        {
+          ndv: Math.min(ndv[c] ?? rows, domainSize(table, c)),
+          nulls: nulls[c] ?? 0,
+          ...(range[c] ? { range: range[c] } : {}),
+        },
       ]),
     ),
     rows,

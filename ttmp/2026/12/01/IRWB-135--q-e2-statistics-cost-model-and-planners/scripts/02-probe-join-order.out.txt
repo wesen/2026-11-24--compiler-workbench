@@ -1,15 +1,15 @@
 # shop
   revenue/n3: 2 leaves, current, cost 810072, rows 191908, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
   local_orders/n3: 2 leaves, current, cost 425843, rows 15117.2, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
-  paid_summary/n3: 2 leaves, current, cost 780000, rows 1.00000, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
+  paid_summary/n3: 2 leaves, current, cost 1.06500e+6, rows 95000.0, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
 join-order: unchanged; holds/declared; unchanged
-lower cost: accepted; holds/sampled; relation {"kind":"exact","observe":"query.result","anchor":"origin"}
-  choice: {"revenue":{"n3":{"op":"hashjoin","build":"left"},"n5":{"op":"hashagg"}},"all_customers":{},"cities":{},"top_orders":{},"priced":{},"local_orders":{"n3":{"op":"hashjoin","build":"left"}},"paid_summary":{"n3":{"op":"nljoin"},"n5":{"op":"sortagg"}},"fee_extremes":{"n2":{"op":"hashagg"}},"named_customers":{},"range_orders":{}}
+lower cost: accepted; holds/sampled; relation {"kind":"within","observe":"query.result","anchor":"origin","bound":"query.sum-running/binary64"}
+  choice: {"revenue":{"n3":{"op":"hashjoin","build":"left"},"n5":{"op":"hashagg"}},"all_customers":{},"cities":{},"top_orders":{},"priced":{},"local_orders":{"n3":{"op":"hashjoin","build":"left"}},"paid_summary":{"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashagg"}},"fee_extremes":{"n2":{"op":"hashagg"}},"named_customers":{},"range_orders":{}}
 # uni
   names_by_course/n5: 3 leaves, current, cost 24005.0, rows 0.0500000, {"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]}
   credits_by_student/n3: 2 leaves, current, cost 24001.0, rows 200.000, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
   department_load/n9: 5 leaves, dpccp, cost 16073.0, rows 0.0166667, {"join":[{"leaf":"n1"},{"join":[{"join":[{"leaf":"n6"},{"join":[{"leaf":"n4"},{"leaf":"n2"}]}]},{"leaf":"n8"}]}]}
-join-order: accepted; holds/sampled; 
+join-order: accepted; holds/proved; 
   per query: 
   derivation: [[["department_load/n9","department_load/n7","department_load/n5","department_load/n3","department_load/n10","department_load/n10.1"],["department_load/n9","department_load/n10","department_load/n7","department_load/n5","department_load/n10.1","department_load/n3"]]]
 query department_load (ordered)  output: label ← d.label, n ← n11.n
@@ -33,10 +33,10 @@ lower cost: accepted; holds/sampled; relation {"kind":"exact","observe":"query.r
   path3/n5: 3 leaves, current, cost 1.10000e+6, rows 100000, {"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]}
   triangle/n5: 3 leaves, current, cost 700000, rows 0.111111, {"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]}
   common_neighbors/n3: 2 leaves, current, cost 533333, rows 33333.3, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
-  two_hops_labeled/n7: 4 leaves, current, cost 440001, rows 0.0000100000, {"join":[{"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]},{"leaf":"n6"}]}
+  two_hops_labeled/n7: 4 leaves, current, cost 485250, rows 250.000, {"join":[{"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]},{"leaf":"n6"}]}
   path6/n11: 6 leaves, current, cost 2.60000e+6, rows 100000, {"join":[{"join":[{"join":[{"join":[{"join":[{"leaf":"n1"},{"leaf":"n2"}]},{"leaf":"n4"}]},{"leaf":"n6"}]},{"leaf":"n8"}]},{"leaf":"n10"}]}
-  visible_pairs/n3: 2 leaves, current, cost 5.00300e+7, rows 4999.67, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
+  visible_pairs/n3: 2 leaves, current, cost 5.00300e+7, rows 1.25000e+7, {"join":[{"leaf":"n1"},{"leaf":"n2"}]}
 join-order: unchanged; holds/declared; unchanged
 lower cost: accepted; holds/sampled; relation {"kind":"exact","observe":"query.result","anchor":"origin"}
-  choice: {"outgoing":{"n2":{"op":"hashagg"}},"path2":{"n3":{"op":"hashjoin","build":"right"}},"path3":{"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashjoin","build":"right"}},"triangle":{"n3":{"op":"hashjoin","build":"left"},"n5":{"op":"hashjoin","build":"left"}},"common_neighbors":{"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashagg"}},"two_hops_labeled":{"n3":{"op":"nljoin"},"n5":{"op":"nljoin"},"n7":{"op":"nljoin"}},"path6":{"n11":{"op":"hashjoin","build":"right"},"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashjoin","build":"right"},"n7":{"op":"hashjoin","build":"right"},"n9":{"op":"hashjoin","build":"right"}},"visible_pairs":{"n3":{"op":"nljoin"}},"endpoint_weights":{"n3":{"op":"sortagg"}},"labels":{}}
-elapsed 309 ms
+  choice: {"outgoing":{"n2":{"op":"hashagg"}},"path2":{"n3":{"op":"hashjoin","build":"right"}},"path3":{"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashjoin","build":"right"}},"triangle":{"n3":{"op":"hashjoin","build":"left"},"n5":{"op":"hashjoin","build":"left"}},"common_neighbors":{"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashagg"}},"two_hops_labeled":{"n3":{"op":"hashjoin","build":"left"},"n5":{"op":"hashjoin","build":"left"},"n7":{"op":"hashjoin","build":"right"}},"path6":{"n11":{"op":"hashjoin","build":"right"},"n3":{"op":"hashjoin","build":"right"},"n5":{"op":"hashjoin","build":"right"},"n7":{"op":"hashjoin","build":"right"},"n9":{"op":"hashjoin","build":"right"}},"visible_pairs":{"n3":{"op":"nljoin"}},"endpoint_weights":{"n3":{"op":"sortagg"}},"labels":{}}
+elapsed 403 ms
