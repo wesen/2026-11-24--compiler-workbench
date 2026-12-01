@@ -182,3 +182,83 @@ Review the finite campaign injection and the propagation of order through sorts 
 ### Code review instructions
 
 Start with the design note and check the diff against the scope in step 1.
+
+## Step 4 — Commit the design and run the Q1 guide probes
+
+The design is committed as `35b87cf`. I ran all five guide programs against the merged base.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Ran each `ttmp/2026/12/01/IRWB-123--*/scripts/0[1-5]-*.mjs` with Node. Read the saved probe 00 and reserved the live Typed/Tix baseline comparison for acceptance.
+
+### Why
+
+The guide's probes target the older phase 5 implementation. Running them on the merged base distinguishes fixed framework gaps from lane work.
+
+### What worked
+
+Probe 01 found 202 barrel names and the query directories in the public API test. Probe 03 accepted the correct pushdown and rejected the mutant in 56 of 200 cases. Probe 04 reproduced the NULL counterexample and the 193,600-case campaign. Probe 05 observed overlapping small-run timings and a clearer hash join lead from 64-by-64 rows.
+
+### What didn't work
+
+`git add <IRWB-141 directory>` failed with `fatal: Unable to create '.../.git/worktrees/r7-c2-sm-irwb-141/index.lock': Read-only file system`. The escalated commit worked. `node ttmp/2026/12/01/IRWB-123--*/scripts/02-relations.mjs` exits 1 at line 88 with `Error: Pass probe.reverse must declare its relation`. The probe's earlier caught call already reports that error. The merged framework now rejects the invalid step the old probe then constructs again outside its handler.
+
+### What I learned
+
+The historical failure from accepting unknown relations is already resolved. Probe 04 uses its original options, so its demonstration still reports the sampled default.
+
+### What was tricky
+
+The shell loop continued after probe 02 by design, so I inspected the individual result rather than relying on the loop status.
+
+### What warrants a second pair of eyes
+
+Confirm the old probe's deliberate invalid relation is the sole failure in the guide runs.
+
+### Code review instructions
+
+See the guide's checked-in probe sources and compare probe 02's final unhandled call with the current chain validation.
+
+## Step 5 — Capture expression types and import cycles before editing
+
+The pre-merge probe exercised the actual three implementations over 493 scalar expressions and subexpressions in 40 bound queries. It recorded their agreed types per query, in traversal order.
+
+### Prompt Context
+
+See D4 and D2 in step 1.
+
+### What I did
+
+Added the corpus-walk fixture and a test that checks the recorded types. Used the TypeScript parser on the emitted JavaScript to read the actual private evaluator and validator functions and invoke them with their lexical inputs. Built a cycle probe using TypeScript's import scan and the stdlib's Tarjan SCC implementation.
+
+### Why
+
+A fixture derived from the three old implementations still has an independent oracle after the production copies are removed. The import probe checks real emitted module edges as well as source declarations.
+
+### What worked
+
+`node ttmp/2026/12/01/IRWB-141--*/scripts/01-original-expression-types.mjs` reported agreement on all 493 expressions. The durable test passed against the base, and the cycle probe found the planner, lower and reorder component in the source and emitted graph.
+
+### What didn't work
+
+The first run of `01-original-expression-types.mjs` reported `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../ttmp/dist/query/ir.js'`. The file is six levels below the root, so I fixed the relative imports. The first `02-query-import-cycles.mjs` run reported `TypeError: Cannot read properties of undefined (reading 'filter')` because I destructured `components`. The library returns `members` and `cyclic`, which the probe now consumes.
+
+### What I learned
+
+The fixture contains all bound scalar expressions, including predicates and sort keys, where inference often has no runtime caller. The join scope is the join's combined input columns.
+
+### What was tricky
+
+The validator's inference function closes over the local column map and node error callback, so the probe supplies those explicitly.
+
+### What warrants a second pair of eyes
+
+Review the traversal for every expression-bearing logical operator and confirm a project's existing root path is used.
+
+### Code review instructions
+
+Run the numbered baseline probe against the pre-refactor build, then run `node --test tests/query/expr-type.test.mjs` against either build.
