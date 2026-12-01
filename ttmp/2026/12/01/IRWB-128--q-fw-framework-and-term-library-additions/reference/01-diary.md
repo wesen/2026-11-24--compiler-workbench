@@ -103,3 +103,163 @@ Review the supported term domain and the independent proof premises.
 ### Code review instructions
 
 Read `design-doc/01-q-fw-design.md` before the source commits.
+
+## Step 3 — Fix composition and pin the old tally bytes
+
+I added the relation guard to both operands and captured serialized evidence from the starting build for the differential regression tests.
+
+### Prompt Context
+
+See step 1, items 1 and 2.
+
+### What I did
+
+Added the composition test for unknown operands, known operand combinations, anchors, bounds and different observations. Wrote and ran `scripts/01-legacy-tallies.mjs` against the pre-change `dist/`. Added the captured JSON bytes to the existing E5 differential tests.
+
+### Why
+
+A guard only on the later operand would leave the same bug on the earlier one. Literal serialized fixtures detect changes in key order, omitted fields, reasons and the witness.
+
+### What worked
+
+The script captured all three legacy verdicts, including partial agreement with one inconclusive case. The locked dependency install succeeded after escalation. Prettier 3.6.2 and esbuild 0.25.12 each reported their versions from the worktree.
+
+### What didn't work
+
+The first `node "$ticket/scripts/01-legacy-tallies.mjs"` gave `Error [ERR_MODULE_NOT_FOUND]: Cannot find module` for `ttmp/dist/framework/contracts/index.js`. Adding one parent segment fixed it. The first `git add -- "$ticket"` failed with `fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/r7-qfw-sm-irwb-128/index.lock': Read-only file system`. Escalated staging and commit succeeded at `2776d49`.
+
+### What I learned
+
+The unknown-kind guard is independent of the validity of an observation. The serialized sampled evidence already includes the first saved counterexample as the witness.
+
+### What was tricky
+
+The golden bytes came from the original compiled output. The new source was still unbuilt when the fixture script ran.
+
+### What warrants a second pair of eyes
+
+Check the unknown-then-within case. A later origin-anchored bound cannot be used when composition receives an unsupported kind.
+
+### Code review instructions
+
+Read `composeRelation` with `tests/framework/c7-relations.test.mjs`. Compare the three serialized outputs of the numbered script with the E5 test.
+
+## Step 4 — Add opt-in proof strength
+
+I promoted strength in the shared tally and kept the existing verdict and sample diagnostics in place.
+
+### Prompt Context
+
+See step 1, item 2.
+
+### What I did
+
+Added the optional exhaustive domain and sound comparison fields. Exhaustive proof requires that every generated case agrees and the verdict is holds. Sound disagreement records its first witness independently of the cap on the counterexample list.
+
+### Why
+
+Enumeration says what cases were covered. The separate soundness declaration says what a disagreement establishes. Neither premise implies the other.
+
+### What worked
+
+The implementation shares the existing tally across direct, invariant and application checks. The check adapter already forwards strength, premises and witness.
+
+### What didn't work
+
+No implementation blocker observed in this step.
+
+### What I learned
+
+A differential already allows a sampled holds verdict when only some cases agree and the rest are inconclusive. Keeping that verdict avoids conflating incomplete evidence with complete proof.
+
+### What was tricky
+
+With a zero counterexample cap a proved failure still needs a witness, while the serialized result with both options absent must keep its prior property set and order.
+
+### What warrants a second pair of eyes
+
+Review that opt-in delegated comparisons bear the same soundness requirement and that counts still include inconclusive cases.
+
+### Code review instructions
+
+Start at `tally` and read the three new E5 tests for proof strength and legacy bytes.
+
+## Step 5 — Normalize replacement children and stop at a blocked firing
+
+I added the term-library traversal with explicit parent frames. Both rewrite drivers now call one rule application routine for the template/function choice and callback.
+
+### Prompt Context
+
+See step 1, item 3.
+
+### What I did
+
+Added `rewriteInnermost` and `InnermostResult` to the stdlib exports. Wrote tests for replacement children, precedence, guards, callbacks, an exact-budget fixpoint, zero budget and partial reconstruction, and a growing rule at the default limit.
+
+### Why
+
+Replacing the current frame repeats innermost scheduling at the replacement. On exhaustion, the pending frames can rebuild the path back to the root without firing on later siblings.
+
+### What worked
+
+Prettier formatted the new test and confirmed the four source files matched the repository format.
+
+### What didn't work
+
+The shell selector `zsh -fc 'print -l tests/tensor/*.test.mjs~*-gpu.test.mjs'` returned `no matches found: tests/tensor/*.test.mjs~*-gpu.test.mjs`. Verification uses a simple filename filter instead.
+
+### What I learned
+
+A firing that consumes the last unit of budget can still leave a normal form. Exhaustion is recorded when the driver reaches a further match.
+
+### What was tricky
+
+A blocked match can be inside a replacement nested in the original term. Rebuilding only the processed prefix and keeping the remaining children preserves the term actually reached.
+
+### What warrants a second pair of eyes
+
+Review the transition from normalizing to unwinding, and check that `onRewrite` is reserved for completed firings.
+
+### Code review instructions
+
+Read `rewriteInnermost` beside `rewriteBottomUp`, then run both stdlib rewrite test files.
+
+## Step 6 — Run the focused tests and commit the implementation
+
+The targeted composition, differential and innermost tests passed against the rebuilt source. I committed the code and tests for the acceptance run.
+
+### Prompt Context
+
+See step 1 for the implementation and test list.
+
+### What I did
+
+Ran `npm run build` and `node --test --test-isolation=none tests/framework/c7-relations.test.mjs tests/framework/ext-e5.test.mjs tests/stdlib/rewrite-innermost.test.mjs`. Checked the staged scope and prepared the suite and corpus comparisons.
+
+### Why
+
+This checks all three changes through their regular API before running the wider suites.
+
+### What worked
+
+All 15 tests passed, including all eight new tests. The increasing-depth fixture reached 10,000 firings and completed in about 69 ms on this worktree. The site built a 3,537 KiB app bundle. The final census still reports 369 declarations and 192 public barrel names.
+
+### What didn't work
+
+No focused test failures.
+
+### What I learned
+
+The explicit stack permits the guide's depth-growth case to reach the rewrite bound. The number is a firing budget, with no time guarantee for arbitrary rules.
+
+### What was tricky
+
+The default Node isolation output showed only file-level results here. Disabling isolation exposes individual test counts.
+
+### What warrants a second pair of eyes
+
+Check that the absence of framework barrel changes agrees with the domain importer rule.
+
+### Code review instructions
+
+The source commit includes two relations tests, three additions to E5 and three innermost tests. Run the focused command above before the remaining acceptance checks.

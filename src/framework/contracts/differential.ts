@@ -9,7 +9,7 @@
  * treated as a verdict; a check with no decided case fails, because it has established nothing.
  *
  * IRWB-084 (IRWB-083 lane 1A): the tally is also an `Evidence` (check/evidence.ts): `claim` is the spec's id, the
- * verdict follows `status` (no decided case is `unknown`), the strength is `sampled`, `counts` is the decided share
+ * verdict follows `status` (no decided case is `unknown`), the strength defaults to `sampled`, `counts` is the decided share
  * in unit `case`, and `reason` is the reason text the check has always given. The invariant callback also answers
  * with a boolean and this tally, including the reason texts used by the tools.
  *
@@ -61,6 +61,10 @@ export interface DifferentialSpec<P extends Ports, Case, Outcome> {
   /** Run one side on one case. `side` names which port `value` came from. */
   run(side: 'baseline' | 'subject', value: PortValue<P[keyof P]>, kase: Case, inputs: PortValues<P>): Outcome;
   compare(baseline: Outcome, subject: Outcome, kase: Case): CaseComparison | boolean;
+  /** The generated cases cover this whole bounded domain. Complete agreement proves the claim for it. */
+  readonly exhaustive?: { readonly domain: string };
+  /** A disagreement soundly refutes the claim, including when a delegated executor decides it. */
+  readonly soundCompare?: true;
   inconclusive?(outcome: Outcome): boolean;
   describeCase?(kase: Case): unknown;
   readonly maxCounterexamples?: number;
@@ -311,6 +315,7 @@ function tally<P extends Ports, Case, Outcome>(
     inconclusive = 0,
     undecided = 0;
   const counterexamples: { case: unknown; reason: string }[] = [];
+  let witness: (typeof counterexamples)[number] | undefined;
   for (let i = 0; i < cases.length; i++) {
     const d = verdicts[i];
     if (d === undefined) undecided++;
@@ -318,16 +323,21 @@ function tally<P extends Ports, Case, Outcome>(
     else if (d.v === 'agree') agree++;
     else {
       disagree++;
-      if (counterexamples.length < maxCounterexamples)
-        counterexamples.push({
+      if (counterexamples.length < maxCounterexamples || (spec.soundCompare && witness === undefined)) {
+        const example = {
           case: spec.describeCase ? spec.describeCase(cases[i]) : cases[i],
           reason: d.reason,
-        });
+        };
+        witness ??= example;
+        if (counterexamples.length < maxCounterexamples) counterexamples.push(example);
+      }
     }
   }
   // a case decided elsewhere before (a replayed disagreement) still refutes; otherwise an undecided case leaves it open
   const total = cases.length,
     status = disagree ? 'disagree' : agree && !undecided ? 'agree' : 'inconclusive';
+  const exhaustive = status === 'agree' && agree === total ? spec.exhaustive : undefined;
+  const proved = exhaustive !== undefined || (status === 'disagree' && spec.soundCompare === true);
   return {
     method: 'sampled',
     invariant: spec.id,
@@ -341,10 +351,10 @@ function tally<P extends Ports, Case, Outcome>(
     counterexamples,
     claim: spec.id,
     verdict: status === 'agree' ? 'holds' : status === 'disagree' ? 'fails' : 'unknown',
-    strength: 'sampled',
-    premises: [],
+    strength: proved ? 'proved' : 'sampled',
+    premises: exhaustive ? [exhaustive.domain] : [],
     counts: { unit: 'case', holds: agree, fails: disagree, unknown: inconclusive + undecided },
-    ...(counterexamples.length ? { witness: counterexamples[0] } : {}),
+    ...(witness ? { witness } : {}),
     reason:
       status === 'agree'
         ? `${agree}/${total} sampled cases agree (${inconclusive} inconclusive)`
