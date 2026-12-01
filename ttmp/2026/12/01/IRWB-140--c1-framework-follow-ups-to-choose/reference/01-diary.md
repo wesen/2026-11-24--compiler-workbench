@@ -204,3 +204,58 @@ The `BindTerm` path in `runChain` (fused mode: the decider runs on the prepared 
 ### Code review instructions
 `chain.ts` (`Decider`, `bind`, `BindTerm`, `decideOn`, `decidedStep`, the step loop), `query/index.ts`,
 `query/planner.ts` `joinPlanner`, `scripts/03-compare-certificates.out.txt`.
+
+## Step 5: before-F2 acceptance, then F2; the baselines still print `no differences`
+
+### What I did
+- Before F2 (commit 7635101): baselines `no differences` (`05-baselines-before-f2.out.txt`); every CPU suite passes
+  (`04-suites-pre-f2.out.txt`: typed 274, framework 349, workbench 41, stdlib 98, labs 73, query 117, tensor 123;
+  0 failures).
+- **F2** (commit 6f0f1fa): `decision()` wraps `conforms`; a bare `CheckResult` (no evidence method) becomes evidence
+  with method `conforms`, strength `proved`; an `Evidence` or a result naming its method is kept.
+- `tests/framework/decision.test.mjs` "decision eligibility and conformance accept equivalent evidence and
+  shorthand" asserted that a `conforms` shorthand equals `sampled`/`function` evidence, which is exactly what F2
+  changes: for `conforms` the equivalent evidence is now `proved`/`conforms` (for `eligible` it is unchanged).
+- Baselines after F2: **`no differences`** (`06-baselines-after-f2.out.txt`). So F2 stays, per the brief.
+- Probe 07 (`07-schedule-evidence.mjs`, base `dist` vs now): F2 does change Tix's schedule-decision evidence,
+  `tensor.schedule.fuse` and `tensor.schedule.loops` go from `holds/sampled` (conforms `sampled/function`) to
+  `holds/proved` (conforms `proved/conforms`) on every corpus function; `declared` steps (unchanged ones) stay.
+  The baselines do not record evidence (only RV32 hashes, counts, edit records, CUDA sources and `optimizeTix`
+  revisions), which is why they do not move.
+
+### What didn't work
+My F2 test's first "rejected" case used a `prepare` that returned the input unchanged, so the outcome was
+`unchanged` and no obligation ran (`TypeError: Cannot read properties of undefined (reading 'check')`); it now
+prepares a different name.
+
+### What I learned
+The census expected F2 to be visible in the baselines; it is not, because they hold no evidence. The coordinator
+should know F2 is in, and that its effect is in probe 07, not in the baselines.
+
+### What warrants a second pair of eyes
+Whether a `conforms` that answers `{ ok }` should be `proved` in every domain: `fusePass`, `loopsPass`, `warpPass`
+and Q1's `joinOrder` compare the candidate with the plan structurally, which is a decision, not a sample.
+
+### Code review instructions
+`src/framework/passes/decision.ts`; `scripts/07-schedule-evidence.{before,after}.txt`.
+
+## Step 6: final acceptance and the report
+
+### What I did
+- Suites after F2 (`scripts/04-suites-final.out.txt`): typed 274, framework 350, workbench 41, stdlib 98, labs 73,
+  query 117, tensor 123 passed, 0 failed. `npm run check` clean; `format:check` warns on three files I did not touch
+  (at the base already); `node tools/build-site.mjs` built (`scripts/08-build-site.out.txt`).
+- c0-laws: framework declarations 393 → 397, barrel names 202 → 204.
+- Wrote `reference/02-report.md`; corrected the design note's F6 paragraph (alternatives, not checked steps).
+
+### What didn't work
+Nothing new.
+
+### What was tricky
+Running the suites and the baselines in the background meant not rebuilding `dist` until they finished.
+
+### What warrants a second pair of eyes
+The brief's W3 wording (see the report); F2 kept because the baselines do not record evidence.
+
+### Code review instructions
+`git diff 5e71896 -- src tests`; the report's table maps each item to its files and tests.
