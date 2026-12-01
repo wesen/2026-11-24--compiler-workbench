@@ -1,0 +1,7 @@
+{
+  "title": "uni",
+  "group": "Query",
+  "sources": [
+    "main.sql"
+  ]
+}

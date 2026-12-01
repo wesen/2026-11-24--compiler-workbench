@@ -1,0 +1,7 @@
+{
+  "title": "shop",
+  "group": "Query",
+  "sources": [
+    "main.sql"
+  ]
+}

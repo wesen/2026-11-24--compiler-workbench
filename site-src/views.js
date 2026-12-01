@@ -136,7 +136,7 @@ V.projects = {
 };
 
 // ---------- Files: the open project's files ----------
-const KIND_LABEL = { meta: 'project', notes: 'notes', typed: 'source', script: 'script', ui: 'UI script', strategy: 'strategy', json: 'data', file: 'file' };
+const KIND_LABEL = { meta: 'project', notes: 'notes', typed: 'source', query: 'SQL source', script: 'script', ui: 'UI script', strategy: 'strategy', json: 'data', file: 'file' };
 V.files = {
   title: 'Files',
   on: ['files', 'program', 'projects', 'ui'],
@@ -194,6 +194,7 @@ V.files = {
           kind = kindOf(path);
         const name = path.replace(/^ui\//, '').replace(/\.js$/, '');
         const starter = {
+          query: '',
           typed: 'function g(x: i32): i32 {\n    return x + 1;\n}\n',
           script: ['// A workbench script: wb, p, project, args, param and log are in', '// scope. Return a value to see it.', 'return p.fns().map(f => ({', '  fn: f,', '  statements: p.fn(f).stmts().count(),', '}));', ''].join('\n'),
           ui: [
@@ -1434,5 +1435,96 @@ V.reference = {
   on: [],
   render(el) {
     el.innerHTML = `<div class="tabbody col"><div class="scroll"><div class="doc refdoc">${UI.md(UI.content.reference || '', { runnable: true })}</div></div></div>`;
+  },
+};
+
+// A dependency may occur under several operators. Only its first occurrence carries the attributes.
+function planTree(rows, title, side) {
+  const estimated = rows.some(row => 'estimate' in row.attributes);
+  const body = rows.map(row => {
+    const { estimate, ...attrs } = row.attributes;
+    const attributes = !row.reference && Object.keys(attrs).length
+      ? `<details><summary>Attributes</summary><pre>${esc(JSON.stringify(attrs, null, 2))}</pre></details>` : '';
+    return `<tr><td style="padding-left:${row.depth}em"><button class="nid" data-plan-side="${side}"
+      data-plan-node="${esc(row.id)}" aria-pressed="false">${row.reference ? '↪ ' : ''}${esc(row.label)}</button>
+      <small>${esc(row.kind)}</small></td>${estimated ? `<td>${row.reference ? '' : esc(estimate ?? '')}</td>` : ''}<td>${attributes}</td></tr>`;
+  }).join('');
+  return `<section class="block" style="overflow:auto"><header><h2>${esc(title)}</h2></header>
+    <table><thead><tr><th>Entity</th>${estimated ? '<th>Estimate</th>' : ''}<th>Attributes</th></tr></thead>
+    <tbody>${body}</tbody></table></section>`;
+}
+
+function planCertificate({ steps, relation, choices }) {
+  const json = value => esc(JSON.stringify(value));
+  function counts(e) {
+    if (e.counts) return [`${esc(e.claim)} · ${json(e.counts)}`];
+    return (e.parts ?? []).flatMap(counts);
+  }
+  const records = steps.map(({ id, status, evidence: e }) => {
+    const tally = counts(e);
+    return `<tr><td>${esc(id)}</td><td>${esc(status)}</td><td>${esc(e.verdict)}</td><td>${esc(e.strength)}</td>
+      <td>${esc(e.method)}</td><td>${tally.length ? `<details><summary>Counts</summary>${tally.join('<br>')}</details>` : '—'}</td></tr>`;
+  });
+  return `<section class="block" style="overflow:auto"><header><h2>Certificate</h2></header>
+    <p>Composed relation <code>${json(relation ?? null)}</code></p>
+    <table><thead><tr><th>Pass</th><th>Status</th><th>Verdict</th><th>Strength</th><th>Method</th><th>Counts</th></tr></thead>
+    <tbody>${records.join('')}</tbody></table>
+    ${choices.map(c => `<h3>${esc(c.id)}</h3><p>Winner <b>${esc(c.chosen)}</b> · ${esc(c.reason)}</p>
+      <table><thead><tr><th>Alternative</th><th>Status</th><th>${esc(c.cost.id)} (${esc(c.cost.unit)})</th></tr></thead>
+      <tbody>${c.alternatives.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.status)}</td>
+      <td>${a.observation ? esc(a.observation.values.join(', ')) : '—'}</td></tr>`).join('')}</tbody></table>
+      ${c.comparisons.map(e => `<details><summary>${esc(e.claim)} · ${esc(e.verdict)} / ${esc(e.strength)} / ${esc(e.method)}</summary>
+        <pre>${esc(JSON.stringify(e, null, 2))}</pre></details>`).join('')}`).join('')}</section>`;
+}
+
+function planSample(sample) {
+  if (!sample) return '';
+  const content = sample.error ? esc(sample.error) : `<p>${sample.rows.length} of ${sample.total} rows</p>
+    <table><thead><tr>${sample.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${sample.rows.map(row => `<tr>${row.map(v => `<td>${esc(v === null ? 'NULL' : v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<section class="block"><header><h2>Sample result · ${esc(sample.name)}</h2></header>${content}</section>`;
+}
+
+V.plan = {
+  title: 'Plan', custom: true, on: ['program'],
+  render(el, { wb }) {
+    const project = wb.projects.current, plan = project?.plan;
+    if (!plan) return empty(el, esc(project?.planError ?? 'Open a project with a plan.'));
+    // Keep the two selectors with their compilation, so a source edit resets stale revision and entity ids.
+    const samples = plan.samples ?? [];
+    if (el.plan !== plan) {
+      el.plan = plan;
+      el.planRevision = plan.revisions.length - 1;
+      el.planSample = samples[0]?.name ?? '';
+    }
+    const render = () => {
+      const index = el.planRevision, name = el.planSample;
+      const revision = plan.revisions[index];
+      const options = (values, selected) => values.map(([v, label]) =>
+        `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
+      el.innerHTML = `<div class="tabbody col"><div class="toolbar">
+        ${samples.length ? `<label>Plan <select data-sample>${options([['', 'Whole artifact'], ...samples.map(s => [s.name, s.name])], name)}</select></label>` : ''}
+        ${plan.revisions.length > 1 ? `<label>Compare origin with <select data-revision>${options(plan.revisions.map((r, i) => [i, r.label]), index)}</select></label>` : ''}</div>
+        <div class="scroll"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28em),1fr));align-items:start">
+        <div>${planTree(plan.rows(0, name), plan.revisions[0].artifact.kind, 'origin')}
+        ${index ? planTree(plan.rows(index, name), revision.label + ' · ' + revision.artifact.kind, 'revision') : ''}
+        ${planSample(samples.find(s => s.name === name))}</div>${plan.panel ? planCertificate(plan.panel) : ''}</div></div></div>`;
+      el.querySelector('[data-sample]')?.addEventListener('change', e => { el.planSample = e.target.value; render(); });
+      el.querySelector('[data-revision]')?.addEventListener('change', e => { el.planRevision = Number(e.target.value); render(); });
+      el.onclick = e => {
+        const button = e.target.closest('[data-plan-node]');
+        if (!button) return;
+        const { planNode: id, planSide: side } = button.dataset;
+        const related = new Set(plan.related(index, id, side === 'revision'));
+        for (const node of el.querySelectorAll('[data-plan-node]')) {
+          const same = node.dataset.planSide === side;
+          const selected = same && node.dataset.planNode === id;
+          node.setAttribute('aria-pressed', String(selected));
+          node.classList.toggle('on', selected);
+          node.classList.toggle('hi', !same && related.has(node.dataset.planNode));
+        }
+      };
+    };
+    render();
   },
 };
