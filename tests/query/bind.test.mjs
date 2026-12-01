@@ -71,7 +71,7 @@ test('types aggregates for global and nonempty groups and places HAVING above ag
     queries: [global, grouped],
   } = bind(`${schema}
     QUERY g AS SELECT COUNT(NULL) AS z, SUM(a) AS s, SUM(NULL) + 1 AS n, AVG(a) AS mean,
-      MAX(NULL) + 1 AS m FROM t HAVING COUNT(*) > 0;
+      MAX(NULL) AS m FROM t HAVING COUNT(*) > 0;
     QUERY h AS SELECT a, SUM(a) AS s, SUM(b) AS f, MIN(a) AS least, MAX(d) AS longest
       FROM t GROUP BY a HAVING SUM(a) > 0 ORDER BY COUNT(*) DESC;
   `);
@@ -81,7 +81,7 @@ test('types aggregates for global and nonempty groups and places HAVING above ag
     ['int', true],
     ['int', true],
     ['float', true],
-    ['int', true],
+    ['string', true],
   ]);
   assert.deepEqual(types(grouped), [
     ['int', false],

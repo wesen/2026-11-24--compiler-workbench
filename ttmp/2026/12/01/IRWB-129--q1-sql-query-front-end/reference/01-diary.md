@@ -294,3 +294,43 @@ Review the lexer around quote-pair backtracking and the first-character position
 ### Code review instructions
 
 Run `npm run build`, then `node --test tests/query/*.test.mjs`.
+
+## Step 7. Preserve aggregate calls in the origin
+
+I committed the front end as `0654bf2`. On review I kept MIN/MAX of a bare NULL as aggregate calls, with Q0's STRING fallback, so an optimizer can see the original aggregate.
+
+### Prompt Context
+
+See step 1. Checked optimizations start from the bind result, and the binder must produce a validator-compatible origin.
+
+### What I did
+
+Removed the MIN/MAX constant substitution and assigned bare NULL its ordinary default type for these aggregate outputs. Kept the numeric binding for SUM and the independent FLOAT result of AVG. Updated the aggregate test to validate MAX(NULL) directly.
+
+### Why
+
+A local constant fold was unnecessary. Keeping the original operation preserves the plan shape and makes the type preference explicit.
+
+### What worked
+
+After correcting the fallback, `npm run build && node tests/query/bind.test.mjs` passed all ten binder tests. The corpus trees were identical.
+
+### What didn't work
+
+The first `npm run build && node tests/query/bind.test.mjs` after removing the fold failed with `Error: node n4: output type mismatch n2.m`. The binder still used the SUM-specific integer fallback for MAX. The corrected fallback separates SUM from MIN and MAX.
+
+### What I learned
+
+The validator's bare NULL aggregate result falls back to STRING except when COUNT or AVG has its fixed type. SUM needs its numeric input expressed explicitly in the current IR.
+
+### What was tricky
+
+The projected output test only exercises MAX's fallback if the call remains a real aggregate and carries its result id into the output.
+
+### What warrants a second pair of eyes
+
+Confirm NULL aggregate interpretation when Q-B's evaluator integrates and consider a typed literal in the shared IR.
+
+### Code review instructions
+
+Inspect the aggregate branch in `bindSelect` and run the global/grouped aggregate test in `tests/query/bind.test.mjs`.
