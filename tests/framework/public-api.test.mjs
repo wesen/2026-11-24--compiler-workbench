@@ -7,7 +7,7 @@ import * as api from '../../dist/framework/index.js';
 
 const root = path.resolve('src/framework');
 const barrel = path.join(root, 'index.ts');
-const checked = ['src', 'tools', 'site-src', 'tests/typed', 'tests/tensor', 'tests/workbench', 'tests/labs'];
+const checked = ['src', 'tools', 'site-src', 'tests/typed', 'tests/tensor', 'tests/query', 'tests/workbench', 'tests/labs'];
 const allow = new Set([path.resolve('dist/framework/contracts/differential.js')]);
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -81,6 +81,7 @@ test('the barrel exports exactly what domains import', () => {
   for (const file of [
     'src/typed',
     'src/tensor',
+    'src/query',
     'src/workbench',
     'src/labs',
     'src/conformance',
@@ -90,6 +91,7 @@ test('the barrel exports exactly what domains import', () => {
     // part of what the barrel must export
     'tests/typed',
     'tests/tensor',
+    'tests/query',
     'tests/workbench',
     'tests/labs',
   ].flatMap(files)) {

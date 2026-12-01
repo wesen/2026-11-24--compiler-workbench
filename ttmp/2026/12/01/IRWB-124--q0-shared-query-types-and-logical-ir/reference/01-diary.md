@@ -70,3 +70,34 @@ Confirm the later physical lane adds its alias when it defines PhysicalNode.
 
 ### Code review instructions
 Read the design note and section 3.2 together.
+
+## Step 2: Build the logical foundation
+
+I implemented the shared logical types, recursive validation and graph projection, then checked the focused tests.
+
+### Prompt Context
+See step 1 and the original request.
+
+### What I did
+Added the two query files, corpus README and the two public API lists. Added three tests for valid plans, invalid plans and adapter projection. Ran `npm run check`, `npm run build`, and `node --test tests/query/ir.test.mjs tests/framework/public-api.test.mjs`: all passed. Ran the five Q1 executable probes without modifying them.
+
+### Why
+A single shared model and adapter gives later lanes stable ids and framework interoperability.
+
+### What worked
+The existing barrel provides all required framework names; no barrel changes were necessary.
+
+### What didn't work
+No implementation command failed at this step.
+
+### What I learned
+The guide's `PhysicalModule` depends on `PhysicalNode`, owned by Q-E1; the alias is deferred rather than inventing an incompatible placeholder.
+
+### What was tricky
+Expression literals have no explicit type annotation; numeric literals are treated as numeric and NULL is compatible with contextual expressions.
+
+### What warrants a second pair of eyes
+Review typing around NULL and aggregate output types when the binder is integrated.
+
+### Code review instructions
+Read `src/query/model.ts`, then `src/query/ir.ts`, then the tests. The design-first commit is 8774e58.
