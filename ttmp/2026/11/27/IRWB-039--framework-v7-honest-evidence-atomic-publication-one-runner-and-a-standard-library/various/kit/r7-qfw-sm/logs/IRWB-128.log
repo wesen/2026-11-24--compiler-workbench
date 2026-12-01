@@ -5402,7 +5402,7 @@ srw------- 1 manuel manuel   0 Dec  1 06:18 /tmp/irwb-128-candela.sock
 
  succeeded in 3254ms:
 commit c639fd28b87b2da870e459291d5b4e10c65176ac
-Author: Manuel Odendahl <wesen@ruinwesen.com>
+Author: Manuel Odendahl <redacted>
 
     IRWB-128: add relation guards, differential proof strength and innermost rewriting
 
