@@ -1,0 +1,4 @@
+IRWB-099/scripts/07-inline-timing.mjs <p5-base build> <p5-done build> 15, three runs, 2026-11-30 (inline on attention, 50 applications, ensures {ok:true}; median ms)
+run 1: A p5-base 0.543  B p5-done 0.576  B/A 1.062
+run 2: A p5-base 0.566  B p5-done 0.580  B/A 1.025
+run 3: A p5-base 0.612  B p5-done 0.612  B/A 1.001

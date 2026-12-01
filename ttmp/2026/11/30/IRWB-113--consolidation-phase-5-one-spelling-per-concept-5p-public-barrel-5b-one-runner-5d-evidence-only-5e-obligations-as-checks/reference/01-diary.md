@@ -228,3 +228,19 @@ It scored clean against `p5w4-base` (`various/kit/p5w4-score.log` in IRWB-039): 
 | Framework imports outside the framework | 353 declarations by module path | 135, all through the barrel |
 
 The lines are up by 148: wave 1 added the barrel and its tests' support (+285 in `src/framework`), and the deletions in waves 2–4 took back less than that. Phase 5 removed duplicate spellings, not lines. Design §14.4 applies from here: no further consolidation phase. Round 7's clients pull in the deferred work.
+
+## Step 8: report 22 written; corrections to steps 5–7, and the timing measured
+
+Report 22 is in the vault (`Projects/2026/11/30/PROJECT REPORT - IR Workbench - Consolidation Phase 5 - …`, vault commit `55bf1e6`, pushed). Its writer checked the diary against the lane reports and the tags, and found two errors of mine and several in lane reports. Steps 5–7 are left as written. The corrections:
+
+- **The timing claim was wrong (steps 5 and 7).** I compared the validation's timing line (0.639 ms after wave 2, 0.884 ms at the end) with "the 0.93–1.08 spread measured at `p2-base`". Those numbers are ratios of merged to base timing from IRWB-099's interleaved probe, not milliseconds, and 0.884 would be outside that range anyway. So neither step had evidence for "noise". Now measured with the same probe, interleaved, three runs (`various/14-timing-p5-base-vs-p5-done.txt`): `p5-done`/`p5-base` = **1.062, 1.025, 1.001**, with medians 0.54–0.61 ms on both builds. That is inside the 0.978–1.084 spread of phase 2's runs. Phase 5 adds no runner overhead measurable this way; the 0.884 ms reading was machine load. Wave 1's validation read 0.653 ms (not recorded in step 3).
+- **"Four drivers are its aliases" (step 7's table)** was true after wave 2 only. At `p5-done`, two aliases remain, `applyTransformation` and `applyTransformationSync`; wave 4 deleted `applyOutcome*`.
+- **`applyOutcome*` test files:** eight, not the guide's nine.
+- **In lane reports, not the diary:**
+  - The 5P-2 report says "two commits" and lists four.
+  - The 5P-2 report says two tests were trimmed; its table has three rows: two in `c2-chain`, one in `c5-obligations`.
+  - The 5P-2 report gives the Candela worker as "940,945 B (1,647 KiB)", but 940,945 B is about 919 KiB. Step 7 copied 1,647 → 1,650 KiB from it. The growth, +3,671 B, is consistent.
+  - The 5P-2 report calls the guide's §2.3 wrong. It was right at `c6fa016`; 5B-1 changed the behaviour in wave 1.
+  - The 5B-3 report expected 5D to delete `PassResult`; the coordinator did, in `8328455`.
+  - Lane reports cite their branch hashes, not the cherry-picked ones on `research/r5`.
+- **Lines without the barrel:** the barrel file is 304 lines. Without it, the three trees shrank by 156 lines over phase 5 (the writer's count with `git show` per tag agrees with step 7's totals).
