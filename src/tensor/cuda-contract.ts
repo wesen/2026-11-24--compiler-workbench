@@ -28,7 +28,7 @@ import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
 import { fusionEligible } from './fusion.js';
-import { scheduleFunction, scheduleSplitFunction, scheduleWithPlan, type SchedulePlan } from './strategy.js';
+import { scheduleWith, type SchedulePlan } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
 import type { CudaRun, CudaRunOptions, LoweringOptions, TixProgram } from './index.js';
 import { TixIR, adapter } from './ir.js';
@@ -145,15 +145,7 @@ function lowerTix(
   { fn, fuse, split, schedule }: CudaLoweringParams,
 ): CrossResult<CudaUnit> {
   const f = selectFunction(baseline.value, fn);
-  const {
-    initial,
-    schedule: scheduled,
-    results,
-  } = schedule
-    ? scheduleWithPlan(f, schedule, { split })
-    : split
-      ? scheduleSplitFunction(f, fuse)
-      : scheduleFunction(f, fuse);
+  const { initial, schedule: scheduled, results } = scheduleWith(f, fuse, split, schedule);
   const { source, kernels } = emitScheduleProgram(scheduled.value);
   const output = { fn, source, kernels },
     outputId = 'tix-cuda/' + fn;

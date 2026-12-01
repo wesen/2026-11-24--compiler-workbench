@@ -7,3 +7,7 @@
 ## 2026-12-01
 
 Document the chain migration and capture the pre-change schedule digest and census
+
+## 2026-12-01
+
+Run legacy and explicit schedules through one bound chain and read pass results from its certificate

@@ -1,30 +1,12 @@
-// IRWB-033-D, IRWB-057: the rule that schedules a Tix function, as a strategy plan run under `executeSync`.
-//
-// The plan is four nodes: decide the fusion, apply it, decide the loop nests, apply them. Each decision is an
-// analysis algorithm whose result, a serializable plan, is bound and handed to the transformation as its argument
-// (K6: decisions as data). The decisions below are policy and are not trusted: `fusePass` and `loopsPass`
-// (schedule.ts) check each plan with `eligible` before applying it, and the execution records hold both plans.
-//
-// IRWB-127 (7C-1): a caller may also give the schedule directly, as a `SchedulePlan` (T7 guide §6.10): the fusion
-// grouping, the loop nests and the warp lanes, each as the rule's value or as a given value. `scheduleWithPlan`
-// applies the same three decisions to the same initial schedule, so a plan that names the rules is today's schedule.
+// Tix scheduling binds each policy decision to the transformation that checks and applies it.
 import {
-  algorithm,
-  AlgorithmRegistry,
-  apply,
-  applyTransformationSync,
   type Artifact,
-  binding,
+  bind,
   canonical,
-  executeSync,
-  passAlgorithm,
-  plan,
-  require,
-  sequence,
-  type StrategyAlgorithm,
-  type Transformation,
-  type StrategyExecution,
-  StrategyExecutionError,
+  orThrow,
+  runSync,
+  seq,
+  type SeqTerm,
   type TransformationResult,
 } from '../framework/index.js';
 import { decideFusion, fusionPlan, unfusedChoice, type FusionChoice } from './fusion.js';
@@ -191,89 +173,15 @@ export function chooseLoops(s: Schedule, options: { split?: boolean } = {}): Loo
   return { kernels };
 }
 
-const decision = (id: string, description: string, decide: (s: Schedule) => unknown): StrategyAlgorithm => ({
-  id,
-  version: '1',
-  kind: 'analysis',
-  description,
-  run: (_ctx, input) => decide((input as Artifact<Schedule>).value),
-});
-const fuseDecision = decision('tensor.schedule.decide-fuse', 'Choose the fusion grouping', s =>
-    chooseFusion(s.fn),
-  ),
-  loopsDecision = decision('tensor.schedule.decide-loops', 'Choose the loop nests', chooseLoops);
-// IRWB-077-A: the split strategy's decisions: the same rules over the split-aware contraction form, under their own ids
-const splitFuseDecision = decision(
-    'tensor.schedule.decide-fuse-split',
-    'Choose the fusion grouping, a split contraction counting as tileable',
-    s => chooseFusion(s.fn, { split: true }),
-  ),
-  splitLoopsDecision = decision(
-    'tensor.schedule.decide-loops-split',
-    'Choose the loop nests, split contractions in two phases',
-    s => chooseLoops(s, { split: true }),
-  );
 /** IRWB-077-A: every one-statement kernel with an outermost split reduction gets warp lanes. */
 export const chooseWarps = (s: Schedule) => ({
   kernels: s.kernels.filter(k => warpViolation(s, k.name) === undefined).map(k => k.name),
 });
-const warpDecision = decision(
-  'tensor.schedule.decide-warp',
-  'Choose the one-statement kernels whose split reductions run on warp lanes',
-  chooseWarps,
-);
-const makeScheduleRegistry = (onResult?: (result: TransformationResult<Schedule>) => void) =>
-  new AlgorithmRegistry()
-    .register(fuseDecision)
-    .register(passAlgorithm(fusePass, { onResult }))
-    .register(loopsDecision)
-    .register(passAlgorithm(loopsPass, { onResult }))
-    .register(splitFuseDecision)
-    .register(splitLoopsDecision)
-    .register(warpDecision)
-    .register(passAlgorithm(warpPass, { onResult }));
-export const scheduleRegistry = makeScheduleRegistry();
-const ref = (a: { id: string; version: string }) => algorithm(a.id, a.version);
-/** The scheduling rule: each decision is bound, then applied by the transformation that checks it. */
-export const schedulePlan = plan(
-  'tix.schedule',
-  sequence(
-    'schedule',
-    require('decide-fuse', ref(fuseDecision), 'fusion'),
-    apply('fuse', ref(fusePass), { args: binding('fusion') }),
-    require('decide-loops', ref(loopsDecision), 'loops'),
-    apply('loops', ref(loopsPass), { args: binding('loops') }),
-  ),
-  'Fuse statements into kernels, then tile the contraction kernels',
-);
-/**
- * IRWB-077-A: the split strategy. The same four nodes, with decisions that read the split-aware contraction form:
- * a split contraction (split-k.ts) is tiled as phase 1 (chunk partials in parallel) and folded in chunk order as
- * phase 2. The transformations are the same `fusePass` and `loopsPass`, so the same checks decide each plan.
- */
-export const splitSchedulePlan = plan(
-  'tix.schedule.split',
-  sequence(
-    'schedule',
-    require('decide-fuse', ref(splitFuseDecision), 'fusion'),
-    apply('fuse', ref(fusePass), { args: binding('fusion') }),
-    require('decide-loops', ref(splitLoopsDecision), 'loops'),
-    apply('loops', ref(loopsPass), { args: binding('loops') }),
-    require('decide-warp', ref(warpDecision), 'warps'),
-    apply('warp', ref(warpPass), { args: binding('warps') }),
-  ),
-  'Fuse statements into kernels, tile the contraction kernels (split ones in two phases), give warp lanes to the split reductions of one-statement kernels',
-);
 
 export interface Scheduled {
   initial: Artifact<Schedule>;
   schedule: Artifact<Schedule>;
   results: readonly TransformationResult<Schedule>[];
-  /**
-   * The plan's execution, with both decisions in its records; undefined for the unfused schedule and for a
-   * schedule built from a `SchedulePlan` (IRWB-127), which runs the decisions directly.
-   */
-  execution?: StrategyExecution;
 }
 /**
  * IRWB-127 (7C-1, T7 guide §6.10): the schedule a lowering is given. Each field names the decision's value or its
@@ -291,37 +199,68 @@ export interface SchedulePlan {
   /** The split-aware decisions; left out, the lowering's own `split` decides. */
   readonly split?: boolean;
 }
-const memo = new Map<string, Scheduled>();
-/**
- * The scheduled function: fused (`schedulePlan`), or stage 2's one kernel per statement. The same function always
- * gives the same schedule, so it is computed once.
- */
-export function scheduleFunction(fn: Fn, fuse: boolean): Scheduled {
-  return scheduleWith(fn, fuse, false);
+
+/** Bind each enabled phase to a decision on the schedule produced by the preceding phase. */
+export function scheduleTerm(plan: SchedulePlan = {}): SeqTerm {
+  const { fusion = 'rule', loops = 'rule', split = false, warps = split ? 'rule' : 'none' } = plan;
+  const fuse = bind(
+    {
+      id: split ? 'tensor.schedule.decide-fuse-split' : 'tensor.schedule.decide-fuse',
+      version: '1',
+      decide: ({ value: { fn } }) =>
+        fusion === 'rule' ? chooseFusion(fn, { split }) : fusion === 'unfused' ? unfusedChoice(fn) : fusion,
+    },
+    fusePass,
+  );
+  const terms = [fuse];
+  if (loops === 'rule')
+    terms.push(
+      bind(
+        {
+          id: split ? 'tensor.schedule.decide-loops-split' : 'tensor.schedule.decide-loops',
+          version: '1',
+          decide: ({ value }) => chooseLoops(value, { split }),
+        },
+        loopsPass,
+      ),
+    );
+  if (warps === 'rule')
+    terms.push(
+      bind(
+        { id: 'tensor.schedule.decide-warp', version: '1', decide: ({ value }) => chooseWarps(value) },
+        warpPass,
+      ),
+    );
+  return seq(...terms);
 }
-/** IRWB-077-A: `scheduleFunction` under the split strategy (`splitSchedulePlan`); unfused, the same schedule. */
+
+const memo = new Map<string, Scheduled>();
+
+/** Schedule with the fused rule or stage 2's one kernel per statement. */
+export function scheduleFunction(fn: Fn, fuse: boolean): Scheduled {
+  return scheduleWith(fn, fuse);
+}
+
+/** Schedule with split-aware tiling and warp lanes when fused. */
 export function scheduleSplitFunction(fn: Fn, fuse: boolean): Scheduled {
   return scheduleWith(fn, fuse, true);
 }
-function scheduleWith(fn: Fn, fuse: boolean, split: boolean, plan?: SchedulePlan): Scheduled {
-  // IRWB-127 (T7-10): keyed by the plan as well, since the schedule now depends on it; `canonical` so that equal
-  // plans written with a different key order are one entry. One schedule of a corpus function costs 0.5 to 12 ms
-  // (scripts/01-schedule-cost.mjs in IRWB-127), so the memo is worth its key.
-  const key = plan
-    ? canonical(['plan', [fn, plan.split ?? split, plan]])
-    : canonical(['rule', [fn, fuse, split]]);
+
+export function scheduleWith(fn: Fn, fuse: boolean, split = false, plan?: SchedulePlan): Scheduled {
+  const effectiveSplit = plan?.split ?? split;
+  // IRWB-127 (T7-10): scheduling takes 0.5–12 ms per corpus function. Canonical keys share equal plans
+  // even when their fields were written in a different order.
+  const key = plan ? canonical(['plan', [fn, effectiveSplit, plan]]) : canonical(['rule', [fn, fuse, split]]);
   let result = memo.get(key);
   if (!result) {
     const initial = initialSchedule(fn);
-    if (plan) result = plannedSchedule(initial, fn, plan, split);
-    else if (!fuse) result = { initial, schedule: initial, results: [] };
-    else {
-      const results: TransformationResult<Schedule>[] = [];
-      const registry = makeScheduleRegistry(r => results.push(r));
-      const execution = executeSync(split ? splitSchedulePlan : schedulePlan, registry, initial);
-      if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);
-      result = { initial, schedule: execution.value as Artifact<Schedule>, results, execution };
-    }
+    const term = plan || fuse ? scheduleTerm({ ...plan, split: effectiveSplit }) : seq();
+    const outcome = runSync(term, initial);
+    result = {
+      initial,
+      schedule: orThrow(outcome).artifact,
+      results: outcome.certificate.steps.map(({ outcome }) => orThrow(outcome)),
+    };
     memo.set(key, result);
   }
   return result;
@@ -332,37 +271,7 @@ export function lowerSchedule(fn: Fn, fuse: boolean): Artifact<Schedule> {
   return scheduleFunction(fn, fuse).schedule;
 }
 
-/**
- * IRWB-127 (7C-1): the schedule of `fn` from a `SchedulePlan`, or today's rule when the plan is absent. The three
- * decisions are applied in the order the plan interpreter applies them (fuse, loops, warp), on the same initial
- * schedule and with the same checks, so a plan that names the rules is the rule's schedule. A field left out takes
- * the strategy's value: `fusion: 'rule'`, `loops: 'rule'`, `warps: 'rule'` under the split strategy (which runs the
- * warp decision) and `'none'` otherwise (which does not), and `split`, the caller's own `split`.
- *
- * `fuse` is not a parameter: the plan says the grouping, so "fusion off, tiling on" is `{ fusion: 'unfused' }`.
- * Absent, the caller keeps today's `scheduleFunction`/`scheduleSplitFunction` (`fuse: false` is stage 2).
- */
+/** A supplied plan selects fusion independently of tiling and takes precedence over the legacy fuse flag. */
 export function scheduleWithPlan(fn: Fn, plan: SchedulePlan, options: { split?: boolean } = {}): Scheduled {
-  return scheduleWith(fn, true, options.split === true, plan);
-}
-
-/** The plan's phases, applied directly: each decision's plan, then the transformation that checks and applies it. */
-function plannedSchedule(initial: Artifact<Schedule>, fn: Fn, plan: SchedulePlan, split: boolean): Scheduled {
-  const results: TransformationResult<Schedule>[] = [];
-  let current = initial;
-  const phase = <P>(pass: Transformation<Schedule, {}, P>, params: P) => {
-    const result = applyTransformationSync(pass, current, { params });
-    results.push(result);
-    current = result.artifact;
-  };
-  const options = { split: plan.split ?? split };
-  const fusion = plan.fusion ?? 'rule';
-  phase(
-    fusePass,
-    fusion === 'rule' ? chooseFusion(fn, options) : fusion === 'unfused' ? unfusedChoice(fn) : fusion,
-  );
-  if ((plan.loops ?? 'rule') === 'rule') phase(loopsPass, chooseLoops(current.value, options));
-  if ((plan.warps ?? (options.split ? 'rule' : 'none')) === 'rule')
-    phase(warpPass, chooseWarps(current.value));
-  return { initial, schedule: current, results };
+  return scheduleWith(fn, true, options.split, plan);
 }
