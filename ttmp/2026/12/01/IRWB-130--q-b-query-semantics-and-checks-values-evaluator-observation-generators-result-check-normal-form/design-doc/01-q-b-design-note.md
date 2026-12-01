@@ -146,8 +146,8 @@ are test-generation parameters, not correctness thresholds.
 **The normal form** (guide 3.5): a maximal block of `scan`, `select` and `join` nodes is rendered as its sorted
 multiset of leaves (a scan as `table AS alias`, a non-SPJ subtree by its own skeleton) and its sorted, deduplicated
 set of conjuncts (`AND` flattened, `TRUE` dropped, `=`/`<>` arguments ordered, `>`/`>=` mirrored to `<`/`<=`, `OR`
-arguments and `+`/`*` operands ordered). Other nodes render with their attributes, without node ids. Two additions to
-the guide, both for soundness:
+arguments and `+`/`*` operands ordered). Other nodes render with their attributes, without node ids. Three additions
+to the guide, all for soundness (the third found while coding, diary step 2):
 
 1. **Arithmetic in a block disables its normalization.** By decision 3 an arithmetic conjunct can raise `overflow`,
    and R1's split evaluates the outer conjunct on fewer rows than the conjunction did, so two plans with equal
@@ -157,6 +157,10 @@ the guide, both for soundness:
 2. **A `distinct` renders the column set of its input.** Scan column lists are left out of block forms (so R8's
    pruning is proved), which is sound for every operator that reads only named columns; `distinct` reads all of
    them, so pruning beneath it changes its result and must change the skeleton.
+3. **A block whose row order reaches the observation is rendered as its tree.** An ordered query's list comes from a
+   stable sort, which keeps the input order of rows tied on every key; unless the keys name every output column
+   (then tied rows are indistinguishable), commuting a join below changes the list. A `limit` always depends on its
+   input's order. The skeleton threads an `ordered` flag down from the root.
 
 *Alternative:* the guide's form without these; a split of `σ_{a*b > 0 AND c = 1}` would be proved although it changes
 the outcome on a database where `a*b` overflows on a row with `c ≠ 1`, and pruning below a `distinct` would be

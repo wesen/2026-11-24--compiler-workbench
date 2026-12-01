@@ -103,3 +103,127 @@ reference side.
 
 ### Code review instructions
 Read `design-doc/01-q-b-design-note.md`; nothing else changed.
+
+## Step 2: the six sources (values, evaluate, observe, generate, normal-form, contract)
+
+I wrote the six files of `src/query/` in dependency order, type-checking after each, and committed them before any
+test (`9024d0c`), after a smoke run of the guide's worked example printed `["Bergen",3,17]`, `["Tromsø",1,8]`.
+
+### What I did
+- `values.ts`: Kleene `and`/`or`/`not`, `compare` (NULL gives unknown), `order` (NULL first), `sameValue` (`===`:
+  NULL = NULL, -0 = 0), `exactSum` (Shewchuk's partials with CPython `fsum`'s half-way correction), `BINARY64`.
+- `evaluate.ts`: an interpreter with a static `shape` per node (column types; which columns carry a float bound) and
+  a dynamic `run`. Bounds live in one `Map<Row, Bounds>` per evaluation; select, sort, limit and distinct keep row
+  identity, project/join/aggregate create rows and set their bounds. `boundedColumns(q, catalog)` reads only the
+  shape. The sort checks each adjacent pair when a key reads a bounded column (design note decision 6).
+- `observe.ts`: `observe`, `observeQuery`/`observeAll` (dispatch on `artifact.kind`; only `query.logical` today),
+  `sameOutcomes`. `Outcome` carries the query name (for witnesses), beyond the guide's sketch.
+- `generate.ts`: `pools` (union-find over compared columns), `databases`, `exhaustiveDatabases`.
+- `normal-form.ts`: `exprText`, `skeleton`, `spjNormalFormOf(query)`, `spjNormalForm` (byParts over query names),
+  `QueryApplication` (the structural application type).
+- `contract.ts`: `resultInvariant(options)` memoized by (query, mode, count, seed); `resultAgrees`;
+  `resultAgreesByQuery`; `resultKept`.
+
+### Why
+The decisions are the design note's. One more was made while coding: the normal form needs a third soundness
+condition, found when writing `skeleton`: an ordered query's list comes from a *stable* sort, so the input order of
+rows tied on every key reaches the observation unless the keys name every output column. A join commutation below
+such a sort changes the list. The skeleton therefore threads an `ordered` flag down (a `limit` always sets it, a
+total `sort` clears it) and renders an order-sensitive block as its tree.
+
+### What worked
+`tsc` was clean at each file. The worked example evaluated correctly at the first run.
+
+### What didn't work
+- `npx tsc` first complained about nothing, but my first draft of the `sort` case declared a nested function after
+  `return` inside the `case`, which lost the narrowing of `n`; I rewrote it as a `const` arrow before use.
+- A first `exhaustiveDatabases` used `rows.splice(0, rows.length, ...next)`, which would spread up to 100,000 values
+  as call arguments; replaced by reassignment before it ran.
+
+### What I learned
+`differentialCheck` needs a fixed invariant, so a per-query check must create one invariant per query name (memoized);
+the query name cannot travel in the ports, which hold artifacts.
+
+### What was tricky
+Where the bounds of a float aggregate stop being a claim. A `HAVING` on it, arithmetic on it, a `DISTINCT` over it
+are static losses (recorded while computing shapes); a sort is a dynamic one (decided per adjacent pair).
+
+### What warrants a second pair of eyes
+`evaluate.ts` `total()`: the AVG bound `(B_sum/n + 2u|A| + 2η)/(1 − u)` and the SUM bound
+`sumBound(n, M, 0) + u|R|` (design note decision 5).
+
+### Code review instructions
+`src/query/*.ts` except `model.ts`, `ir.ts`; start with `values.ts`, then `evaluate.ts`.
+
+## Step 3: tests, six files
+
+### What I did
+Wrote `tests/query/values.test.mjs`, `evaluate.test.mjs`, `observe.test.mjs`, `generate.test.mjs`,
+`normal-form.test.mjs`, `contract.test.mjs` (commits after each pair). All 37 new tests passed at their first full run
+after two fixture corrections below.
+
+### What didn't work
+- `normal-form.test.mjs`, first draft: the R2 variant's aggregate still read `n4`, which after the pushdown is the
+  selection on `orders`, not the join. The plan was valid, so nothing failed loudly until I noticed it reading the
+  fixture; fixed by giving `revenue(nodes, below)` the aggregate's input.
+- An `observe.test.mjs` regex had an alternation that matched too much; replaced by
+  `/row 1 .* is not within 1e-15 of 1.3/`.
+- The exactSum test was checked for teeth: with `exactSum` replaced by a left-to-right `reduce` in a scratch copy, the
+  random-sum test fails.
+
+### What I learned
+- Probe 03's "wrong side" pushdown is not a valid plan in Q0's IR; the wrong pushdown in `contract.test.mjs` is a
+  selection moved below a `LIMIT` (valid, wrong: the two largest orders, then those from day 3, is not the two
+  largest orders from day 3). It is refused by the differential after the normal form answers `unknown`.
+- Every pair the normal form proves in `normal-form.test.mjs` is also run through `resultAgrees`, which agrees.
+
+### What warrants a second pair of eyes
+The three soundness tests in `normal-form.test.mjs` each show the database on which ignoring the condition would
+"prove" two plans that observe differently: an overflow on a row the split filters first; two Bergen customers under a
+`distinct` over pruned columns; two orders tied on `o.day` whose order a join commutation swaps.
+
+### Code review instructions
+`node --test tests/query/*.test.mjs` (after `npm run build`).
+
+## Step 4: measurement: the reuse cache and the cost of the checks (script 02)
+
+### What I did
+`scripts/02-reuse-and-cost.mjs` runs each check twice on the same application for modules of 3 and 6 queries and
+reads `differentialStats` (imported from `dist/framework/contracts/differential.js`, which a ticket script may do).
+
+### What worked / what I learned
+- 3 queries: `resultAgreesByQuery` 62 ms then 1.5 ms (the second run replays all 300 verdicts).
+- 6 queries: 67 ms then 41 ms: **nothing is replayed** (600 baseline and 600 subject runs again). Six per-query
+  baseline keys exceed `REUSE_MAX = 4` and evict each other in a round. `resultAgrees` (one key for the module)
+  replays at either size.
+- `resultKept` on an unchanged module runs no differential at all (the normal form proves every query): 1-4 ms.
+So the per-query check gives per-query evidence and counts, but loses the framework's verdict memo above four
+queries. A finding for the framework: the cache bound should be per check or sized by the caller.
+
+### What warrants a second pair of eyes
+Whether `resultKept` should stay per query given this; I kept it, since the normal form decides most applications
+and the differential runs only for the changed query.
+
+## Step 5: acceptance runs, the third soundness condition in the design note, the report
+
+### What I did
+- `npm run check` clean; `npx prettier --check src/query/*.ts` clean.
+- `node --test tests/query/*.test.mjs tests/framework/public-api.test.mjs tests/framework/c0-laws.test.mjs`: all
+  pass; c0-laws prints framework declarations 369 and public barrel names 192 (unchanged).
+- The CPU suites, 133 files (`tests/{typed,framework,workbench,stdlib,labs,query,tensor}`, no `*-gpu`): 919 tests,
+  916 pass, 0 fail, 3 skipped, 3 min 15 s (`scripts/03-suites.out.txt`).
+- `npm run build` then the baselines check: `no differences` in 65 s (`scripts/04-baselines.out.txt`).
+- Added the third soundness condition (order-sensitive blocks) to the design note, and wrote `reference/02-report.md`.
+
+### What didn't work
+My first suites command passed a zsh variable holding 133 paths as one argument (`Could not find 'tests/...`: zsh
+does not split unquoted parameters). Rerun through `xargs node --test < files.txt`.
+
+### What I learned
+The suites take about 3 minutes on this machine with five other agents running.
+
+### What warrants a second pair of eyes
+The report's findings 2-4 propose framework and Q0 changes; none is made here.
+
+### Code review instructions
+`reference/02-report.md`, then the design note, then `src/query/` and `tests/query/`.
