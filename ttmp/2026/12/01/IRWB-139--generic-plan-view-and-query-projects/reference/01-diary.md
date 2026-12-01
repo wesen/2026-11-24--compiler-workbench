@@ -166,3 +166,25 @@ Six tests now cover the projection, certificate, trace, second domain and projec
 **What warrants a second pair of eyes** — Per-suite pass and skip totals and the independent Typed/Tix oracle.
 
 **Code review instructions** — Start with tests/workbench/query.test.mjs, then run the ticket’s scripts/02-acceptance.sh from the repository root.
+
+## Step 6 — Run the site and acceptance gates
+
+The seven CPU suites and the oracle completed. Chromium opened the built star project. Commit 3da2bfb contains the working implementation and the six new tests.
+
+**Prompt Context** — Step 1, bundle measurements and post-merge review instructions.
+
+**What I did** — Ran the acceptance script in a private tmux session, inspected each suite log, served the site on loopback and checked the hash route with Chromium. Ran the final workbench suite after registering an empty starter for new SQL files and hiding absent sample and comparison selectors. Stopped the exact site-server PID after the check.
+
+**Why** — Checking the built site catches registration and bundling mistakes that a Node projection test cannot exercise.
+
+**What worked** — Headless Chromium found the physical tree, sample panel, six revisions, the coast_formats option and certificate. All 1,059 eligible tests passed, with three opt-in skips. The single post-build oracle printed “no differences”. Final app.js measured 3,867,823 bytes. The independent census found 393 declarations and 202 public names again.
+
+**What didn't work** — The sandboxed command `chromium-browser --headless --disable-gpu --disable-background-networking --no-first-run --user-data-dir=/tmp/irwb139-plan-check --dump-dom 'http://127.0.0.1:19139/#project-query-star'` returned “internal error, please report: running \"chromium\" failed: cannot track application process”. The approved retry loaded the local site. `npm run format:check` reported “[warn] Code style issues found in 3 files. Run Prettier with --write to fix.” Those files were src/framework/core/data.ts, src/framework/ir/store.ts and src/typed/candela-render.ts. Prettier passes on the touched TypeScript and new test.
+
+**What I learned** — The final example has one row, a/3. The physical implementation of each coast_formats logical join keeps the corresponding entity id across the chain.
+
+**What was tricky** — The estimate chooser ranks the entire module. The displayed sample is scoped to the selected query.
+
+**What warrants a second pair of eyes** — Post-merge browser review of the highlights in both directions, narrow layout and editable source flow.
+
+**Code review instructions** — Follow reference/02-report.md for the browser steps, expected costs, per-test coverage and full suite counts. The report links the oracle and final suite logs.
