@@ -112,6 +112,7 @@ No existing test was changed.
 
   No failures.
 - `npm run check` is clean; `node tools/build-site.mjs` builds; Prettier is clean on the changed source files.
+- `npm run format:check` warns on three files this lane did not touch (`src/framework/core/data.ts`, `src/framework/ir/store.ts`, `src/typed/candela-render.ts`). They were already unformatted at the base commit `c8bcaaf`, and this lane changed no file there.
 - **Sizes:**
   - framework declarations 383 → 393;
   - public barrel 192 → 192;
