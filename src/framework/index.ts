@@ -210,6 +210,7 @@ export type { TransformationResult } from './passes/transformation.js';
 
 // ./relation.js
 export { exact } from './relation.js';
+export { within } from './relation.js';
 export { relationOf } from './relation.js';
 
 // ./strategy/builders.js
