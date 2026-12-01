@@ -6,4 +6,5 @@ export * from './editing.js';
 export * from './serialization.js';
 export * from './interpreter.js';
 export * from './chain.js';
+export { decide, type Decision } from './choose.js';
 export * from './leaves.js';
