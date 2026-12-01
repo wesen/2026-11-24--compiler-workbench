@@ -246,4 +246,9 @@ test('E6 (5B-3): the leaf passes the origin as a field and leaves `inputs` to th
   assert.equal(seen.length, 1);
   assert.equal(seen[0].origin, origin, 'the check sees the leaf option origin');
   assert.deepEqual(seen[0].inputs, {}, 'no origin in the application inputs unless the caller put it there');
+  // the plan node keeps the runner's record of the application, next to the host's result
+  assert.deepEqual(
+    exec.records.flatMap(r => r.evidence).find(e => e.label === 'pass')?.data,
+    { pass: 'test.cse-native', changed: true, edits: 2, revision: exec.value.revision },
+  );
 });
