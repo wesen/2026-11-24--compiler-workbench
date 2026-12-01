@@ -93,3 +93,123 @@ The cross-lane barrel policy and the exact-cost convention at zero should be rev
 ### Code review instructions
 
 Read the design note, T7 sections 6.4 and 7.2, and the existing importer census. Run the baseline census command above to reproduce the starting numbers.
+
+## Step 2. Commit the design before source edits
+
+I recorded the numerical contract, its alternatives and the supported input domain. The design commit is `9eb3914`.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+I checked the published null table against the guide and committed the ticket scaffolding and design with `git commit -m 'IRWB-125: Design measured comparison evidence'`.
+
+### Why
+
+Recording the intended rank and boundary conventions first makes it possible to review the implementation against a fixed design.
+
+### What worked
+
+The published tail table rounds the four-by-four U=0 entry to 0.014 and the five-by-five U=2 entry to 0.016, consistent with the guide's exact fractions.
+
+### What didn't work
+
+Sandboxed `git add "$t"` and `git commit -m 'IRWB-125: Design measured comparison evidence'` both returned `fatal: Unable to create '<repository>/.git/worktrees/r7-7a-sm-irwb-125/index.lock': Read-only file system`. Staging and committing succeeded under escalation.
+
+### What I learned
+
+The normal tail only needs evaluation at discrete candidate ranks. It can be inverted by an integer binary search with no numerical stopping tolerance.
+
+### What was tricky
+
+Confidence is the achieved two-sided coverage from the chosen rank, which can exceed the requested confidence with an exact discrete distribution.
+
+### What warrants a second pair of eyes
+
+Check the continuity correction's half-rank and the orientation of the two bounds.
+
+### Code review instructions
+
+Review the design note in `9eb3914` and Table I of Mann and Whitney (1947).
+
+## Step 3. Implement the rank interval and the evidence producers
+
+I added the four functions and the check sub-barrel entry. Both comparison functions emit existing framework evidence. The rank calculation is private to this module.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Implemented the memoized bigint recurrence, tie counts and variance, continuity-corrected normal rank, log-scale midpoint, and exact and sampled verdicts in `src/framework/check/compare.ts`. The TypeScript build also exercised bigint literals, the typed cache and relative module imports with the existing compiler settings.
+
+### Why
+
+A frequency for each rank makes the exact tail reproducible. Bigint preserves integer frequencies at the 30-by-30 boundary. Returning the original ratio at each selected endpoint avoids an extra log/exponential round trip at the decision boundary.
+
+### What worked
+
+`npm run build` passed. The functions are usable through `dist/framework/check/index.js`.
+
+### What didn't work
+
+The first `node tests/framework/c7-compare.test.mjs` run passed eight tests and flagged two fixture arithmetic errors. The Moses test got `1.5 !== 1.6`, and the normal test got `'0.9502' !== '0.9507'`. The sorted fixture has 6/4 at rank 3. For the normal fixture, the per-rank continuity correction yields z=1.9475778726318784 at rank 345, which is too small for 95% coverage. Rank 344 gives about 95.02% coverage. I corrected those expectations and kept the rank assertions.
+
+### What I learned
+
+Repeated pairwise ratios are possible even when the pooled timings are all distinct. The ties that select the normal approximation are repeated observation ranks.
+
+### What was tricky
+
+A cost ratio may overflow even when both inputs are finite. The midpoint uses the log shifts so intermediate ratio overflow does not create an indeterminate geometric mean.
+
+### What warrants a second pair of eyes
+
+Compare the shared-key point interval and exact strict comparison to the incumbent laws in T7 sections 6.3 and 6.4.
+
+### Code review instructions
+
+Review `uCounts`, `exactRank`, `normalRank` and `hodgesLehmann` in order, then review both evidence producers against `check/evidence.ts`. Run `npm run build` and the comparison test file.
+
+## Step 4. Replay Probe 02 with the library
+
+The 126 cells reproduce the original simulation's samples. The decision agrees to the original table's rounding precision away from the margin. The difference at exactly the margin is reproducible.
+
+### Prompt Context
+
+See Step 1.
+
+### What I did
+
+Wrote and ran `node "$t/scripts/01-separation.mjs" > "$t/scripts/01-separation.out.jsonl"`. The script uses the original seed, draw order, 2,000 trials per cell, measured pools, effect grid, 1% margin and 95% confidence. It reads the original MW column for context and recomputes the HL decision with the library.
+
+### Why
+
+Replaying the same draws distinguishes an implementation difference from Monte Carlo variation across independent simulations.
+
+### What worked
+
+The 105 cells away from effect 1% agreed within 0.05 percentage points (one trial at the displayed precision). At the 1% effect, the largest change was the 20-sample matmul cell, 3.5% to 6.0%. In that cell all 2,000 draws contained pooled ties and 100 interval lower bounds landed exactly on the margin. None of the three-sample cells held.
+
+### What didn't work
+
+The first run of `node "$t/scripts/01-separation.mjs"` failed with `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/ttmp/dist/framework/check/index.js'`. The relative import was one directory short. With six parent components it resolves to the build output. The replay also shows that the requested agreement within simulation error does not extend to the boundary cell.
+
+### What I learned
+
+Probe 02 uses an untied rank interval for HL throughout and an exclusive comparison of subtracted log costs with the log margin. The implementation uses the specified tied-sample approximation and compares the ratio inclusively. The agreement away from the margin confirms those convention differences are localized on this corpus.
+
+### What was tricky
+
+The old table rounds probabilities to three decimals. A delta of 0.0005 cannot distinguish an actual one-trial change from presentation rounding.
+
+### What warrants a second pair of eyes
+
+The tied and inclusive boundary is worth reviewing before setting a production policy for very noisy or heavily quantized costs. The reported trial frequencies apply to these resampled pools.
+
+### Code review instructions
+
+Build, rerun the CPU replay and inspect the entries where `effect` is 0.01 beside the recorded guide output. The old measurements and reference are read-only.
