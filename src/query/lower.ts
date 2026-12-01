@@ -13,6 +13,7 @@ import {
 import { resultInvariant, type Mode, type QueryApplication } from './contract.js';
 import { boundedColumns } from './evaluate.js';
 import { LogicalIR, logicalAdapter } from './ir.js';
+import { physicalChoice } from './planner.js';
 import type { Catalog, Expr, LogicalModule, LogicalNode, Query } from './model.js';
 import {
   PhysicalIR,
@@ -40,7 +41,7 @@ type Join = Extract<LogicalNode, { op: 'join' }>;
 function conjuncts(e: Expr): Expr[] {
   return e.kind === 'and' ? e.args.flatMap(conjuncts) : [e];
 }
-function splitJoin(n: Join, types: Types): { keys: JoinKeys; residual?: Expr } {
+export function splitJoin(n: Join, types: Types): { keys: JoinKeys; residual?: Expr } {
   const keys: [Expr, Expr][] = [],
     rest: Expr[] = [];
   const left = types.get(n.left)!,
@@ -65,7 +66,7 @@ function splitJoin(n: Join, types: Types): { keys: JoinKeys; residual?: Expr } {
   };
 }
 
-function floatSum(
+export function floatSum(
   n: Extract<LogicalNode, { op: 'aggregate' }> | Extract<PhysicalNode, { aggs: unknown }>,
   types: Types,
 ) {
@@ -75,7 +76,7 @@ function floatSum(
 }
 
 /** If a later operator consumes a rounded value, use exact grouping to keep its decision exact. */
-function observesRunning(q: Query<LogicalNode>, catalog: Catalog, types: Types): boolean {
+export function observesRunning(q: Query<LogicalNode>, catalog: Catalog, types: Types): boolean {
   for (const n of Object.values(q.nodes)) {
     if (!('input' in n) || n.op === 'sort' || n.op === 'limit') continue;
     const bounded = boundedColumns({ ...q, root: n.input }, catalog);
@@ -108,6 +109,9 @@ function fixed(m: LogicalModule, rule: boolean): PhysicalChoice {
   );
 }
 export const fixedPlanners: Planners = { naive: m => fixed(m, false), rule: m => fixed(m, true) };
+/** The fixed planners and `cost`, the operators by the cost table (IRWB-135, `planner.ts`). */
+export const planners: Planners = { ...fixedPlanners, cost: m => physicalChoice(m) };
+const defaultPlanners = planners;
 
 function invalid(m: LogicalModule, choice: PhysicalChoice): string | undefined {
   if (!choice || typeof choice !== 'object') return 'missing physical choice';
@@ -148,7 +152,7 @@ function modeFor(m: LogicalModule, choice: PhysicalChoice): Mode {
     : 'exact';
 }
 
-function materialize(
+export function materialize(
   m: LogicalModule,
   choice: PhysicalChoice,
   planner: string,
@@ -260,7 +264,7 @@ const lowerAgrees: Check<QueryApplication> = byParts(
   'query',
 );
 
-export function lower(mode: Mode, planners: Planners = fixedPlanners) {
+export function lower(mode: Mode, planners: Planners = defaultPlanners) {
   return transformation<LogicalModule, PhysicalModule, {}, { planner: string }>({
     id: 'query.lower',
     version: '1',
@@ -294,7 +298,7 @@ export function lower(mode: Mode, planners: Planners = fixedPlanners) {
 }
 
 /** Construct a step for this input. The pass recomputes and validates the named deterministic choice on application. */
-export function lowerStep(m: LogicalModule, planner: string, planners: Planners = fixedPlanners) {
+export function lowerStep(m: LogicalModule, planner: string, planners: Planners = defaultPlanners) {
   const plan = Object.hasOwn(planners, planner) ? planners[planner](m) : undefined;
   const mode = plan && !invalid(m, plan) ? modeFor(m, plan) : 'exact';
   return step(lower(mode, planners), { params: { planner } });
