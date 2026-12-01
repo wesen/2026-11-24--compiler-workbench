@@ -32,9 +32,11 @@ export const within = (observe: string, bound: string): Relation => ({
 
 /**
  * The relation established from the origin to the step's output, given the one established to its input
- * (`soFar`) and the step's own. Undefined when the two observe different things.
+ * (`soFar`) and the step's own. Undefined across observations or for an unknown kind.
  */
 export function composeRelation(soFar: Relation, step: Relation): Relation | undefined {
+  if (soFar.kind !== 'exact' && soFar.kind !== 'within') return undefined;
+  if (step.kind !== 'exact' && step.kind !== 'within') return undefined;
   if (soFar.observe !== step.observe) return undefined;
   // a later `within` is a claim about the origin and the new revision: it does not need the earlier relation
   if (step.kind === 'within') return step;

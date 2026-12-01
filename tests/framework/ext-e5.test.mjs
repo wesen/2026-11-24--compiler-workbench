@@ -136,3 +136,60 @@ test('declared case inputs partition both the baseline outcomes and the subject 
   assert.equal(runDifferential(spec, inputs).agree, 1);
   assert.equal(generations, 2);
 });
+
+const tallySpec = {
+  id: 'test.tally-bytes',
+  version: '1',
+  baseline: 'origin',
+  subject: 'candidate',
+  count: 2,
+  cases: () => [0, 1],
+  run: (side, _value, kase) => (side === 'baseline' ? kase : kase + 1),
+  compare: (a, b) => a === b,
+};
+
+test('E5: exhaustive agreement is proved only when every case agrees', () => {
+  const domain = 'integers from 0 through 1';
+  const spec = { ...tallySpec, compare: () => true, exhaustive: { domain } };
+  const complete = runDifferential(spec, {});
+  assert.equal(complete.verdict, 'holds');
+  assert.equal(complete.strength, 'proved');
+  assert.deepEqual(complete.premises, [domain]);
+  assert.deepEqual(complete.counts, { unit: 'case', holds: 2, fails: 0, unknown: 0 });
+
+  const partial = runDifferential({ ...spec, inconclusive: v => v === 0 }, {});
+  assert.equal(partial.verdict, 'holds');
+  assert.equal(partial.strength, 'sampled');
+  assert.deepEqual(partial.premises, []);
+  assert.equal(partial.counts.unknown, 1);
+
+  const disagreement = runDifferential({ ...tallySpec, exhaustive: { domain } }, {});
+  assert.equal(disagreement.verdict, 'fails');
+  assert.equal(disagreement.strength, 'sampled');
+});
+
+test('E5: a sound disagreement is proved and keeps its witness even with a zero list cap', () => {
+  const spec = { ...tallySpec, soundCompare: true, describeCase: n => ({ input: n }) };
+  for (const maxCounterexamples of [0, 1]) {
+    const evidence = runDifferential({ ...spec, maxCounterexamples }, {});
+    assert.equal(evidence.verdict, 'fails');
+    assert.equal(evidence.strength, 'proved');
+    assert.deepEqual(evidence.witness, { case: { input: 0 }, reason: 'outcomes differ' });
+    assert.equal(evidence.counterexamples.length, maxCounterexamples);
+  }
+
+  const agreement = runDifferential({ ...spec, compare: () => true }, {});
+  assert.equal(agreement.verdict, 'holds');
+  assert.equal(agreement.strength, 'sampled');
+});
+
+test('E5: omitted strength options preserve the serialized tally bytes', () => {
+  // Captured before the tally change by IRWB-128's scripts/01-legacy-tallies.mjs.
+  const legacy = [
+    '{"method":"sampled","invariant":"test.tally-bytes","seed":1,"total":2,"agree":1,"disagree":0,"inconclusive":1,"status":"agree","counterexamples":[],"claim":"test.tally-bytes","verdict":"holds","strength":"sampled","premises":[],"counts":{"unit":"case","holds":1,"fails":0,"unknown":1},"reason":"1/2 sampled cases agree (1 inconclusive)"}',
+    '{"method":"sampled","invariant":"test.tally-bytes","seed":1,"total":2,"agree":0,"disagree":2,"inconclusive":0,"status":"disagree","counterexamples":[{"case":0,"reason":"outcomes differ"},{"case":1,"reason":"outcomes differ"}],"claim":"test.tally-bytes","verdict":"fails","strength":"sampled","premises":[],"counts":{"unit":"case","holds":0,"fails":2,"unknown":0},"witness":{"case":0,"reason":"outcomes differ"},"reason":"2/2 sampled cases disagree"}',
+    '{"method":"sampled","invariant":"test.tally-bytes","seed":1,"total":2,"agree":0,"disagree":0,"inconclusive":2,"status":"inconclusive","counterexamples":[],"claim":"test.tally-bytes","verdict":"unknown","strength":"sampled","premises":[],"counts":{"unit":"case","holds":0,"fails":0,"unknown":2},"reason":"no decided case among 2 (all inconclusive)"}',
+  ];
+  const cases = [{ compare: () => true, inconclusive: v => v === 0 }, {}, { inconclusive: () => true }];
+  assert.deepEqual(cases.map(spec => JSON.stringify(runDifferential({ ...tallySpec, ...spec }, {}))), legacy);
+});
