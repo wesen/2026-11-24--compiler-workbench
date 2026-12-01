@@ -95,7 +95,12 @@ correspondence comes from the manifest rather than from the schedule chain.
 - **Defaults inside a plan are today's strategy:** `fusion: 'rule'`, `loops: 'rule'`, `warps: 'rule'` when the
   strategy is split and `'none'` when it is not (today `schedulePlan` runs no warp pass), `split` = the lowering's
   `split`. So `{ fusion: 'rule', loops: 'rule', warps: 'rule' }` is today's split schedule and
-  `{ fusion: 'rule', loops: 'rule' }` is today's fused schedule; an absent plan is today's call, byte for byte.
+  `{ fusion: 'rule', loops: 'rule' }` is today's fused schedule; an absent plan is today's call, byte for byte. A
+  `warps` given explicitly runs (or skips) the warp decision whatever the strategy: that is what makes the field a
+  knob, and its consequence is that after `split-sum` a program's reductions are split ones, so an explicit
+  `warps: 'rule'` on the plain strategy prints warp lanes today's plain strategy never asks for (the same source as
+  the split strategy's plan, whose loops and fusion happen to agree on such a program). The test states both: the
+  brief's plan is today's source on every corpus program *as written*, and is a different unit after `split-sum`.
 - **The memo stays, keyed by the plan (T7-10: `canonical([fn, plan])`).** Measured, `scripts/01-schedule-cost.mjs`:
   one schedule without the memo costs 0.47–12.1 ms per corpus function (median 2.43 ms over 24 lowerings, 12
   programs × functions × fusion × strategy, in the quietest of three rounds); a memo hit costs 0.02–0.05 ms. That
@@ -123,6 +128,9 @@ correspondence comes from the manifest rather than from the schedule chain.
 
 - 7C-2: the schedule as a chain term (`bind`), which deletes `schedulePlan`, `splitSchedulePlan`, the registry, the
   decision algorithms and `Scheduled.execution`; `scheduleWithPlan` is what it replaces.
+- Warp lanes for a program the plain strategy lowers: today no plain lowering asks for them, and only an explicit
+  `warps: 'rule'` in a plan does. Whether the plain strategy should run the warp decision at all (its source would
+  change for split programs, so it is a baselines question) is not this lane's to decide.
 - 7T: the autotuner that proposes plans and measures units; 7K: per-kernel timing (decision T7-4 (a): not this
   round).
 - The memo is unbounded, and keying it by the plan makes that worse (each tried plan is an entry). A bounded cache
