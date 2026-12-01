@@ -97,3 +97,7 @@ The guide writer finished in 28 minutes (its diary: `reference/02-guide-writer-d
 | 4 | acceptance and census |
 
 Wave 0 starts now: none of D1–D10 blocks it, and IRWB-122's guide is still being written.
+
+## Step 3: the `choose` interface reconciled with IRWB-122
+
+IRWB-122's guide arrived (its diary, step 2, has the full reconciliation). Of Q1's requirements I1–I10, T7's §6.9 meets I2, I4, I6, I7, I8 and I10 as written. I3 (each refused alternative's evidence in the record), I1 (`runSync` with an exact cost), I9 (`bind` records its value) and D9 (relation validation in `step()`) go to lane 7B. On I5 T7's design stands: a choice's certificate carries the chosen alternative's relation, with each alternative's relation in the record. Q1's alternatives are bag-equal plans under one observation, so nothing in Q1 changes. Q-F builds against `choose`, `exactCost`, `bind` and `ChoiceRecord` as named in IRWB-122 §6.11. Q1's wave 1 runs in the same round wave as T7's wave 1 (table in IRWB-122 step 2).
