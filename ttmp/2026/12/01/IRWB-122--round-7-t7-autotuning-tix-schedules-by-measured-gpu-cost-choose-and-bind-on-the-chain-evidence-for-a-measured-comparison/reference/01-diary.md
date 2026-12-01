@@ -320,3 +320,60 @@ Score at 966835f: all suites pass (tensor 121), baselines no differences. Merged
   - the acceptance script at full corpus shapes, run by me with the GPU to itself;
   - the census of all findings collected this round, then cleanup;
   - the vault report.
+
+## Step 7: the autotuner's acceptance at full corpus shapes (guide section 9): two splits chosen, fusion never beaten
+
+I ran 7T's acceptance script (`IRWB-137/scripts/03-acceptance.mjs`) at the corpus's full shapes on all five programs, with the GPU to myself. Q-W was running at the same time, but its work is CPU only and the timings are taken on bling.
+
+Command:
+```
+node ttmp/2026/12/01/IRWB-137--*/scripts/03-acceptance.mjs --store <this ticket>/various/06-acceptance-full/store
+```
+
+It took 29 min 0 s in all. Output is in `various/06-acceptance-full/acceptance.out.txt`; the store, with `acceptance.json`, is 124 KB.
+
+Device: NVIDIA GB10, driver 580.178.04, nvcc 13.0, `-O3 -arch=sm_121`.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** the round's measured claim: does the autotuner find faster checked schedules at the shapes the guide's probes used, and is it never slower?
+**Inferred user intent:** a measured comparison with evidence, not an anecdote.
+
+### Results
+| Program | Run | Chosen | Fresh 15+15 session, chosen/default (95% interval of default's speedup) | Item 4: words at full size |
+|---|---:|---|---|---|
+| softmax `x [4096,1024]` | 367 s | default | — | not a split program |
+| layernorm `x [4096,1024]` | 671 s | `default+mean=8` | 0.915 (0.855–0.980) | 4,194,304 elements equal to the scalar lowering |
+| attention `q,k,v [1024,64]` | 190 s | `default+out=256` | 0.909 (0.901–0.910) | 65,536 elements equal |
+| mlp `x [1024,256]` | 98 s | default | — | not a split program |
+| matmul `a,b [512,512]` | 36 s | default | — | not a split program |
+
+All five pass items 1, 2 and 5:
+- every alternative was checked before it was measured, and none was refused;
+- "default faster than chosen" `fails` in a fresh session wherever the autotuner switched, and every switch rests on a `holds` comparison;
+- replaying the records gives the same choices and comparisons, and a second run on the same store took no new sample (12.9–68.5 s, spent on re-checking; census item F6).
+
+Item 3 holds: the autotuner left the default on layernorm and attention, the two programs where probe 03 had found faster splits.
+
+### What the stages found
+**Stage S (fusion) never left the default at full shapes.** The nearest alternatives were:
+- softmax: `p:m,e|s,y` at 0.482 against 0.386 ms;
+- layernorm: `p:mean|centered,variance,y` at 0.243 against 0.175;
+- attention: `p:score|shift,e,z,weight,out` at 0.194 against 0.184;
+- mlp: `unfused+tiled` at 0.250 against 0.218. The partition `p:h|g,y`, 15% faster at 7T's reduced shape (`x [256,64]`), takes 0.431 ms here: twice as slow.
+- matmul: `unfused+tiled` was identical to the default, 0.0459 ms.
+
+So the guide's finding 16 ("the default greedy fusion was never beaten") holds at full shapes, and 7T's counterexample is a property of small shapes. The fusion rule is a good default at the corpus's sizes and not at all sizes, so a shape-aware rule or a tuned choice per shape is worth something.
+
+**Stage W (split widths)** found the gains:
+- layernorm `mean=8`: 0.1416 against 0.1725 ms, `holds` at the first look;
+- attention `out=256`: 0.1652 against 0.1837, `holds` at the first look.
+
+Probe 03 had found layernorm's *variance* split 18% faster. After the mean split was taken, the variance split's medians were still about 10% lower (0.1396 against 0.1559), but its comparison stayed `unknown` through all three looks; at 2% margin and alpha 0.05 the run-to-run spread is too wide to decide with fifteen samples. The guide's ratios were 0.82 (layernorm) and 0.89 (attention); the fresh sessions measured 0.915 and 0.909. Attention reproduces the probe; layernorm's gain is half the probe's, because the second split was not decided.
+
+### What I learned
+- An autotuner's verdict depends on the shape it is run at: reduced shapes are fine for testing the machinery and wrong for drawing conclusions about the fusion rule.
+- The sequential test is conservative by design: it left a probably real 10% on the table rather than switch on `unknown`. This is the behaviour guide 6.4 asked for (never slower beyond noise), and it is the cost of that guarantee.
+
+### What should be done next
+Wave 5: the census and cleanup, then the vault report.
