@@ -1,0 +1,5 @@
+step      {"status":"unchanged","outcomeEv":["rename","holds","declared"],"certEv":["chain","holds","proved",[]]}
+seq(step) {"status":"unchanged","outcomeEv":["chain","holds","proved"],"certEv":["chain","holds","proved",[]]}
+choose    {"status":"unchanged","outcomeEv":["chain","holds","proved"],"certEv":["chain","holds","proved",[]]}
+seq(choose, step) {"status":"accepted","outcomeEv":["chain","holds","declared"],"certEv":["chain","holds","declared",["rename"]]}
+seq(step, step)   {"status":"accepted","outcomeEv":["chain","holds","declared"],"certEv":["chain","holds","declared",["rename"]]}

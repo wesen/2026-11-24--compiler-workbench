@@ -1,0 +1,333 @@
+✖ L1 singleton preserves the complete selected claim or refusal without observing (72.103527ms)
+✔ L2 sampled challenger needs a holds beyond the margin (32.425396ms)
+✖ L3 identical results share observations and keep the first name (4.484547ms)
+✔ L4 swapping tied alternatives swaps the winner (3.742502ms)
+✔ L5 deterministic prefix factors with its reports, relation and correspondence (11.192238ms)
+✖ L6 nested exact minima flatten with stable ties and postorder choice records (8.708699ms)
+✖ L7 both modes check alternatives before costing and publish only the selected path (8.173796ms)
+✔ L8 replay from a populated session preserves every look and needs no sampler (4.544558ms)
+✖ all refusal kinds carry evidence and stay out of the observed set (4.787748ms)
+✖ pending and owed return the incumbent pending outcome without observation (1.858388ms)
+✔ certificates omit unused choices and concatenate adjacent choices (4.20718ms)
+✔ bind snapshots the decided plan from the current artifact and keeps eligibility (5.134226ms)
+✔ step rejects unknown relation kinds just as transformation does (0.483298ms)
+✖ runSync rejects a sampled cost even when the sampler is synchronous or unnecessary (0.96036ms)
+✖ speculation commits only winning contract records, after fused spanning checks (2.540319ms)
+✖ a chosen sequence preserves its spanning obligations and a refused prefix preserves its links (2.645704ms)
+✖ choice checks the saved store generation after an ABA during costing (2.361205ms)
+✔ sampled unknown spends three looks without putting speed in meaning evidence (2.898153ms)
+✖ replay retains earlier evidence inputs when a fresh cost replaces a look (3.009107ms)
+✖ cross-lineage selection captures the destination head before measuring (3.190508ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 8
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 572.455041
+
+✖ failing tests:
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:89:1
+✖ L1 singleton preserves the complete selected claim or refusal without observing (72.103527ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   claim: 'chain',
+  +   method: 'all',
+  +   parts: [
+  +     {
+  +       claim: 'rename',
+  +       method: 'declared',
+  +       premises: [],
+  +       reason: 'no obligation: the producer declares it',
+  +       strength: 'declared',
+  +       verdict: 'holds'
+  +     }
+  +   ],
+  -   claim: 'rename',
+  -   method: 'declared',
+      premises: [],
+  -   reason: 'no obligation: the producer declares it',
+      strength: 'declared',
+      verdict: 'holds'
+    }
+  
+      at equivalent (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:64:10)
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:98:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { claim: 'chain', verdict: 'holds', strength: 'declared', method: 'all', premises: [], parts: [ [Object] ] },
+    expected: { claim: 'rename', verdict: 'holds', strength: 'declared', method: 'declared', premises: [], reason: 'no obligation: the producer declares it' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:126:1
+✖ L3 identical results share observations and keep the first name (4.484547ms)
+  TypeError: Cannot read properties of undefined (reading 'verdict')
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:140:33)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:180:1
+✖ L6 nested exact minima flatten with stable ties and postorder choice records (8.708699ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '68480c92376783b7772de976ae39b479a0b35ca47e9855a069747440bad96137'
+  - 'b8e2483941570bea2f1ba005834f9a2d03b0aabe36af6ac2b58b745877789815'
+  
+      at equivalent (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:63:10)
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:185:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '68480c92376783b7772de976ae39b479a0b35ca47e9855a069747440bad96137',
+    expected: 'b8e2483941570bea2f1ba005834f9a2d03b0aabe36af6ac2b58b745877789815',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:198:1
+✖ L7 both modes check alternatives before costing and publish only the selected path (8.173796ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'x',
+      'prefix',
+  +   'intermediate',
+      '1',
+      'suffix'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:233:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'x', 'prefix', 'intermediate', '1', 'suffix' ],
+    expected: [ 'x', 'prefix', '1', 'suffix' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:276:1
+✖ all refusal kinds carry evidence and stay out of the observed set (4.787748ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   claim: 'rename',
+  +   method: 'all',
+  +   parts: [
+  +     {
+  +       claim: 'wrong',
+  +       method: 'fixture',
+  +       premises: [],
+  +       reason: 'wrong',
+  +       strength: 'proved',
+  +       verdict: 'fails'
+  +     }
+  +   ],
+  -   claim: 'wrong',
+  -   method: 'fixture',
+      premises: [],
+      reason: 'wrong',
+      strength: 'proved',
+      verdict: 'fails'
+    }
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:301:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { claim: 'rename', verdict: 'fails', strength: 'proved', method: 'all', premises: [], parts: [ [Object] ], reason: 'wrong' },
+    expected: { claim: 'wrong', verdict: 'fails', strength: 'proved', method: 'fixture', premises: [], reason: 'wrong' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:309:1
+✖ pending and owed return the incumbent pending outcome without observation (1.858388ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   claim: 'chain',
+  +   method: 'all',
+  +   parts: [
+  +     {
+  +       claim: 'rename',
+  +       method: 'declared',
+  +       premises: [],
+  +       reason: 'owed: inspect',
+  +       strength: 'declared',
+  +       verdict: 'unknown'
+  +     }
+  +   ],
+  -   claim: 'rename',
+  -   method: 'declared',
+      premises: [],
+      reason: 'owed: inspect',
+      strength: 'declared',
+      verdict: 'unknown'
+    }
+  
+      at equivalent (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:64:10)
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:319:7)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { claim: 'chain', verdict: 'unknown', strength: 'declared', method: 'all', premises: [], parts: [ [Object] ], reason: 'owed: inspect' },
+    expected: { claim: 'rename', verdict: 'unknown', strength: 'declared', method: 'declared', premises: [], reason: 'owed: inspect' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:372:1
+✖ runSync rejects a sampled cost even when the sampler is synchronous or unnecessary (0.96036ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:378:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /asynchronous driver/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:384:1
+✖ speculation commits only winning contract records, after fused spanning checks (2.540319ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'checked 2',
+  +   'committed 2',
+      'checked 1',
+  +   'committed 1',
+  +   'checked 1',
+  +   'committed 1'
+    ]
+  
+      at Object.run (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:414:16)
+      at dischargeChecks (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/review-7b-x/dist/framework/passes/transformation.js:407:35)
+      at dischargeChecks.next (<anonymous>)
+      at runChain (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/review-7b-x/dist/framework/strategy/chain.js:474:40)
+      at runChain.next (<anonymous>)
+      at driveSync (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/review-7b-x/dist/framework/core/steps.js:57:22)
+      at runSync (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/review-7b-x/dist/framework/strategy/chain.js:527:12)
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:419:15)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'checked 2', 'committed 2', 'checked 1', 'committed 1', 'checked 1', 'committed 1' ],
+    expected: [ 'checked 2', 'checked 1' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:429:1
+✖ a chosen sequence preserves its spanning obligations and a refused prefix preserves its links (2.645704ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  -   'span',
+      'suffix'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:439:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'suffix' ],
+    expected: [ 'span', 'suffix' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:451:1
+✖ choice checks the saved store generation after an ABA during costing (2.361205ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:464:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Stale edit/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:495:1
+✖ replay retains earlier evidence inputs when a fresh cost replaces a look (3.009107ms)
+  TypeError: Cannot read properties of undefined (reading 'map')
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:514:20)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:524:1
+✖ cross-lineage selection captures the destination head before measuring (3.190508ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'x',
+  +   '1'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/04-y-tests-on-x.test.mjs:555:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'x', '1' ],
+    expected: [ 'x' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

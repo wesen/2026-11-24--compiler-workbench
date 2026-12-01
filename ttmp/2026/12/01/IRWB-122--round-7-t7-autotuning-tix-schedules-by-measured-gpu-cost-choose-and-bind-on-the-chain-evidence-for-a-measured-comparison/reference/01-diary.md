@@ -157,3 +157,60 @@ Framework declarations 369 → 383 (7A +5, 7M +9); barrel 192; `src/query` 2,424
 | 7B `choose` and `bind` | IRWB-131-A, -B | Opus; Codex Astra medium; blind review. The brief carries the five reconciled points. |
 | Q-D rules and passes | IRWB-132 | Opus |
 | Q-E1 physical IR, executor, lowering | IRWB-133 | Codex Astra medium; owns `observe.ts` and `contract.ts` this wave for the physical case |
+
+## Step 4: wave 2 merged (7B by blind review, Q-D, Q-E1); a private address in a pushed log, redacted; wave 3a
+
+### The leak first
+The wave 1 commit (`c8bcaaf`) included a Codex cell's log (`IRWB-039/various/kit/r7-qfw-sm/logs/IRWB-128.log`). The log had captured `git log` output with an `Author:` line holding the user's address. The secret scan matched it (count 1), but my command printed the count and pushed in the same step. The same address is the author of every commit in the repository, so nothing new became public. I redacted it forward (`3bd7e4c`, scan 0, pushed) and did not rewrite history. **Rule from here, saved to memory:** the scan is its own step, and the push happens only when it prints 0.
+
+### Wave 2
+All four cells finished in one run. Scores against `r7w2-base` (`IRWB-039/various/kit/r7w2-score.log`): all clean, every suite, baselines no differences.
+
+**7B, blind review** (`scripts/review-7b/`; X = IRWB-131-A Opus, Y = IRWB-131-B Astra; the reviewer did not see the key). Both passed their own tests; with no `choose` in a term both equal `r7w2-base` on 91 of 91 cases. **The reviewer recommended Y with six ports from X.** X re-runs the winner with the store to publish it, and that breaks things the clients rely on:
+- a winner containing a fresh sampled `choose` faults (D1);
+- a rejected fused chain leaves revisions in the store (D2);
+- losers' held records are committed (D3);
+- a fresh cost's record cannot be replayed (D4).
+
+Y's defects are local:
+- pending with a refused incumbent (D5);
+- fused mode measuring before the prefix is discharged (D6);
+- an explicit margin on an exact cost ignored;
+- duplicate names accepted;
+- `incumbent` naming a refused alternative;
+- `bind` accepting a `params` it ignores.
+
+Cross-running the tests: X's tests on Y 12/15, Y's on X 12/20, after the adaptations and neutralizing the open choices. **Decision:** merge Y; a port lane 7B-P brings X's six parts. One more decision, mine: a sampled `choose` is allowed under `runSync` when `pending` is set, since nothing is measured and `cudaSource`-like printers need it. Neither cell allowed it.
+
+**Q-E1** (IRWB-133, Astra):
+- the physical IR, the executor with its work count, and `query.lower` with planners `naive` and `rule`;
+- strict errors met by evaluating overflow-capable join residuals on every pair, and INT SUM overflow judged on the exact total;
+- on a 64×64 unique-key join, work 4,224 (nested loop) against 384 (hash);
+- 19 tests.
+
+**Q-D** (IRWB-132, Opus):
+- `rules.ts` R1–R9, four passes with `rewriteInnermost`, and `rules-verify.ts` campaigns as framework differentials with `soundCompare`; `exhaustive` only for R1–R3, whose premises lift the domain;
+- six mutants refuted `fails/proved` with counterexamples;
+- 40 corpus applications proved by the normal form, and all 89 normal-form decisions cross-checked by the differential, all agreeing.
+- **It found the guide's R4 unsound** (`σ_FALSE(γ_∅(∅))`) and side conditions missing under strict errors, and added them.
+- Census items: `campaign` belongs in the framework (finding 9, `fromCampaign`); the term library lacks a context for function right-hand sides; fingerprints from `toString()` miss captured values; the reuse cache (4 entries) never replays a module's ten per-query keys.
+
+### Merge and validation
+I cherry-picked Y, Q-E1 and Q-D with no conflict. The CPU validation (`various/03-validate-r7w2-cpu.txt`) passed:
+- build, `tsc`, site;
+- suites typed 274, framework 331, workbench 35, tensor 117, stdlib 98, labs 73, query 87, with no failures;
+- baselines no differences.
+
+The GPU run waits for 7B-P, the next change to `chain.ts`. Declarations 393, barrel 193, `src/query` 5,140 lines.
+
+### Wave 3a, and the wave plan corrected
+Q-F needs Q-E2's `cost` planner, and Q-W needs Q-F. They cannot share a wave.
+
+| Wave | Lanes |
+|---|---|
+| 3a | 7B-P port (IRWB-134, Sol), Q-E2 cost and planners (IRWB-135, Opus) |
+| 3b | 7C-2 schedule as a chain term, 7T autotuner |
+| 4 | Q-F pipeline with `choose`, Q-W plan view |
+| 5 | GPU acceptance, census, cleanup |
+
+Generator `IRWB-039/scripts/52-write-briefs-r7w3a.py`, launcher `53-launch-r7w3a.sh`, base `r7w3a-base`.

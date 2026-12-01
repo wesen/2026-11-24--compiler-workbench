@@ -1,0 +1,13 @@
+build+tsc ok
+typed: pass=274 fail=0 todo=0
+framework: pass=331 fail=0 todo=0
+workbench: pass=35 fail=0 todo=0
+tensor: pass=117 fail=0 todo=0
+stdlib: pass=98 fail=0 todo=0
+labs: pass=73 fail=0 todo=0
+query: pass=87 fail=0 todo=0
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+timing: inline on attention 0.562 -> 0.724 ms per application
+site ok
+framework declarations: 393
+public barrel names: 193

@@ -119,3 +119,7 @@ Q0 (IRWB-124, Codex Terra low) finished in one run. It wrote `src/query/model.ts
 ## Step 5: wave 1 merged and validated; the literal type; wave 2
 
 Recorded in IRWB-122's diary, step 3: the two tickets' wave 1 merged together. For Q1: Q-A's parser, binder, printer and 30-query corpus; Q-B's semantics and checks; Q-FW's framework and library additions; `exactSum` moved to the stdlib; integral FLOAT literals typed in the IR. Query tests: 52, all passing. Wave 2 for Q1: Q-D (IRWB-132, Opus) and Q-E1 (IRWB-133, Astra).
+
+## Step 6: wave 2 merged (Q-D, Q-E1, with T7's `choose`); wave 3a Q-E2; Q-F and Q-W move to wave 4
+
+Details in IRWB-122's diary, step 4. For Q1: the rules and passes (Q-D, with R4's soundness fix and side conditions under strict errors) and the physical IR, executor and lowering (Q-E1) merged; 87 query tests pass. Q-E2 (IRWB-135, Opus) runs in wave 3a. Q-F and Q-W move to wave 4, because Q-F needs Q-E2's `cost` planner.
