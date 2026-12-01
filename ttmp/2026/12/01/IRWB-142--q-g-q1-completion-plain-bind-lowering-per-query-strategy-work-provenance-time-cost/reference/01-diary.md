@@ -139,3 +139,75 @@ The work cost must use the whole module's sample database (pools come from the m
 
 ### Code review instructions
 `src/framework/strategy/chain.ts` (`runParts`, the `parts` branch of `runChain`), `tests/framework/c9-claims-parts.test.mjs`; run `node --test tests/framework/c9-claims-parts.test.mjs tests/query/corpus.test.mjs`.
+
+## Step 4: items 3 and 4, the CLI and the plan view (commit cac1bd6)
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** work provenance, a sampled time cost with an async entry, and the per-query data shown everywhere.
+**Inferred user intent:** a `ChoiceRecord` says what it measured on; the same `choose` serves an estimate, counted work and measured time.
+
+### What I did
+- `src/query/index.ts`: `sample(origin)` (the database plus its provenance), `workCost` with `provenance`, `timeCost` (`sampledCost`, one execution of every query per sample, no warm-up), `optimizeQueryAsync`; `optimizeQuery` refuses `time`.
+- `tools/query.mjs`: `--cost time`, `--choice`, the async entry, the device from `os.cpus()`.
+- `src/workbench/plan.ts` `certificateData(...).parts`; `site-src/views.js` "Per part" table and part-labelled choice headings.
+- Tests: `tests/query/per-query.test.mjs` (11), one workbench test, provenance assertions in `corpus.test.mjs`.
+
+### Why
+See the design note, items 3 and 4.
+
+### What worked
+`node tools/query.mjs small.sql --cost time` printed per-query medians. The 11 new tests passed on the first run.
+
+### What didn't work
+My first suite loop under zsh passed `$files` as one argument (`Could not find 'tests/query/bind.test.mjs\ntests/…'`). I reran it under `bash -c`.
+
+### What I learned
+When two alternatives produce the same plan (the same content hash), they share one observation in the session, so `optimizer` and `syntactic` often tie exactly.
+
+### What was tricky
+The time cost's challenger is the lowest median among the non-incumbents. When `syntactic` ties `optimizer`, the comparison is a tie (`fails`), which is the correct answer.
+
+### What warrants a second pair of eyes
+Whether timing one execution per sample, with no warm-up, is the right protocol (see the measurements in step 5).
+
+### Code review instructions
+`src/query/index.ts` (`sample`, `workCost`, `timeCost`, `optimizeQueryAsync`), `tests/query/per-query.test.mjs`.
+
+## Step 5: measurements, the browser check, acceptance, the report
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** report per-query against module-level choices under every cost, then the acceptance.
+**Inferred user intent:** evidence that per-query choice matters and that the time cost decides where it should.
+
+### What I did
+- `scripts/05-per-query-vs-module.mjs`: four schemas at IRWB-138's scales, under the estimate, work and time. Per query and per module: the choices, each cost of the chosen plans, the totals, and the time comparisons' verdicts.
+- `scripts/06-time-repeat.mjs`: five time runs on star and uni.
+- Browser: `node tools/serve-site.mjs dist/site 8791` (PID 2312105, killed after the check). Playwright on `#project-query-star`: the Plan tab shows "Per part" with ten rows and "query.strategy · <query>" headings (`various/09-plan-view-star.png`). Playwright's page snapshot went to the main checkout's existing `.playwright-mcp/` directory, which is outside this worktree.
+- Suites, baselines, numbers (`scripts/07-…`, `08-…`); `reference/02-report.md`.
+
+### Why
+The brief asks for these numbers and verdicts.
+
+### What worked
+- **Work on star:** the module choice is `syntactic` (62,011); per query, 5 `optimizer` and 5 `syntactic` give 59,392.
+- **Time on star** agrees with work on all ten queries, each decided at look 1 or 2. The module-level time comparison is `unknown` at three looks.
+- **uni.department_load:** work picks `naive`; time keeps `optimizer`.
+- Five repeated time runs gave identical choices.
+- Baselines `no differences`; every suite passes.
+
+### What didn't work
+Nothing new.
+
+### What I learned
+Per-query choice also helps the measured cost. A module-level sum mixes queries that go opposite ways and does not separate; the per-query comparisons do.
+
+### What was tricky
+Comparing the module plan's time per query: I used the per-query record's median for the alternative the module chose. The two plans are identical for the same alternative, since every planner is per query.
+
+### What warrants a second pair of eyes
+The `uni.department_load` disagreement (counted work against time) is a cost-model question, not a bug.
+
+### Code review instructions
+Read `reference/02-report.md`; rerun `node ttmp/2026/12/01/IRWB-142--*/scripts/05-per-query-vs-module.mjs star` after `npm run build`.

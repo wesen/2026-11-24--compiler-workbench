@@ -1,0 +1,73 @@
+device: 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz x8, node v24.18.0
+
+## graph (rows / 100: edges=1000, vertices=100)
+exact runs 4.77 s; time runs 24.26 s
+| query | full est. | est. q/m | work q/m | time q/m | estimate (q, m) | work (q, m) | time ms (q, m) |
+|---|---|---|---|---|---|---|---|
+| outgoing | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 12000, 12000 | 12000, 12000 | 0.980, 0.980 |
+| path2 | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 5333.33, 5333.33 | 6000, 6000 | 1.39, 1.39 |
+| path3 | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 22008, 22008 | 22008, 22008 | 4.22, 4.22 |
+| triangle | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 7000.11, 7000.11 | 6746, 6746 | 1.56, 1.56 |
+| common_neighbors | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 6777.78, 6777.78 | 5000, 5000 | 1.52, 1.52 |
+| two_hops_labeled | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 4857.50, 4857.50 | 4877, 4877 | 1.45, 1.45 |
+| path6 | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 26000, 26000 | 26000, 26000 | 5.54, 5.54 |
+| visible_pairs | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 5300, 5300 | 5300, 5300 | 1.68, 1.68 |
+| endpoint_weights | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 17000, 17000 | 22770, 22770 | 3.02, 3.02 |
+| labels | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 350, 350 | 348, 348 | 0.109, 0.109 |
+totals per query / module: estimate 106626.72 / 106626.72; work 111049 / 111049; time (medians) 21.5 / 21.5 ms
+time comparisons (per query): outgoing optimizer/incumbent-not-beaten looks 1 [fails]; path2 optimizer/incumbent-not-beaten looks 1 [fails]; path3 optimizer/incumbent-not-beaten looks 1 [fails]; triangle optimizer/incumbent-not-beaten looks 1 [fails]; common_neighbors optimizer/incumbent-not-beaten looks 1 [fails]; two_hops_labeled optimizer/incumbent-not-beaten looks 1 [fails]; path6 optimizer/incumbent-not-beaten looks 1 [fails]; visible_pairs optimizer/incumbent-not-beaten looks 1 [fails]; endpoint_weights optimizer/incumbent-not-beaten looks 1 [fails]; labels optimizer/incumbent-not-beaten looks 1 [fails]
+time comparison (module): optimizer/incumbent-not-beaten looks 1 [fails]
+
+## shop (rows / 100: customers=50, orders=2000, payments=1900)
+exact runs 1.62 s; time runs 4.37 s
+| query | full est. | est. q/m | work q/m | time q/m | estimate (q, m) | work (q, m) | time ms (q, m) |
+|---|---|---|---|---|---|---|---|
+| revenue | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 6514.26, 6514.26 | 6378, 6378 | 1.90, 1.90 |
+| all_customers | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 50, 50 | 50, 50 | 0.0373, 0.0373 |
+| cities | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 390, 390 | 280, 280 | 0.0472, 0.0472 |
+| top_orders | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 24003, 24003 | 24003, 24003 | 2.14, 2.14 |
+| priced | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 26000, 26000 | 26000, 26000 | 4.34, 4.34 |
+| local_orders | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 4110.88, 4110.88 | 4118, 4118 | 1.36, 1.36 |
+| paid_summary | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 15400, 15400 | 14106, 14106 | 4.49, 4.49 |
+| fee_extremes | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 3800, 3800 | 3800, 3800 | 0.611, 0.611 |
+| named_customers | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 149, 149 | 150, 150 | 0.0452, 0.0452 |
+| range_orders | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 11333.33, 11333.33 | 4045, 4045 | 1.66, 1.66 |
+totals per query / module: estimate 91750.48 / 91750.48; work 82930 / 82930; time (medians) 16.6 / 16.6 ms
+time comparisons (per query): revenue optimizer/incumbent-not-beaten looks 1 [fails]; all_customers optimizer/incumbent-not-beaten looks 1 [fails]; cities optimizer/incumbent-not-beaten looks 1 [fails]; top_orders optimizer/incumbent-not-beaten looks 1 [fails]; priced optimizer/incumbent-not-beaten looks 1 [fails]; local_orders optimizer/incumbent-not-beaten looks 1 [fails]; paid_summary optimizer/incumbent-not-beaten looks 1 [fails]; fee_extremes optimizer/incumbent-not-beaten looks 3 [unknown,unknown,unknown]; named_customers optimizer/incumbent-not-beaten looks 1 [fails]; range_orders optimizer/incumbent-not-beaten looks 1 [fails]
+time comparison (module): optimizer/incumbent-not-beaten looks 1 [fails]
+
+## star (rows / 10: buyers=600, calendar=37, categories=3, products=120, regions=1, sales=2500, shops=8)
+exact runs 2.56 s; time runs 8.28 s
+| query | full est. | est. q/m | work q/m | time q/m | estimate (q, m) | work (q, m) | time ms (q, m) |
+|---|---|---|---|---|---|---|---|
+| outdoor_brands | optimizer/optimizer | optimizer/optimizer | optimizer/syntactic | optimizer/optimizer | 5318.50, 5318.50 | 5292, 5942 | 1.27, 1.27 |
+| coast_formats | optimizer/optimizer | optimizer/optimizer | syntactic/syntactic | syntactic/optimizer | 5057.25, 5057.25 | 5589, 5589 | 1.61, 2.06 |
+| winter_brands | optimizer/optimizer | optimizer/optimizer | optimizer/syntactic | optimizer/optimizer | 5554.25, 5554.25 | 5544, 6020 | 1.69, 1.69 |
+| member_categories | optimizer/optimizer | optimizer/optimizer | optimizer/syntactic | optimizer/optimizer | 6605.38, 6605.38 | 6588, 7273 | 1.99, 1.99 |
+| garden_regions | optimizer/optimizer | optimizer/optimizer | optimizer/syntactic | optimizer/optimizer | 5293.96, 5293.96 | 5143, 5904 | 1.42, 1.42 |
+| coast_brands | optimizer/optimizer | optimizer/optimizer | syntactic/syntactic | syntactic/optimizer | 5333, 5333 | 6030, 6030 | 1.87, 2.14 |
+| spring_regions | optimizer/optimizer | optimizer/optimizer | syntactic/syntactic | syntactic/optimizer | 5142.33, 5142.33 | 5682, 5682 | 1.71, 2.09 |
+| member_shops | optimizer/optimizer | optimizer/optimizer | syntactic/syntactic | syntactic/optimizer | 6310, 6310 | 6867, 6867 | 1.98, 2.44 |
+| top_winter_categories | optimizer/optimizer | optimizer/optimizer | syntactic/syntactic | syntactic/optimizer | 5360.83, 5360.83 | 6107, 6107 | 2.69, 3.10 |
+| outdoor_members | optimizer/optimizer | optimizer/optimizer | optimizer/syntactic | optimizer/optimizer | 6526.39, 6526.39 | 6550, 6597 | 2.28, 2.28 |
+totals per query / module: estimate 56501.89 / 56501.89; work 59392 / 62011; time (medians) 18.5 / 20.5 ms
+time comparisons (per query): outdoor_brands optimizer/incumbent-not-beaten looks 2 [unknown,fails]; coast_formats syntactic/faster looks 1 [holds]; winter_brands optimizer/incumbent-not-beaten looks 1 [fails]; member_categories optimizer/incumbent-not-beaten looks 1 [fails]; garden_regions optimizer/incumbent-not-beaten looks 1 [fails]; coast_brands syntactic/faster looks 1 [holds]; spring_regions syntactic/faster looks 1 [holds]; member_shops syntactic/faster looks 1 [holds]; top_winter_categories syntactic/faster looks 2 [unknown,holds]; outdoor_members optimizer/incumbent-not-beaten looks 2 [unknown,fails]
+time comparison (module): optimizer/incumbent-not-beaten looks 3 [unknown,unknown,unknown]
+
+## uni (rows / 10: courses=6, departments=2, enrollment=1200, offerings=24, students=400)
+exact runs 1.11 s; time runs 2.88 s
+| query | full est. | est. q/m | work q/m | time q/m | estimate (q, m) | work (q, m) | time ms (q, m) |
+|---|---|---|---|---|---|---|---|
+| active_students | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 800, 800 | 800, 800 | 0.323, 0.323 |
+| unknown_status | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 820, 820 | 815, 815 | 0.213, 0.213 |
+| graded | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 2400, 2400 | 2400, 2400 | 0.931, 0.931 |
+| names_by_course | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 3858, 3858 | 3583, 3583 | 1.06, 1.06 |
+| course_stats | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 15765, 15765 | 15660, 15660 | 1.47, 1.47 |
+| distinct_credits | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 36, 36 | 26, 26 | 0.0101, 0.0101 |
+| credits_by_student | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 3018, 3018 | 2718, 2718 | 0.813, 0.813 |
+| grade_report | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 15600, 15600 | 15600, 15600 | 1.93, 1.93 |
+| department_load | optimizer/optimizer | optimizer/optimizer | naive/optimizer | optimizer/optimizer | 3576, 3576 | 2092, 3467 | 0.672, 0.672 |
+| threshold | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | optimizer/optimizer | 2400, 2400 | 2400, 2400 | 1.02, 1.02 |
+totals per query / module: estimate 48273 / 48273; work 46094 / 47469; time (medians) 8.45 / 8.45 ms
+time comparisons (per query): active_students optimizer/incumbent-not-beaten looks 1 [fails]; unknown_status optimizer/incumbent-not-beaten looks 1 [fails]; graded optimizer/incumbent-not-beaten looks 1 [fails]; names_by_course optimizer/incumbent-not-beaten looks 2 [unknown,fails]; course_stats optimizer/incumbent-not-beaten looks 1 [fails]; distinct_credits optimizer/incumbent-not-beaten looks 1 [fails]; credits_by_student optimizer/incumbent-not-beaten looks 1 [fails]; grade_report optimizer/incumbent-not-beaten looks 1 [fails]; department_load optimizer/incumbent-not-beaten looks 3 [unknown,unknown,unknown]; threshold optimizer/incumbent-not-beaten looks 1 [fails]
+time comparison (module): optimizer/incumbent-not-beaten looks 3 [unknown,unknown,unknown]

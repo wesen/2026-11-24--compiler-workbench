@@ -1,0 +1,22 @@
+## star: per query, five runs (o/s/n = optimizer/syntactic/naive; then each look's verdict h/f/u)
+outdoor_brands         ouuu  of    of    ouuf  ouf  
+coast_formats          suh   sh    sh    suuh  suh  
+winter_brands          of    ouf   ouf   of    ouuf 
+member_categories      ouf   of    of    of    of   
+garden_regions         of    of    of    of    of   
+coast_brands           suuh  sh    suuh  suh   sh   
+spring_regions         sh    suh   suh   sh    sh   
+member_shops           suh   suh   suuh  sh    sh   
+top_winter_categories  suh   suh   sh    suh   sh   
+outdoor_members        ouf   ouuf  ouuf  ouuu  ouf  
+## uni: per query, five runs (o/s/n = optimizer/syntactic/naive; then each look's verdict h/f/u)
+active_students        of    of    of    of    of   
+unknown_status         of    of    of    of    of   
+graded                 of    of    of    of    of   
+names_by_course        ouf   ouuf  ouuu  of    ouf  
+course_stats           of    of    of    of    of   
+distinct_credits       of    of    of    of    of   
+credits_by_student     of    of    of    of    of   
+grade_report           of    of    of    of    of   
+department_load        of    of    ouuf  of    ouuf 
+threshold              of    of    of    of    of   

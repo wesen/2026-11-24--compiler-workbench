@@ -1,0 +1,13 @@
+✔ framework declarations and public barrel size are reported (2.601269ms)
+ℹ framework declarations: 405
+ℹ public barrel names: 206
+  6289 total
+   267 src/query/index.ts
+   263 src/query/lower.ts
+  1283 src/framework/strategy/chain.ts
+   796 src/framework/passes/transformation.ts
+    83 src/framework/relation.ts
+   326 src/framework/index.ts
+   137 src/workbench/plan.ts
+    60 tools/query.mjs
+  3215 total
