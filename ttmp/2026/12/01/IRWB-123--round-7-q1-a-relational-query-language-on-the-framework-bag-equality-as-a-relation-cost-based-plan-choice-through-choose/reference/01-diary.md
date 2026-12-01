@@ -163,3 +163,52 @@ Total counted work of the 30 queries: `cost` 199,659, `rule` 425,279, `naive` 15
 
 ### CPU validation of the merged head (`various/05-validate-r7w3a-qe2.txt`)
 At f4c6227: build and `tsc` ok; suites typed 274, framework 339, workbench 35, tensor 117, stdlib 98, labs 73, query 98, with no failures; baselines no differences; site ok; declarations 393, barrel 195. The informational timing line printed 5.409 ms (against 0.693 at 10be2eb), while the load average was about 5. Two re-runs of the baselines check gave 0.653 and 0.724 ms, so this was noise; Q-E2 touches nothing in Tix. The GPU tests were not re-run: Q-E2 changed no GPU path, and 7T will run them in wave 3b.
+
+## Step 8: Q-F merged (pipeline, `choose` among strategies, CLI, star schema); five corpus counts updated; Q-W briefed
+
+I briefed Q-F (IRWB-138, Sol medium; generator `IRWB-039/scripts/56-write-briefs-r7w4a.py`, launcher `57-`, base `r7w4a-base`) to run beside wave 3b, since it touches only `src/query`. It first had to fix the corpus gap from step 7. It did:
+- 11 selected plans now change the binder's join tree: all ten new star queries and `uni.department_load`;
+- all 40 plans meet the binder's estimate bound;
+- all 40,000 held-out comparisons agree.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** finish Q1's pipeline with `choose`, then the plan view.
+**Inferred user intent:** cost-based plan choice that is visible and actually changes plans.
+
+### What Q-F built (`IRWB-138/reference/02-report.md`)
+- **The pipeline.** `src/query/index.ts`: `compileQuery`, `optimizeQuery`, `runQuery`, `explain`.
+  - The optimizer is one term: the rewrites as attempted steps, then `choose('query.strategy', proposer, cost)` over `optimizer` (`joinStep` then the `cost` lowering), `syntactic` (the binder's join order) and `naive`.
+  - The cost is the estimate by default, or counted work on a seeded database at the catalog's statistics.
+- **The CLI.** `tools/query.mjs`.
+- **The corpus.**
+  - `corpus/query/star/main.sql`: a snowflake with a sales fact and six dimensions, and ten fact-first queries;
+  - four `STATS` lines in `uni`.
+- **Integration defects found and fixed:**
+  - `print.ts` could not print physical plans;
+  - `generate.ts` could not generate a database at catalog size;
+  - an overflow error aborted work counting; `execute.ts` now reports the work charged so far;
+  - `cost.ts` estimated `NOT` over an UNKNOWN operand as TRUE. `uni.threshold`'s estimate went from 111,600 to 24,000 and restored the bound against the binder's plan.
+- **Under counted work the choice differs from the estimate.** On star (at 10% of the catalog's size), work chose `syntactic` for the module, 62,011 against 69,079. For several star queries the estimate was off by up to 50% (`coast_formats`: estimate 5,057, work 7,583). This is the case guide 3.6 expected `choose` to expose. The choice is made per module, not per query.
+- **Run time.** The query suite went from 12.2 s to 27.3 s in the lane's measurement; it was 12.1 s in my run after the merge.
+
+### Five exact counts, updated by me (f1881f4)
+Q-F reported four existing query assertions failing and left them red. My brief had said to report such a failure, not to leave it failing. The assertions are exact counts over the corpus that grow when a schema is added. After the merge a fifth surfaced, hidden behind the first failing assertion of the same test. I set each count to its new exact value, with the old value in a comment:
+- passes outcomes 9/3 → 12/4;
+- R1–R3/R8 applications proved 40 → 63;
+- ordered queries 18 → 28;
+- normal-form decisions checked by the differential 89 → 119;
+- `joinStep` accepted/proved 4/40 → 6/60.
+
+The query suite then passed 113/113.
+
+### Validation
+The GPU validation of the combined head (with 7C-2 and 7T) passed; see IRWB-122 step 6.
+
+### Q-W
+Generator `58-write-briefs-r7w4b.py`, launcher `59-`, base `r7w4b-base`. Lane Q-W (IRWB-139, Astra medium):
+- `V.plan`, a generic view of any IR artifact through its adapter, with a certificate panel and correspondence highlighting;
+- the `query` project kind;
+- the four schemas as built-in projects.
+
+A test must show a Tix artifact rendered by the same data function. I check the view in a browser after the merge.

@@ -254,3 +254,69 @@ While 7T runs, I run no GPU validation; 7C-2's brief forbids the GPU tests.
 ### What should be done next
 - Score 7C-2 and 7T, merge them, and validate on the GPU after 7T has finished.
 - Wave 4 (Q-F, Q-W) is on IRWB-123's side.
+
+## Step 6: wave 3b merged (7C-2 the schedule as a chain term, 7T the autotuner); GPU validation with Q-F
+
+Both T7 lanes of wave 3b finished and scored clean against `r7w3b-base`, and I merged them by cherry-pick. Q-F (IRWB-138, wave 4a, on IRWB-123's side) had merged between them. The only conflict was one line in `src/framework/index.ts`: Q-F and 7T both exported `choose`. The full validation with the GPU (`various/05-validate-r7w3b-w4a.txt`) passed on the combined head.
+
+### Prompt context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** merge, validate on the GPU, and record what the autotuner measured.
+**Inferred user intent:** the autotuner chooses Tix schedules by measured time, with every choice checked and replayable.
+
+### 7C-2 (IRWB-136, Sol medium): Tix's schedule as a chain term
+- `src/tensor/strategy.ts` (368 → 277 lines): `scheduleTerm` = `seq(bind(fuse), bind(loops), bind(warps))` run with `runSync`.
+  - `Scheduled.results` now come from the certificate.
+  - The plan interpreter path, the two plans, the registry, its five algorithms and `Scheduled.execution` are gone.
+  - The plan-keyed memo stays (T7-10).
+- `lowerTix` calls the memoized term.
+- `executeSync` and `StrategyExecutionError` left the barrel, because no domain imports them any more and the barrel-exactness test requires this.
+- Byte identity:
+  - the baselines show no differences before and after;
+  - the lane's probe hashes 2,640 schedule and CUDA cases (as written and after `inline` + `split-sum`), with the same SHA-256 on both builds.
+- One assertion changed: `schedule.test.mjs` asserted `execution === undefined`, a field that no longer exists. It now asserts the unfused schedule is the initial artifact with zero results.
+- Score at 1f074d9: all suites pass, baselines no differences. Merged as 9465016..a88fac0.
+
+### 7T (IRWB-137, Opus): the autotuner
+**New code.** `src/tensor/autotune.ts` (432 lines) and `tools/cuda-remote.mjs --describe`, which reports the device string from one ssh call.
+- `gpuTime` is a framework `sampledCost`. Its key is the SHA-256 of the source, the manifest and the device. It takes five cases per call and makes one `runCudaBatch` per alternative per round, using `fileStore` when the caller names a directory.
+- The search has three runs, each a `choose` whose alternatives end at the lowering (law L5):
+  - stage S: the default first, then `unfused+tiled`, then up to eight partitions, fewest kernels first;
+  - stage W: split widths, one reduction statement at a time;
+  - a final run comparing stage W's result with stage S's winner, which also produces the certificate.
+- The barrel gained `wait`, `sampledCost`, `Cost`, `Alternative`, `ChoiceRecord`, `Term` and `decide`. `decide` is there only because the tests replay records and the public-API test counts test imports.
+
+**Tests.** CPU 4/4 (a scripted cost; refused alternatives never sampled; every record replayed). GPU 2/2 in 4 min 44 s:
+- softmax `[1024,256]` kept the default everywhere;
+- attention `[256,64]` chose the partition `p:score|shift,e,z,weight,out` plus `shift^32`.
+
+**Acceptance script (guide section 9) at reduced shapes** (`IRWB-137/scripts/03-acceptance.reduced.out.txt`):
+
+| Program | Autotune time | Chosen | Fresh 15+15 session, chosen/default | Rerun on the same store |
+|---|---:|---|---:|---|
+| layernorm `x [1024,256]` | 175.5 s | `default+variance=32` | 0.826 | no new sample, 20.9 s of checks |
+| mlp `x [256,64]` | 63.7 s | partition `p:h\|g,y` | 0.849 | no new sample, 30.1 s of checks |
+
+**The finding that matters: the greedy fusion rule is beaten at smaller shapes.** On mlp a partition was 15% faster, confirmed in a fresh session. On attention, stage S left the default through a partition, not only through splits. The guide's finding 16 ("default greedy fusion was never beaten") was measured at full shapes, so it depends on the shape. Wave 5's full-shape run of the acceptance script will show whether it holds there.
+
+**Census items:**
+1. Replaying a `ChoiceRecord` is reimplemented in the tests and the script with `decide`; a `replayChoice` belongs in `strategy/choose.ts`.
+2. The stages cannot be one term, because each alternative must end at a unit while the next stage needs the Tix program. The final run re-runs the chosen path, and the earlier records are attached by copying the certificate's property descriptors; a framework helper would be cleaner.
+3. `ChoiceRecord` does not show the device, workload or protocol; they are only in the session key. A `provenance` field on `Cost` would fix that.
+4. Reruns repeat the GPU checks: the differential's reuse cache holds four entries, the same item Q-B found.
+
+Score at 966835f: all suites pass (tensor 121), baselines no differences. Merged as 43f0831..8cd8d70.
+
+### GPU validation of the combined head (`various/05-validate-r7w3b-w4a.txt`)
+- build and `tsc` ok;
+- suites typed 274, framework 339, workbench 35, tensor 121, stdlib 98, labs 73, query 113, with no failures;
+- baselines no differences; site ok; declarations 393, barrel 202;
+- GPU: autotune 2, cuda 11, fma 3, fusion 5, gate-choice 1, run-checked 1, schedule 3, split-k 4, terms 3, all passing (33/33);
+- timing: the informational line reads 0.752 ms.
+
+### What should be done next
+- Q-W (wave 4b, IRWB-139).
+- Wave 5:
+  - the acceptance script at full corpus shapes, run by me with the GPU to itself;
+  - the census of all findings collected this round, then cleanup;
+  - the vault report.
