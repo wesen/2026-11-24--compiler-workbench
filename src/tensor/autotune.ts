@@ -45,7 +45,16 @@ import { cudaLowering, type CudaUnit, type SchedulePlan } from './cuda-contract.
 import { encodeCudaCases, runCudaBatch, type CudaInputs } from './cuda-runtime.js';
 import { fusionEligible, type FusionChoice } from './fusion.js';
 import type { TixProgram } from './index.js';
-import { plain, selectFunction, value, visit, type Fn, type Module, type Statement } from './model.js';
+import {
+  plain,
+  selectFunction,
+  value,
+  visit,
+  type Affine,
+  type Fn,
+  type Module,
+  type Statement,
+} from './model.js';
 import { TIX_OBSERVATION, tixStep } from './passes.js';
 import { splitKPass, splitMaxPass } from './split-k.js';
 import { chooseFusion } from './strategy.js';
@@ -221,11 +230,11 @@ function deepest(f: Fn, groups: readonly string[][]): FusionChoice | undefined {
     const prefix = { ...f, statements: f.statements.slice(0, at) };
     const top = members.length === 1 ? members[0].axes.length : Math.min(...members.map(m => m.axes.length));
     let depth = top;
-    const at_ = (d: number) => ({
+    const trial = (d: number) => ({
       groups: [...choice.groups, { statements, depth: d, reasons: [] }],
       refusals: [],
     });
-    while (depth >= 1 && !fusionEligible(prefix, at_(depth)).ok) depth--;
+    while (depth >= 1 && !fusionEligible(prefix, trial(depth)).ok) depth--;
     if (depth < 1) return undefined;
     choice.groups.push({ statements, depth, reasons: [] });
   }
@@ -262,11 +271,11 @@ function partitions(f: Fn, limit: number): { name: string; choice: FusionChoice 
 /** The statement's one-axis reductions over a `dim` extent (what split-k and split-max split). */
 function splittable(s: Statement) {
   const ops = new Set<'sum' | 'max'>();
-  const extents: Statement['axes'][number]['extent'][] = [];
+  const extents: Affine[] = [];
   visit(s.expr, e => {
     if (e.kind === 'reduce' && e.axes.length === 1 && e.axes[0].extent.kind === 'dim') {
       ops.add(e.op);
-      extents.push(e.axes[0].extent);
+      extents.push(e.axes[0].extent.dim);
     }
   });
   return { ops, extents };
@@ -315,7 +324,7 @@ export async function autotuneTix(
       },
     });
   const records: ChoiceRecord[] = [];
-  const decide = async (id: string, alternatives: readonly Alternative[], input: Artifact<Module>) => {
+  const stage = async (id: string, alternatives: readonly Alternative[], input: Artifact<Module>) => {
     const outcome = await run(choose(`tix.autotune.${fn}.${id}`, alternatives, cost, policy), input, ctx);
     const record = outcome.certificate.choices!.at(-1)!;
     if (outcome.status !== 'accepted' && outcome.status !== 'unchanged') {
@@ -336,7 +345,7 @@ export async function autotuneTix(
       plan: { fusion: p.choice, loops: 'rule' as const },
     })),
   ];
-  const s = await decide(
+  const s = await stage(
     'schedule',
     schedules.map(a => ({ name: a.name, term: lower(a.plan) })),
     program.current,
@@ -358,7 +367,7 @@ export async function autotuneTix(
     for (const statement of f.statements) {
       const current = selectFunction(best.program.value, fn).statements.find(t => t.name === statement.name)!;
       const { ops, extents } = splittable(current);
-      const extent = Math.min(...extents.map(e => value(e.dim, dims)));
+      const extent = Math.min(...extents.map(e => value(e, dims)));
       const widths = space.widths.filter(w => w < extent);
       if (!ops.size || !widths.length) continue;
       const splits = widths.map(width => {
@@ -371,7 +380,7 @@ export async function autotuneTix(
           ],
         };
       });
-      const w = await decide(
+      const w = await stage(
         `width.${statement.name}`,
         [
           { name: 'none', term: lower(best.plan) },
@@ -388,7 +397,7 @@ export async function autotuneTix(
 
   // Final: the stage W result (incumbent) against stage S's winner, from program.current.
   const tuned = chosen.length ? `${scheduled.name}+${chosen.map(c => c.name).join(',')}` : scheduled.name;
-  const final = await decide(
+  const final = await stage(
     'final',
     [
       { name: tuned, term: seq(...chosen.flatMap(c => c.steps), lower(best.plan)) },
