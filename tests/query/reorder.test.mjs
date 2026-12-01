@@ -10,7 +10,7 @@ import { AnalysisManager, createIRArtifact, exact, runSync, step } from '../../d
 import { bindQuery } from '../../dist/query/bind.js';
 import { resultAgreesByQuery, resultKept } from '../../dist/query/contract.js';
 import { logicalAdapter } from '../../dist/query/ir.js';
-import { lowerStep } from '../../dist/query/lower.js';
+import { lowerStep, physicalPlanners } from '../../dist/query/lower.js';
 import { parseQuery } from '../../dist/query/parser.js';
 import { REWRITE_PASSES } from '../../dist/query/passes.js';
 import { planBlocks, planJoins } from '../../dist/query/planner.js';
@@ -81,9 +81,13 @@ test('every corpus query, bound or rewritten, through joinStep: proved by the no
         assert.ok(pairs.length, `${site}: ${s.consumes[0]} has no correspondence`);
       }
       // the lowering with the cost planner, after the reordering
-      const l = runSync(lowerStep(candidate.value, 'cost'), candidate, { origin: r0 });
+      const l = runSync(lowerStep(physicalPlanners.cost), candidate, {
+        origin: r0,
+        manager: new AnalysisManager(),
+      });
       assert.equal(l.status, 'accepted', `${site}: lower ${l.evidence.reason}`);
-      assert.equal(l.result.report.decision, 'query.lower.cost');
+      // IRWB-142: the planner is the lowering's decider (was: report.decision 'query.lower.cost')
+      assert.equal(l.certificate.steps[0].decided.by, 'query.physical.cost@1');
       assert.equal(l.evidence.verdict, 'holds');
     }
   }

@@ -61,3 +61,81 @@ The refinement rule (`exact` refines `within(b)` on the same observation) and th
 
 ### Code review instructions
 Read `design-doc/01-design-note.md`.
+
+## Step 2: item 1, `claims` in the framework and `query.lower` as one transformation
+
+Added `claims({ before, params })` to transformation specs, `refines` to `relation.ts`, and per-application
+resolution of a step's relation in `runChain`. `query.lower` is now one transformation (version 2) whose parameter
+is the `PhysicalChoice`; the three planners are deciders; every lowering is `bind(planner, lower)`.
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** item 1, option (a) of the design note.
+**Inferred user intent:** the lowering is an ordinary decided parameter; the relation follows the decision.
+
+### What I did
+- `src/framework/relation.ts`: `refines(r, s)`; `productRelation(parts)` (for item 2).
+- `src/framework/passes/transformation.ts`: `ClaimContext`, `claims?` on both specs, `claimOf(t, before, params)` (refinement checked, a fault otherwise), `prepareApplication` claims and spells per application when `t.claims` is declared (else exactly as before).
+- `src/framework/strategy/chain.ts`: `StepTerm.claims`, set by `step()` when the transformation declares `claims` and the step gives no relation; `runChain` resolves it on `current` and the step's actual params (fixed, decided, or the run's) before preparing.
+- `src/query/lower.ts`: `lower` (one transformation; `relation` = `within(query.result, query.sum-running/binary64)`, `claims` = `exact(query.result, origin)` unless a FLOAT `hashagg` is chosen), `physicalPlanners.{naive,rule,cost}` (deciders; `cost` with `needs: { cardinality }`, moved from `index.ts`), `lowerStep(planner) = bind(planner, lower)`; `materialize(m, choice, outputId)` reports `{ choice }`.
+- `scripts/01-certificates.mjs`: the module-level certificate per schema (estimate, and work at rows/200) recorded at the base, compared after: **8/8 identical** (physical revision, relation, evidence parts, chosen strategy, totals) — `scripts/01-certificates-compare-item1.out.txt`.
+
+### Why
+The relation depends on the decided choice and on the input's column types; the static claim must stay readable without an application.
+
+### What worked
+The module-level optimizer reproduces the base byte for byte (physical revisions identical).
+
+### What didn't work
+- `assert.deepEqual(report, { choice: fixedPlanners.rule(m) })` failed although the printed values were equal: the decided value is made immutable and the planners build null-prototype records; compared through `JSON` instead.
+
+### What I learned
+`step()`'s default relation is the only place a parameterless claim is read; everything else reads `step.relation` after the decision, so the resolution is local.
+
+### What was tricky
+An invalid choice must not crash `claims` (it runs before `eligible`): `claims` returns the declared (weakest) relation when `invalid(...)` reports a problem, and `eligible` refuses.
+
+### What warrants a second pair of eyes
+`prepareApplication`: `claim = t.claims ? (phase.claimed ?? claimOf(...)) : (phase.claimed ?? t.claimed)`; the spelling is derived from the claim only when `t.claims` is declared, so Typed and Tix are untouched.
+
+### Code review instructions
+`git diff e813a23 -- src/framework/passes/transformation.ts src/framework/relation.ts`, the `claims` hunks of `chain.ts`, and `src/query/lower.ts`.
+
+## Step 3: item 2, `eachPart` in the framework; Q1 per query; tests updated and added
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** item 2 with the framework combinator of the design note.
+**Inferred user intent:** each query gets its cheapest strategy, with its own certificate and record.
+
+### What I did
+- `chain.ts`: `Part`, `Parts`, `PartsTerm`, `eachPart(parts, term)`, `runParts` (split, run each part in its own branch with the origin's part, refuse at the first refusing part, assemble, one step report with `parts`, product relation, `by-part` evidence with counts and the product premise, union correspondence via `makeCorrespondence`, choices labelled `part`); `ChoiceRecord.part`, `StepReport.parts`. Fused mode and a store are refused with errors.
+- `src/framework/index.ts`: `eachPart`, `type Parts`.
+- `src/query/index.ts`: `queryParts` (one-query modules with the whole catalog, ids `<id>/<query>`; assembled as `<id>.physical`), `optimizer(cost, choice)` = rewrites then `eachPart(queryParts, strategy)` (or the strategy alone for `choice: 'module'`), the strategy a plain list of three alternatives (no proposer); `explain` prints a "Per query" section.
+- `tests/framework/c9-claims-parts.test.mjs` (5 tests, new).
+- Updated tests (assertions whose subject changed by design): `lower.test.mjs` (planner names → `decided.by`; "a stale claimed relation is ineligible" → the claim follows the choice, and an explicit `exact` over-claim is `rejected` by the obligation), `execute.test.mjs` and `reorder.test.mjs` (the new `lower` API), `planner.test.mjs` (`materialize` signature), `corpus.test.mjs` (per-query records; W3's test now checks the module-level certificate against the same recorded relation and strengths, and the per-query one against the rewrites plus `query.per-query`).
+- Baselines after the framework change: `no differences` (`scripts/03-baselines-after-framework.out.txt`); framework suite 355/0.
+
+### Why
+See the design note: the product of certificates is needed either way; the term keeps the optimizer one term.
+
+### What worked
+Query suite, `c7-choose`, `c8-choose-followups`, `public-api`, `c0-laws`, workbench `query`: 182/0 before the new framework test; the framework suite 355/0 with it. Declarations 405 (+8), barrel 206 (+2).
+
+### What didn't work
+- First framework test run: `IRError: Adapter resolve disagrees with enumeration for cell/a` (my toy adapter's `resolve` returned other attributes than `entities`).
+- `transformation({ ...add, … })` re-declared a frozen transformation whose `relation` is the spelling (`'tolerance'`), giving `within('c9.cells', 'declared by the step check')`; variants now spread the spec.
+- Refusal counts: I expected the parts in insertion order (a, x, c); an artifact's value is canonical (sorted keys), so x ran last: holds 2, unknown 1.
+- Prettier reformatted `tests/query/planner.test.mjs`, which was not formatted at the base; reverted and re-applied my two-line change by hand.
+
+### What I learned
+`makeCorrespondence` fills `retained`/`removed`/`inserted` and validates, which made the union of the parts' correspondences short.
+
+### What was tricky
+The work cost must use the whole module's sample database (pools come from the module's queries); it closes over it.
+
+### What warrants a second pair of eyes
+`runParts`'s branch handling (sub-branches adopted into one, committed or adopted by the enclosing branch on success, rolled back on refusal), copied from `runChoice`'s pattern.
+
+### Code review instructions
+`src/framework/strategy/chain.ts` (`runParts`, the `parts` branch of `runChain`), `tests/framework/c9-claims-parts.test.mjs`; run `node --test tests/framework/c9-claims-parts.test.mjs tests/query/corpus.test.mjs`.

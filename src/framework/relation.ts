@@ -55,3 +55,29 @@ export function relationOf(
 ): Relation {
   return spelling === 'exact' ? exact(observe, 'input') : within(observe, bound);
 }
+
+/**
+ * Whether claiming `r` implies claiming `s` (IRWB-142): on one observation, `exact` implies every relation (equal
+ * observations satisfy any bound) and `within(b)` implies only `within(b)`. Undefined kinds imply nothing.
+ */
+export function refines(r: Relation, s: Relation): boolean {
+  if (r.observe !== s.observe) return false;
+  if (r.kind === 'exact') return s.kind === 'exact' || s.kind === 'within';
+  return r.kind === 'within' && s.kind === 'within' && r.bound === s.bound;
+}
+
+/**
+ * The relation of a whole whose observation is the product of its independent parts' observations, each part with
+ * its own relation (IRWB-142, `eachPart`): a relation that holds on every component holds on the product. On one
+ * observation it is the weakest of the parts' (`within(b)` when some part is `within(b)`, all such parts sharing `b`;
+ * else `exact`, at the parts' common anchor or the origin); undefined across observations, bounds or unknown kinds.
+ */
+export function productRelation(parts: readonly Relation[]): Relation | undefined {
+  const [first] = parts;
+  if (!first || parts.some(r => (r.kind !== 'exact' && r.kind !== 'within') || r.observe !== first.observe))
+    return undefined;
+  const bounds = new Set(parts.flatMap(r => (r.kind === 'within' ? [r.bound] : [])));
+  if (bounds.size > 1) return undefined;
+  if (bounds.size) return within(first.observe, [...bounds][0]);
+  return exact(first.observe, parts.every(r => r.anchor === first.anchor) ? first.anchor : 'origin');
+}

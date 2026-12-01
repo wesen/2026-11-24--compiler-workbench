@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createIRArtifact, runSync, seededRandom } from '../../dist/framework/index.js';
+import { createIRArtifact, runSync, seededRandom, step } from '../../dist/framework/index.js';
 import { bindQuery } from '../../dist/query/bind.js';
 import { parseQuery } from '../../dist/query/parser.js';
 import { logicalAdapter } from '../../dist/query/ir.js';
-import { fixedPlanners, lowerStep } from '../../dist/query/lower.js';
+import { fixedPlanners, lower } from '../../dist/query/lower.js';
 import { execute } from '../../dist/query/execute.js';
 import { evaluateBounded, QueryError } from '../../dist/query/evaluate.js';
 import { databases } from '../../dist/query/generate.js';
@@ -14,7 +14,8 @@ import { observe, sameOutcomes } from '../../dist/query/observe.js';
 const bind = text => bindQuery(parseQuery(text));
 function physical(m, name, planners = fixedPlanners) {
   const origin = createIRArtifact(logicalAdapter, 'test', m);
-  const r = runSync(lowerStep(m, name, planners), origin, { origin });
+  // IRWB-142: the lowering's parameter is the physical choice itself
+  const r = runSync(step(lower, { params: planners[name](m) }), origin, { origin });
   assert.equal(r.status, 'accepted', JSON.stringify(r.evidence));
   return r.result.artifact.value;
 }

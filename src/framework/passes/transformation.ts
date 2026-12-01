@@ -47,7 +47,7 @@ import {
   type Application,
   type ContractRun,
 } from '../check/application.js';
-import { relationOf, type Relation as RelationClaim } from '../relation.js';
+import { refines, relationOf, type Relation as RelationClaim } from '../relation.js';
 import type { Outcome } from './outcome.js';
 import type { Derivation } from '../ir/derivation.js';
 import type { ChangeSet, EntityCorrespondence, IRAdapter, IREdit, IRStore, IRView } from '../ir/index.js';
@@ -85,6 +85,16 @@ export interface EligibleContext<S, N extends Needs, P> {
   readonly before: Artifact<S>;
   readonly view: IRView<S>;
   readonly facts: FactValues<N>;
+  readonly params: P;
+}
+/**
+ * IRWB-142: what `claims` reads. A transformation whose relation depends on its application declares, beside its
+ * `relation` (the claim with no application known, the weakest of the family), `claims(ctx)`: the relation this
+ * input and these parameters claim. Every application's claim must refine the declared relation (`claimOf`); the
+ * obligations are checked against it, as against any step relation.
+ */
+export interface ClaimContext<S, P> {
+  readonly before: Artifact<S>;
   readonly params: P;
 }
 export interface Requires<S, N extends Needs, P> {
@@ -130,6 +140,7 @@ export interface TransformationSpec<S, N extends Needs, P = unknown> {
   readonly needs?: N;
   readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
   readonly relation: Relation | RelationClaim;
+  claims?(ctx: ClaimContext<S, P>): RelationClaim;
   eligible?(ctx: EligibleContext<S, N, P>): CheckResult | Evidence;
   prepare(ctx: PassRunContext<S, N, P>): void | NativeResult<S> | Promise<void | NativeResult<S>>;
   readonly obligations?: Obligations<S, N, P>;
@@ -168,6 +179,7 @@ export interface CrossSpec<In, Out, N extends Needs, P = unknown> {
   readonly to: IRSide<Out>;
   readonly needs?: N;
   readonly relation: Relation | RelationClaim;
+  claims?(ctx: ClaimContext<In, P>): RelationClaim;
   eligible?(ctx: EligibleContext<In, N, P>): CheckResult | Evidence;
   prepare(ctx: Omit<PassRunContext<In, N, P>, 'edit'>): CrossResult<Out> | Promise<CrossResult<Out>>;
   bind?(ctx: EnsuresContext<In, P, Out>): ContractPorts;
@@ -191,6 +203,26 @@ export type CrossTransformation<In, Out, N extends Needs = Needs, P = unknown> =
 export const isCross = (t: { readonly category?: string }): t is CrossTransformation<any, any, any, any> =>
   t.category === 'cross';
 
+/**
+ * The relation one application of `t` claims (IRWB-142): `claims` on this input and these parameters when `t`
+ * declares it, else the declared relation. A claim that does not refine the declared relation is a fault.
+ */
+export function claimOf<S, P>(
+  t: Pick<Transformation<S, any, P>, 'id' | 'claimed' | 'claims'>,
+  before: Artifact<S>,
+  params: P,
+): RelationClaim {
+  if (!t.claims) return t.claimed;
+  const claim = t.claims({ before, params });
+  if (!claim || !refines(claim, t.claimed))
+    throw new PassError(
+      'badResult',
+      `Pass ${t.id} claims ${JSON.stringify(claim)}, which does not refine its declared relation ${JSON.stringify(t.claimed)}`,
+    );
+  return Object.freeze({ ...claim });
+}
+const spellingOf = (claim: RelationClaim): Relation => (claim.kind === 'exact' ? 'exact' : 'tolerance');
+
 export function transformation<In, Out, N extends Needs = {}, P = unknown>(
   spec: CrossSpec<In, Out, N, P>,
 ): CrossTransformation<In, Out, N, P>;
@@ -204,6 +236,8 @@ export function transformation(
   if (typeof spec.prepare !== 'function') throw new Error(`Pass ${spec.id} needs prepare`);
   if (spec.eligible !== undefined && typeof spec.eligible !== 'function')
     throw new Error(`Pass ${spec.id}: eligible must be a function`);
+  if (spec.claims !== undefined && typeof spec.claims !== 'function')
+    throw new Error(`Pass ${spec.id}: claims must be a function`);
   const claim = spec.relation;
   if (claim !== 'exact' && claim !== 'tolerance' && claim?.kind !== 'exact' && claim?.kind !== 'within')
     throw new Error(`Pass ${spec.id} must declare its relation`);
@@ -364,7 +398,10 @@ export function* prepareApplication<S, N extends Needs, P>(
   const getView = () => (view ??= open());
   // the generation a head advance is checked against: what the caller's store held when the input was opened
   let generation = phase.fusedBase ? phase.fusedGeneration : options.store?.generation(before.id);
-  const base = { pass: { id: t.id, version: t.version }, before, relation: t.relation };
+  // IRWB-142: a transformation that declares `claims` claims per application; the spelling follows that claim
+  const claim = t.claims ? (phase.claimed ?? claimOf(t, before, params)) : (phase.claimed ?? t.claimed);
+  const spelling = t.claims ? spellingOf(claim) : t.relation;
+  const base = { pass: { id: t.id, version: t.version }, before, relation: spelling };
   const obligations: ObligationEvidence[] = [];
   const unchanged = (): Outcome<S, any> => {
     const evidence = declared(t.id, 'holds', 'unchanged');
@@ -542,8 +579,8 @@ export function* prepareApplication<S, N extends Needs, P>(
     before,
     candidate: after,
     origin: options.origin ?? before,
-    relation: phase.claimed ?? t.claimed,
-    spelling: t.relation,
+    relation: claim,
+    spelling,
     get correspondence() {
       return getCorrespondence();
     },
