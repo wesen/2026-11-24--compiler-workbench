@@ -141,7 +141,24 @@ the differential accepts them. The chain of the four passes on `shop` certifies 
 
 ## Acceptance
 
-SUITES_PLACEHOLDER
+- **My tests:** `node --test tests/query/rules.test.mjs tests/query/passes.test.mjs`: 16 pass.
+- **Suites** (`scripts/05-suites.sh`, output `scripts/05-suites.out.txt`; every `*.test.mjs` but `*-gpu`):
+
+  | suite | files | tests | pass | fail | skipped |
+  |---|---:|---:|---:|---:|---:|
+  | typed | 48 | 276 | 274 | 0 | 2 |
+  | framework | 37 | 311 | 311 | 0 | 0 |
+  | workbench | 7 | 36 | 35 | 0 | 1 |
+  | stdlib | 15 | 98 | 98 | 0 | 0 |
+  | labs | 5 | 73 | 73 | 0 | 0 |
+  | query | 11 | 68 | 68 | 0 | 0 |
+  | tensor (no GPU) | 20 | 117 | 117 | 0 | 0 |
+  | **total** | 143 | 979 | 976 | 0 | 3 |
+
+  The three skips are the existing gated cases (`IRWB_CANDELA`, `IRWB_FULL`).
+- **Baselines:** `npm run build`, then `02-baselines.mjs check`: `no differences` (56 s; `scripts/06-baselines.out.txt`).
+- `npm run check` clean; `prettier --check src/query/*.ts` clean. No file under `src/framework/`, `src/stdlib/` or
+  `src/workbench/` changed, so the site build was not required.
 
 ## Findings (and machinery built in the domain)
 
