@@ -1,0 +1,7 @@
+typed: ℹ tests 276 ℹ pass 274 ℹ fail 0 ℹ skipped 2 ℹ duration_ms 124175.846113 
+framework: ℹ tests 355 ℹ pass 355 ℹ fail 0 ℹ skipped 0 ℹ duration_ms 9078.850128 
+workbench: ℹ tests 45 ℹ pass 44 ℹ fail 0 ℹ skipped 1 ℹ duration_ms 10269.553378 
+stdlib: ℹ tests 100 ℹ pass 100 ℹ fail 0 ℹ skipped 0 ℹ duration_ms 1390.675769 
+labs: ℹ tests 73 ℹ pass 73 ℹ fail 0 ℹ skipped 0 ℹ duration_ms 433.011954 
+query: ℹ tests 129 ℹ pass 129 ℹ fail 0 ℹ skipped 0 ℹ duration_ms 12537.461713 
+tensor: ℹ tests 123 ℹ pass 123 ℹ fail 0 ℹ skipped 0 ℹ duration_ms 12219.528318 
