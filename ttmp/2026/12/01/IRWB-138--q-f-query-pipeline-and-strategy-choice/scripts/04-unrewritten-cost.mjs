@@ -20,7 +20,7 @@ for (const dir of readdirSync('corpus/query', { withFileTypes: true })) {
     const baseline = planCost(raw.queries[i], catalog);
     binderTotal += baseline.total;
     chosenTotal += chosen.total;
-    if (chosen.total > baseline.total)
+    if (plan.name === 'threshold' || chosen.total > baseline.total)
       console.log(
         `${dir.name}.${plan.name}: unrewritten ${JSON.stringify(baseline)} → chosen ${JSON.stringify(chosen)}`,
       );

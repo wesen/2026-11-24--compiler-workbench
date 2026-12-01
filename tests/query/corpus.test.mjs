@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { seededRandom } from '../../dist/framework/index.js';
-import { planCost } from '../../dist/query/cost.js';
+import { estimateQuery, planCost } from '../../dist/query/cost.js';
 import { boundedColumns } from '../../dist/query/evaluate.js';
 import { databases, exhaustiveDatabases, sampleDatabase } from '../../dist/query/generate.js';
 import { compileQuery, explain, optimizeQuery, runQuery } from '../../dist/query/index.js';
@@ -111,7 +111,9 @@ for (const { name, source } of inputs) {
       assert.equal(plan.name, query.name);
       for (const id of Object.keys(query.nodes)) assert.ok(origins.has(`${query.name}/${id}`));
       for (const id of Object.keys(plan.nodes)) assert.ok(destinations.has(`${query.name}/${id}`));
-      assert.ok(planCost(plan, catalog).total <= planCost(syntactic.queries[i], catalog).total, query.name);
+      const estimated = planCost(plan, catalog).total;
+      assert.ok(estimated <= planCost(syntactic.queries[i], catalog).total, `${query.name}: syntactic order`);
+      assert.ok(estimated <= planCost(binder.queries[i], catalog).total, `${query.name}: unrewritten binder`);
       agreeOnCases(result, query, plan, generated);
 
       const tables = [
@@ -217,4 +219,15 @@ test('counted work ranks plans whose execution yields a checked SQL error', () =
   );
   const db = sampleDatabase(origin.value, seededRandom(1));
   assert.deepEqual(observeQuery(result.physical, 'q', db), { kind: 'error', query: 'q', code: 'overflow' });
+});
+
+test('a NOT over a disjunction with UNKNOWN cannot pass rows', () => {
+  const origin = compileQuery(`
+    CREATE TABLE t (x INT);
+    STATS t ROWS 8 NULLS (x 0.5) RANGE (x 1 4);
+    QUERY q AS SELECT x FROM t WHERE NOT (x > 4 OR x = NULL);
+  `);
+  const [query] = origin.value.queries;
+  const filter = Object.keys(query.nodes).find(id => query.nodes[id].op === 'select');
+  assert.equal(estimateQuery(query, origin.value.catalog)[filter].rows, 0);
 });
