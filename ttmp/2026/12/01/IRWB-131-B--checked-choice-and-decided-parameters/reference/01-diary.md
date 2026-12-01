@@ -33,3 +33,45 @@ The first checkpoint fixes the design before changing the runner.
 **What was tricky.** A replay may receive more samples than the first run requested. Slice observations at each look.
 **What warrants a second pair of eyes.** Fused publication and nested spanning claims.
 **Code review instructions.** Read the design against guide sections 6.2–6.6 and the coordinator's step 2.
+
+## Step 2. Commit the design and implement one-look decisions
+
+The design checkpoint is fa92384. The first implementation splits observing from deciding, so evidence can be recomputed without a sampler.
+
+**Prompt Context.** Step 1.
+**What I did.** Committed the note, then implemented exact ranking and the sampled median challenger in choose.ts. The acquiring loop requests prefix sizes from the existing cost.
+**Why.** A cached session can already contain 15 samples when replay examines its first five. Sample slicing fixes the look and the evidence counts.
+**What worked.** Offline installation and the initial TypeScript build succeeded. No Node-only module is needed by the new strategy.
+**What didn't work.** `git add ttmp/2026/12/01/IRWB-131-B--checked-choice-and-decided-parameters` failed with “fatal: Unable to create '/home/manuel/code/wesen/2026-11-24--compiler-workbench/.git/worktrees/r7-7b-am-irwb-131-b/index.lock': Read-only file system”. Escalated staging and commit succeeded.
+**What I learned.** Exact observations identify the cost input by its content hash. Sampled keys and deduplication already belong to sampledCost.
+**What was tricky.** A shared observation must count for every proposal even when the sampler sees it once.
+**What warrants a second pair of eyes.** Early stopping when the best-looking challenger fails rather than returning unknown.
+**Code review instructions.** Compare decide and rank with the pseudocode in guide section 6.4.
+
+## Step 3. Carry private publications through the existing runner
+
+Implemented recursive alternatives and bound steps. The fused runner can prepare its suffix on the checked winner while waiting to fold the prefix evidence in order.
+
+**Prompt Context.** Step 1.
+**What I did.** Added a private holder for speculative applications, preserved correspondence laziness and added the ordinary step relation check. Bound steps snapshot the decided parameter and record its fingerprint.
+**Why.** Replaying a selected term could call an untrusted decider twice. Transferring the held check records makes the checked revision the published one.
+**What worked.** Prettier formatted both files. The TypeScript build passed after the name fix.
+**What didn't work.** `npm run check` first reported “src/framework/strategy/chain.ts(529,15): error TS2367: This comparison appears to be unintentional because the types '"attempt" | "step"' and '"choose"' have no overlap.” A loop-local term shadowed the outer term. Capturing the outer predicate before the loop fixed it.
+**What I learned.** A standalone step's outcome evidence and its certificate evidence can differ in grouping. A standalone choice must return its selected outcome intact.
+**What was tricky.** Keeping winner reports in term order when the prefix has reserved slots but has not discharged.
+**What warrants a second pair of eyes.** Winner publication, owed applications and cleanup when a check or cost throws.
+**Code review instructions.** Follow a two-step alternative through each mode, then follow the losing records through rollback.
+
+## Step 4. Exercise the laws with real expression IR revisions
+
+Fourteen focused tests now pass. They compare revision, relation, evidence, step order and correspondence, and observe actual store history.
+
+**Prompt Context.** Step 1.
+**What I did.** Added one test per law plus refusal, pending/owed, certificate, bind, relation validation and sampled driver cases. Built a checked rename transformation on the existing expression adapter. Tried oversupplying twelve samples per call to a 1/5/10 look policy.
+**Why.** Counting sampler calls and reading the store detects both hidden remeasurement and speculative publication.
+**What worked.** The oversized batch stopped after two looks. The two comparison sample sizes were exactly [1,1] and [5,5], and replay took zero new samples. Stepwise history held the prefix, winner and suffix; fused history held the suffix alone after the origin.
+**What didn't work.** `node --test --test-isolation=none tests/framework/c7-choose.test.mjs` initially gave “TypeError: Cannot use 'in' operator to search for 'strength' in true”. The fixture returned a boolean from eligible. Returning ordinary Evidence fixed the fixture and all 14 tests passed.
+**What I learned.** Testing the unchanged singleton alongside accepted and refused singletons exposes distinctions between a step's own evidence and its chain conjunction.
+**What was tricky.** Exact ties must preserve proposal order even when nested choices change the grouping.
+**What warrants a second pair of eyes.** Check replay with observations extending beyond the last requested look.
+**Code review instructions.** Start with L5 and L7 for the chain, L2 and L8 for the decision.
