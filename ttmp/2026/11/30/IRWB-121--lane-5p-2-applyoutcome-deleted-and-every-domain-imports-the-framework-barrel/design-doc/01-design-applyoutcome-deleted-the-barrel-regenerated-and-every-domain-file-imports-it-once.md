@@ -71,13 +71,13 @@ with a `runSync` twin where the file used the synchronous driver. A helper rathe
 each site, because the files also assert on whole outcomes (`assert.deepEqual(explicit, shorthand)`) and the
 certificate would have to be stripped at each comparison; the helper keeps every assertion as it is.
 
-**One assertion changes, and it has to.** `tests/framework/c2-chain.test.mjs` test 6 pins
-`assert.deepEqual(seen.inputs, {})` through `applyOutcome`; the chain always puts the origin into the
-application's `inputs` (`runChain`: `const inputs = { ...ctx.inputs, origin }`), which is difference 4 of guide
-section 2.3 (concept M2). The call now goes through the chain, so the assertion becomes
-`assert.deepEqual(seen.inputs, { origin: p.origin })` with a comment naming the reason. Nothing else about the
-test moves. The cleanup that removes the `inputs.origin` spelling (guide section 9, M2) will change that line
-back to `{}`; this lane records the change in its report.
+**One assertion nearly changes, and does not.** The guide (2.3, difference 4) says the chain puts the origin
+into the application's `inputs`, and `tests/framework/c2-chain.test.mjs` test 6 pins `seen.inputs` as `{}`
+through `applyOutcome`. Read on the merged tree, `runChain` builds `{ ...ctx.inputs, origin }` but hands the
+*step's* application `inputs: ctx.inputs` unchanged (the origin-enriched bag goes only to a `spanning`
+application, `chain.ts:431`). So a bare step sees `{}` with `origin` in `ctx` as well, and test 6's assertion
+holds unchanged; the origin reaches the check through the application's `origin` field. (Correction, measured in
+diary step 2, after this note's first draft expected the assertion to move.)
 
 **Alias deletion.** In `chain.ts`, `applyTransformation` becomes `orThrow(await driveAsync(applySteps(...)))` and
 `applyTransformationSync` becomes `orThrow(driveSync(applySteps(...), 'Pass ' + t.id))`, keeping the current
@@ -85,6 +85,18 @@ labels; `applySteps` stays (its `pending`-without-store refusal is the drivers')
 lines. The comment in `passes/outcome.ts` that says "`applyOutcome`/`applyOutcomeSync` are that outcome without
 the certificate" is corrected to name the chain's `run`/`runSync`, and `workbench/checked.ts`'s comment and
 `tools/audit-preservation.mjs`'s comment stop naming the deleted names.
+
+**Two tests lose a part, because their subject was the deleted driver.** Beyond the call-site moves, two tests
+compared the old drivers against the chain:
+
+- `c2-chain`'s "bare-step unit law" table (nine cases × two drivers) compared `applyOutcome*`'s outcome against
+  `run*`'s field by field. With one side gone, the case table stays and asserts the chain's own law (the status,
+  one certificate report) plus the throwing alias's agreement with the chain's result or error; the
+  driver-vs-chain field comparisons have no subject left.
+- `c5-obligations`' 5E-7 test listed the two outcome drivers beside the two chain modes; the two chain modes
+  remain.
+
+Both are named in the report. No other assertion in the eight files changes.
 
 *Alternative rejected:* keeping `applyOutcome` as a one-line alias of `run` and hiding it from the barrel. It
 would leave the concept with two spellings in the tree the phase is measured on, which is what the lane exists

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defineIR } from '../../dist/framework/contracts/index.js';
 import { createIRArtifact, defineAdapter } from '../../dist/framework/ir/index.js';
-import { applyOutcomeSync, decision } from '../../dist/framework/passes/index.js';
+import { decision } from '../../dist/framework/passes/index.js';
+import { runSync, step } from '../../dist/framework/strategy/index.js';
 
 const ir = defineIR({ id: 'decision.toy', version: '1', description: 'integer', validate() {} });
 const entity = v => ({ id: 'n', kind: 'number', attributes: v });
@@ -20,6 +21,17 @@ const adapter = defineAdapter({
   validate: ir.validate,
 });
 const before = createIRArtifact(adapter, 'toy', { n: 1 });
+/**
+ * One step of `t` under the synchronous driver, without the chain's certificate: what the deleted
+ * `applyOutcomeSync` gave (IRWB-121, 5P-2).
+ */
+const outcomeOf = (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = runSync(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
 const spec = {
   id: 'toy.decision',
   description: 'choose an integer',
@@ -34,12 +46,12 @@ const spec = {
 test('decision refuses an ineligible plan and checks candidate conformance', () => {
   const pass = decision(spec);
   assert.equal(pass.obligations.ensures[0].id, 'toy.decision.conforms');
-  assert.equal(applyOutcomeSync(pass, before, { params: 0 }).status, 'ineligible');
+  assert.equal(outcomeOf(pass, before, { params: 0 }).status, 'ineligible');
   const rogue = decision({ ...spec, prepare: () => ({ native: { n: 3 } }) });
-  const rejected = applyOutcomeSync(rogue, before, { params: 2 });
+  const rejected = outcomeOf(rogue, before, { params: 2 });
   assert.equal(rejected.status, 'rejected');
   assert.equal(rejected.obligations[0].id, 'toy.decision.conforms');
-  const accepted = applyOutcomeSync(pass, before, { params: 2 });
+  const accepted = outcomeOf(pass, before, { params: 2 });
   assert.equal(accepted.status, 'accepted');
   assert.equal(accepted.result.artifact.value.n, 2);
 });
@@ -48,8 +60,14 @@ test('decision eligibility and conformance accept equivalent evidence and shorth
   for (const callback of ['eligible', 'conforms']) {
     const claim = callback === 'eligible' ? spec.id : spec.id + '.conforms';
     for (const ok of [true, false]) {
-      const check = { claim, verdict: ok ? 'holds' : 'fails', strength: 'sampled', method: 'function', premises: [] };
-      const apply = value => applyOutcomeSync(decision({ ...spec, [callback]: () => value }), before, { params: 2 });
+      const check = {
+        claim,
+        verdict: ok ? 'holds' : 'fails',
+        strength: 'sampled',
+        method: 'function',
+        premises: [],
+      };
+      const apply = value => outcomeOf(decision({ ...spec, [callback]: () => value }), before, { params: 2 });
       const shorthand = apply({ ok });
       assert.equal(shorthand.status, ok ? 'accepted' : callback === 'eligible' ? 'ineligible' : 'rejected');
       assert.deepEqual(apply(check), shorthand);

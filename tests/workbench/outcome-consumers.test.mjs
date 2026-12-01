@@ -13,9 +13,20 @@ import { projectFiles } from '../../tools/corpus.mjs';
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const B = await import('../../dist/typed/backend/index.js');
-const { applyOutcome } = await import('../../dist/framework/passes/index.js');
+const { run, step } = await import('../../dist/framework/strategy/index.js');
 const { PassError } = await import('../../dist/framework/passes/index.js');
 const { checkedImage } = await import('../../dist/workbench/checked.js');
+
+/**
+ * One step of `t` without the chain's certificate: what the deleted `applyOutcome` gave (IRWB-121, 5P-2).
+ */
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = await run(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
 
 const program = async () => {
   const p = Program.fromProject(projectSource('pressure', projectFiles('pressure')));
@@ -33,7 +44,7 @@ test('checkedImage: an ineligible planted lowering is thrown, not reported', asy
     checkedImage(
       p.head,
       {},
-      { check: { inputs: p.inputs }, lower: (b, o, opts) => applyOutcome(refused, b, opts) },
+      { check: { inputs: p.inputs }, lower: (b, o, opts) => outcomeOf(refused, b, opts) },
     ),
     e => e instanceof PassError && e.code === 'illegal' && /not on a Tuesday/.test(e.message),
   );
@@ -42,7 +53,7 @@ test('checkedImage: an ineligible planted lowering is thrown, not reported', asy
 test('checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did', async () => {
   const p = await program();
   const owed = (b, o, opts) =>
-    applyOutcome(B.imageLowering(), b, { ...opts, pending: { reason: 'planted: owed' } });
+    outcomeOf(B.imageLowering(), b, { ...opts, pending: { reason: 'planted: owed' } });
   const { lowered, verdict } = await checkedImage(p.head, {}, { check: { inputs: p.inputs }, lower: owed });
   assert.equal(verdict.status, 'accepted');
   assert.equal(verdict.strength, 'declared');

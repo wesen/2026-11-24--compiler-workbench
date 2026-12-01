@@ -6,14 +6,20 @@ await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../dist/typed/project.js');
 const { PASSES } = await import('../dist/typed/passes.js');
 const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
-// IRWB-119 (5B-3): the chain's `run` is the one entry for one application; its outcome is `applyOutcome`'s plus
-// a certificate. `applyOutcome*` remain only for the workbench until 5D and for their test files until wave 4.
+// IRWB-119 (5B-3): the chain's `run` is the one entry for one application; its outcome is the runner's outcome
+// plus a certificate. 5P-2 deleted the `applyOutcome*` spellings.
 // (`run` locally names the pipeline's result below, so the driver is bound as `apply`.)
 const { run: apply } = await import('../dist/framework/strategy/index.js');
-const violations = new Map(); let applications = 0;
+const violations = new Map();
+let applications = 0;
 for (const id of projectIds()) {
-  const p = projectSource(id, projectFiles(id)), r0 = ingestProject(p), manager = new AnalysisManager();
-  const run = await runPipeline(r0, p.meta.pipeline === 'broken' ? 'O2' : p.meta.pipeline, { manager, inputs: p.meta.inputs });
+  const p = projectSource(id, projectFiles(id)),
+    r0 = ingestProject(p),
+    manager = new AnalysisManager();
+  const run = await runPipeline(r0, p.meta.pipeline === 'broken' ? 'O2' : p.meta.pipeline, {
+    manager,
+    inputs: p.meta.inputs,
+  });
   const revisions = [r0, ...run.steps.filter(s => s.changed).map(s => s.result.artifact)];
   for (const rev of revisions)
     for (const [name, pass] of Object.entries(PASSES)) {
@@ -24,7 +30,9 @@ for (const id of projectIds()) {
       // (today it was read from the error's evidence). Typed passes declare no `ensures`, so nothing else refuses.
       const o = await apply(pass, rev, { manager, auditPreservation: true });
       if (o.status !== 'rejected') continue;
-      const failing = (o.evidence.parts ?? []).find(x => x.verdict === 'fails' && x.claim.startsWith('preserves:'));
+      const failing = (o.evidence.parts ?? []).find(
+        x => x.verdict === 'fails' && x.claim.startsWith('preserves:'),
+      );
       if (!failing) continue;
       const key = `${name} -> ${failing.claim.slice('preserves:'.length)}`;
       if (!violations.has(key)) violations.set(key, []);
@@ -32,5 +40,6 @@ for (const id of projectIds()) {
     }
 }
 console.log('applications', applications);
-for (const [k, where] of violations) console.log(k.padEnd(36), where.length, 'e.g.', where.slice(0, 3).join(' '));
+for (const [k, where] of violations)
+  console.log(k.padEnd(36), where.length, 'e.g.', where.slice(0, 3).join(' '));
 if (!violations.size) console.log('no false preservation claims');

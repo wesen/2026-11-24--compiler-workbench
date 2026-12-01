@@ -13,7 +13,17 @@ import { join } from 'node:path';
 import { W, makeWb } from './helpers.mjs';
 import { projectFiles } from '../../tools/corpus.mjs';
 
-const { applyOutcome } = await import('../../dist/framework/passes/index.js');
+const { run, step } = await import('../../dist/framework/strategy/index.js');
+/**
+ * One step of `t` without the chain's certificate: what the deleted `applyOutcome` gave (IRWB-121, 5P-2).
+ */
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}) => {
+  const { certificate, ...outcome } = await run(step(t, { also: ensures, outputId, params }), input, {
+    ...ctx,
+    params,
+  });
+  return outcome;
+};
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
 const B = await import('../../dist/typed/backend/index.js');
@@ -53,7 +63,7 @@ const plantedAt =
         return { ...r, output: nopAt(r.output, index) };
       },
     };
-    return applyOutcome(bad, blocks, { manager, params: { options }, outputId: id });
+    return outcomeOf(bad, blocks, { manager, params: { options }, outputId: id });
   };
 const planted = plantedAt();
 const SPILLS = { registers: 1 }; // pressure spills with one register (lowering.test.mjs)

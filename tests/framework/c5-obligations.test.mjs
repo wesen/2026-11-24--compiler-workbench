@@ -19,6 +19,13 @@ const K = await import('../../dist/framework/check/index.js');
 const IR = await import('../../dist/framework/ir/index.js');
 const T = await import('../../dist/framework/passes/index.js');
 const S = await import('../../dist/framework/strategy/index.js');
+/**
+ * One step of `t` without the chain's certificate: what the deleted `applyOutcome`/`applyOutcomeSync` gave
+ * (IRWB-121, 5P-2). The chain's `run` is the one runner.
+ */
+const without = ({ certificate, ...outcome }) => outcome;
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}) =>
+  without(await S.run(S.step(t, { also: ensures, outputId, params }), input, { ...ctx, params }));
 const L = await import('../../dist/labs/expressions.js');
 const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
 const P = await import('../../dist/typed/passes.js');
@@ -108,7 +115,7 @@ test('a differential check decides as its invariant on the same ports (Typed mea
       r0 = ingestProject(p),
       params = { inputs: p.meta.inputs };
     const apply = ensures =>
-      T.applyOutcome(P.PASSES[pass], r0, {
+      outcomeOf(P.PASSES[pass], r0, {
         manager: new C.AnalysisManager(),
         inputs: { origin: r0 },
         ensures,
@@ -257,11 +264,9 @@ test("a coverage check refuses an empty mapping under nonempty, accepts it under
       const option = mapping === 'empty' ? { correspondence: emptied } : {};
       const t = ensures => lowering({ empty: mapping === 'empty producer list', ensures });
       const manager = new C.AnalysisManager();
-      const viaContract = await T.applyOutcome(
-        t([K.contractCheck(coverageContract(coverage), option)]),
-        r0(),
-        { manager },
-      );
+      const viaContract = await outcomeOf(t([K.contractCheck(coverageContract(coverage), option)]), r0(), {
+        manager,
+      });
       const check = K.coverage({
         id: 'compiled',
         relation: 'compiled-to',
@@ -270,7 +275,7 @@ test("a coverage check refuses an empty mapping under nonempty, accepts it under
         to: StackIR,
         ...option,
       });
-      const viaCheck = await T.applyOutcome(t([check]), r0());
+      const viaCheck = await outcomeOf(t([check]), r0());
       const label = `${coverage}, ${mapping}`;
       assert.equal(viaCheck.status, viaContract.status, `${label}: the same decision`);
       const contractEvidence = viaContract.obligations[0].check,
@@ -293,7 +298,7 @@ test("a coverage check refuses an empty mapping under nonempty, accepts it under
   // the brief's two cases, by name
   const under = async coverage =>
     (
-      await T.applyOutcome(
+      await outcomeOf(
         lowering({
           ensures: [
             K.coverage({
@@ -312,7 +317,7 @@ test("a coverage check refuses an empty mapping under nonempty, accepts it under
   assert.equal(await under('nonempty'), 'rejected');
   assert.equal(await under('partial'), 'accepted');
   // the manager's message is the check's reason
-  const o = await T.applyOutcome(
+  const o = await outcomeOf(
     lowering({
       ensures: [K.coverage({ id: 'compiled', from: L.ExpressionIR, to: StackIR, correspondence: emptied })],
     }),
@@ -395,7 +400,7 @@ test('an executor that rejects: the check is unknown, the application undecided,
       }),
     ],
   });
-  const o = await T.applyOutcome(t, r0());
+  const o = await outcomeOf(t, r0());
   assert.equal(o.status, 'undecided');
   assert.equal(o.evidence.verdict, 'unknown');
   assert.equal(o.obligations[0].check.reason, 'no GPU: host unreachable');
@@ -474,9 +479,9 @@ test("5E-7: a malformed candidate is refused without a contract's port validatio
   let ran = 0;
   const counting = { id: 'c5.counting', check: () => (ran++, { ok: true }) };
   const bad = () => lowering({ output: { code: [{ id: 7, op: 'add' }] }, ensures: [counting] });
+  // IRWB-121 (5P-2): the outcome drivers `applyOutcome`/`applyOutcomeSync` are gone; the two chain modes are the
+  // remaining paths through the runner.
   for (const [label, go, obligationsRun] of [
-    ['applyOutcome', () => T.applyOutcome(bad(), r0()), 0],
-    ['applyOutcomeSync', async () => T.applyOutcomeSync(bad(), r0()), 0],
     ['a stepwise chain', () => S.run(S.step(bad()), r0(), { mode: 'stepwise' }), 0],
     // fused prepares lazily: the obligation sees the value, and the publication refuses it
     ['a fused chain', () => S.run(S.step(bad()), r0(), { mode: 'fused' }), 1],

@@ -6,7 +6,7 @@
  * --o2`, `tools/candela-render.mjs --engine image`) goes through it, so there is one checking path.
  *
  * IRWB-092-B (lane 1D): the application is read as an `Outcome`, so the checking seam (`CheckedLowering`) answers
- * with the outcome instead of a `Lowered`; a test plants one by applying a bugged transformation with `applyOutcome`.
+ * with the outcome instead of a `Lowered`; a test plants one by running a bugged transformation on the chain.
  */
 import type { Artifact } from '../framework/core/types.js';
 import { AnalysisManager } from '../framework/contracts/index.js';

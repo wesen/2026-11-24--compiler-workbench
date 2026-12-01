@@ -6,9 +6,9 @@
 //     with today's reason texts;
 //   - the runner records evidence for every obligation form (a function, a differential behind a function, a v6
 //     contract, a differential inside a contract, requires, preservation, owed);
-//   - `applyOutcome` gives each of the five statuses on a toy same-IR transformation, under both drivers, and
-//     `orThrow` throws the error `applyTransformation` throws (code, message, evidence, cause) on every
-//     non-accepted case.
+//   - one step on the chain (`run`/`runSync`) gives each of the five statuses on a toy same-IR transformation,
+//     under both drivers, and `orThrow` throws the error `applyTransformation` throws (code, message, evidence,
+//     cause) on every non-accepted case.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evidenceOf } from '../../dist/framework/check/application.js';
@@ -25,14 +25,13 @@ import {
   runDifferential,
 } from '../../dist/framework/contracts/index.js';
 import {
-  applyOutcome,
-  applyOutcomeSync,
   applyTransformation,
   applyTransformationSync,
   orThrow,
   PassError,
   transformation,
 } from '../../dist/framework/passes/index.js';
+import { run, runSync, step } from '../../dist/framework/strategy/index.js';
 import { ExpressionIR, expressionAdapter, exampleExpression } from '../../dist/labs/expressions.js';
 import { expressionContract } from '../../dist/labs/contracts.js';
 
@@ -246,6 +245,17 @@ const cse = extra =>
     ...extra,
   });
 const r0 = () => createArtifact(ExpressionIR, 'e', exampleExpression());
+/**
+ * One step of `t`, without the chain's certificate: what the deleted `applyOutcome`/`applyOutcomeSync` gave
+ * (IRWB-121, 5P-2). `sync` chooses the synchronous driver.
+ */
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}, sync = false) => {
+  const options = { ...ctx, params };
+  const { certificate, ...outcome } = sync
+    ? runSync(step(t, { also: ensures, outputId, params }), input, options)
+    : await run(step(t, { also: ensures, outputId, params }), input, options);
+  return outcome;
+};
 const fn = (id, result) => ({ id, check: () => result });
 /** A differential over the two expression ports whose sides both answer the case (agree) or 1000 (inconclusive). */
 const exprSpec = (id, outcome) => ({
@@ -346,7 +356,10 @@ test('the runner records evidence for every obligation form', async () => {
     const [o] = c.obligations;
     assert.equal(o.id, contract.id);
     assert.deepEqual([o.check.claim, o.check.verdict, o.check.method], [contract.id, 'holds', 'contract']);
-    assert.deepEqual(o.check.parts.map(p => p.claim), m.snapshot().executions[0].checks.map(c => c.definition.id));
+    assert.deepEqual(
+      o.check.parts.map(p => p.claim),
+      m.snapshot().executions[0].checks.map(c => c.definition.id),
+    );
     assert.equal('contract' in c, false);
     assert.deepEqual(core(c.evidence), core(o.check));
     if (counted) assert.deepEqual(o.check.counts, { unit: 'case', holds: 6, fails: 0, unknown: 0 });
@@ -469,7 +482,7 @@ const shape = e => ({
 });
 const executions = m => m.snapshot().executions.map(x => [x.status, x.error?.code ?? null]);
 
-test('applyOutcome gives each status, and orThrow throws what applyTransformation throws', async () => {
+test('one step on the chain gives each status, and orThrow throws what applyTransformation throws', async () => {
   for (const c of cases()) {
     const options = () => ({
       manager: new AnalysisManager(),
@@ -480,8 +493,8 @@ test('applyOutcome gives each status, and orThrow throws what applyTransformatio
       o2 = options(),
       o3 = options(),
       o4 = options();
-    const outcome = await applyOutcome(c.t, r0(), o1);
-    const outcomeSync = applyOutcomeSync(c.t, r0(), o3);
+    const outcome = await outcomeOf(c.t, r0(), o1);
+    const outcomeSync = await outcomeOf(c.t, r0(), o3, true);
     assert.equal(outcome.status, c.status, c.name);
     assert.equal(outcomeSync.status, c.status, c.name);
     assert.ok(outcome.error instanceof PassError, c.name);
@@ -510,12 +523,12 @@ test('applyOutcome gives each status, and orThrow throws what applyTransformatio
     }
   }
   // the contract cases: the rejected execution's checks are the evidence; undecided when its cases decided nothing
-  const undecided = await applyOutcome(cse({}), r0(), {
+  const undecided = await outcomeOf(cse({}), r0(), {
     manager: new AnalysisManager(),
     ensures: [inContract('c1.undecided', undecidable)],
   });
   assert.deepEqual(undecided.obligations[0].check.counts, { unit: 'case', holds: 0, fails: 0, unknown: 6 });
-  const preserve = await applyOutcome(cse({ obligations: { preserves: [nodeCount] } }), r0(), {
+  const preserve = await outcomeOf(cse({ obligations: { preserves: [nodeCount] } }), r0(), {
     manager: new AnalysisManager(),
     auditPreservation: true,
   });
@@ -525,7 +538,7 @@ test('applyOutcome gives each status, and orThrow throws what applyTransformatio
   );
 });
 
-test('applyOutcome: accepted, unchanged and owed give the result applyTransformation gives', async () => {
+test('one step on the chain: accepted, unchanged and owed give the result applyTransformation gives', async () => {
   const same = cse({ prepare: ({ before }) => ({ native: before.value, correspondence: [] }) });
   for (const [name, t, options, status] of [
     [
@@ -537,8 +550,8 @@ test('applyOutcome: accepted, unchanged and owed give the result applyTransforma
     ['unchanged', same, () => ({}), 'unchanged'],
     ['owed', cse({}), () => ({ pending: { reason: 'later' }, ensures: [expressionContract] }), 'undecided'],
   ]) {
-    const outcome = await applyOutcome(t, r0(), options()),
-      sync = applyOutcomeSync(t, r0(), options()),
+    const outcome = await outcomeOf(t, r0(), options()),
+      sync = await outcomeOf(t, r0(), options(), true),
       today = await applyTransformation(t, r0(), options());
     assert.equal(outcome.status, status, name);
     assert.equal(sync.status, status, name);
@@ -570,9 +583,9 @@ test('requires, eligible and ensures accept equivalent shorthand and evidence an
         method: 'function',
         premises: [],
       };
-      const run = value => applyOutcome(cse(configure(() => value)), r0());
-      const shorthand = await run(answer);
-      const explicit = await run(evidence);
+      const apply = value => outcomeOf(cse(configure(() => value)), r0());
+      const shorthand = await apply(answer);
+      const explicit = await apply(evidence);
       assert.equal(shorthand.status, ok ? 'accepted' : site === 'ensures' ? 'rejected' : 'ineligible', site);
       assert.deepEqual(explicit, shorthand, site);
     }

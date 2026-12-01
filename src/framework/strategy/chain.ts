@@ -527,44 +527,6 @@ function* applySteps(
   return outcome;
 }
 
-/** The outcome of one step, without its chain certificate. */
-export function applyOutcome<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Promise<Outcome<S>>;
-export function applyOutcome<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Promise<Outcome<In, Out>>;
-export function applyOutcome(
-  t: AnyTransformation,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): Promise<Outcome<any, any>> {
-  return driveAsync(applySteps(t, before, options));
-}
-
-/** The same one-step outcome, driven synchronously. */
-export function applyOutcomeSync<S, N extends Needs, P>(
-  t: Transformation<S, N, P>,
-  before: Artifact<S>,
-  options?: TransformationOptions<S, P>,
-): Outcome<S>;
-export function applyOutcomeSync<In, Out, N extends Needs, P>(
-  t: CrossTransformation<In, Out, N, P>,
-  before: Artifact<In>,
-  options?: TransformationOptions<In, P, Out>,
-): Outcome<In, Out>;
-export function applyOutcomeSync(
-  t: AnyTransformation,
-  before: Artifact<any>,
-  options?: TransformationOptions<any, any, any>,
-): Outcome<any, any> {
-  return driveSync(applySteps(t, before, options), `Pass ${t.id}`);
-}
-
 /** The asynchronous driver: every analysis, `prepare` and obligation may answer with a promise. */
 export function applyTransformation<S, N extends Needs, P>(
   t: Transformation<S, N, P>,
@@ -581,7 +543,7 @@ export async function applyTransformation(
   before: Artifact<any>,
   options?: TransformationOptions<any, any, any>,
 ): Promise<TransformationResult<any, any>> {
-  return orThrow(await applyOutcome(t as Transformation<any, any, any>, before, options));
+  return orThrow(await driveAsync(applySteps(t, before, options)));
 }
 
 /** The synchronous driver: the same runner; it throws when a step answers with a promise. */
@@ -600,5 +562,5 @@ export function applyTransformationSync(
   before: Artifact<any>,
   options?: TransformationOptions<any, any, any>,
 ): TransformationResult<any, any> {
-  return orThrow(applyOutcomeSync(t as Transformation<any, any, any>, before, options));
+  return orThrow(driveSync(applySteps(t, before, options), `Pass ${t.id}`));
 }

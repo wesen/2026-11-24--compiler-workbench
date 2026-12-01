@@ -29,12 +29,22 @@ await installVendor();
 const { AnalysisManager, createArtifact, defineAnalysis, FiniteNumber } = await import(
   '../../dist/framework/contracts/index.js'
 );
-const { applyOutcome, applyOutcomeSync, applyTransformation, applyTransformationSync, transformation } =
-  await import('../../dist/framework/passes/index.js');
+const { applyTransformation, applyTransformationSync, transformation } = await import(
+  '../../dist/framework/passes/index.js'
+);
 const { IRStore } = await import('../../dist/framework/ir/index.js');
 const { within } = await import('../../dist/framework/relation.js');
 const S = await import('../../dist/framework/strategy/index.js');
 const { run, runSync, seq, step, attemptStep } = S;
+/**
+ * One step of `t` under either driver, without the chain's certificate: what the deleted
+ * `applyOutcome`/`applyOutcomeSync` gave (IRWB-121, 5P-2). The chain's `run` is the one runner.
+ */
+const without = ({ certificate, ...outcome }) => outcome;
+const outcomeOf = async (t, input, { ensures, outputId, params, ...ctx } = {}) =>
+  without(await run(step(t, { also: ensures, outputId, params }), input, { ...ctx, params }));
+const outcomeOfSync = (t, input, { ensures, outputId, params, ...ctx } = {}) =>
+  without(runSync(step(t, { also: ensures, outputId, params }), input, { ...ctx, params }));
 const { ExpressionIR, expressionAdapter, exampleExpression } = await import('../../dist/labs/expressions.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { Program } = await import('../../dist/typed/program.js');
@@ -210,7 +220,9 @@ test('4. RunContext.pending owes every step and publishes nothing', async () => 
       assert.match(s.evidence.reason, /^owed: validate is off/);
     }
     assert.equal(manager.snapshot().executions.length, 0, `${mode}: no contract ran`);
-    assert.ok(o.result.obligations.every(x => x.phase !== 'ensures' || x.check.reason === 'owed: validate is off'));
+    assert.ok(
+      o.result.obligations.every(x => x.phase !== 'ensures' || x.check.reason === 'owed: validate is off'),
+    );
   }
   assert.throws(
     () =>
@@ -232,7 +244,7 @@ test("5. a relation object is accepted, the spelling kept, and the application's
   });
   assert.equal(t.relation, 'tolerance');
   assert.deepEqual(t.claimed, relation);
-  const o = await applyOutcome(t, r0(), {});
+  const o = await outcomeOf(t, r0(), {});
   assert.equal(o.status, 'accepted');
   assert.equal(o.result.relation, 'tolerance');
   assert.equal(seen.relation, 'tolerance');
@@ -249,7 +261,7 @@ test('6. TransformationOptions.origin reaches EnsuresContext.origin and the defa
   const contract = contractFor(p);
   let seen;
   const sees = { id: 'c2.origin', check: ctx => ((seen = ctx), { ok: true }) };
-  const o = await applyOutcome(P.PASSES.fold, p.head, {
+  const o = await outcomeOf(P.PASSES.fold, p.head, {
     manager: new AnalysisManager(),
     origin: p.origin,
     ensures: [sees, contract],
@@ -272,7 +284,7 @@ test('7. an ensures answering Evidence keeps its premises, in the record and in 
     detail: { checked: 2 },
   };
   const t = cse({ obligations: { ensures: [{ id: 'c2.evidence', check: () => evidence }] } });
-  const o = await applyOutcome(t, r0(), {});
+  const o = await outcomeOf(t, r0(), {});
   assert.equal(o.status, 'accepted');
   const record = o.obligations.find(x => x.id === 'c2.evidence');
   assert.deepEqual(Object.keys(record).sort(), ['check', 'id', 'phase']);
@@ -356,7 +368,7 @@ test("9. one Outcome: the chain's accepted outcome records the application's obl
   const p = program('first-steps');
   const contract = contractFor(p);
   const pass = P.PASSES.fold;
-  const today = await applyOutcome(pass, p.head, {
+  const today = await outcomeOf(pass, p.head, {
     manager: await primed(pass, p.head),
     ensures: [contract],
     inputs: { origin: p.origin },
@@ -407,9 +419,7 @@ test('10. attemptStep refusedBy: a tolerated meaning check is skipped, a false p
   const lies = cse({ id: 'c2.lies', obligations: { preserves: [countAnalysis] } });
   const before = r0();
   // alone, each refuses, and says where
-  const alone = [rejects, undecided, lies].map(t =>
-    applyOutcomeSync(t, before, { manager: counted(before) }),
-  );
+  const alone = [rejects, undecided, lies].map(t => outcomeOfSync(t, before, { manager: counted(before) }));
   assert.deepEqual(
     alone.map(o => [o.status, o.refused]),
     [
@@ -457,7 +467,7 @@ test('10. attemptStep refusedBy: a tolerated meaning check is skipped, a false p
 
 test('11. an eligible refusal names its phase and the transformation in Outcome.refused', () => {
   const t = cse({ eligible: () => ({ ok: false, reason: 'not here' }) });
-  const o = applyOutcomeSync(t, r0());
+  const o = outcomeOfSync(t, r0());
   assert.equal(o.status, 'ineligible');
   assert.deepEqual(o.refused, { phase: 'eligible', id: 'c2.cse' });
   assert.equal(o.reason, 'Pass c2.cse: not here');
@@ -569,7 +579,7 @@ const unitCases = [
     'unchanged',
     () => {
       const pass = P.PASSES.cfg;
-      const first = applyOutcomeSync(pass, program('blend').head, { manager: new AnalysisManager() });
+      const first = outcomeOfSync(pass, program('blend').head, { manager: new AnalysisManager() });
       assert.equal(first.status, 'accepted');
       return { pass, input: first.result.artifact };
     },
@@ -654,10 +664,13 @@ function assertNoCheckResult(value, path = 'outcome', seen = new Set()) {
   for (const [key, field] of Object.entries(value)) assertNoCheckResult(field, path + '.' + key, seen);
 }
 
+// IRWB-121 (5P-2): the outcome drivers `applyOutcome`/`applyOutcomeSync` are gone, so this table no longer
+// compares the chain against them; it keeps the cases as the chain's own law (one step: its status and its one
+// report) and the throwing alias's agreement with the chain's result or error.
 for (const [name, status, fixture] of unitCases) {
-  for (const [driver, apply, applyThrowing, runStep] of [
-    ['async', applyOutcome, applyTransformation, run],
-    ['sync', applyOutcomeSync, applyTransformationSync, runSync],
+  for (const [driver, applyThrowing, runStep] of [
+    ['async', applyTransformation, run],
+    ['sync', applyTransformationSync, runSync],
   ]) {
     test(`bare-step unit law (${driver}): ${name}`, async () => {
       const { pass, input, options, also, params } = fixture();
@@ -667,39 +680,22 @@ for (const [name, status, fixture] of unitCases) {
         ensures: also,
         manager: new AnalysisManager(),
       });
-      const applyOne = () => apply(pass, input, applicationOptions());
       const throwOne = () => applyThrowing(pass, input, applicationOptions());
       const runOne = () =>
         runStep(step(pass, { also, params }), input, { ...options, manager: new AnalysisManager() });
       if (driver === 'sync' && name === 'a check returning a promise') {
-        const expected = thrownFields(applyOne);
-        assert.deepEqual(expected, {
+        const expected = {
           code: undefined,
           message: 'Pass tensor.inline: a step answered asynchronously; use the asynchronous driver',
-        });
+        };
         assert.deepEqual(thrownFields(runOne), expected);
         assert.deepEqual(thrownFields(throwOne), expected);
         return;
       }
-      const expected = await applyOne();
       const chain = await runOne();
-      assertNoCheckResult(expected);
       assertNoCheckResult(chain);
       const { certificate, ...actual } = chain;
-      assert.equal(expected.status, status);
-      assert.equal(actual.status, expected.status);
-      assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());
-      assert.deepEqual(comparableResult(actual.result), comparableResult(expected.result), 'result');
-      assert.deepEqual(actual.evidence, expected.evidence, 'evidence');
-      assert.deepEqual(actual.obligations, expected.obligations, 'obligations');
-      assert.deepEqual(actual.refused, expected.refused, 'refused');
-      assert.deepEqual(
-        actual.error && errorFields(actual.error),
-        expected.error && errorFields(expected.error),
-        'error',
-      );
-      assert.deepEqual(actual.candidate, expected.candidate, 'candidate');
-      assert.deepEqual(actual.reason, expected.reason, 'reason');
+      assert.equal(actual.status, status);
       assert.equal(certificate.steps.length, 1);
       assert.equal(certificate.steps[0].status, status);
       if ('result' in actual) {
@@ -717,20 +713,18 @@ test('application drivers pass null parameters to ensures', () => {
       ensures: [{ id: 'c2.null-params', check: ({ params }) => ({ ok: params === null }) }],
     },
   });
-  const outcome = applyOutcomeSync(pass, r0(), { params: null });
+  const outcome = outcomeOfSync(pass, r0(), { params: null });
   assert.equal(outcome.status, 'accepted');
 });
 
-test('application drivers identify the transformation when pending is combined with a store', async () => {
+test('the throwing drivers identify the transformation when pending is combined with a store', async () => {
   const pass = cse();
   const options = { pending: { reason: 'owed' }, store: new IRStore() };
   const expected = {
     code: 'badResult',
     message: `[badResult] Pass ${pass.id}: a pending application publishes nothing; give it no store`,
   };
-  await assert.rejects(() => applyOutcome(pass, r0(), options), expected);
   await assert.rejects(() => applyTransformation(pass, r0(), options), expected);
-  assert.throws(() => applyOutcomeSync(pass, r0(), options), expected);
   assert.throws(() => applyTransformationSync(pass, r0(), options), expected);
 });
 
