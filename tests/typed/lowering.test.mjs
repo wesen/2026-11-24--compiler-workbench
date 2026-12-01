@@ -12,7 +12,9 @@ import { projectIds, projectFiles } from '../../tools/corpus.mjs';
 
 await installVendor();
 const { canonical } = await import('../../dist/framework/core/data.js');
-const { AnalysisManager, assuranceOf } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager, assuranceOf, describeDefinition } = await import(
+  '../../dist/framework/contracts/index.js'
+);
 const { composeCorrespondence, createIRArtifact, IRStore, traceEntity } = await import(
   '../../dist/framework/ir/index.js'
 );
@@ -38,15 +40,24 @@ test('typed.lower-rv32 is a cross-IR transformation with rv32.image-agrees as it
   assert.equal(t.relation, 'exact');
   assert.deepEqual([t.from.ir.id, t.to.ir.id], ['typed.blocks', 'rv32.image']);
   const [contract] = t.obligations.ensures;
-  assert.equal(contract, B.loweringContract());
+  // IRWB-112-A: the memo maps are gone; equal parameters give definitions equal by content, which is what the
+  // registry accepts. The check's parameter hash is in the version, so distinct versions mean distinct checks.
+  const contractAgain = B.loweringContract();
+  assert.equal(canonical(describeDefinition(contractAgain)), canonical(describeDefinition(contract)));
   assert.deepEqual(
     contract.ensures.map(c => c.invariant.id),
     ['rv32.image-agrees'],
   );
-  assert.equal(contract.ensures[0].invariant, B.imageAgrees());
+  const check = contract.ensures[0].invariant,
+    checkAgain = B.imageAgrees();
+  assert.equal(check.id, checkAgain.id);
+  assert.equal(check.version, checkAgain.version);
+  assert.equal(canonical(describeDefinition(checkAgain)), canonical(describeDefinition(check)));
   assert.deepEqual(Object.keys(B.imageLowering(undefined, 'needs').needs), ['liveness', 'ranges']);
-  assert.equal(B.imageLowering(), t); // one definition per check and facts mode
-  assert.notEqual(B.imageLowering({ count: 3 }), t);
+  // the transformation's own version is the constant '1', so the check parameters are named by the ensures
+  // invariant's version: equal here, and different for a different parameter set
+  assert.equal(B.imageLowering().obligations.ensures[0].version, contract.version);
+  assert.notEqual(B.imageLowering({ count: 3 }).obligations.ensures[0].version, contract.version);
 });
 
 test('on the whole corpus, at r0 and after O2, the image and the correspondence equal the direct construction', async () => {

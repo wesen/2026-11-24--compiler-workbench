@@ -573,10 +573,11 @@ const programSig = (st: Store, fn: string): CallSignature => {
 };
 const describeOutcome = (r: RunResult | MachRun): string =>
   r.fault ? `fault: ${r.trap}` : String(outcome(r as RunResult));
-const machContracts = new Map<string, TransformationDefinition<any, any>>();
 /**
  * The contract of selection: `rv32.mach-agrees`, the machine interpreter on the selected code against the
- * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled.
+ * evaluator, on the cases of `rv32.image-agrees` (same parameters, same generator). Assurance: sampled. Each call
+ * builds its definition (IRWB-112-A); the version carries the parameters' hash, and the registry accepts a second
+ * definition with the equal descriptor and returns the first.
  */
 export function selectionContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
   const count = params.count ?? 40,
@@ -585,63 +586,58 @@ export function selectionContract(params: ImageCheckParams = {}): Transformation
     limit = params.limit ?? 2e4,
     imageLimit = params.imageLimit ?? 2e5;
   const key = canonical({ count, seed, inputs, limit, imageLimit });
-  let c = machContracts.get(key);
-  if (!c) {
-    const check = differential<MachPorts, Case, RunResult | MachRun>({
-      id: 'rv32.mach-agrees',
-      version: `1+${hash(key)}`,
-      description: `every function of the machine code agrees with the evaluator on ${count} generated cases (seed ${seed})`,
-      inputs: { program: BlocksIR, mach: MachIR },
-      baseline: 'program',
-      subject: 'mach',
-      count,
-      seed,
-      random: rng,
-      cases: ({ program }) => {
-        const st = storeOf(program.value);
-        return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+  const check = differential<MachPorts, Case, RunResult | MachRun>({
+    id: 'rv32.mach-agrees',
+    version: `1+${hash(key)}`,
+    description: `every function of the machine code agrees with the evaluator on ${count} generated cases (seed ${seed})`,
+    inputs: { program: BlocksIR, mach: MachIR },
+    baseline: 'program',
+    subject: 'mach',
+    count,
+    seed,
+    random: rng,
+    cases: ({ program }) => {
+      const st = storeOf(program.value);
+      return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+    },
+    run: (side, art, c, ports) =>
+      side === 'baseline'
+        ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
+        : runMach(
+            (art as Artifact<Rv32Mach>).value,
+            c.fn,
+            c.args,
+            c.memory,
+            programSig(storeOf((ports.program as Artifact<TypedBlocks>).value), c.fn),
+            { limit: imageLimit },
+          ),
+    inconclusive: r => r.limit,
+    compare: (expected, got, c) =>
+      agrees(expected as RunResult, { ...got, counts: null } as RunResult)
+        ? true
+        : {
+            ok: false,
+            reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
+          },
+    describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+    maxCounterexamples: 5,
+  });
+  return defineTransformation({
+    id: 'rv32.select',
+    version: check.version,
+    description: 'the selected machine code computes what the typed.blocks revision computes',
+    inputs: { program: BlocksIR },
+    outputs: { mach: MachIR },
+    correspondence: [
+      { id: 'covers', from: 'program', to: 'mach', relation: 'covered-by', coverage: 'nonempty' },
+    ],
+    ensures: [
+      {
+        invariant: check,
+        bindings: { program: { from: 'inputs', port: 'program' }, mach: { from: 'outputs', port: 'mach' } },
       },
-      run: (side, art, c, ports) =>
-        side === 'baseline'
-          ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
-          : runMach(
-              (art as Artifact<Rv32Mach>).value,
-              c.fn,
-              c.args,
-              c.memory,
-              programSig(storeOf((ports.program as Artifact<TypedBlocks>).value), c.fn),
-              { limit: imageLimit },
-            ),
-      inconclusive: r => r.limit,
-      compare: (expected, got, c) =>
-        agrees(expected as RunResult, { ...got, counts: null } as RunResult)
-          ? true
-          : {
-              ok: false,
-              reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
-            },
-      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
-      maxCounterexamples: 5,
-    });
-    c = defineTransformation({
-      id: 'rv32.select',
-      version: check.version,
-      description: 'the selected machine code computes what the typed.blocks revision computes',
-      inputs: { program: BlocksIR },
-      outputs: { mach: MachIR },
-      correspondence: [
-        { id: 'covers', from: 'program', to: 'mach', relation: 'covered-by', coverage: 'nonempty' },
-      ],
-      ensures: [
-        {
-          invariant: check,
-          bindings: { program: { from: 'inputs', port: 'program' }, mach: { from: 'outputs', port: 'mach' } },
-        },
-      ],
-    });
-    machContracts.set(key, c);
-  }
-  return c;
+    ],
+  });
 }
 
 /**

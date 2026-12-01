@@ -185,7 +185,9 @@ test('a callee edit decides precisely its own and its callers’ regenerated cas
 });
 
 test('distinct f32 inputs select distinct case configurations', () => {
-  const keys = [0, -0, NaN, Infinity, -Infinity].map(x => meaningKept({ inputs: { f: { x } } }));
+  // IRWB-112-A: each call builds its definition, so distinctness is asserted by content: the version carries the
+  // configuration key's hash, which tells -0 from 0 and NaN from null. Equal parameters name the same version.
+  const keys = [0, -0, NaN, Infinity, -Infinity].map(x => meaningKept({ inputs: { f: { x } } }).version);
   assert.equal(new Set(keys).size, keys.length);
-  assert.equal(meaningKept({ inputs: { f: { x: -0 } } }), keys[1]);
+  assert.equal(meaningKept({ inputs: { f: { x: -0 } } }).version, keys[1]);
 });
