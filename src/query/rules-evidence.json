@@ -2,107 +2,107 @@
   "split-conjunction": {
     "rule": "split-conjunction",
     "version": "1",
-    "fingerprint": "ef5a98db37b198ef5818cf140cab2b7ce6250747953253b93bf457820a26d2d0",
+    "fingerprint": "e4e71b99baf95f51d0daedd60c44b71fd6532596c471da90d97447a3baf9e6c7",
     "evidence": {
       "claim": "rule:split-conjunction@1",
       "verdict": "holds",
       "strength": "proved",
       "method": "exhaustive one-row",
       "premises": [
-        "every database with at most one row per table, values in {-3..3, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds",
-        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007)",
+        "every database with at most one row per table, values in {-3..3, 2^52, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds, and e.a + e.a > 0 (which raises on 2^52)",
+        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007); and an error is raised on a database exactly when it is raised on one of its sub-databases of at most one row per relation (expressions are evaluated strictly, once per combination of input rows that reaches them)",
         "generic: the values realize every order type of the compared columns and the constants, and NULL",
         "parametric: the rewrite reads a predicate only for the columns it reads and whether it can raise, and moves it unchanged"
       ],
       "counts": {
         "unit": "case",
-        "holds": 8645,
+        "holds": 12792,
         "fails": 0,
         "unknown": 0
       },
-      "reason": "all 8645 cases of the domain agree"
+      "reason": "all 12792 cases of the domain agree"
     },
-    "ms": 686
+    "ms": 357
   },
   "push-selection-join-left": {
     "rule": "push-selection-join-left",
     "version": "1",
-    "fingerprint": "9a773fd328e4d2563bffc1a6ecf55be89b062974ae1373a327ccca54ac18c131",
+    "fingerprint": "289134c38eafd02cef42a07a3e9739b594c8a32fcdaf89297edc7f3b16a5ac40",
     "evidence": {
       "claim": "rule:push-selection-join-left@1",
       "verdict": "holds",
       "strength": "proved",
       "method": "exhaustive one-row",
       "premises": [
-        "every database with at most one row per table, values in {-3..3, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds",
-        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007)",
+        "every database with at most one row per table, values in {-3..3, 2^52, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds, and e.a + e.a > 0 (which raises on 2^52)",
+        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007); and an error is raised on a database exactly when it is raised on one of its sub-databases of at most one row per relation (expressions are evaluated strictly, once per combination of input rows that reaches them)",
         "generic: the values realize every order type of the compared columns and the constants, and NULL",
         "parametric: the rewrite reads a predicate only for the columns it reads and whether it can raise, and moves it unchanged"
       ],
       "counts": {
         "unit": "case",
-        "holds": 29250,
+        "holds": 41000,
         "fails": 0,
         "unknown": 0
       },
-      "reason": "all 29250 cases of the domain agree"
+      "reason": "all 41000 cases of the domain agree"
     },
-    "ms": 2370
+    "ms": 1086
   },
   "push-selection-join-right": {
     "rule": "push-selection-join-right",
     "version": "1",
-    "fingerprint": "6dd658d45bf01999d1535db56019dc2f824031f81a3e485bf173114c1af69bcc",
+    "fingerprint": "10c6498a082e64c70a893442907e6fc691cdb88a44ce7e8f1014a8ca7f733901",
     "evidence": {
       "claim": "rule:push-selection-join-right@1",
       "verdict": "holds",
       "strength": "proved",
       "method": "exhaustive one-row",
       "premises": [
-        "every database with at most one row per table, values in {-3..3, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds",
-        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007)",
+        "every database with at most one row per table, values in {-3..3, 2^52, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds, and e.a + e.a > 0 (which raises on 2^52)",
+        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007); and an error is raised on a database exactly when it is raised on one of its sub-databases of at most one row per relation (expressions are evaluated strictly, once per combination of input rows that reaches them)",
         "generic: the values realize every order type of the compared columns and the constants, and NULL",
         "parametric: the rewrite reads a predicate only for the columns it reads and whether it can raise, and moves it unchanged"
       ],
       "counts": {
         "unit": "case",
-        "holds": 11700,
+        "holds": 16400,
         "fails": 0,
         "unknown": 0
       },
-      "reason": "all 11700 cases of the domain agree"
+      "reason": "all 16400 cases of the domain agree"
     },
-    "ms": 1107
+    "ms": 694
   },
   "selection-into-join": {
     "rule": "selection-into-join",
     "version": "1",
-    "fingerprint": "f8d4f803c715fa7c967e649060b98f253e9b99530a13d60d5f47c037b9ec36e2",
+    "fingerprint": "572304a20e72aa9ebe49ea334334e050df465d5914a3ddd0ad27c1df0aee45f1",
     "evidence": {
       "claim": "rule:selection-into-join@1",
       "verdict": "holds",
       "strength": "proved",
       "method": "exhaustive one-row",
       "premises": [
-        "every database with at most one row per table, values in {-3..3, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds",
-        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007)",
+        "every database with at most one row per table, values in {-3..3, 2^52, NULL}, predicates from the atom set over the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds, and e.a + e.a > 0 (which raises on 2^52)",
+        "linear: each relation variable occurs once on each side, under selection and inner join only, so the multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007); and an error is raised on a database exactly when it is raised on one of its sub-databases of at most one row per relation (expressions are evaluated strictly, once per combination of input rows that reaches them)",
         "generic: the values realize every order type of the compared columns and the constants, and NULL",
         "parametric: the rewrite reads a predicate only for the columns it reads and whether it can raise, and moves it unchanged"
       ],
       "counts": {
         "unit": "case",
-        "holds": 61425,
+        "holds": 86100,
         "fails": 0,
         "unknown": 0
       },
-      "reason": "all 61425 cases of the domain agree"
+      "reason": "all 86100 cases of the domain agree"
     },
-    "ms": 3431
+    "ms": 1726
   },
   "push-selection-aggregate": {
     "rule": "push-selection-aggregate",
     "version": "1",
-    "fingerprint": "7d59c3cedb0b8a52f33eac46ceb5ae7a0e859d221aa00dafab3500ce7d282a9a",
+    "fingerprint": "e24734f4581d32978e0f527930fe5e2f589afb07d3904b83570c45fd2f7eb773",
     "evidence": {
       "claim": "rule:push-selection-aggregate@1",
       "verdict": "holds",
@@ -119,12 +119,12 @@
       },
       "reason": "all 5508 cases of the domain agree"
     },
-    "ms": 601
+    "ms": 176
   },
   "push-selection-project": {
     "rule": "push-selection-project",
     "version": "1",
-    "fingerprint": "99a1f8293211c7567afd4de79d4919eea33662c75222ac673dcdc39cef228edb",
+    "fingerprint": "cacd736696daeca071c5558dad1962ac27f0fc2d5e9a5f122f5b73f1a2e1fb91",
     "evidence": {
       "claim": "rule:push-selection-project@1",
       "verdict": "holds",
@@ -141,12 +141,12 @@
       },
       "reason": "all 4437 cases of the domain agree"
     },
-    "ms": 463
+    "ms": 122
   },
   "push-selection-sort": {
     "rule": "push-selection-sort",
     "version": "1",
-    "fingerprint": "08296cae1de33705a63aa5e7fa363f6aa565ecf8afb31adc8db66310571c8284",
+    "fingerprint": "d4f0bfd8d1b412131fe865c100d8f811c25ea68cfd693ae9c8f8507ce24f2063",
     "evidence": {
       "claim": "rule:push-selection-sort@1",
       "verdict": "holds",
@@ -163,12 +163,12 @@
       },
       "reason": "all 4131 cases of the domain agree"
     },
-    "ms": 438
+    "ms": 86
   },
   "fold-predicates": {
     "rule": "fold-predicates",
     "version": "1",
-    "fingerprint": "61d5040ff83f15f9ee83aad44a7626b1e0a5a48fc779a9d558b7f7eba0da0179",
+    "fingerprint": "a146ffa0d82f411725919c418d679aa2ecadcf903bc816fe5a13ddeb925dbc3e",
     "evidence": {
       "claim": "rule:fold-predicates@1",
       "verdict": "holds",
@@ -185,12 +185,12 @@
       },
       "reason": "all 1001 cases of the domain agree"
     },
-    "ms": 96
+    "ms": 19
   },
   "drop-true-selection": {
     "rule": "drop-true-selection",
     "version": "1",
-    "fingerprint": "1bd8b02e7225c4717bd472c51edb2185eeaa9400ca3b0ec298349df0ee14adbd",
+    "fingerprint": "2afe276c580b768f5dbe1c03e567f11c854c9679175fcacb6925a6aa2872b93b",
     "evidence": {
       "claim": "rule:drop-true-selection@1",
       "verdict": "holds",
@@ -207,12 +207,12 @@
       },
       "reason": "all 91 cases of the domain agree"
     },
-    "ms": 18
+    "ms": 4
   },
   "prune-columns": {
     "rule": "prune-columns",
     "version": "1",
-    "fingerprint": "64b578218b2f14e81d7ec917d08c39cf1ae6e8a71ae8d38d9415a3fd2b098626",
+    "fingerprint": "63c938f42b3711a1aef99c1ba43502a41945383e6be8046b5aab3d040541c35f",
     "evidence": {
       "claim": "rule:prune-columns@1",
       "verdict": "holds",
@@ -229,12 +229,12 @@
       },
       "reason": "all 6885 cases of the domain agree"
     },
-    "ms": 465
+    "ms": 142
   },
   "remove-distinct": {
     "rule": "remove-distinct",
     "version": "1",
-    "fingerprint": "e26f7d0ce55fb2d0abbe79cec81abfd93ff7cf847f94b2231a2193fdfefc3971",
+    "fingerprint": "c654bcae8aa0795ebd1890b0cb6523258d42756f66e67874b769bac4a99333f6",
     "evidence": {
       "claim": "rule:remove-distinct@1",
       "verdict": "holds",
@@ -251,12 +251,12 @@
       },
       "reason": "all 918 cases of the domain agree"
     },
-    "ms": 130
+    "ms": 24
   },
   "remove-distinct-project": {
     "rule": "remove-distinct-project",
     "version": "1",
-    "fingerprint": "a30f2c304773f1a7d049b93609cc809d5d1c8ff009a1231710d75a4a07c8de2a",
+    "fingerprint": "68c9d84efb504c37c5faace5098ee18488de68c91033d619907c9b26b3ce82ae",
     "evidence": {
       "claim": "rule:remove-distinct-project@1",
       "verdict": "holds",
@@ -273,6 +273,6 @@
       },
       "reason": "all 1836 cases of the domain agree"
     },
-    "ms": 111
+    "ms": 67
   }
 }

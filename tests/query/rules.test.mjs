@@ -48,6 +48,19 @@ test('every rule of the passes has a campaign, and every campaign a recorded evi
   }
 });
 
+test('a fingerprint changes with the rule, the code it closes over, and its campaign', () => {
+  const c = RULE_CAMPAIGNS[0];
+  const base = ruleFingerprint(c);
+  const variants = [
+    { ...c, rule: { ...c.rule, where: [] } },
+    { ...c, rule: { ...c.rule, version: '2' } },
+    { ...c, source: `${c.source} ` },
+    { ...c, semantics: () => c.semantics() },
+    { ...c, options: { ...c.options, domain: `${c.options.domain} ` } },
+  ];
+  for (const v of variants) assert.notEqual(ruleFingerprint(v), base);
+});
+
 test('every recorded rule holds: R1-R3 proved with the domain and the three premises, the others sampled', () => {
   for (const [name, { evidence: e }] of Object.entries(RULE_EVIDENCE)) {
     assert.equal(e.claim, `rule:${name}@1`);
@@ -84,6 +97,17 @@ test('the mutants that are rules are refuted, each with its counterexample', () 
   const unguarded = refuted['push-selection-join-left/mutant-unguarded'].witness;
   assert.equal(unguarded.case.p.args[0].id, 'f.c');
   assert.match(unguarded.reason, /not a plan: node s: unproduced column f\.c/);
+  // the side conditions the guide's table omits (errors are strict): an expression that can raise must not be moved
+  // to rows it was not evaluated on. R2 pushed onto e evaluates e.a + e.a on a row the empty f would have dropped;
+  // R1 with the raising conjunct outside evaluates it on fewer rows than the conjunction did
+  for (const name of ['push-selection-join-left/mutant-unsafe', 'split-conjunction/mutant-unsafe-outer']) {
+    const w = refuted[name].witness;
+    assert.ok(
+      w.case.e.some(row => row[0] === 2 ** 52),
+      name,
+    );
+    assert.match(w.reason, /"kind":"error","query":"q","code":"overflow"/, name);
+  }
   // x = x to TRUE on a nullable column: the row whose a is NULL is kept
   const self = refuted['fold-predicates/mutant-nullable-self-equality'].witness;
   assert.deepEqual(self.case.p, {

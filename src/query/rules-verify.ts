@@ -51,6 +51,7 @@ import {
   PUSH_SELECTION_JOIN_LEFT,
   PUSH_SELECTION_JOIN_RIGHT,
   PUSH_SELECTION_JOIN_UNGUARDED,
+  PUSH_SELECTION_JOIN_UNSAFE,
   PUSH_SELECTION_PROJECT,
   PUSH_SELECTION_SORT,
   REMOVE_DISTINCT,
@@ -59,6 +60,7 @@ import {
   ruleContext,
   SELECTION_INTO_JOIN,
   SPLIT_CONJUNCTION,
+  SPLIT_CONJUNCTION_UNSAFE,
   termRules,
   toTerm,
   type FoldMutation,
@@ -164,6 +166,8 @@ const or = (...args: Expr[]): Expr => ({ kind: 'or', args });
 const not = (arg: Expr): Expr => ({ kind: 'not', arg });
 const isnull = (arg: Expr): Expr => ({ kind: 'isnull', arg, negated: false });
 const ZERO = lit(0);
+/** The arithmetic atom: it raises `overflow` when e.a is 2^52. */
+const DOUBLED = cmp('<', ZERO, { kind: 'arith', op: '+', args: [col('e.a'), col('e.a')] });
 
 /** Atoms over the columns with the constant 0: `x = 0`, `x < 0`, `x IS NULL`, `x = y`, `x < y`, `y < x`. */
 function atoms(columns: readonly string[]): Expr[] {
@@ -191,8 +195,10 @@ function bags(width: number, values: readonly Value[], max: number): (readonly V
   return out;
 }
 
-/** The one-row domain's values: seven realize every order type of three columns and the constant 0. */
-const ONE_ROW_VALUES: readonly Value[] = [-3, -2, -1, 0, 1, 2, 3, null];
+/** 2^52: `x + x` overflows the safe integers on it (the evaluator's only error), so the safety conditions are tested. */
+const BIG = 2 ** 52;
+/** The one-row domain's values: -3..3 realize every order type of three columns and the constant 0; and 2^52. */
+const ONE_ROW_VALUES: readonly Value[] = [-3, -2, -1, 0, 1, 2, 3, BIG, null];
 const SMALL_VALUES: readonly Value[] = [-1, 0, 1, null];
 
 const stats = { rows: 1, ndv: {}, nulls: {}, range: {} };
@@ -315,8 +321,9 @@ const E_SMALL = bags(2, SMALL_VALUES, 2),
   F_SMALL = bags(1, SMALL_VALUES, 2),
   G_SMALL = bags(2, SMALL_VALUES, 2).filter(bag => bag.every(r => r[1] !== null));
 export const ONE_ROW_DOMAIN =
-  'every database with at most one row per table, values in {-3..3, NULL}, predicates from the atom set over the ' +
-  'columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds';
+  'every database with at most one row per table, values in {-3..3, 2^52, NULL}, predicates from the atom set over ' +
+  'the columns and the constant 0 (x = 0, x < 0, x IS NULL, x = y, x < y) with NOT, OR, AND and TRUE compounds, ' +
+  'and e.a + e.a > 0 (which raises on 2^52)';
 export const SMALL_BAG_DOMAIN =
   'every database with at most two rows per table, values in {-1, 0, 1, NULL} (NOT NULL columns without NULL), ' +
   'the rule-specific predicates, groupings, projections and sort keys listed in its variables';
@@ -325,7 +332,9 @@ export const SMALL_BAG_DOMAIN =
 export const PROOF_PREMISES: readonly string[] = [
   'linear: each relation variable occurs once on each side, under selection and inner join only, so the ' +
     "multiplicity of a result row is a polynomial in the inputs' multiplicities, determined by the databases of at " +
-    'most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007)',
+    'most one row per relation (Green, Karvounarakis, Tannen, Provenance semirings, PODS 2007); and an error is ' +
+    'raised on a database exactly when it is raised on one of its sub-databases of at most one row per relation ' +
+    '(expressions are evaluated strictly, once per combination of input rows that reaches them)',
   'generic: the values realize every order type of the compared columns and the constants, and NULL',
   'parametric: the rewrite reads a predicate only for the columns it reads and whether it can raise, and moves it ' +
     'unchanged',
@@ -339,7 +348,7 @@ export interface RuleCampaign {
   readonly rule: { readonly name: string; readonly version: string };
   readonly semantics: () => CaseSemantics<CaseValue, Outcome | string>;
   readonly options: CampaignOptions;
-  /** The variables and their domain sizes, part of the fingerprint. */
+  /** The variables and their domain sizes, for the generator to print. */
   readonly description: string;
   /** The source of whatever the rule's meaning depends on beyond `RULE_HELPERS`. */
   readonly source: string;
@@ -355,6 +364,7 @@ function splitCampaign(rule: QueryRule): RuleCampaign {
     not(cmp('<', col('e.a'), col('e.b'))),
     or(cmp('=', col('e.a'), ZERO), isnull(col('e.b'))),
     lit(true),
+    DOUBLED,
   ];
   const qs = [...ps, and(cmp('=', col('e.a'), ZERO), cmp('<', col('e.b'), ZERO))];
   const shape = [variable('p', ps), variable('q', qs)];
@@ -376,7 +386,7 @@ function splitCampaign(rule: QueryRule): RuleCampaign {
       ),
     options: ONE_ROW,
     description: `p ${ps.length}, q ${qs.length}, e ${E_ONE.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -387,6 +397,7 @@ function joinCampaign(rule: QueryRule, options: CampaignOptions = ONE_ROW): Rule
     not(cmp('=', col('e.a'), col('f.c'))),
     or(cmp('=', col('e.a'), ZERO), isnull(col('f.c'))),
     lit(true),
+    DOUBLED,
   ];
   const cs = [
     lit(true),
@@ -422,7 +433,7 @@ function joinCampaign(rule: QueryRule, options: CampaignOptions = ONE_ROW): Rule
       ),
     options,
     description: `p ${ps.length}, c ${cs.length}, e ${E_ONE.length}, f ${F_ONE.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -457,7 +468,7 @@ function aggregateCampaign(rule: QueryRule): RuleCampaign {
       ),
     options: SMALL_BAG,
     description: `G ${groups.length}, A ${aggs.length}, p ${ps.length}, e ${E_SMALL.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -507,7 +518,7 @@ function projectCampaign(rule: QueryRule): RuleCampaign {
       ),
     options: SMALL_BAG,
     description: `X ${xs.length}, p ${ps.length}, e ${E_SMALL.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -546,7 +557,7 @@ function sortCampaign(rule: QueryRule): RuleCampaign {
       ),
     options: SMALL_BAG,
     description: `K ${keys.length}, p ${ps.length}, e ${E_SMALL.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -587,7 +598,7 @@ function foldCampaign(rule: QueryRule, mutation?: FoldMutation): RuleCampaign {
       ),
     options: SMALL_BAG,
     description: `p ${FOLD_PREDICATES_DOMAIN.length}, g ${G_SMALL.length}${mutation ? ` ${JSON.stringify(mutation)}` : ''}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -724,7 +735,7 @@ function distinctCampaign(rule: QueryRule): RuleCampaign {
       ),
     options: SMALL_BAG,
     description: `G ${groups.length}, A ${aggs.length}, X ${projections.length}, e ${E_SMALL.length}`,
-    source: rule.rewrite.toString(),
+    source: `${rule.rewrite.toString()} ${rule.captured ?? ''}`,
   };
 }
 
@@ -747,6 +758,8 @@ export const RULE_CAMPAIGNS: readonly RuleCampaign[] = [
 /** The campaigns of guide 3.7's mutants that are rules (and R4 without `G ≠ ∅`): each must be refuted. */
 export const MUTANT_CAMPAIGNS: readonly RuleCampaign[] = [
   joinCampaign(PUSH_SELECTION_JOIN_UNGUARDED),
+  joinCampaign(PUSH_SELECTION_JOIN_UNSAFE),
+  splitCampaign(SPLIT_CONJUNCTION_UNSAFE),
   {
     ...foldCampaign(FOLD_PREDICATES, { nullableSelfEquality: true }),
     rule: { name: 'fold-predicates/mutant-nullable-self-equality', version: '1' },
@@ -768,6 +781,7 @@ export function ruleFingerprint(c: RuleCampaign): string {
     where: rule.where ?? null,
     relation: rule.relation ?? null,
     source: c.source,
+    campaign: c.semantics.toString(),
     helpers: RULE_HELPERS.map(f => f.toString()),
     domain: c.options.domain,
     variables: c.semantics().variables.map(x => [x.name, x.domain(0)]),
