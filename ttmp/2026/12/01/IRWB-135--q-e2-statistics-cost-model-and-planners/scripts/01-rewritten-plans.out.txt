@@ -1,0 +1,211 @@
+# shop
+query revenue (ordered)  output: city ← c.city, n ← n5.n, revenue ← n5.revenue
+n6   τ revenue DESC, city ASC, n ASC, revenue ASC
+n5   └ γ group c.city; n = count(*), revenue = sum(o.amount)
+n3     └ ⋈ o.customer = c.id
+n4.1     ├ σ c.city <> 'Oslo'
+n1       │ └ scan customers AS c (id, city)
+n4       └ σ o.day >= 3
+n2         └ scan orders AS o (customer, amount, day) 
+
+query all_customers (bag)  output: id ← customers.id, name ← customers.name, city ← customers.city
+n1   scan customers AS customers (id, name, city) 
+
+query cities (ordered)  output: city ← customers.city
+n4   τ city ASC, city ASC
+n3   └ δ
+n2     └ π customers.city ← customers.city
+n1       └ scan customers AS customers (city) 
+
+query top_orders (ordered)  output: id ← orders.id, amount ← orders.amount
+n3   λ 3
+n2   └ τ amount DESC, id ASC, amount ASC
+n1     └ scan orders AS orders (id, amount) 
+
+query priced (ordered)  output: id ← orders.id, price ← n2.price
+n3   τ price - orders.day DESC, id ASC, id ASC, price ASC
+n2   └ π orders.id ← orders.id, n2.price ← orders.amount * 2 + 3, orders.day ← orders.day
+n1     └ scan orders AS orders (id, amount, day) 
+
+query local_orders (bag)  output: name ← c.name, amount ← o.amount
+n3   ⋈ c.id = o.customer
+n4.1 ├ σ c.city = 'Bergen' OR c.city IS NULL
+n1   │ └ scan customers AS c (id, name, city)
+n2   └ scan orders AS o (customer, amount) 
+
+query paid_summary (ordered)  output: customer ← o.customer, fees ← n5.fees, total ← n5.total, average ← n5.average
+n7   τ total DESC, customer ASC, customer ASC, fees ASC, total ASC, average ASC
+n6   └ σ n5.fees > 1
+n5     └ γ group o.customer; fees = count(p.fee), total = sum(p.fee), average = avg(p.fee)
+n3       └ ⋈ o.id = p.order_id
+n1         ├ scan orders AS o (id, customer)
+n4         └ σ p.settled
+n2           └ scan payments AS p (order_id, fee, settled) 
+
+query fee_extremes (bag)  output: lowest ← n2.lowest, highest ← n2.highest
+n2   γ global; lowest = min(payments.fee), highest = max(payments.fee)
+n1   └ scan payments AS payments (fee) 
+
+query named_customers (bag)  output: name ← customers.name, has_city ← n3.has_city
+n3   π customers.name ← customers.name, n3.has_city ← customers.city IS NOT NULL
+n2   └ σ NOT customers.name = 'D''Arcy'
+n1     └ scan customers AS customers (name, city) 
+
+query range_orders (ordered)  output: id ← orders.id, refund ← n3.refund
+n4   τ orders.day ASC, orders.amount ASC, id ASC, refund ASC
+n3   └ π orders.id ← orders.id, n3.refund ← 0 - orders.amount, orders.day ← orders.day, orders.amount ← orders.amount
+n2     └ σ orders.amount < 10 OR orders.day <= 0
+n1       └ scan orders AS orders (id, amount, day) 
+
+# uni
+query active_students (bag)  output: id ← students.id, name ← students.name
+n2   σ students.active = TRUE
+n1   └ scan students AS students (id, name, active) 
+
+query unknown_status (bag)  output: id ← students.id, inactive ← n3.inactive
+n3   π students.id ← students.id, n3.inactive ← NOT students.active
+n2   └ σ students.active IS NULL
+n1     └ scan students AS students (id, active) 
+
+query graded (bag)  output: student ← enrollment.student, course ← enrollment.course, grade ← enrollment.grade
+n2   σ enrollment.grade IS NOT NULL
+n1   └ scan enrollment AS enrollment (student, course, grade) 
+
+query names_by_course (ordered)  output: name ← s.name, title ← c.title
+n6   τ title ASC, name DESC, name ASC, title ASC
+n5   └ ⋈ e.course = c.id
+n3     ├ ⋈ s.id = e.student
+n1     │ ├ scan students AS s (id, name)
+n2     │ └ scan enrollment AS e (student, course)
+n4     └ scan courses AS c (id, title) 
+
+query course_stats (ordered)  output: course ← enrollment.course, enrolled ← n2.enrolled, graded ← n2.graded, score ← n2.score, low ← n2.low, high ← n2.high
+n5   λ 5
+n4   └ τ score DESC, course ASC, enrolled ASC, graded ASC, score ASC, low ASC, high ASC
+n3     └ σ n2.score >= 3
+n2       └ γ group enrollment.course; enrolled = count(*), graded = count(enrollment.grade), score = avg(enrollment.grade), low = min(enrollment.grade), high = max(enrollment.grade)
+n1         └ scan enrollment AS enrollment (course, grade) 
+
+query distinct_credits (ordered)  output: doubled ← n2.doubled
+n4   τ doubled + 1 ASC, doubled ASC
+n3   └ δ
+n2     └ π n2.doubled ← courses.credits * 2
+n1       └ scan courses AS courses (credits) 
+
+query credits_by_student (ordered)  output: student ← e.student, credits ← n4.credits
+n6   τ credits DESC, student ASC, credits ASC
+n5   └ σ n4.credits >= 9
+n4     └ γ group e.student; credits = sum(c.credits)
+n3       └ ⋈ e.course = c.id
+n1         ├ scan enrollment AS e (student, course)
+n2         └ scan courses AS c (id, credits) 
+
+query grade_report (ordered)  output: student ← e.student, grade ← e.grade, masked ← n2.masked, note ← n2.note
+n3   τ grade DESC, student ASC, student ASC, grade ASC, masked ASC, note ASC
+n2   └ π e.student ← e.student, e.grade ← e.grade, n2.masked ← FALSE AND e.grade > 3, n2.note ← NULL
+n1     └ scan enrollment AS e (student, grade) 
+
+query department_load (ordered)  output: label ← d.label, n ← n11.n
+n12  τ n DESC, label ASC, n ASC
+n11  └ γ group d.label; n = count(*)
+n9     └ ⋈ s.id = e.student
+n7       ├ ⋈ e.course = c.id
+n5       │ ├ ⋈ c.id = o.course
+n3       │ │ ├ ⋈ o.department = d.id
+n1       │ │ │ ├ scan departments AS d (id, label)
+n10      │ │ │ └ σ o.year >= 2025
+n2       │ │ │   └ scan offerings AS o (course, department, year)
+n4       │ │ └ scan courses AS c (id)
+n6       │ └ scan enrollment AS e (student, course)
+n10.1     └ σ s.active
+n8         └ scan students AS s (id, active) 
+
+query threshold (ordered)  output: course ← enrollment.course, adjusted ← n3.adjusted
+n5   λ 0
+n4   └ τ adjusted ASC, enrollment.student ASC, course ASC, adjusted ASC
+n3     └ π enrollment.course ← enrollment.course, n3.adjusted ← enrollment.grade + 0.25, enrollment.student ← enrollment.student
+n2       └ σ enrollment.grade >= 2
+n2.1       └ σ NOT (enrollment.grade > 4 OR NULL)
+n1           └ scan enrollment AS enrollment (student, course, grade) 
+
+# graph
+query outgoing (ordered)  output: src ← edges.src, degree ← n2.degree
+n3   τ degree DESC, src ASC, degree ASC
+n2   └ γ group edges.src; degree = count(*)
+n1     └ scan edges AS edges (src) 
+
+query path2 (bag)  output: src ← a.src, dst ← b.dst
+n3   ⋈ a.dst = b.src AND a.src <> b.dst
+n1   ├ scan edges AS a (src, dst)
+n2   └ scan edges AS b (src, dst) 
+
+query path3 (ordered)  output: src ← a.src, dst ← c.dst, weight ← n6.weight
+n8   λ 8
+n7   └ τ weight ASC, src ASC, dst ASC, weight ASC
+n6     └ π a.src ← a.src, c.dst ← c.dst, n6.weight ← a.weight + b.weight + c.weight
+n5       └ ⋈ b.dst = c.src
+n3         ├ ⋈ a.dst = b.src
+n1         │ ├ scan edges AS a (src, dst, weight)
+n2         │ └ scan edges AS b (src, dst, weight)
+n4         └ scan edges AS c (src, dst, weight) 
+
+query triangle (bag)  output: src ← a.src, dst ← a.dst, third ← b.dst
+n5   ⋈ b.dst = c.src AND c.dst = a.src
+n3   ├ ⋈ a.dst = b.src AND a.dst < b.dst
+n6   │ ├ σ a.src < a.dst
+n1   │ │ └ scan edges AS a (src, dst)
+n2   │ └ scan edges AS b (src, dst)
+n4   └ scan edges AS c (src, dst) 
+
+query common_neighbors (ordered)  output: src ← a.src, other ← b.src, shared ← n5.shared
+n7   τ shared DESC, src ASC, other ASC, shared ASC
+n6   └ σ n5.shared >= 2
+n5     └ γ group a.src, b.src; shared = count(*)
+n3       └ ⋈ a.dst = b.dst AND a.src < b.src
+n1         ├ scan edges AS a (src, dst)
+n2         └ scan edges AS b (src, dst) 
+
+query two_hops_labeled (ordered)  output: start_label ← s.label, end_label ← t.label
+n9   τ start_label ASC, end_label ASC, start_label ASC, end_label ASC
+n7   └ ⋈ b.dst = t.id
+n5     ├ ⋈ a.dst = b.src
+n3     │ ├ ⋈ s.id = a.src
+n8     │ │ ├ σ s.visible
+n1     │ │ │ └ scan vertices AS s (id, label, visible)
+n2     │ │ └ scan edges AS a (src, dst)
+n4     │ └ scan edges AS b (src, dst)
+n8.1   └ σ t.visible
+n6       └ scan vertices AS t (id, label, visible) 
+
+query path6 (bag)  output: src ← a.src, dst ← f.dst
+n11  ⋈ e.dst = f.src
+n9   ├ ⋈ d.dst = e.src
+n7   │ ├ ⋈ c.dst = d.src
+n5   │ │ ├ ⋈ b.dst = c.src
+n3   │ │ │ ├ ⋈ a.dst = b.src
+n1   │ │ │ │ ├ scan edges AS a (src, dst)
+n2   │ │ │ │ └ scan edges AS b (src, dst)
+n4   │ │ │ └ scan edges AS c (src, dst)
+n6   │ │ └ scan edges AS d (src, dst)
+n8   │ └ scan edges AS e (src, dst)
+n10  └ scan edges AS f (src, dst) 
+
+query visible_pairs (bag)  output: start_id ← a.id, end_id ← b.id
+n3   ⋈ a.id < b.id AND (a.visible OR b.visible)
+n4.1.1 ├ σ a.label IS NOT NULL
+n1   │ └ scan vertices AS a (id, label, visible)
+n2   └ scan vertices AS b (id, visible) 
+
+query endpoint_weights (ordered)  output: src ← edges.src, heaviest ← n3.heaviest, total ← n3.total
+n5   τ heaviest DESC, src ASC, src ASC, heaviest ASC, total ASC
+n4   └ σ n3.total > -1.25
+n3     └ γ group edges.src; heaviest = max(edges.weight), total = sum(edges.weight)
+n2       └ σ edges.weight IS NOT NULL
+n1         └ scan edges AS edges (src, weight) 
+
+query labels (bag)  output: label ← vertices.label
+n4   δ
+n3   └ π vertices.label ← vertices.label
+n2     └ σ NOT vertices.visible OR vertices.label IS NULL
+n1       └ scan vertices AS vertices (label, visible) 
+
