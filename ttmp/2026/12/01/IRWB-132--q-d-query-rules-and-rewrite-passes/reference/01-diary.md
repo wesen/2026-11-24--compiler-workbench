@@ -231,3 +231,21 @@ with `differentialStats`.
   (`REUSE_MAX = 4`): every application recomputes the origin's outcomes. A cache that held one module's ten keys
   would need 3,100 baseline runs (3 origins × 10 queries × 100 cases, and `threshold` once) and would replay the
   second run entirely.
+
+## Step 7: acceptance
+
+### What I did
+- `bash scripts/05-suites.sh` (zsh does not split `$files`; my first loop, run under zsh, passed one long file name
+  to `node --test` and printed nothing: "Could not find 'tests/labs/conformance.test.mjs\ntests/…'"; the script now
+  runs under bash). 979 tests, 976 pass, 0 fail, 3 skipped (the gated ones). The machine's load average was about 21
+  (other agents), so the typed suite took several minutes.
+- `npm run build`, `02-baselines.mjs check`: `no differences` (56 s).
+- Numbers after (`scripts/04-numbers-after.out.txt`): 383 framework declarations and 192 barrel names, unchanged;
+  `src/query` 2,424 → 4,061 lines.
+
+### What worked
+Everything; no existing test changed.
+
+### Code review instructions
+Report `reference/02-report.md`; reproduce with `scripts/01-rules-evidence.mjs check`, `scripts/03-reuse-cache.mjs`,
+`scripts/05-suites.sh`.
