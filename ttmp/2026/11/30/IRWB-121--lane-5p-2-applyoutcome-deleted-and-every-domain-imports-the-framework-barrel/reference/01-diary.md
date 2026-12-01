@@ -1,0 +1,136 @@
+---
+Title: Diary
+Ticket: IRWB-121
+Status: active
+Topics:
+    - framework
+    - ir
+    - imports
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-11-30T20:15:00-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1 — Read the guide, create the ticket, measure the base, write the design note
+
+I read phase 5's intern guide (sections 1-2, 3.3, 3.5, 5.1-5.5, 9, 10, 11), the design's sections 4 and 13.1
+summary, and the current sources the lane touches; created the ticket; took the four base measurements and
+confirmed the oracle imports; and wrote the design note before changing any code.
+
+### Prompt Context
+
+> You are working in a git worktree of the IR Workbench repository (TypeScript, Node 24). It compiles two languages on one IR framework (`src/framework/`: `core`, `ir`, `contracts`, `passes`, `dataflow`, `strategy`):
+> - **Typed,** a small statically typed language compiled to 32-bit RISC-V (`src/typed/`; the corpus in `corpus/projects/`);
+> - **Tix,** an index-notation tensor language compiled to CUDA (`src/tensor/`; its corpus in `corpus/tensor/`).
+>
+> Every optimization is a checked pass: a meaning contract compares a pass's output with its input on generated cases, and every edit carries a correspondence back to the IR before it. The framework is being refactored in small steps (ticket `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/`, design doc `design-doc/01-...md`; this round is ticket IRWB-113). Your step is one of them.
+>
+> Your ticket is IRWB-121. This is a **framework refactor lane**, in one session of up to four hours. Create your ticket with docmgr under `ttmp/2026/11/28/`. **Read the intern guide first:** `ttmp/2026/11/30/IRWB-113--consolidation-phase-5-one-spelling-per-concept-5p-public-barrel-5b-one-runner-5d-evidence-only-5e-obligations-as-checks/design-doc/01-phase-5-intern-guide-one-spelling-per-concept.md` is phase 5's intern guide: read sections 1-2, section 9 (file ownership and waves), section 10 (findings) and your lane's section in full; the round's design section 14 says what phase 5 is (one spelling per concept; the exported-name target is dropped); its probes are in `ttmp/2026/11/30/IRWB-113--consolidation-phase-5-one-spelling-per-concept-5p-public-barrel-5b-one-runner-5d-evidence-only-5e-obligations-as-checks/scripts/`; the round's design is `ttmp/2026/11/28/IRWB-079--consolidation-round-a-core-composable-framework-verdict-strength-relation-chains-caches-on-the-runtime-general-machinery-into-the-standard-library/design-doc/01-design-consolidating-around-a-core-composable-framework.md` (sections 4 and 13.1). Keep a **detailed diary** in your ticket (`reference/01-diary.md`) as you work, one step per significant action (a design decision, a change, a failure and its fix, a measurement, a commit), more often than you commit. Each step has: a short prose summary; Prompt Context (the task, quoted once in step 1); What I did; Why; What worked; What didn't work (exact commands and error text); What I learned; What was tricky; What warrants a second pair of eyes; Code review instructions. Write a short design note before you change code, and end with a report in the ticket. **Write your design note before you change code** and commit it first. **Temporary programs, probes and analysis scripts go in your ticket's `scripts/`,** numbered (`01-...`). **Never kill processes by name or pattern** (`pkill -f`, `killall`): other agents share this machine; kill only the exact PIDs you started, and leave no background process running when you finish. Never `git stash`. Do not run `tools/cuda-remote.mjs` or any `*-gpu.test.mjs` file: the coordinator runs the GPU suites at merge. **Read-only for you:** the IRWB-039 baselines script and `various/baselines/`, and the IRWB-113 ticket (the guide and its probes; you may run the probes). **The baselines script imports `applyTransformationSync` from `dist/framework/passes/index.js` and passes an `ensures` answering a `CheckResult`: neither may disappear in this phase**.
+>
+> ## Your task: lane 5P-2, the import rewrite (guide section 5.2 "5P-2", 5.4, rule R2 of section 3.3, decision 5P-5 (b)), preceded by one deletion
+> Waves 2 and 3 merged: 5E-2 (IRWB-117), 5B-2 (IRWB-118), 5B-3 (IRWB-119: `strategy/leaves.ts`, `bridge.ts` deleted, `PassResult` importers moved), 5D (IRWB-120: `evidenceOf`, the compatibility views deleted, `Check` → `CheckResultType`), and the coordinator folded `PassResult` into `TransformationResult` and deleted it. Line numbers in the guide predate these: find code by name.
+> **Part 1, first and in its own commit: `applyOutcome` and `applyOutcomeSync` deleted.** They are aliases in `strategy/chain.ts` with no caller left in `src/` (5B-3 and 5D moved them; `tools/audit-preservation.mjs` and `workbench/checked.ts` mention them in comments only: correct the comments). Replace their calls in the eight test files that still use them (`tests/framework/c1-evidence`, `c2-chain`, `c5-obligations`, `decision`, `tests/tensor/evidence`, `tolerance`, `tests/workbench/checked-lowering`, `outcome-consumers`) with `run`/`runSync` of the transformation, as 5B-3 did in `typed/program.ts` (read its report, `ttmp/2026/11/28/IRWB-119--*/`): `run(step(t, { params, also: ensures }), before, { manager, store, origin, inputs, pending })`; the outcome is the same plus a `certificate`, so a `deepEqual` on a whole outcome compares without the certificate. Each assertion keeps what it asserts. Then delete the two aliases, their lines in `passes/index.ts`, and the comment in `passes/outcome.ts` that names them.
+> **Part 2: the rewrite.** Regenerate `src/framework/index.ts` from the merged tree (rerun the guide's probes 02 and 04 in `ttmp/2026/11/30/IRWB-113--*/scripts/`; they are read-only, run them, copy them into your ticket's `scripts/` if they need changes). Rewrite the framework imports of every file in `src/typed`, `src/tensor`, `src/workbench`, `src/labs`, `src/conformance`, `tools/`, `site-src/engine-worker.js` and the domain tests (every test outside `tests/framework/` and `tests/stdlib/`, rule R2) into one declaration per file from the barrel (`import { a, b, type C } from '…/framework/index.js'`, or `import type { … }` when every name is a type; tools' dynamic imports `await import('../dist/framework/index.js')`; `site-src/engine-worker.js` to `'../src/framework/index.ts'`). Under R2 the names only domain tests use enter the barrel in a commented group "used by domain tests", and the differential measurement hooks stay internal, reached through the one allow-listed path `dist/framework/contracts/differential.js`. Decision 5P-5 (b): delete `typed/backend/index.ts`'s re-exports of `correspondencePairs` and `traceBack`; `backend-chain.test.mjs` imports them from the barrel. Flip the two `todo: '5P-2'` tests in `tests/framework/public-api.test.mjs` and make them pass. Run prettier on every changed file.
+> **Keep:** the directory barrels (`passes/index.ts` and the rest; decision 5P-4 (a)); **the oracle imports `dist/framework/passes/index.js` (`applyTransformationSync`) and `dist/typed/strategies.js`, so both must keep working unchanged.** No framework module may import `src/framework/index.ts` (the public-api test checks it).
+> **Measure** the site bundle (`node tools/build-site.mjs`; the sizes it writes) before and after the rewrite, and report both.
+>
+> ## Acceptance (all of these, checked on your last commit)
+> - **Your tests:** every suite passes with no assertion changed except the `applyOutcome` calls of part 1; `public-api.test.mjs` with its two tests no longer `todo`; `layering.test.mjs`.
+> - **Your numbers:** framework declarations and the public barrel's size (`node --test tests/framework/c0-laws.test.mjs` prints both, by the rule wave 1 added), and lines of `src/framework` + `src/typed` + `src/tensor`, before and after. Every changed test listed with what changed and why. **Remove from `src/framework/index.ts` every name your lane makes unused, and add the ones domains now need** (one name per line; the barrel must keep compiling).
+> - **The baselines:** `node ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/scripts/02-baselines.mjs check` (after `npm run build`) prints `no differences`. It compares RV32 image hashes, instruction counts and edit records for every corpus project under r0, O2 and `speed`, and the CUDA source and `optimizeTix` revisions for every Tix program. This lane must not change them: part 1 is tests only, and part 2 changes import lines only. Run the check after each part.
+> - **The suites:** `tests/typed/*.test.mjs`, `tests/framework/*.test.mjs`, `tests/workbench/*.test.mjs`, `tests/stdlib/*.test.mjs`, and `tests/tensor/*.test.mjs` except the `*-gpu.test.mjs` files, all pass.
+> - `npm run check` (tsc) is clean, and `node tools/build-site.mjs` builds if you changed `src/framework/`, `src/stdlib/` or `src/workbench/`.
+>
+> ## Repository facts
+> - **Build and test:** build with `npm run build` (`tsc`, into `dist/`). Tests are `node --test tests/<dir>/<name>.test.mjs` and import from `../../dist/...`; on Node 24, pass files, not a bare directory. Do not run the full suite (`npm test`) and do not run the `*-gpu.test.mjs` files: other agents share this machine, and the coordinator runs the GPU suite at merge. Prettier: 110 columns, single quotes; `npm run format:check` covers `src/**/*.ts`; run Prettier on the files you create or change that were formatted before.
+> - **Existing tests:** do not weaken an assertion to make your change pass. If an existing test asserts behaviour your step is meant to change, update it and say which test and why in your report.
+> - **The coordinator's files are read-only:** never modify anything under `ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/` (its baselines and scripts are the oracle). If the baselines differ, report the differences; do not re-record them.
+> - **Scope:** Part 1: `src/framework/strategy/chain.ts` (the two aliases only), `passes/index.ts`, `passes/outcome.ts` (a comment), comments in `workbench/checked.ts` and `tools/audit-preservation.mjs`, the eight test files named. Part 2: the import lines (and nothing else) of the files named, `src/framework/index.ts`, `src/typed/backend/index.ts` (two re-exports), `tests/framework/public-api.test.mjs` (the two `todo` flags and whatever they need to pass). Not any other line of `src/framework/`.
+> - **Scripts:** put every probe and temporary program you write in your ticket's `scripts/` directory, numbered (`01-name.mjs`), and commit them.
+> - **Sandboxed sessions:** a test that spawns `node` can fail with EPERM. Request escalation for that command.
+> - **Commits:** commit on your current branch with messages starting `IRWB-121:`, as you go, so that your last commit always holds working code. Do not push.
+> - **Never use `git stash`:** every worktree of this repository shares one stash stack with other agents' worktrees. To set work aside, make a temporary commit.
+> - **Outside your worktree,** use nothing.
+>
+> ## Final message
+> - the ticket and report paths;
+> - what you changed, file by file, in one line each;
+> - the acceptance results: your tests, the baselines check output, the suites' pass/fail counts;
+> - anything you left out or believe is wrong in the brief;
+> - the last commit hash.
+
+### What I did
+
+Read the intern guide's sections 1-2 (the system at `c6fa016`), 3.3-3.5 (rule R2, collisions, the proposed
+barrel), 4 (the duplicate-path inventory), 5.1-5.5 (lane 5P), 9 (files, waves, cells), 10 (findings) and 11
+(the measures). Checked the guide's claims against the merged tree: `src/framework/index.ts` exists (283 lines,
+184 names), `applyOutcome`/`applyOutcomeSync` are still real functions in `strategy/chain.ts:531-575` with 8
+test-file callers and no `src/` caller, `typed/backend/index.ts:116` still re-exports `correspondencePairs` and
+`traceBack`, and `tests/framework/public-api.test.mjs` has the two `todo: '5P-2'` tests.
+
+Took the base measurements after `npm run build`:
+
+| Measure | Base (`cae92ec`) |
+|---|---|
+| framework declarations (c0-laws) | **373** |
+| public barrel names (c0-laws) | **184** |
+| lines `src/framework` + `src/typed` + `src/tensor` | **42,347** (12,829 + 24,260 + 5,258) |
+| site bundle | app.js **3,540 KiB** (3,624,616 bytes), on demand **1,647 KiB** (engine-worker.js 940,945 bytes), 50 projects, 17 chapters, 150 source files |
+| files importing the framework outside `src/framework` | 170 (incl. 57 domain test files) |
+
+Created the ticket with `docmgr ticket create-ticket` and three documents (design-doc, reference diary,
+analysis report), then wrote the design note.
+
+### Why
+
+The brief requires the design note to be written and committed before any code changes, and the measurements
+have to be taken on an unmodified tree so that "before" is trustworthy.
+
+### What worked
+
+`npm run build` (6.4 s), `node --test tests/framework/c0-laws.test.mjs` (12 pass, prints the two numbers) and
+`node tools/build-site.mjs` (247 ms) all run clean at the base, so the base row above is measured, not quoted.
+
+### What didn't work
+
+Nothing failed yet. One deviation to report: the guide's probes 02 and 04 write their output into the read-only
+IRWB-113 ticket (`various/04-barrel-inventory.json`, `05-barrel-inventory.md`, `06-barrel-draft.ts`,
+`07-barrel-names.json`), so "rerun the guide's probes" would write into a ticket the brief marks read-only. The
+brief permits copying a probe into this ticket's `scripts/` "if it needs changes"; a changed output path is such
+a change, and I will copy both probes with their `ticket` constant retargeted.
+
+### What I learned
+
+- The lane is smaller than the guide's estimate in one place and bigger in another: `applyOutcome*` are already
+  thin wrappers over `runSteps`, so part 1 is mechanical; but the rewrite touches 170 files (74 non-test + 57
+  domain tests + tools/site-src), more than the 74 the guide counted, because R2 pulls in the domain tests.
+- The barrel has drifted since 5P-1 (5D and 5E added and removed names), so "regenerate" is not a formality.
+- The third public-api test compares the barrel exactly against the seven domain areas' barrel imports, which
+  under R2 leaves out the domain-test group. It has to widen, or the group would make it fail.
+
+### What was tricky
+
+Deciding what "one declaration per file" means for the two namespace imports in `tests/labs` and for dynamic
+`await import()` in tools and tests: a namespace import is a path through the barrel but not a name list, which
+the third test cannot audit. The design note resolves it by expanding namespaces to named imports.
+
+### What warrants a second pair of eyes
+
+- The `c2-chain` test 6 assertion that becomes `{ origin: p.origin }`. It is the one assertion whose content
+  changes; the guide (2.3, M2) says the chain's `inputs.origin` is the deviation the cleanup removes, so the
+  line is expected to flip back later.
+- The decision to widen the third public-api test rather than export the domain-test names outside the measured
+  list.
+
+### Code review instructions
+
+Read the design note first; it names each alternative that was rejected. The design note is the only file this
+step changes apart from the ticket's own documents.
