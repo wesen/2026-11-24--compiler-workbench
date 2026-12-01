@@ -1,0 +1,18 @@
+3 queries, resultAgreesByQuery:
+  run 1: holds/sampled 62.1 ms, baseline runs 300, subject runs 300, replayed 0
+  run 2: holds/sampled 1.5 ms, baseline runs 0, subject runs 0, replayed 300
+3 queries, resultAgrees:
+  run 1: holds/sampled 25.7 ms, baseline runs 100, subject runs 100, replayed 0
+  run 2: holds/sampled 0.2 ms, baseline runs 0, subject runs 0, replayed 100
+3 queries, resultKept:
+  run 1: holds/proved 3.7 ms, baseline runs 0, subject runs 0, replayed 0
+  run 2: holds/proved 4.3 ms, baseline runs 0, subject runs 0, replayed 0
+6 queries, resultAgreesByQuery:
+  run 1: holds/sampled 66.8 ms, baseline runs 600, subject runs 600, replayed 0
+  run 2: holds/sampled 40.8 ms, baseline runs 600, subject runs 600, replayed 0
+6 queries, resultAgrees:
+  run 1: holds/sampled 48.3 ms, baseline runs 100, subject runs 100, replayed 0
+  run 2: holds/sampled 0.2 ms, baseline runs 0, subject runs 0, replayed 100
+6 queries, resultKept:
+  run 1: holds/proved 1.4 ms, baseline runs 0, subject runs 0, replayed 0
+  run 2: holds/proved 0.5 ms, baseline runs 0, subject runs 0, replayed 0
