@@ -1,0 +1,6 @@
+attention/attention: tensor.schedule.fuse holds/proved conforms=holds/proved/conforms; tensor.schedule.loops holds/proved conforms=holds/proved/conforms
+conv2d/conv2d: tensor.schedule.fuse holds/declared conforms=-; tensor.schedule.loops holds/proved conforms=holds/proved/conforms
+layernorm/layernorm: tensor.schedule.fuse holds/proved conforms=holds/proved/conforms; tensor.schedule.loops holds/declared conforms=-
+matmul/matmul: tensor.schedule.fuse holds/declared conforms=-; tensor.schedule.loops holds/proved conforms=holds/proved/conforms
+mlp/mlp: tensor.schedule.fuse holds/proved conforms=holds/proved/conforms; tensor.schedule.loops holds/proved conforms=holds/proved/conforms
+softmax/softmax: tensor.schedule.fuse holds/proved conforms=holds/proved/conforms; tensor.schedule.loops holds/declared conforms=-

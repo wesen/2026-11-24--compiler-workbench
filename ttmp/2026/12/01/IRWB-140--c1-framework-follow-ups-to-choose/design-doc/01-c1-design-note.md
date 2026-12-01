@@ -125,9 +125,10 @@ has none of them.
 The reuse map stays process-wide (so concurrent callers share it). Its bound becomes a setting,
 `reserveDifferentialReuse(entries)`, default 4 as today: it raises the bound to at least `entries` and never lowers
 it, so two concurrent autotunes cannot evict each other's entries by setting a smaller bound. The autotuner, before
-each stage, reserves the number of checked steps of every alternative proposed so far: each checked step's
-differential has one baseline key per application (its input revision, function and modes), so that count bounds
-the keys a rerun will look up. A CPU test runs `autotuneTix` twice on the same store with `createCudaLowering`'s
+each stage, reserves the number of alternatives proposed so far: each alternative ends at one lowering, whose CUDA
+check is the only reuse-keyed check on these paths and has one baseline key per application (its input revision,
+function and modes), so that count bounds the keys a rerun will look up. (Implementation note: an earlier draft of
+this note said "checked steps"; the split steps' checks keep no reuse entry, so alternatives suffice.) A CPU test runs `autotuneTix` twice on the same store with `createCudaLowering`'s
 injectable engine and counts engine calls: zero on the second run.
 
 *Simplest alternative:* `setDifferentialReuse(enabled, { entries })`. It couples the bound with switching reuse on,
