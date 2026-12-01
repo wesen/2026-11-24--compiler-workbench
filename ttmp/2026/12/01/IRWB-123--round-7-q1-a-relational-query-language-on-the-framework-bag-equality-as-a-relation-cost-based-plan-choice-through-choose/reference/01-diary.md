@@ -101,3 +101,17 @@ Wave 0 starts now: none of D1–D10 blocks it, and IRWB-122's guide is still bei
 ## Step 3: the `choose` interface reconciled with IRWB-122
 
 IRWB-122's guide arrived (its diary, step 2, has the full reconciliation). Of Q1's requirements I1–I10, T7's §6.9 meets I2, I4, I6, I7, I8 and I10 as written. I3 (each refused alternative's evidence in the record), I1 (`runSync` with an exact cost), I9 (`bind` records its value) and D9 (relation validation in `step()`) go to lane 7B. On I5 T7's design stands: a choice's certificate carries the chosen alternative's relation, with each alternative's relation in the record. Q1's alternatives are bag-equal plans under one observation, so nothing in Q1 changes. Q-F builds against `choose`, `exactCost`, `bind` and `ChoiceRecord` as named in IRWB-122 §6.11. Q1's wave 1 runs in the same round wave as T7's wave 1 (table in IRWB-122 step 2).
+
+## Step 4: Q0 merged; the query suite added to scoring and validation; round 7 wave 1 briefed and launched
+
+Q0 (IRWB-124, Codex Terra low) finished in one run. It wrote `src/query/model.ts` (the types of guide §3.2, verbatim), `src/query/ir.ts` (the logical IR's validator and adapter, 224 lines), `tests/query/ir.test.mjs` and the corpus README, and added the query directories to `public-api.test.mjs`. Score against `q1w0-base` (`IRWB-039/various/kit/q1w0-score.log`): build, `tsc`, every suite, baselines no differences, nothing removed. Cherry-picked onto `research/r5`; the 7 query and public-API tests pass on the merged build. It touches no Typed or Tix code, so I did not run the GPU suites for this merge.
+
+### What Q0 left open (its report)
+- **No `PhysicalModule` yet:** it belongs to Q-E1, with `PhysicalNode`.
+- **The validator does not check every typing and nullability rule** of §3.2. Q-A's binder produces typed plans, and Q-B's evaluator is the semantics; the gap is noted for the census.
+- **An integral FLOAT literal (`3.0`) is the number `3`**, so `lit` cannot carry its type. I added a note to Q-A's item brief (`IRWB-039/various/prompts/r7-qa/IRWB-129.md`): type literals from their spelling in the binder, and report the case if the IR must carry a literal's type; do not change `model.ts`.
+- Q0 ran the broad suites before its last small commit (a literal-typing refinement), so its own acceptance was not complete on the final commit. The score was run on that commit, so the merge is covered.
+
+### What I did
+- `tests/query` added to the suite lists of the scorer (`IRWB-039/scripts/04-score-cell.sh`) and of the merge validation (`IRWB-093/scripts/02-validate-merged.sh`); neither ran it before.
+- Wave 1's briefs: generator `IRWB-039/scripts/48-write-briefs-r7w1.py` (T7 lanes get the T7 guide in their diary paragraph, Q1 lanes the Q1 guide), launcher `49-launch-r7w1.sh`, base `r7w1-base`. Six cells: 7A IRWB-125 (Sol), 7M IRWB-126 (Terra low), 7C-1 IRWB-127 (DeepSeek xhigh), Q-FW IRWB-128 (Sol), Q-A IRWB-129 (Sol), Q-B IRWB-130 (Opus, an Agent in a worktree I create at the tag).

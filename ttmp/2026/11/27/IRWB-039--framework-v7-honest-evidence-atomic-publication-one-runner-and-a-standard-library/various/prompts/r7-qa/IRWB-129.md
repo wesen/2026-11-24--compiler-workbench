@@ -1,0 +1,2 @@
+## Coordinator's note (before launch)
+Q0's report notes that an integral FLOAT literal (`3.0`) is the JavaScript number `3` in `Value`, so a bare literal's type cannot be read from the value. Type literals in the binder from their source spelling and context (the parser sees `3.0`). If a literal's type must be carried in the logical IR (for example for `SELECT 3.0 AS x`, whose output column is FLOAT), report it in your report with the case; do not change `model.ts`. The coordinator decides whether `lit` gains a type.

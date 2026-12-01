@@ -5,7 +5,7 @@ set -u
 O=ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library
 rm -rf dist && npm run -s build && npm run -s check && echo "build+tsc ok" || { echo "build or tsc FAILED"; exit 1; }
 rc=0
-for d in typed framework workbench tensor stdlib labs; do
+for d in typed framework workbench tensor stdlib labs query; do
   files=$(ls tests/$d/*.test.mjs | grep -v -- '-gpu.test.mjs')
   out=$(node --test $files 2>&1)
   p=$(grep -E '^ℹ pass' <<<"$out" | awk '{print $3}'); f=$(grep -E '^ℹ fail' <<<"$out" | awk '{print $3}'); t=$(grep -E '^ℹ todo' <<<"$out" | awk '{print $3}')

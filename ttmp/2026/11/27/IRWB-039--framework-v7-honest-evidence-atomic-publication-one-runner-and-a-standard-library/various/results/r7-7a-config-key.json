@@ -1,0 +1,10 @@
+{
+ "IRWB-125": {
+  "task": "r7-7a",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "r7-7a-sm",
+  "harness": "codex"
+ }
+}
