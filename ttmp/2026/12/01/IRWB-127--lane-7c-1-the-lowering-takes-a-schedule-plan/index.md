@@ -21,7 +21,17 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+IRWB-127 is lane 7C-1 of round 7 wave 1 (ticket IRWB-122, T7 guide §6.10/§7.4, finding 1, decision T7-10): the Tix
+CUDA lowering gains a `SchedulePlan` (the fusion grouping, the loop nests, the warp lanes, whether the split-aware
+decisions run), so an autotuner can build a unit from a chosen schedule through the lowering itself instead of
+outside it. With no plan the lowering is today's, byte for byte. The lowering's `tensor.lower-cuda` gains an
+`eligible` that refuses an illegal given `FusionChoice` as an `ineligible` outcome. The schedule memo stays (one
+schedule costs 0.47–12.1 ms per corpus function) and is keyed by the plan. **Status: done** — baselines
+`no differences`, every non-GPU suite green, `npm run check` clean.
+
+Documents: `design-doc/01-lane-7c-1-design-...md` (design, written before the code), `reference/01-diary.md`
+(the work, step by step), `reference/02-report-lane-7c-1.md` (what changed, the tests, the acceptance, the
+deviation), `scripts/01-schedule-cost.mjs` (the scheduling-cost probe behind decision T7-10).
 
 ## Key Links
 
