@@ -1,0 +1,50 @@
+✔ the site bundles Candela and the reference compiler as checked, lazily loaded scripts (1538.698018ms)
+✔ the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text (4.227107ms)
+✔ renderProgressive: one span per row at stride 1, one per pixel otherwise, as renderScene (3.605509ms)
+✔ renderProgressive: pass p renders frame 0, then p + 1, and colour is summed as f32 (0.960376ms)
+✔ renderProgressive stops when asked, and keeps what it rendered (0.55351ms)
+✔ compareFrames counts differing bits, and compares the colour sums only over the same passes (0.983781ms)
+✔ B-01 at stride 32: the emulator and the evaluator at r0 give the same floats (3431.744888ms)
+﹣ Candela opens as a project: ingested from the tape, check inputs derived (IRWB_FULL=1) (0.350136ms) # SKIP
+✔ checkedImage: the accepted image is lowerToImage's, with sampled evidence of rv32.image-agrees (486.463572ms)
+✔ verdictFor: an image the caller holds is accepted only if the checked lowering makes that very image (264.33787ms)
+✔ the workbench checks every image it makes, once, off the caller's turn; a planted wrong image is rejected (250.773758ms)
+✔ through the wb layer: the image handle reports its verdict, and the imageCheck event announces it (160.351386ms)
+✔ tools/reference-check.mjs --o2 reports a planted wrong image as a disagreeing function (2217.450818ms)
+✔ tools/candela-render.mjs --engine image checks the image before rendering, and refuses a wrong one (53.493921ms)
+✔ the Candela project leaves its images' check pending in the workbench, and says why (42.275192ms)
+✔ checkedImage: an ineligible planted lowering is thrown, not reported (379.236538ms)
+✔ checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did (316.314811ms)
+✔ the workbench pipeline records a pass its gate refuses, and nothing is published (96.571989ms)
+✔ workbench pipeline preserves disabled positions and the object form of checkEach (57.226464ms)
+✔ each published query revision renders a dependency forest including shared references (35.710793ms)
+✔ certificate data preserves step evidence, composed relation and all strategy choices (0.431279ms)
+✔ selecting an origin join or its physical implementation traces across revisions (128.53085ms)
+✔ a Tix matmul schedule renders through the same adapter projection (25.007525ms)
+✔ SQL projects expose revisions and a sample and emit the Typed open and edit events (1772.668493ms)
+✔ SQL files follow manifest order and recover from a failed source edit (9.028323ms)
+✔ project scripts run unchanged through the wb layer (1765.511526ms)
+✔ build:site writes the page, the bundle, the styles and the checked vendor scripts (1504.244939ms)
+✔ the reference, the divergences and the book are wrapped at 72 columns (221.185559ms)
+✔ wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Blend (817.31867ms)
+✔ wb.strategy: in a replay context a strategy returns its result directly (336.866431ms)
+✔ wb.strategy: a candidate whose pass breaks the contract is a rejected alternative (234.080824ms)
+✔ wb.strategy: project files in the short form, presets and pipelines, at tile width (107.535693ms)
+✔ wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate (319.371423ms)
+✔ wb.compiler and wb.source: declarations with ids and versions, and where each is defined (110.862007ms)
+✔ wb: Blend at O2 shows the hoisted statement, an 88-byte image and its why chain (592.023338ms)
+✔ wb.sync: passes are synchronous inside a replay context, and Promises outside it (117.105711ms)
+✔ wb: the gate is the kernel contract; a rejected pass changes nothing (83.362543ms)
+✔ projects: browser-local edits over the built-in files, kept in storage, and reset (50.23881ms)
+✔ projects: project.json the workbench writes fits a tile; prose read back as one string (23.767064ms)
+✔ params, book and help (14.593439ms)
+✔ events: views hear revisions, focus and files (37.276004ms)
+✔ projects: shared metadata parser matches workbench metadata across the corpus (37.284602ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 5334.747386
