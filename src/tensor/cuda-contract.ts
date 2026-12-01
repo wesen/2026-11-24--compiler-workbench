@@ -29,14 +29,15 @@ import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
 import { fusionEligible } from './fusion.js';
 import { scheduleFunction, scheduleSplitFunction, scheduleWithPlan, type SchedulePlan } from './strategy.js';
-
-export type { SchedulePlan } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
 import type { CudaRun, CudaRunOptions, LoweringOptions, TixProgram } from './index.js';
 import { TixIR, adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
 import { TIX_OBSERVATION } from './passes.js';
 import { scheduleAdapter, type Schedule } from './schedule.js';
+
+/** IRWB-127: a lowering's schedule plan, as `strategy.ts` builds it. */
+export type { SchedulePlan } from './strategy.js';
 
 export interface CudaUnit {
   fn: string;
