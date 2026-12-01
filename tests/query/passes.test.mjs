@@ -19,7 +19,7 @@ import {
   REWRITE_PASSES,
 } from '../../dist/query/passes.js';
 
-const SCHEMAS = ['shop', 'uni', 'graph'];
+const SCHEMAS = ['shop', 'uni', 'graph', 'star'];
 const origin = schema =>
   createIRArtifact(
     logicalAdapter,

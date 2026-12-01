@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseQuery } from '../../dist/query/parser.js';
 
 test('parses all three corpus files with ten named SELECTs each', () => {
-  for (const project of ['shop', 'uni', 'graph']) {
+  for (const project of ['shop', 'uni', 'graph', 'star']) {
     const file = new URL(`../../corpus/query/${project}/main.sql`, import.meta.url);
     const parsed = parseQuery(readFileSync(file, 'utf8'));
     assert.equal(parsed.queries.length, 10, project);

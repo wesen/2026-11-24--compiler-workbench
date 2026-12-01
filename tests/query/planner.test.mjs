@@ -34,7 +34,7 @@ import {
 } from '../../dist/query/planner.js';
 import { blocksOf, joinStep, rebuild, treeLeaves } from '../../dist/query/reorder.js';
 
-const SCHEMAS = ['shop', 'uni', 'graph'];
+const SCHEMAS = ['shop', 'uni', 'graph', 'star'];
 const artifact = (id, m) => createIRArtifact(logicalAdapter, id, m);
 /** The module after Q-D's four rewrite passes, and its origin. */
 function rewritten(id, sql) {

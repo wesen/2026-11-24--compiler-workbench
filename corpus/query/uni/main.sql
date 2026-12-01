@@ -4,6 +4,10 @@ CREATE TABLE enrollment (student INT, course INT, grade FLOAT, PRIMARY KEY (stud
 CREATE TABLE departments (id INT, label STRING, PRIMARY KEY (id));
 CREATE TABLE offerings (course INT, department INT, year INT NOT NULL, PRIMARY KEY (course, department, year));
 
+STATS students ROWS 4000 NDV (id 4000, name 3900, active 2) NULLS (active 0.05) RANGE (id 1 4000);
+STATS courses ROWS 60 NDV (id 60, title 60, credits 4) RANGE (id 1 60, credits 1 4);
+STATS departments ROWS 12 NDV (id 12, label 12) RANGE (id 1 12);
+STATS offerings ROWS 240 NDV (course 60, department 12, year 4) RANGE (course 1 60, department 1 12, year 2023 2026);
 STATS enrollment ROWS 12000 NDV (student 4000, course 60) NULLS (grade 0.1) RANGE (grade 0.0 4.0);
 
 QUERY active_students AS SELECT id, name FROM students WHERE active = TRUE;

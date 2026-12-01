@@ -130,7 +130,7 @@ test('the mutants that are rules are refuted, each with its counterexample', () 
 });
 
 test('toTerm and fromTerm keep every node and id of every corpus query', () => {
-  for (const schema of ['shop', 'uni', 'graph']) {
+  for (const schema of ['shop', 'uni', 'graph', 'star']) {
     const m = bindQuery(parseQuery(readFileSync(`corpus/query/${schema}/main.sql`, 'utf8')));
     for (const q of m.queries) {
       const back = fromTerm(q, toTerm(q));
