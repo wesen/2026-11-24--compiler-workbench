@@ -296,3 +296,83 @@ Check that the staged diff includes only the lane's two production files, two te
 ### Code review instructions
 
 Use git show on the implementation commit. Check that cuda-contract.ts retains the existing correspondence chain and version.
+
+## Step 7 — Remove the two public exports that lost their final domain import
+
+The framework suite caught an integration requirement the targeted tests did not exercise. The public barrel mirrors actual domain imports. The schedule migration removed the final domain uses of two old interpreter names.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Inspected tests/framework/public-api.test.mjs and searched the worktree for executeSync and StrategyExecutionError. Removed just those two exports from src/framework/index.ts.
+
+### Why
+
+The public barrel is required to export exactly what domains import. Keeping synthetic imports would conceal the removal of the old domain dependency. The two definitions remain in the internal strategy module with their framework tests.
+
+### What worked
+
+The c0 census in the same run matched the starting counts before removal. The barrel diff is two deleted lines, both used by the old Tix scheduler.
+
+### What didn't work
+
+`bash ttmp/2026/12/01/IRWB-136--*/scripts/02-cpu-acceptance.sh` reported framework 338 passed and 1 failed. The failure was `the barrel exports exactly what domains import` at tests/framework/public-api.test.mjs:120. The asserted import list lacked `StrategyExecutionError` and `executeSync`, both still present in the export list.
+
+### What I learned
+
+A domain removal can shrink the public barrel even when every new import was already present.
+
+### What was tricky
+
+The lane owns only its barrel names. Searches confirmed the old imports were confined to Tix and that framework-only test consumers already import the internal module.
+
+### What warrants a second pair of eyes
+
+Confirm the workbench's remaining interpreter exports are intact and that the site build succeeds.
+
+### Code review instructions
+
+Review the two-line framework/index.ts diff and rerun public-api.test.mjs and c0-laws.test.mjs after a build.
+
+## Step 8 — Record CPU acceptance and close the ticket
+
+The framework rerun passed 339/339 after the barrel cleanup. The other six suites passed in the original sweep, with three existing opt-in skips.
+
+### Prompt Context
+
+See step 1.
+
+### What I did
+
+Rebuilt, ran the 17 targeted framework checks and the full framework suite, ran npm run check and built the site. Recorded the 1,034 passing CPU tests in the report and prepared the closing commit.
+
+### Why
+
+The framework changed at the public barrel, so the site bundle and the source import census are both part of acceptance.
+
+### What worked
+
+Framework declarations were 393 before and after. Public barrel names decreased from 195 to 193 and barrel lines from 307 to 305. The site built 50 projects, 17 chapters and 157 source files. The repeat oracle on the scheduling migration printed `no differences from …/various/baselines/main.json`, with attention inline timing 0.562 → 0.607 ms per application.
+
+### What didn't work
+
+An optional reporter invocation, `node --test --test-reporter=dot --test-reporter=spec --test-reporter-destination=/dev/null --test-reporter-destination=stdout tests/framework/*.test.mjs`, exited with `Error: EINVAL: invalid argument, fsync`. The same framework files under the default reporter passed.
+
+### What I learned
+
+The framework census counts declarations independently of the barrel. Removing the orphaned re-exports reduces the number of public names without changing the declaration count.
+
+### What was tricky
+
+The report records the tested CPU suites and the three existing skips. The final checkout receives a clean rebuild and a repeat of the acceptance commands after the commit.
+
+### What warrants a second pair of eyes
+
+Check the final diff against d926d62 for scope, in particular the two removed framework barrel exports and the read-only oracle.
+
+### Code review instructions
+
+Run npm run build, the numbered CPU and identity scripts, the IRWB-039 check and node tools/build-site.mjs from the worktree root.
