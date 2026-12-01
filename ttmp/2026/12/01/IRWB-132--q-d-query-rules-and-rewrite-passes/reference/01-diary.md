@@ -84,3 +84,150 @@ has no arithmetic, so the `safe` guards rest on the argument, not on a campaign.
 
 ### Code review instructions
 Read the design note's rules table against guide 3.5's.
+
+## Step 2: the term view, the rules and the passes
+
+I wrote `src/query/rules.ts` (`PlanTerm`, `planSig`, `planRebuild`, `toTerm`/`fromTerm`, the guards and `holdsIn`,
+`RuleContext` with `fresh`, rules R1–R9 as `QueryRule`s, `termRules`, `fold`, `pruneColumns`) and
+`src/query/passes.ts` (`rewriteQuery` over `rewriteInnermost`/`rewriteBottomUp`, the four passes as
+`transformation()`s with `exact('query.result', 'origin')` and `resultKept`, derivations from `onRewrite`).
+Commit `b5297b3` (with step 3's files).
+
+### Prompt Context
+**User prompt (verbatim):** see step 1.
+**Assistant interpretation:** the term view and passes of the design note.
+**Inferred user intent:** rewrites through the framework's rule machinery, not a domain-local loop.
+
+### What I did
+- `npx tsc --noEmit`: clean on first try.
+- Probe `scripts/02-probe-passes.mjs`: each corpus module through the four passes, one at a time, origin r0.
+
+### Why
+The probe shows, before any test, which rules fire on the corpus and how each application is decided.
+
+### What worked
+All twelve applications accepted or unchanged. Normalize fires R1 on six queries and R7 on one (`threshold`:
+`grade = NULL` folds to NULL, decided by the differential because the conjunct set changes); push-selections pushes
+through up to four joins (`department_load/n10` four times; innermost revisits the new `σ_p(E)` node) and merges
+crossing predicates into joins; prune fires on 42 scans; remove-distinct changes nothing in the corpus.
+
+### What didn't work
+First probe run: `IRError: Artifact ID must be nonempty text` at `openIR` — I passed `certificate.result` (a
+`RevisionRef`) as the next input; the artifact is `outcome.result.artifact`. Fixed in the probe.
+
+### What I learned
+- `transformation()`'s `prepare` may return the input value unchanged and the runner answers `unchanged`; an
+  unchanged outcome's certificate has no relation (nothing kept to compose).
+- The library's `TermRule` right-hand side sees only `(bindings, matched)`; minting ids needs the query's ids, so the
+  rules are instantiated per application (`termRules(rules, ctx)`).
+
+### What was tricky
+Recording a firing's site generically: `onRewrite(m, from, to)` gives the whole matched and replacement terms; the
+site is their node ids minus the ids inside the bound variables (`siteIds`). R7's `drop-true-selection` produces
+nothing (its replacement is the bound `E`), which the derivation records as `removed`.
+
+### What warrants a second pair of eyes
+`fold` (R7): the AND/OR absorption only when every argument is safe; the NULL-literal comparison fold only when the
+other side is safe.
+
+### Code review instructions
+`src/query/rules.ts` top to bottom; `src/query/passes.ts` `rewriteQuery` and `queryPass`.
+
+## Step 3: rule verification as differentials, the recorded evidence
+
+`src/query/rules-verify.ts`: `campaign(claim, sem, options)` runs a `CaseSemantics` over the whole product of its
+domains as a framework `differential` (`soundCompare: true`; `exhaustive: { domain }` for R1–R3); one campaign per
+rule; `MUTANT_CAMPAIGNS`; `ruleFingerprint`; `RULE_EVIDENCE` (the JSON imported). Generator
+`scripts/01-rules-evidence.mjs` (`write`, `check`).
+
+### What I did
+- `node scripts/01-rules-evidence.mjs` (print), then `write`, `npm run build`, `check`.
+
+### Why
+The brief: a `CaseSemantics` per rule, campaigns as `Evidence` with premises, Q-FW's `exhaustive` where a campaign
+covers a bounded domain.
+
+### What worked
+First run: every rule `holds`, R1–R3 `proved` (8,645 / 29,250 / 11,700 / 61,425 cases), the others `sampled`; all
+campaigns 3.8 s. The mutants refuted `fails/proved`: R2 unguarded (the witness: the pushed plan is not a plan of
+Q0's IR, "unproduced column f.c"), `x = x` on nullable and `q OR NOT q` (a NULL row), R4 without `G ≠ ∅`
+(`σ_FALSE(γ_∅(∅))` empty against one row `[0]`).
+
+### What didn't work
+- `tsc`: `TS2775: Assertions require every name in the call target to be declared with an explicit type annotation`
+  on `LogicalIR.validate(...)` (an `asserts` method through a const); fixed by assigning it to a variable typed
+  `(value: unknown) => void`. `TS2322` on the side functions' parameter variance; fixed with a cast to `Side`.
+- R5's first campaign would have dropped every case with a boolean projected column: the validator refuses an output
+  column typed `int` that is `bool`; `query()` takes the boolean output ids.
+- The JSON was not in `dist/` until a module imported it (`import … with { type: 'json' }`, as Typed's
+  `evidence.ts`).
+
+### What I learned
+- The differential runs every case even after a disagreement (the counts show all failures); its reason text says
+  "sampled cases agree" even for an exhaustive list, so the campaign writes its own reason.
+- The guide's R2 mutant cannot produce a wrong *plan* in Q0's IR: the validator rejects a predicate on columns its
+  input does not produce (Q-B saw the same). The refutation is "the rewritten plan is not a plan".
+
+### What was tricky
+Where the R7 mutants live: the guard (`x` NOT NULL) is inside the fold, so the mutants are fold options
+(`FoldMutation`) passed through the context, used only by rule-level campaigns.
+
+### What warrants a second pair of eyes
+The premises in `PROOF_PREMISES` (not proved here; the guide's section 9 says so too), and whether the one-row
+domain's predicate set is "generic" enough for the claim.
+
+### Code review instructions
+`campaign`, `ruleSemantics`, `instantiate` in `rules-verify.ts`; run `node scripts/01-rules-evidence.mjs check`.
+
+## Step 4: tests
+
+`tests/query/passes.test.mjs` (8 tests) and `tests/query/rules.test.mjs` (7, then 8). Commit `60ae20c`.
+
+### What didn't work
+- `passes.test`: an unchanged pass's certificate relation is `undefined` (asserted it for every pass at first); the
+  differential's per-query part carries `counts` itself, not in a child; the corpus has 18 ordered queries, not 16.
+- `rules.test`: my regex for R4's witness missed the `}` after `"rows":[]`.
+
+### What worked
+Every normal-form decision in the corpus (89 = 9 accepted applications × 10 queries, less `threshold`'s R7) also ran
+through `resultAgreesByQuery` in the test and agreed; 40 query applications rewritten only by R1, R2, R3 or R8 are
+`holds/proved` by the normal form.
+
+## Step 5: overflow in the one-row domain; safety mutants; fingerprints that see closures
+
+I added 2^52 to the one-row values and the atom `0 < e.a + e.a` (it raises on 2^52), and two mutants: R1 with the
+first conjunct outside whatever it is, and R2 without `safe: 'pred'`. I also found that a fingerprint built from
+`rewrite.toString()` misses the functions a factory-made rule closes over (`splitConjunction`'s `outer`,
+`pushBelow`'s `move`): rules now carry `captured` (their source), and the fingerprint also covers the campaign's own
+code (`semantics.toString()`). Commit `cf43ce0`.
+
+### Why
+The design note had listed the safety guards as resting on an argument only. With the overflow value they rest on a
+campaign: both mutants are refuted with an overflow on one side (R2's: `e = [[2^52, -3]]`, `f = []`: the join
+evaluates nothing, the pushed selection raises).
+
+### What worked
+All rules still hold; R1–R3 cases 12,792 / 41,000 / 16,400 / 86,100; campaigns 4.5–6 s. A new test checks that the
+fingerprint changes with the guards, the version, the source, the campaign's code and the domain.
+
+### What I learned
+`Function.prototype.toString` shows a closure's body, not the values it captured: a fingerprint over code must name
+the captured functions explicitly.
+
+### What warrants a second pair of eyes
+The linear premise now also states the error argument (an error is raised on a database exactly when it is raised on
+a sub-database of at most one row per relation, since expressions are evaluated strictly per row combination).
+
+## Step 6: the reuse cache, measured
+
+`scripts/03-reuse-cache.mjs`: the campaigns twice, and the passes test's workload with reuse on and off, counted
+with `differentialStats`.
+
+### What worked
+- Campaigns: 135,827 baseline and subject runs per run, 0 replayed, both runs: they set no `baselineKey`, so the
+  cache neither helps nor interferes.
+- The passes workload: 9,100 baseline runs and 9,100 subject runs with reuse on and with it off, 0 replayed, in both
+  runs (580–740 ms). Each module has ten queries, so the ten per-query keys of one origin evict each other
+  (`REUSE_MAX = 4`): every application recomputes the origin's outcomes. A cache that held one module's ten keys
+  would need 3,100 baseline runs (3 origins × 10 queries × 100 cases, and `threshold` once) and would replay the
+  second run entirely.
