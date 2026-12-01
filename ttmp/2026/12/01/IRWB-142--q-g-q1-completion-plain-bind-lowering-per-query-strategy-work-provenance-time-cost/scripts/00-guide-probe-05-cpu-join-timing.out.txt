@@ -1,0 +1,17 @@
+# Probe 05: measured CPU cost of two join operators in a JavaScript interpreter
+
+Each size: 3 warm-up runs, then 31 interleaved runs of each operator; times in ms.
+cost model: nested loop |L|*|R| comparisons; hash |L|+|R| (build + probe) plus output rows.
+
+|L| x |R| (keys) | out rows | nested loop median [q10, q90] | hash median [q10, q90] | nlj/hash | spread q90/q10 (nlj, hash) | model nlj/hash
+4 x 4 (4)        |        6 | 0.0014 [0.0010, 0.0025] | 0.0023 [0.0013, 0.0031] | 0.61 | 2.36, 2.29 | 1.14
+16 x 16 (8)      |       33 | 0.0114 [0.0055, 0.0130] | 0.0066 [0.0064, 0.0080] | 1.72 | 2.38, 1.25 | 3.94
+64 x 64 (16)     |      267 | 0.0376 [0.0364, 0.0903] | 0.0066 [0.0060, 0.0102] | 5.74 | 2.48, 1.70 | 10.37
+256 x 256 (64)   |     1051 | 0.1047 [0.1029, 0.1148] | 0.0273 [0.0262, 0.0893] | 3.84 | 1.12, 3.41 | 41.93
+1000 x 1000 (100)|     9902 | 1.4520 [1.3219, 1.5467] | 0.0831 [0.0741, 0.2286] | 17.47 | 1.17, 3.09 | 84.02
+3000 x 3000 (300)|    30108 | 12.5366 [12.3269, 12.9114] | 0.4424 [0.4077, 0.8681] | 28.34 | 1.05, 2.13 | 249.25
+1000 x 10 (10)   |      992 | 0.0247 [0.0234, 0.0271] | 0.0145 [0.0142, 0.0259] | 1.70 | 1.16, 1.83 | 5.00
+10 x 1000 (10)   |     1003 | 0.0246 [0.0239, 0.0260] | 0.0171 [0.0166, 0.0197] | 1.43 | 1.09, 1.18 | 4.97
+
+Run-to-run at 16 x 16 (8 keys): the nlj/hash median ratio of five independent 31-run measurements
+  1.03, 0.95, 1.01, 0.98, 0.95
