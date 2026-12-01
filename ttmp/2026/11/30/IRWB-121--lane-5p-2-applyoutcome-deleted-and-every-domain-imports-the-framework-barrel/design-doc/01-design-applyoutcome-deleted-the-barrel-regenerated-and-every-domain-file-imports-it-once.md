@@ -5,7 +5,6 @@ Status: active
 Topics:
     - framework
     - ir
-    - imports
 DocType: design-doc
 Intent: long-term
 Owners: []
