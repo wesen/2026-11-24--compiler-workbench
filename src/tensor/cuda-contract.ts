@@ -27,7 +27,10 @@ import {
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
-import { scheduleFunction, scheduleSplitFunction } from './strategy.js';
+import { fusionEligible } from './fusion.js';
+import { scheduleFunction, scheduleSplitFunction, scheduleWithPlan, type SchedulePlan } from './strategy.js';
+
+export type { SchedulePlan } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
 import type { CudaRun, CudaRunOptions, LoweringOptions, TixProgram } from './index.js';
 import { TixIR, adapter } from './ir.js';
@@ -115,8 +118,14 @@ export function cudaArtifact(fn: string, source: string, kernels: CudaKernel[] =
 /** The parameters of one lowering: the function, fusion choice, optional split-aware schedule and GPU host. */
 export interface CudaLoweringParams {
   readonly fn: string;
+  /**
+   * Fuse statements into fewer kernels (the default); `false` is stage 2, one kernel per statement and no tiling.
+   * Not consulted when `schedule` is given: the plan names the grouping (IRWB-127).
+   */
   readonly fuse: boolean;
   readonly split?: boolean;
+  /** IRWB-127 (7C-1): the schedule to build, instead of the rule; absent is today's rule, byte for byte. */
+  readonly schedule?: SchedulePlan;
   /** The host the checked lowering's batch is sent to; absent is the runner's default (`''` in the ports). */
   readonly host?: string;
 }
@@ -132,14 +141,18 @@ const scheduleIds = (s: Artifact<Schedule>) => ids(openIR(s, scheduleAdapter).gr
 function lowerTix(
   baseline: Artifact<Module>,
   entities: readonly IREntity[],
-  { fn, fuse, split }: CudaLoweringParams,
+  { fn, fuse, split, schedule }: CudaLoweringParams,
 ): CrossResult<CudaUnit> {
   const f = selectFunction(baseline.value, fn);
   const {
     initial,
     schedule: scheduled,
     results,
-  } = split ? scheduleSplitFunction(f, fuse) : scheduleFunction(f, fuse);
+  } = schedule
+    ? scheduleWithPlan(f, schedule, { split })
+    : split
+      ? scheduleSplitFunction(f, fuse)
+      : scheduleFunction(f, fuse);
   const { source, kernels } = emitScheduleProgram(scheduled.value);
   const output = { fn, source, kernels },
     outputId = 'tix-cuda/' + fn;
@@ -393,6 +406,15 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     from: { ir: TixIR, adapter },
     to: { ir: CudaIR, adapter: cudaAdapter },
     relation: 'exact',
+    // IRWB-127: a given fusion grouping is untrusted plan data, checked here so that an illegal one is the
+    // `ineligible` outcome with `fusionEligible`'s reason, not a fault thrown out of `prepare` (where the schedule
+    // is built). The other fields are words (`'rule'`, `'none'`) or a flag, and the rules' own plans are eligible.
+    // A function this module does not define is left to `prepare`'s `selectFunction`, which throws as before.
+    eligible: ({ before, params }) => {
+      const fn = params.schedule?.fusion,
+        found = before.value.functions.find(f => f.name === params.fn);
+      return !found || !fn || typeof fn === 'string' ? { ok: true } : fusionEligible(found, fn);
+    },
     prepare: ({ before, view, params }) => lowerTix(before, view.graph().entities, params),
     obligations: { ensures: [gpuCheck] },
   });
@@ -413,6 +435,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     {
       fuse = true,
       split,
+      schedule,
       host,
       ...ctx
     }: LoweringOptions & Pick<RunContext, 'origin' | 'manager' | 'pending'> & { host?: string } = {},
@@ -421,7 +444,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
       const o = await run(cudaLoweringStep(candidate ? supplied(candidate) : lowering), baseline, {
         ...ctx,
         manager: ctx.manager ?? new AnalysisManager(),
-        params: { fn, fuse, split, host },
+        params: { fn, fuse, split, schedule, host },
       });
       const verdict: CudaCheckResult = 'result' in o ? { accepted: true, relation: 'exact' } : refusal(o);
       return { verdict, certificate: o.certificate };
