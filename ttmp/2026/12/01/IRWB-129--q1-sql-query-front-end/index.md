@@ -21,7 +21,11 @@ WhenToUse: ""
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+Q1's SQL front end parses and binds named SELECTs, prints the logical algebra, and supplies three corpus projects with 30 validated plans.
+
+- [Design](design-doc/01-sql-front-end.md)
+- [Diary](reference/01-diary.md)
+- [Report](reference/02-report.md)
 
 ## Key Links
 

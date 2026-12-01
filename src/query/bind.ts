@@ -309,8 +309,6 @@ function bindSelect(syntax: Select, catalog: Catalog): Query<LogicalNode> {
     const numericAgg = fn === 'sum' || fn === 'avg';
     if (numericAgg && arg && !numeric(arg.type))
       sourceError(expr.arg!.at, `${fn.toUpperCase()} requires a numeric argument`);
-    // MIN/MAX of a bare NULL always yields NULL, including for an empty global group.
-    if ((fn === 'min' || fn === 'max') && arg?.type === 'null') return arg;
     // Preserve a numeric context for SUM(NULL) in the validator's type inference.
     const value: Expr | undefined =
       fn === 'sum' && arg?.type === 'null'
@@ -322,7 +320,8 @@ function bindSelect(syntax: Select, catalog: Catalog): Query<LogicalNode> {
     const id = uniqueId(aggregateNames, aggregateId, preferredName ?? (fn === 'count*' ? 'count' : fn));
     aggs.push({ id, fn, ...(value ? { arg: value } : {}) });
     const isCount = fn === 'count' || fn === 'count*';
-    const type = isCount ? 'int' : fn === 'avg' ? 'float' : arg!.type === 'null' ? 'int' : arg!.type;
+    const resultType = isCount ? 'int' : fn === 'avg' ? 'float' : arg!.type;
+    const type = resultType === 'null' ? (fn === 'sum' ? 'int' : 'string') : resultType;
     const bound = reference({ id, name: id, type, nullable: !isCount && (!group.size || arg!.nullable) });
     aggregateRefs.set(key, bound);
     return bound;
