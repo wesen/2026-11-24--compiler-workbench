@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "ecc22d6be2a006413cf32ae2e21b540ce95b5cc97ec0c84225b7bf5c236f6a87",
+  "request": {
+    "ticket": "IRWB-133",
+    "status": "complete",
+    "intent": "",
+    "entry": "Q-E1 complete. All 19 new tests passed, the CPU suites passed 979 with three existing skips, and the baseline oracle printed no differences."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-31b37bef7b1a1ecd21cf195c563a1a02",
+    "state": "committed",
+    "created_at": "2026-12-01T12:54:08.19167775Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "59e07391742cf4038941a11980747fc185991acc93b5f9b0add5c554a4fd7290",
+      "index.md": "7f7377888d2948686ee793fce487c0e658d16edb5f174f35b7572ab4db8811b5"
+    },
+    "after": {
+      "changelog.md": "5135dfdb5ab351bad6f35f648278cc682e248a1e4b46515e5e63a51f0fb5ada7",
+      "index.md": "5282150688bf872016f8b7c5aa43f468f714cd95598528c492ee8907794c7cf4"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "59e07391742cf4038941a11980747fc185991acc93b5f9b0add5c554a4fd7290",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMDEKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0wMQoKQ29tbWl0dGVkIHRoZSBkZXNpZ24sIHBoeXNpY2FsIGV4ZWN1dG9yIGFuZCBjaGVja2VkIGxvd2VyaW5nLiBUaGUgcmVhZC1vbmx5IGJhc2VsaW5lIG9yYWNsZSByZXBvcnRzIG5vIGRpZmZlcmVuY2VzLgoKIyMgMjAyNi0xMi0wMQoKUS1FMSBjb21wbGV0ZS4gQWxsIDE5IG5ldyB0ZXN0cyBwYXNzZWQsIHRoZSBDUFUgc3VpdGVzIHBhc3NlZCA5Nzkgd2l0aCB0aHJlZSBleGlzdGluZyBza2lwcywgYW5kIHRoZSBiYXNlbGluZSBvcmFjbGUgcHJpbnRlZCBubyBkaWZmZXJlbmNlcy4K"
+    },
+    {
+      "path": "index.md",
+      "before": "7f7377888d2948686ee793fce487c0e658d16edb5f174f35b7572ab4db8811b5",
+      "after": "LS0tClRpdGxlOiBRLUUxIHBoeXNpY2FsIHF1ZXJ5IHBsYW5zIGFuZCBjaGVja2VkIGxvd2VyaW5nClRpY2tldDogSVJXQi0xMzMKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIHF1ZXJ5CiAgICAtIGZyYW1ld29yawpEb2NUeXBlOiBpbmRleApJbnRlbnQ6IGxvbmctdGVybQpPd25lcnM6IFtdClJlbGF0ZWRGaWxlczogW10KRXh0ZXJuYWxTb3VyY2VzOiBbXQpTdW1tYXJ5OiAiIgpMYXN0VXBkYXRlZDogMjAyNi0xMi0wMVQwNzo1NDowOC4xOTE2MDg5NjctMDU6MDAKV2hhdEZvcjogIiIKV2hlblRvVXNlOiAiIgotLS0KCiMgUS1FMSBwaHlzaWNhbCBxdWVyeSBwbGFucyBhbmQgY2hlY2tlZCBsb3dlcmluZwoKVGhlIFEtRTEgbGFuZSBzdXBwbGllcyB0aGUgcGh5c2ljYWwgcGxhbiBJUiwgaXRzIGludGVycHJldGVyIGFuZCBjaGVja2VkIGxvd2VyaW5nIGZvciB0aGUgUTEgcmVsYXRpb25hbCBsYW5ndWFnZS4gUS1FMiBjYW4gc3VwcGx5IGEgZGV0ZXJtaW5pc3RpYyBjb3N0IHBsYW5uZXIgdGhyb3VnaCB0aGUgc2FtZSBsb3dlcmluZyBpbnRlcmZhY2UuCgotIFtEZXNpZ24gbm90ZV0oZGVzaWduLWRvYy8wMS1waHlzaWNhbC1vcGVyYXRvcnMtYW5kLWxvd2VyaW5nLm1kKQotIFtFeGVjdXRpb24gcmVwb3J0LCB0ZXN0IGludmVudG9yeSBhbmQgYWNjZXB0YW5jZSByZXN1bHRzXShyZWZlcmVuY2UvMDItcGh5c2ljYWwtcXVlcnktZXhlY3V0aW9uLXJlcG9ydC5tZCkKLSBbRGV0YWlsZWQgZGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkKLSBbQ291bnRlZC13b3JrIHByb2JlXShzY3JpcHRzLzAxLWNvdW50ZWQtam9pbi5tanMpCi0gW0NQVSBzdWl0ZSByZXN1bHRzXShzY3JpcHRzLzAzLWNwdS1zdWl0ZXMub3V0LnR4dCkKLSBbUmVhZC1vbmx5IGJhc2VsaW5lIG9yYWNsZSByZXN1bHRdKHNjcmlwdHMvMDQtYmFzZWxpbmVzLm91dC50eHQpCg=="
+    }
+  ]
+}
