@@ -143,3 +143,201 @@ stays out: no domain imports it, only `ext-e3-e6` does.
 - Files read for the move: `passes/bridge.ts` (102 lines), `strategy/chain.ts` (`runSteps` `:472-479`, `run` `:481-488`,
   `runSync` `:490`, `applySteps` `:497-529`, the four aliases `:531-604`), `passes/transformation.ts:330-350`
   (`ensures`), `:580-600` (`refused`, `ineligible`), `passes/outcome.ts:1-56`, `framework/index.ts:190`, `:197`, `:235`.
+
+## Step 2 — The three plan-leaf law tests, written `todo` first
+
+I added guide 6.6's law tests to `ext-e3-e6.test.mjs` as `todo` and ran them against the unmodified code, so that the
+one deliberate behaviour change shows up as a failing test before the code moves.
+
+### What I did
+
+Appended four `todo` tests to `tests/framework/ext-e3-e6.test.mjs` (module-level `preserveLies`, `neverApplies`,
+`keepAlgorithm` fixtures): an obligation that refuses is a rejected candidate (alone, and recoverable under
+`attempt`), an ineligible input is a failed plan, a false preservation claim is a rejected candidate, and the leaf
+gives the application its origin as a field while leaving `inputs` empty. Then
+`node --test tests/framework/ext-e3-e6.test.mjs`.
+
+### Why
+
+The brief asks for `todo` first. Two of the four pin behaviour the move must keep, and two pin behaviour it changes:
+seeing them fail now proves the tests are not vacuous and tells me exactly what to look for afterwards.
+
+### What worked
+
+```
+ℹ tests 11   ℹ pass 7   ℹ fail 0   ℹ todo 4
+⚠ a plan leaf whose preservation claim is false is a rejected candidate
+    actual: 'failed', expected: 'rejected'
+⚠ the leaf passes the origin as a field and leaves `inputs` to the caller
+    actual: 0, expected: 1        (the `also` check never ran: the bridge has no `also` option)
+```
+
+The two "kept" cases already passed (`contract-rejected` for a refused obligation, `failed` for an ineligible input),
+which is what the guide says the old bridge did.
+
+### What didn't work
+
+My first version of the preservation test let the plan *succeed*: without `await manager.analyse(nodeCount, r0)` the
+claim is transferred rather than recomputed (only `auditPreservation` computes an absent fact), so it held and the
+application was accepted (`actual: 'succeeded'`). The E3 test above it caches the fact first; I did the same and got
+the expected `failed`.
+
+### What I learned
+
+A preservation claim is decided only when the manager holds the input's fact (or `auditPreservation` is set); a plan
+leaf therefore reaches the `preserves` refusal only in that configuration. The test has to set it up.
+
+### What was tricky
+
+The tests must not depend on the file's static imports while they are `todo`: `ext-e3-e6` imported the leaf from
+`dist/framework/passes/index.js`, and the final import path is the strategy barrel. I ran the `todo` round with the old
+path and switched the imports together with the move (step 3), rather than breaking the file's other seven tests.
+
+### What warrants a second pair of eyes
+
+That the four tests are the right law: they are the guide's three sentences plus the `inputs`/`origin` rule. The
+`attempt` half of the first test is new (the existing test only asserts `rejected`); it is what distinguishes a
+rejection from a fault for a plan author.
+
+### Code review instructions
+
+Read the four tests at the end of `tests/framework/ext-e3-e6.test.mjs`; each asserts one status and, where it matters,
+one message or evidence field.
+
+## Step 3 — The move: `strategy/leaves.ts`, `passes/bridge.ts` deleted, the call sites
+
+The adapter now lives in `strategy/`, runs its application through `runSteps`, and reads the outcome's status. Two
+TypeScript errors on the first build found two real signature mismatches; both are recorded below.
+
+### What I did
+
+- Created `src/framework/strategy/leaves.ts`: `TransformationLeafOptions { manager, store, origin, also, onResult }`,
+  `passAlgorithm` (same generic signature, `steps` yielding `runSteps(step(pass, { params: args, also }), input,
+  { manager, store, origin })`, the `'result' in o` branch as before, `rejected`/`undecided` →
+  `ctx.reject('contract-rejected', o.error.message, o.error.evidence)`, `ineligible` → `throw o.error`), and
+  `analysisAlgorithm` unchanged in body.
+- `git rm src/framework/passes/bridge.ts` (with `BridgeOptions` and the dead `metricsAlgorithm`).
+- `strategy/index.ts`: `export * from './leaves.js'`; `passes/index.ts`: the bridge's line dropped.
+- `src/framework/index.ts`: `passAlgorithm` repointed to `./strategy/leaves.js` (in the file's alphabetical module
+  order, after `ir.js`), `applyOutcome` and `PassResult` removed (`187 → 185` names).
+- `typed/strategies.ts`: leaf import, `also: [contract]`, `origin: p.origin`, `onResult: opts.onResult` (no cast),
+  `PassResult` → `TransformationResult`.
+- `typed/project.ts`, `tensor/strategy.ts`, `tensor/index.ts`: `PassResult` → `TransformationResult`;
+  `tensor/index.ts`'s `tixAlgorithm` passes `origin` and imports the leaf from `strategy/index.js` (one strategy import
+  line instead of two, since the barrel re-exports the chain too).
+- `typed/program.ts`: `applyOutcome` → `run`, `inputs: { origin }` → `origin`.
+- `tools/audit-preservation.mjs`: `applyOutcome` → `run` from `dist/framework/strategy/index.js`, bound as `apply`
+  because the loop already has a `const run` (the pipeline's result).
+- `passes/outcome.ts`: the two comments now name `run`/`runSync`, `applyTransformation*` and `applyOutcome*`.
+- `ext-e3-e6.test.mjs`: the leaf imported from `strategy/index.js` (`execute`, `attempt` too), the four tests' `todo`
+  removed.
+
+### Why
+
+Guide 6.4 and the brief. The `also`/`origin` names remove the two spellings of the origin and the `as never` that
+IRWB-117's report asked this lane to remove; the status test is what makes a false preservation claim a rejection.
+
+### What worked
+
+`npm run build` clean after two fixes; `ext-e3-e6` 11/11; the named tests unchanged: `typed/strategies` (6),
+`tensor/plans` (5), `r3-tix-in-plans` (1) all pass; the drivers' tests (67 across seven files) pass.
+
+### What didn't work
+
+```
+src/framework/strategy/leaves.ts(21,24): error TS2459: Module '"../passes/transformation.js"' declares 'Needs'
+locally, but it is not exported.
+src/typed/program.ts(305,7): error TS2353: Object literal may only specify known properties, and 'ensures' does not
+exist in type 'RunContext'.
+```
+
+Fixes: `Needs` is imported from `../passes/define-pass.js` (its defining module; `transformation.ts` only re-imports it
+for its own use). And `run`'s third argument is a `RunContext`, which has no `ensures` — added obligations belong to
+the *step*: `run(step(pass, { also: contract ? [contract] : [] }), this.head, { manager, params, origin })`. That is
+also a finding: `applyOutcome(t, input, { ensures })` accepted added obligations, `run(t, input, ctx)` does not, so a
+caller moving from the alias to `run` must wrap the transformation in `step(t, { also })`.
+
+### What I learned
+
+- `runSteps` accepts a bare transformation and normalizes it with `asTerm`, but a caller with added obligations must
+  build the `step` itself; the guide's sketch for the leaf does exactly that.
+- Deleting `bridge.ts` also deletes the last `passes → strategy` import, so `passes/` and `strategy/` no longer form a
+  cycle (`strategy/chain.ts` imports `passes/transformation.ts` only).
+
+### What was tricky
+
+The tool's `const run` shadowing the imported driver: a destructuring `const { run }` would have called the pipeline's
+result object inside the loop. It fails loudly (`run is not a function`), but only at run time of an audit that takes
+minutes, so I bound it as `apply` at the import instead.
+
+### What warrants a second pair of eyes
+
+- `typed/program.ts`: the `step(pass, { also })` wrapper is the one place where the move changed the *shape* of the
+  call rather than a name. The outcome is the same (a bare step's own outcome plus the certificate).
+- The barrel removals (`applyOutcome`, `PassResult`): see the design note's review questions.
+
+### Code review instructions
+
+`git show` the commit and read `leaves.ts` beside the deleted `bridge.ts` (`git show HEAD~1:src/framework/passes/bridge.ts`): the only intended differences are the option names, `runSteps` instead of `orThrow(runSteps(...))`, and
+the status test. Then check each caller's diff is a rename plus the option change.
+
+## Step 4 — Measurements, baselines, suites, site build, and the audit tool's heap
+
+Everything the brief's acceptance names, plus one investigation: `tools/audit-preservation.mjs` runs out of the default
+heap, and I checked that my change is not the cause.
+
+### What I did
+
+- `npm run build`, `npm run check`: clean.
+- `node --test tests/framework/c0-laws.test.mjs`: `framework declarations: 378`, `public barrel names: 185`.
+- Lines (`git ls-files <dir>/*.ts | xargs cat | wc -l`): framework 12,909 → 12,899; typed 24,290 → 24,289; tensor
+  5,274 → 5,278; total 42,473 → 42,466; the public barrel 286 → 284 lines.
+- `node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check` after the move: `no differences`, timing
+  `0.562 -> 0.876 ms`.
+- The five non-GPU suites, file by file (see the report's table): 805 tests, 800 pass, 0 fail, 3 skipped, 2 `todo`
+  (5P-2's two barrel tests, the same two as at the base).
+- `node tools/build-site.mjs`: 50 projects, 17 chapters.
+- `npm run format:check`: only the five pre-existing warnings (`core/data.ts`, `ir/store.ts`, `typed/candela-render.ts`,
+  `typed/ir.ts`, `typed/model.ts`), none of them mine.
+- `node tools/audit-preservation.mjs` with the default heap: OOM after ~435 s (`FATAL ERROR: Ineffective
+  mark-compacts near heap limit`), with `--max-old-space-size=8192`: `applications 4050`, `no false preservation
+  claims`, 6m41s.
+
+### Why
+
+The acceptance asks for each number; the audit tool is a caller I changed, so I had to know whether its failure is new.
+
+### What worked
+
+`no differences` from the oracle after every CUDA hash and every census record had to move through the edited leaves.
+All suites green.
+
+### What didn't work
+
+The default-heap OOM above. I wrote `scripts/01-audit-memory.mjs` to compare the two drivers over the first five
+projects, measuring retained heap after `global.gc()`: `applyOutcome` 11.4, 11.9, 15.4, 21.0, 15.8 MB and `run` 11.4,
+11.9, 15.4, 20.9, 15.7 MB — identical. The growth is garbage, not retention, and the two drivers are memory-equivalent,
+so the OOM is the tool's own allocation pressure at the default 4 GB, not this lane's change (the `run` path allocates
+one certificate per application, which the alias dropped).
+
+### What I learned
+
+The oracle's timing line is informational and moves between runs (0.562 → 0.688 at base, 0.876 here); the hash, count
+and census comparisons are what `no differences` covers, and they are equal.
+
+### What was tricky
+
+Distinguishing "the tool fails" from "my change breaks the tool". Measuring retention with `--expose-gc` in child
+processes was the cheap answer; comparing full-corpus runs at the base commit would have needed a rebuild of the base
+tree (forbidden: no stash, no second worktree).
+
+### What warrants a second pair of eyes
+
+That `run`'s extra certificate per application is acceptable in the audit tool. It holds the step's own outcome and a
+lazy correspondence, and after GC it costs nothing measurable; if a later lane wants the alias's shape there, it can
+destructure `{ certificate, ...outcome }` at the call site.
+
+### Code review instructions
+
+Re-run the oracle (`npm run build && node ttmp/2026/11/27/IRWB-039--*/scripts/02-baselines.mjs check`) and the five
+suites; compare the numbers above with `git diff --stat`'s files.

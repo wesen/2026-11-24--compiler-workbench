@@ -6,7 +6,10 @@ await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../dist/typed/project.js');
 const { PASSES } = await import('../dist/typed/passes.js');
 const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
-const { applyOutcome } = await import('../dist/framework/passes/index.js');
+// IRWB-119 (5B-3): the chain's `run` is the one entry for one application; its outcome is `applyOutcome`'s plus
+// a certificate. `applyOutcome*` remain only for the workbench until 5D and for their test files until wave 4.
+// (`run` locally names the pipeline's result below, so the driver is bound as `apply`.)
+const { run: apply } = await import('../dist/framework/strategy/index.js');
 const violations = new Map(); let applications = 0;
 for (const id of projectIds()) {
   const p = projectSource(id, projectFiles(id)), r0 = ingestProject(p), manager = new AnalysisManager();
@@ -19,7 +22,7 @@ for (const id of projectIds()) {
       // IRWB-092-B (1D): the audited application read as an Outcome. A false preservation claim is a refused
       // outcome whose failing evidence part claims `preserves:<analysis>`; the analysis id is read from the claim
       // (today it was read from the error's evidence). Typed passes declare no `ensures`, so nothing else refuses.
-      const o = await applyOutcome(pass, rev, { manager, auditPreservation: true });
+      const o = await apply(pass, rev, { manager, auditPreservation: true });
       if (o.status !== 'rejected') continue;
       const failing = (o.evidence.parts ?? []).find(x => x.verdict === 'fails' && x.claim.startsWith('preserves:'));
       if (!failing) continue;

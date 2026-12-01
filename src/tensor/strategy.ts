@@ -5,13 +5,14 @@
 // (K6: decisions as data). The decisions below are policy and are not trusted: `fusePass` and `loopsPass`
 // (schedule.ts) check each plan with `eligible` before applying it, and the execution records hold both plans.
 import type { Artifact } from '../framework/core/types.js';
-import { passAlgorithm, type PassResult } from '../framework/passes/index.js';
+import type { TransformationResult } from '../framework/passes/index.js';
 import {
   AlgorithmRegistry,
   algorithm,
   apply,
   binding,
   executeSync,
+  passAlgorithm,
   plan,
   require,
   sequence,
@@ -214,7 +215,7 @@ const warpDecision = decision(
   'Choose the one-statement kernels whose split reductions run on warp lanes',
   chooseWarps,
 );
-const makeScheduleRegistry = (onResult?: (result: PassResult<Schedule>) => void) =>
+const makeScheduleRegistry = (onResult?: (result: TransformationResult<Schedule>) => void) =>
   new AlgorithmRegistry()
     .register(fuseDecision)
     .register(passAlgorithm(fusePass, { onResult }))
@@ -260,7 +261,7 @@ export const splitSchedulePlan = plan(
 export interface Scheduled {
   initial: Artifact<Schedule>;
   schedule: Artifact<Schedule>;
-  results: readonly PassResult<Schedule>[];
+  results: readonly TransformationResult<Schedule>[];
   /** The plan's execution, with both decisions in its records; undefined for the unfused schedule. */
   execution?: StrategyExecution;
 }
@@ -283,7 +284,7 @@ function scheduleWith(fn: Fn, fuse: boolean, split: boolean): Scheduled {
     const initial = initialSchedule(fn);
     if (!fuse) result = { initial, schedule: initial, results: [] };
     else {
-      const results: PassResult<Schedule>[] = [];
+      const results: TransformationResult<Schedule>[] = [];
       const registry = makeScheduleRegistry(r => results.push(r));
       const execution = executeSync(split ? splitSchedulePlan : schedulePlan, registry, initial);
       if (execution.status !== 'succeeded') throw new StrategyExecutionError(execution);

@@ -4,9 +4,9 @@
  * remaining `.typed` files in name order; they are concatenated (each ending in a newline) into one program whose
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
-import type { PassResult } from '../framework/passes/define-pass.js';
 import { attemptStep, run, seq, step } from '../framework/strategy/chain.js';
 import { orThrow } from '../framework/passes/outcome.js';
+import type { TransformationResult } from '../framework/passes/transformation.js';
 import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
 import type { Artifact } from '../framework/core/types.js';
 import { createIRArtifact } from '../framework/ir/adapters.js';
@@ -93,7 +93,7 @@ export interface PipelineStep {
   readonly rev: number;
   readonly edits: number;
   readonly report?: RevisionReport;
-  readonly result?: PassResult<TypedBlocks>;
+  readonly result?: TransformationResult<TypedBlocks>;
   readonly rejected?: string;
 }
 

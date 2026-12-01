@@ -186,15 +186,11 @@ export type { RevisionRef } from './ir/types.js';
 // ./ir/view.js
 export { openIR } from './ir/view.js';
 
-// ./passes/bridge.js
-export { passAlgorithm } from './passes/bridge.js';
-
 // ./passes/decision.js
 export { decision } from './passes/decision.js';
 
 // ./passes/define-pass.js
 export type { CrossResult } from './passes/define-pass.js';
-export type { PassResult } from './passes/define-pass.js';
 
 // ./passes/outcome.js
 export { orThrow } from './passes/outcome.js';
@@ -232,7 +228,6 @@ export { require } from './strategy/builders.js';
 export { sequence } from './strategy/builders.js';
 
 // ./strategy/chain.js
-export { applyOutcome } from './strategy/chain.js';
 export { applyTransformation } from './strategy/chain.js';
 export { applyTransformationSync } from './strategy/chain.js';
 export { attemptStep } from './strategy/chain.js';
@@ -274,6 +269,9 @@ export type { StrategyNode } from './strategy/ir.js';
 export type { StrategyPlan } from './strategy/ir.js';
 export type { Template } from './strategy/ir.js';
 export type { TraceEvent } from './strategy/ir.js';
+
+// ./strategy/leaves.js
+export { passAlgorithm } from './strategy/leaves.js';
 
 // ./strategy/registry.js
 export { AlgorithmRegistry } from './strategy/registry.js';

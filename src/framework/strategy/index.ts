@@ -6,3 +6,4 @@ export * from './editing.js';
 export * from './serialization.js';
 export * from './interpreter.js';
 export * from './chain.js';
+export * from './leaves.js';
