@@ -201,8 +201,8 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
       '    %4 = const 0',
       '    jump head(%4, %4)',
       '  head:',
-      '    %1 = arg 0',
-      '    %2 = arg 1',
+      '    %1 = arg',
+      '    %2 = arg',
       '    %5 = lt %1, %n',
       '    br %5, body(), exit(%2)',
       '  body:',
@@ -212,7 +212,7 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
       '    %8 = add %2, %1',
       '    jump head(%7, %8)',
       '  exit:',
-      '    %3 = arg 0',
+      '    %3 = arg',
       '    ret %3',
       '}',
     ].join('\n'),
@@ -247,6 +247,25 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
   assert.equal(mod.run('sum', [10]), 10);
   assert.deepEqual(t.history(), ['created by build', 'user: edge 0 set to exit']);
   assert.equal(f.values('const')[0].uses.length, 0); // the old edge's arguments lost their uses
+
+  // a dead set goes together, whatever its order; a value used from outside the set stays
+  const [, one, i1, s1] = f.block('body').values(); // store, const 1, add, add
+  assert.throws(
+    () => f.eraseAll([one, s1]),
+    /%6 \(const\) is used by %7 \(add\), which is not erased with it/,
+  );
+  f.block('body').terminator.setEdge(0, f.block('head').to(f.params[0], f.params[0]));
+  assert.equal(f.eraseAll([one, i1, s1]), 3);
+  assert.deepEqual(f.block('body').values().map(String), ['store %n, %2, 4', 'jump head(%n, %n)']);
+
+  // module-level passes, and removing a function
+  const drop = tk.pass('drop').module(m => m.remove('pick'));
+  mod.apply(drop);
+  assert.deepEqual(
+    mod.fns.map(g => g.name),
+    ['sum'],
+  );
+  assert.throws(() => f.apply(drop), /pass drop works on a module/);
 });
 
 // ------------------------------------------------------------------ random programs

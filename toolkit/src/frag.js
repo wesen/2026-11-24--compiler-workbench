@@ -76,7 +76,7 @@ function edgeOf(b, e, what) {
 export const edges = new Fragment('edges')
   .define(ir => {
     ir.hasBlocks = true;
-    ir.op('arg', { attrs: { index: 'int' } });
+    ir.op('arg'); // a block parameter: its place among block.params is its index
     ir.op('jump', { args: '*', terminator: true, control: () => 0 });
     ir.op('br', { args: '*', attrs: { hint: 'any?' }, terminator: true, control: ([c]) => (c ? 0 : 1) });
     ir.op('switch', {
@@ -105,14 +105,8 @@ export const edges = new Fragment('edges')
     /** n new parameters of a block (opts.ids: their ids, for an importer) */
     params(block, n, opts = {}) {
       target(this, block);
-      const at = block.params.length;
       return Array.from({ length: n }, (_, i) =>
-        this.fn._create(
-          this.ir.ops.get('arg'),
-          [],
-          { index: at + i },
-          { block, id: opts.ids?.[i], by: this._by },
-        ),
+        this.fn._create(this.ir.ops.get('arg'), [], {}, { block, id: opts.ids?.[i], by: this._by }),
       );
     },
     jump(to) {

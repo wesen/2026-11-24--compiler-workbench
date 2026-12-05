@@ -574,6 +574,23 @@ export class Fn {
     this._log(by, 'create', v);
     return v;
   }
+  /** erase values together: every use of each must be another of them (a dead set, whatever its order) */
+  eraseAll(values) {
+    this._writable();
+    const set = new Set(values);
+    for (const v of set) {
+      if (v.fn !== this) throw new TkError(`eraseAll: ${v.ref} belongs to ${v.fn.name}, not ${this.name}`);
+      const outside = v.uses.find(u => !set.has(u));
+      if (outside)
+        throw new TkError(
+          `eraseAll: ${v.ref} (${v.kind}) is used by ${outside.ref} (${outside.kind}), which is not erased with it`,
+        );
+    }
+    const by = currentBy();
+    for (const v of set) if (!v._erased) v._detach(by, 'erased');
+    for (const v of set) this._log(by, 'erase', v);
+    return set.size;
+  }
   /** a new block (it does not move the builder) */
   addBlock(name) {
     this._writable();
@@ -735,6 +752,16 @@ export class Module {
   }
   get fns() {
     return [...this._fns.values()];
+  }
+  /** remove a function from the module */
+  remove(name) {
+    if (this.readOnly)
+      throw new TkError(`snapshot ${this.label} is read-only: .clone() gives an editable copy`);
+    this.fn(name);
+    this._fns.delete(name);
+    this.revision++;
+    this.log.push({ fn: name, by: currentBy(), what: 'remove' });
+    return this;
   }
   get size() {
     return this.fns.reduce((n, f) => n + f.size, 0);

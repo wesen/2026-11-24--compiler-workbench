@@ -70,6 +70,10 @@ export class Pass {
   run(f) {
     return this._set('run', f);
   }
+  /** run f(module) once: for passes over the functions together (inlining, removing functions) */
+  module(f) {
+    return this._set('module', f);
+  }
   /** apply rule sets greedily to a fixpoint */
   rules(...sets) {
     for (const s of sets)
@@ -89,7 +93,13 @@ export class Pass {
   }
   applyTo(target) {
     if (!this.kind)
-      throw new TkError(`pass ${this.name} has no body: give it .each(…), .run(…) or .rules(…)`);
+      throw new TkError(`pass ${this.name} has no body: give it .each(…), .run(…), .module(…) or .rules(…)`);
+    if (this.kind === 'module') {
+      if (!(target instanceof Module))
+        throw new TypeError(`pass ${this.name} works on a module, not on ${describe(target)}`);
+      withBy(this.name, () => this.body(target));
+      return target;
+    }
     for (const fn of fnsOf(target))
       withBy(this.name, () => {
         if (this.kind === 'rules') return rewriteGreedy(fn, this.sets, this.name);
