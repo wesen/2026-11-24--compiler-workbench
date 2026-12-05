@@ -11,12 +11,22 @@ Topics:
 DocType: log
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://toolkit/README.md
+      Note: the README for a newcomer (Step 4)
+    - Path: repo://toolkit/docs/guide.md
+      Note: the user guide (Step 5)
+    - Path: repo://toolkit/src/ir.js
+      Note: guard() checks freshness when a method is called; Module._writable() and adopt() (review comments 2 and 3)
+    - Path: repo://toolkit/src/std/passes.js
+      Note: dce treats an expression graph's root as live (review comment 1)
+    - Path: repo://toolkit/test/more.test.mjs
+      Note: the regression tests for the three review comments
 ExternalSources: []
-Summary: "A subagent's diary: the three Codex review comments on PR #3 (dce keeps an expression's root, the stale-analysis guard on extracted methods, adopt into a snapshot), a README for toolkit/, and a user guide under toolkit/docs/."
+Summary: 'A subagent''s diary: the three Codex review comments on PR #3 (dce keeps an expression''s root, the stale-analysis guard on extracted methods, adopt into a snapshot), a README for toolkit/, and a user guide under toolkit/docs/.'
 LastUpdated: 2026-12-04T22:20:02.447665864-05:00
-WhatFor: "The record of the review fixes and the toolkit's README and guide, with the commands and their outputs."
-WhenToUse: "When reviewing PR #3's last commits, or when changing dce, guard(), adopt(), the README or the guide."
+WhatFor: The record of the review fixes and the toolkit's README and guide, with the commands and their outputs.
+WhenToUse: 'When reviewing PR #3''s last commits, or when changing dce, guard(), adopt(), the README or the guide.'
 ---
 
 # Diary: review fixes and README
@@ -302,3 +312,122 @@ status, whose every example runs against the current code in both check modes.
 - The checker instruments a line `expr; // comment` as `__claim(() => (expr), comment, line)` (stderr), and
   `expr; // TkError: msg` as `__throws(…)`; lines starting with `const`, `let`, `for`, `if`, `}` and the like are left
   alone.
+
+## Step 5: A user guide, `toolkit/docs/guide.md`
+
+The coordinator added a third job while Step 1 was being written: a full manual in `toolkit/docs/`, built from the
+design doc but organised for someone using the toolkit rather than deciding its design. The guide has 17 sections:
+setting up and the running example, then one section per task (IRs and ops; fragments, including `tk.frag.edges`;
+building functions; values and the mutations, including `replaceUses`, `eraseAll` and `setEdge`; passes; rewrite
+rules; combinators; analyses and the revision cache; lowering to a machine IR; the standard library; modules,
+snapshots, diffs and side tables; provenance and traces; the stage graph; the checks mode; QuickJS), and a reference
+of every public function and option, written from `src/index.js` and the classes. Every example was run from the
+Markdown, in both check modes. The README now links to the guide, and the design doc's references list it; the design
+doc is otherwise unchanged.
+
+### Prompt Context
+**User prompt (verbatim):** "and make a proper doc / user guide in the toolkit dir, leveraging the design doc"
+(relayed by the coordinator, with: put it at `toolkit/docs/guide.md`, the README stays the entry point, organise by
+task and concept with runnable examples, then a reference derived from the source, commit separately).
+**Assistant interpretation:** One file, a manual by task with runnable examples reused from the design doc where they
+fit, and a complete reference.
+**Inferred user intent:** A document someone can learn and look things up in, which stays true to the code.
+**Commit (code):** see the end of this step.
+
+### What I did
+- Extended the scratch checker (`/tmp/claude-1000/s/143966256292/scratchpad/readme/extract.mjs`):
+  - a ```js block whose first line is `// used in the rest of this guide` is prepended to every later section, so a
+    definition is given once, where it is explained (`Mini` and `sum`, `H` and `hsum`, `licm`, the peephole rules,
+    `RV` and `select`, `O2` and the frontend), and each section still runs as its own program;
+  - `FILL=1` writes the actual output into ```text blocks that do not match. I wrote the listings as `TODO`, filled
+    them from the run, and reviewed each filled listing against the design doc and the tests.
+- Probed before writing (`probe.mjs`, scratch): explicit ids do not move the id counter (`%10 = const 5` then
+  `%0 = add %7, %10`, `nextId 1`); `dce` applied to one expression erases another unused expression of the same
+  builder (`q erased after dce on p: true`); the default block names (`b1`, `start'`).
+- Wrote the guide, then corrected it against the source on a second reading (see "What didn't work").
+- Linked the guide from `toolkit/README.md` ("Further reading") and from the design doc's section 8.
+- Related the files changed in this diary's steps to it with `docmgr doc relate`.
+
+### Why
+- The design doc is a proposal and a record of decisions; a user needs the same facts by task, the edge cases (ids,
+  shared expression graphs, dead cycles), and a place to look up a signature.
+
+### What worked
+- Final run, both modes (`TK_CHECKS=0|1 node extract.mjs <toolkit>/docs/guide.md <toolkit>/src`): exit 0,
+  `all blocks ran; every text block matches`; 20 text blocks match, 33 error claims exact, 104 value claims
+  identical in both modes and each equal to its comment.
+- The README, re-checked after its link was added: exit 0 in both modes, `all blocks ran; every text block matches`.
+- `npm test`: exit 0, `ℹ tests 23`, `ℹ pass 23`, `ℹ fail 0` in both runs. QuickJS: exit 0, `passed 13, failed 0`
+  twice and `passed 10, failed 0` twice. `docmgr doctor --ticket IRWB-143`: `✅ All checks passed`.
+
+### What didn't work
+- First run: section 2 died with
+  `TypeError: op input: attr 'name' would hide the value member 'name'`. My `input` op had an attribute `name`. Renamed
+  it `key`, and the guide now says which attribute names are refused, and why.
+- `BAD   182: got TypeError: const has no attr 'val' (attrs: value)`: no "did you mean" for `val`, because a word of
+  three letters gets a suggestion only within one edit. The example now misspells `vlaue`.
+- `BAD   783: got TkError: snapshot r21 is read-only: …` (I had written r23).
+- A line in section 11 threw `TkError: %0 (num) belongs to another builder`, because I had built its argument with a
+  second builder by mistake; removed.
+- Section 15 failed with `SyntaxError: Unexpected token 'else'`: the checker wrapped the `else` branch of a one-line
+  `if … else` with a trailing comment. Rewrote the example to compute the expected message per mode and print `true`.
+- On rereading the prose against the source, seven statements were imprecise and were corrected:
+  - `.rules()` replaces a body instead of refusing a second one; only `.each`, `.run` and `.module` throw;
+  - `phi.incoming` does not refuse a snapshot, so "every mutation refuses a snapshot" was false; the guide says so;
+  - a `follows: 'replace'` entry is copied to the replacement unless it has its own;
+  - in a lowering, every value a case builds records the origin, but only the returned value takes the name;
+  - `b.before(v)` overrides where phis and block parameters go;
+  - terminators define no result unless `result` says so;
+  - attribute names may not shadow value members.
+
+### What I learned
+- `a in Value.prototype || RESERVED.has(a)` refuses attribute names such as `name`, `loc`, `params` and every value
+  method; a real IR with a `name` attribute would have to call it something else.
+- `b.id(n)` leaves `f.nextId` alone, so mixing explicit and automatic ids can produce two values with one id.
+
+### What was tricky to build
+- Keeping each section runnable on its own while not repeating definitions. The marker comment does double duty: it
+  tells a reader the definition is reused, and it tells the checker to prepend it.
+
+### What warrants a second pair of eyes
+- The reference section (17) was written from the source by reading, not generated; it was checked by rereading, and
+  its examples run, but a table row without an example could still be wrong.
+- The guide documents two behaviours that may be worth changing rather than documenting: `phi.incoming` on a snapshot,
+  and explicit ids not moving `nextId`.
+
+### What should be done in the future
+- Decide whether `phi.incoming` should check `_writable()` and whether `b.id(n)` should move `nextId` past `n`; update
+  section 4, section 5 and the reference if so.
+- The checker could live in the ticket's `scripts/` so the docs can be re-checked after API changes; it is scratch for
+  now, as the request asked.
+
+### Code review instructions
+- Read `toolkit/docs/guide.md`; spot-check section 17 against `toolkit/src/index.js` and the classes in
+  `toolkit/src/ir.js`, `rules.js`, `pass.js`, `lower.js`, `stages.js`, `data.js`, `std/*.js`.
+- To run every example: the checker above, with `TK_CHECKS=0` and `1`.
+
+### Technical details
+- Sections run as separate node processes; the marked definitions run first in each. Error claims compare
+  `err.name` and `err.message` exactly.
+
+## Step 6: The guide moves to its own branch and PR
+
+PR #3 was merged into main (merge commit 496f57d) with the review fixes and the README, through 894f431, while the
+guide was being finished. The coordinator asked for the guide on a new branch from `origin/main`, `irwb-143/guide`,
+with its own PR against main, and for no more pushes to `irwb-143/toolkit`. The guide commit had already been pushed
+to `irwb-143/toolkit` as 49473cc, after the merge and before the message was read; that branch was left as it is.
+
+### Evidence and commits
+- `git fetch`; `git diff --stat 894f431 origin/main -- toolkit ttmp/…/IRWB-143--…` printed nothing (main has no
+  other change there); `git switch -c irwb-143/guide origin/main`; `git cherry-pick 49473cc` applied cleanly as
+  a579c4e (`4 files changed, 1790 insertions(+), 6 deletions(-)`).
+- On the branch: `npm test` exit 0, `ℹ tests 23`, `ℹ pass 23`, `ℹ fail 0` in both runs; QuickJS exit 0,
+  `passed 13, failed 0` twice and `passed 10, failed 0` twice; the checker on the guide and on the README, with
+  `TK_CHECKS=0` and `1`: exit 0, `all blocks ran; every text block matches`.
+
+### Noteworthy decisions or failures
+- 49473cc stays on `irwb-143/toolkit` (already merged; a force-push to remove it would be another push to that
+  branch). It is the same change as a579c4e.
+
+### Remaining requirements and next action
+- Push `irwb-143/guide`, open the PR "IRWB-143: toolkit user guide" against main, report back.
