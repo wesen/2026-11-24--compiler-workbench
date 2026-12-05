@@ -1,0 +1,301 @@
+---
+Title: Diary
+Ticket: IRWB-143
+Status: active
+Topics:
+    - compiler
+    - ir
+    - framework
+    - stdlib
+    - research
+DocType: log
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: ""
+LastUpdated: 2026-12-04T20:21:04.288849337-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1: The request, and where the toolkit lives
+
+The user asked for a compact, composable compiler toolkit with an elegant fluent JS API: defining and manipulating
+IRs, passes, composable standard-library algorithms, data management and provenance. It replaces the workbench's
+checked-step protocol as the way compilers are written. This step records the request and the decisions made before
+any code.
+
+### Prompt Context
+**User prompt (verbatim):** "if you look back at @../2026-11-24--compiler-workbench/ , let's say we want to avoid
+overengineering say, the whole pass check blablbala and focus on a nice composable compiler toolkit, taking the best
+of all the work we did and revising it and seeing what a really eegant JS API (see guidelines for design) would be,
+what do you think?"
+
+The guideline pasted with it:
+"Create a JS API based on a fluent builder pattern around a core grammar of composable components that can be
+customized with lambdas (that can be run at build time, but also at runtime depending on the component / grammar),
+with an IR / DAG pattern, or a more direct one (say, mutations) if used for runtime stuff like an agent interacting
+with the environment. You don't need to build your own parser or interpreter, JS even if not sandboxed is fine. The
+JS can define parameters (sliders, etc...). Implementation can use proxy objects to return better diagnostics when
+the API is used improperly. You can use "fragments" to extend individual components methods / attributes. Output
+only examples, from simple to complex, on how to manage this."
+
+The correction that followed: "actually forget about the disassembler part that was a mistake of mine. ... what I want
+is to basically have an API for our COMPILER FRAMEWORK. forget the slider and agent stuff. thi sis about defining and
+manipulating IRs, compiler passes, stdlib algorithms that can be composed, managing data and tracing provenance. But
+the compiller-workbench I feel got a bit too detailed and non composable and worried about testing and checks vs
+buiding elegant compilers"
+
+The go-ahead, after 14 examples were proposed in chat: "yes" (to "write this up as a ticket with a design doc, and
+prototype that core").
+
+**Assistant interpretation:**
+- A design doc whose examples, ordered simple to complex, are the specification.
+- A prototype of the core: IR definition, the proxy builder, rules, passes, analysis caching, provenance and stage
+  graphs, plus the first standard-library algorithms.
+
+**Inferred user intent:** A toolkit to build elegant compilers with, instead of the workbench's protocol of
+relations, obligations and certificates.
+**Commit (code):** see later steps
+
+### What I did
+- Read the workbench README, the API showcase (`IRWB-122 reference/02`), the grammar in the Tix walkthrough
+  (`reference/03` §1), the framework's size (`src/framework/`: 14,096 lines) and the stdlib (`src/stdlib/`: 2,486
+  lines): `flow/solve.ts`, `graph/dominators.ts`, `graph/loops.ts`.
+- Created the worktree `.claude/worktrees/irwb-143-toolkit` on a new branch `irwb-143/toolkit` from `research/r5`
+  (1a40417), and this ticket.
+
+### Why
+- **The workbench repo, but a separate directory.** It is the compiler-framework project with its own ticket
+  numbering. The prototype lives in `toolkit/` and imports nothing from `src/framework/`, so the old protocol cannot
+  creep back in, and the directory can move to its own repo later.
+- **Plain ES-module JavaScript, not TypeScript.** The API is dynamic: builder methods are the IR's op names, served
+  through proxies. It must also run under QuickJS (the gb-riscv32 compiler runs on the ESP32-P4). Types can be added
+  later as `.d.ts`.
+- **The examples are tests.** Every example in the design doc runs as a `node:test` case, and the outputs shown in
+  the doc are the outputs of those runs.
+
+### What worked
+- N/A (no code yet)
+
+### What didn't work
+- N/A
+
+### What I learned
+- The workbench's dominators (Cooper-Harvey-Kennedy), natural loops (grouped per header, preheader rule) and worklist
+  solver are generic over `{ nodes, entry, succ }`. They port without change in substance.
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- Where the toolkit should finally live: in this repo or its own.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- N/A
+
+### Technical details
+- The main checkout stays on `research/r5`; its untracked files under IRWB-019 and IRWB-039 are not ours and were not
+  touched.
+
+## Step 2: The prototype core, its examples as tests, and a QuickJS run
+
+The core is written: `toolkit/src/` (15 files, about 2,200 lines after formatting). It has IRs and the proxy
+builder, values with use lists and five recorded mutations, fragments, rewrite rules, passes and combinators,
+lowering, the stage graph, side tables, and the standard library (graph algorithms, the dataflow solver, `fold`,
+`dce`, `verifySSA`, the assembly printer). Thirteen of the design doc's fourteen examples are `node:test` cases in
+`toolkit/test/examples.test.mjs` (example 12, equality saturation, is planned, not built). `toolkit/test/more.test.mjs`
+adds the errors a pass author meets and 300 random programs that must compute the same before and after optimizing and
+lowering. All 18 tests pass under node 24 and under the host QuickJS with the P4's 56 KB stack.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Build the core the examples describe, and make the examples executable.
+**Inferred user intent:** An API judged on code that runs, not on a sketch.
+**Commit (code):** see Step 4
+
+### What I did
+- Wrote `toolkit/src/`:
+  - `diag.js`: `TkError`, "did you mean", the `strict` proxy.
+  - `context.js`: the current actor (who is mutating), a stack.
+  - `ir.js`: `IR`, `Op`, `Value`, `Block`, `Fn`, `Module`, `Builder`, `makeBuilder`, the analysis cache with its
+    staleness guard, `trace`.
+  - `frag.js`: `cfg`, `ssa`, `machine`.
+  - `rules.js`: the pattern parser, matching, `RuleSet`, the greedy driver.
+  - `pass.js`: `Pass`, `Analysis`, `seq`, `fixpoint`, `when`, `choose`.
+  - `lower.js`, `stages.js` (`tk.graph`), `data.js` (`tk.attr`), `index.js` (`tk`).
+  - `std/graph.js`: `depthFirst`, `dominators`, `loops`, `scc`, ported from the workbench's `src/stdlib/graph/`.
+  - `std/dataflow.js`, ported from `src/stdlib/flow/solve.ts` without the round-robin schedule.
+  - `std/lattice.js`, `std/passes.js`, `std/asm.js`.
+- Wrote the tests (`npm test` in `toolkit/`), and `scripts/01-quickjs-check.mjs`. The host runner evaluates global
+  scripts only, so the script bundles each test with the modules (one function scope per module) and replaces
+  `node:test` and `node:assert/strict` with small shims.
+- Formatted `toolkit/` with the repo's Prettier config (width 110).
+
+### Why
+- **Expected outputs were written before the code ran,** so each mismatch is either a bug or a wrong prediction.
+  Each was judged on which output reads better. Where the code was right, the expectation was changed; where it read
+  worse, the code was changed (the bugs and design fixes below).
+- **The random-program test** is the cheapest evidence that `fold`, the peephole rules, `licm`, `dce` and lowering
+  keep meaning. Each program is a loop of six iterations over a random expression of `i`, `a`, `b` and constants
+  (`add`, `mul`, `shl`, `lt`). It runs 300 seeds × 5 inputs through the `mini` interpreter, after `O2`, and after
+  lowering to rv32 (whose ops have their own `eval`).
+
+### What worked
+- `node --test test/*.test.mjs`: `pass 18, fail 0`.
+- `QJS_STACK=57344 QJS=…/build/qjs/qjs-run node scripts/01-quickjs-check.mjs`:
+  `passed 13, failed 0` and `passed 5, failed 0`.
+  The runner used is gb-riscv32's (GBRV-004 `scripts/10-qjs-runner.c`), from the worktree
+  `.claude/worktrees/agent-a82d0f832c2bb2eb4/build/qjs/qjs-run`.
+- The ported graph algorithms needed no change in substance. The workbench's view `{ nodes, entry, succ }` is the
+  toolkit's `fn.graph`.
+
+### What didn't work
+- `node --test toolkit/test/` failed with "Error: Cannot find module '…/toolkit/test'": node 24 takes a directory
+  argument as a file. Fixed by listing the files (`test/*.test.mjs`, the `npm test` script).
+- First run: 5 of 13 passed. Every function with parameters failed in `Builder._make` (`ir.js:675`) with
+  "%0 … belongs to another …". **Cause:** the `IR` constructor defined the built-in `param` op on the raw object,
+  before `return strict(this, …)`, so parameter values pointed at the raw IR while the other ops pointed at the proxy,
+  and `v.ir !== this.ir`. Fixed by defining `param` through the proxy.
+- `x.vlaue` gave no suggestion. Levenshtein counts a swap of two letters as 2 edits, over the limit for a 5-letter
+  word. Fixed: neighbour swaps count 1 (optimal string alignment).
+- `int32` gave no suggestion: it is 2 edits from both `i32` and `int`. Fixed: up to 2 edits for words longer than 3
+  letters.
+- `no binding 'y': did you mean 'x'?`: a suggestion that replaces the whole word is noise. Fixed: the edit count must
+  be smaller than both words' lengths.
+- "cannot erase %6 (add): 1 use remain": a plural bug. Fixed.
+- The provenance trace showed the assembly `addi %10, %i, 1` where the source said `i`: the const-right rule built a
+  new `add`, and the name `i1` stayed with the replaced value. **Design change:** `replaceWith` hands the old
+  value's name to an unnamed replacement (a name belongs to what is computed, not to one object).
+- The trace printed "peephole: const-right: replaced by %13" on the row below the row that is `%13`. Being replaced
+  or erased is now left out of trace rows; moves and argument changes stay.
+- An op with arguments and one attribute printed as `addi %i, imm=1`; it now prints `addi %i, 1`.
+- Wrong predictions, fixed in the tests:
+  - Value ids: terminators take ids too.
+  - The `sum` loop has 11 values, not 13: parameters are not in blocks.
+  - Revisions count the building too ("from revision 20, … now at revision 21"; "snapshot r27").
+  - `mod.diff` groups one actor's events on one line.
+  - The broken `sum` in `more.test.mjs` has 2 problems: the moved `%i1` also uses the `const 1` left in the loop.
+- Example 9's `tk.choose([O1, O2], m => m.size)` gave equal costs (licm moves values, it does not remove them). The
+  example now uses a cost where a value inside a loop counts 10: 83 for `O1`, 74 for `O2`, and `choose` keeps `O2`.
+
+### What I learned
+- A constructor that returns a proxy must not hand out `this` before the proxy exists. Identity checks compare
+  proxies, and the raw object is a different identity.
+- Most of the "API polish" happened when expected output met real output. Names following replacement and trace rows
+  that skip "replaced by" came from reading traces, not from the design.
+
+### What was tricky to build
+- **Analysis invalidation without a protocol.** A function has two counters: `revision`, which every mutation
+  bumps, and `cfgRevision`, which only block and terminator changes bump. An analysis says which one it depends on
+  (`on: 'cfg'`), its result is cached per revision, and it is wrapped in a proxy that throws on any read once the
+  counter has moved. Loops and dominators therefore survive `licm`, and a liveness result read after a change fails
+  with a message instead of answering wrongly.
+- **Lowering with phis.** Blocks are lowered in reverse postorder so arguments are lowered before their uses, except
+  for phis, which can read values from later blocks. Phis are created empty first and filled once every block is done.
+
+### What warrants a second pair of eyes
+- `Fn.get` binds `Map`/`Set` methods to the target inside the staleness proxy. Without that, `Map.prototype.get`
+  throws on a proxy receiver. This is a likely source of surprise for other built-ins (typed arrays, Dates).
+- `rewriteGreedy` restarts from the start of the function after every round and caps firings at 10,000. That is fine
+  for these sizes and quadratic in general; a worklist driver is the obvious next version.
+- The bundler in `scripts/01-quickjs-check.mjs` handles only the import/export forms the toolkit uses. It is a check,
+  not a build tool.
+
+### What should be done in the future
+- The design doc with the verified outputs (Step 3).
+- Not built, from the plan: equality saturation (`tk.std.saturate`), `sccp`, `gvn`, `inline`, linear scan, out-of-SSA,
+  SSA construction from variables (Braun et al.), and an ESTree frontend.
+
+### Code review instructions
+- Start at `toolkit/src/index.js` (the whole surface on one page), then `ir.js` (`Value.replaceWith`, `Fn.get`,
+  `makeBuilder`), then `rules.js` and `pass.js`.
+- Validate: `cd toolkit && npm test`, and
+  `QJS=<gb-riscv32>/…/build/qjs/qjs-run node ttmp/2026/12/04/IRWB-143--*/scripts/01-quickjs-check.mjs`.
+
+### Technical details
+- Line counts (after Prettier):
+  - `ir.js`: 951.
+  - `rules.js`: 236; `std/graph.js`: 197; `pass.js`: 166.
+  - Everything else is under 100 lines each.
+- Nothing under `toolkit/` imports from `src/`; `grep -rn "from '\.\./\.\./src" toolkit` is empty.
+
+## Step 3: The design doc, with outputs from the running code
+
+The design doc `design-doc/01-the-toolkit-api-in-examples.md` is written. It has eight sections:
+
+1. a summary;
+2. why a new API (what is kept from the workbench, and what is dropped);
+3. the grammar on one page;
+4. the fourteen examples;
+5. the design decisions;
+6. status and next steps;
+7. open questions;
+8. references.
+
+Every output in it is asserted by a test, or printed by `scripts/02-doc-outputs.mjs` (example 14's two listings).
+Three claims the doc makes were not asserted yet. I checked them and added them to the tests, which now number 19.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** The design doc whose examples are the specification, simple to complex.
+**Inferred user intent:** A document to judge the API by, which cannot drift from the code.
+**Commit (code):** see Step 4
+
+### What I did
+- Wrote the doc. Its examples share `Mini`, `sum`, `peep`, `peephole`, `dce` and `licm`, as the tests do, written in
+  compact form. The tests hold the same calls, formatted by Prettier.
+- Renamed example 14's frontend parameter from `limit` to `step` (it is the loop's step) in the test.
+- Checked, with a scratch script, three claims the tests did not cover:
+  - `loops` is the same cached object after `licm`: `true` (revision 21, cfgRevision 8);
+  - the greedy driver on a commutativity rule stops with "greedy: the rules fired 10000 times in sum (the last was
+    add-comm): they may not terminate", not through `tk.fixpoint` as I had first written;
+  - the full unknown-type message, which lists all eleven types.
+- Added the first two as assertions (`examples.test.mjs` test 8, `more.test.mjs`), so the doc quotes only asserted
+  output.
+- Wrote `scripts/02-doc-outputs.mjs` (example 14's optimized function, its assembly, and one more trace), a short
+  `toolkit/README.md`, `toolkit/package.json` (`npm test`), the ticket's index overview, tasks and changelog.
+- `docmgr doctor --ticket IRWB-143` warned about the topic `design-doc`, which is not in this repo's vocabulary. I
+  replaced it with the existing `research` topic in the three docs instead of adding a repo-wide term. The doctor now
+  reports "All checks passed".
+
+### Why
+- A doc whose outputs are asserted cannot silently drift from the code. The two listings in example 14 that are not
+  asserted line by line come from a script anyone can rerun.
+
+### What worked
+- `npm test`: `tests 19, pass 19, fail 0`.
+- QuickJS, 56 KB stack: `passed 13, failed 0` and `passed 6, failed 0`.
+
+### What didn't work
+- My draft of example 12 said that `tk.fixpoint` would report a non-terminating rule. The greedy driver's own firing
+  cap reports it first. Corrected in the doc before writing it.
+
+### What I learned
+- Writing the doc found one more test gap (the cached `loops`) and one wrong sentence. Both came from checking
+  each claim against a run instead of against my memory of the code.
+
+### What was tricky to build
+- Keeping the examples short without losing their meaning. The doc states its convention once (each example starts
+  from a fresh module with `sum`) instead of repeating setup code in every example.
+
+### What warrants a second pair of eyes
+- Section 2's line counts compare a prototype with a mature framework. The doc says they are not like-for-like, and
+  they should not be quoted without that.
+
+### What should be done in the future
+- The doc's section 6, in order: SSA construction from variables, an ESTree frontend, out-of-SSA and linear scan,
+  `sccp` / `gvn` / `inline`, `saturate`, a worklist rule driver.
+
+### Code review instructions
+- Read the doc's section 3 (the grammar), then examples 7, 10 and 14.
+- `node ttmp/2026/12/04/IRWB-143--*/scripts/02-doc-outputs.mjs` reproduces example 14's listings.
+
+### Technical details
+- N/A
