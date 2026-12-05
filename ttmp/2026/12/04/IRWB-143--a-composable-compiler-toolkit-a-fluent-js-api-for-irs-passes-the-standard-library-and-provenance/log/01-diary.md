@@ -538,3 +538,74 @@ then "merged compiler-workbench #2 and #3 btw"
 
 ### Technical details
 - N/A
+
+## Step 8: setAttr and orderBlocks (for the gb-riscv32 backend port)
+
+The gb-riscv32 port (GBRV-011) reached its backend. Its machine IR keeps registers, branch targets and conditions as
+attributes, because a virtual register there may be written more than once. The book's clean-ups change those in
+place:
+- thread retargets branches and inverts conditions;
+- reuse renames registers;
+- layout reorders the blocks.
+
+The allocator's rewrite renames every operand. The toolkit had no checked way to change an attribute or reorder
+blocks. It has both now, on branch `irwb-143/mir` (c50c9e9), not pushed yet.
+
+### Prompt Context
+**User prompt (verbatim):** (in the gb-riscv32 session) next phase "Port the backend too"
+**Assistant interpretation:** Give the toolkit what a machine IR's passes need, without making them reach into
+`v.attrs` or `fn.blocks` directly.
+**Inferred user intent:** The backend runs on the toolkit, as the front half does.
+**Commit (code):** c50c9e9 — "IRWB-143: value.setAttr(name, v) and fn.orderBlocks(blocks)"
+
+### What I did
+- `value.setAttr(name, v)`:
+  - checks the name against the op's attrs, with a did-you-mean, and the value against the attr's type;
+  - `undefined` removes an optional attribute;
+  - records "attr NAME set" in the value's history and logs `set-attr`.
+- `fn.orderBlocks(blocks)`: the same blocks, each once, the entry first, or a TkError; logs `order`.
+- A test in `test/blocks.test.mjs`. `npm test`: 27 pass, 0 fail, in both modes. QuickJS: `passed 4, 13, 10`, 0 failed.
+
+### Why
+- The gb-riscv32 machine IR (hir/tk/mir.js there) has no SSA values for registers. A pass that changes an instruction
+  changes its attributes, and the history should say which pass did it.
+
+### What worked
+- All four ported clean-ups and the allocator's rewrite (in gb-riscv32) decide exactly as the book's on 1,728 regions,
+  using only these two additions.
+
+### What didn't work
+- My first test called `k.history.map(...)`; `history` is a method (`k.history()`).
+
+### What I learned
+- N/A
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- `setAttr` does not revalidate anything beyond the one attribute (no op-level invariants exist to revalidate).
+
+### What should be done in the future
+- A PR for `irwb-143/mir` when the user asks.
+
+### Code review instructions
+- `toolkit/src/ir.js` (`setAttr`, `orderBlocks`), `toolkit/test/blocks.test.mjs` (last test).
+
+### Technical details
+- N/A
+
+## Step 9: PR #6
+
+The user agreed to a PR for Step 8's additions. `irwb-143/mir` is pushed and open as
+https://github.com/wesen/2026-11-24--compiler-workbench/pull/6 against main.
+
+### Evidence and commits
+- **User prompt (verbatim):** "yes PR"
+- Branch `irwb-143/mir`: c50c9e9 (`setAttr`, `orderBlocks`), 26ae565 (diary Step 8), and this entry.
+
+### Noteworthy decisions or failures
+- N/A
+
+### Remaining requirements and next action
+- The user reviews and merges PR #6. gb-riscv32 then syncs its vendored toolkit from main again.

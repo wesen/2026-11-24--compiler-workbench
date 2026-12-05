@@ -119,3 +119,31 @@ test('moveTo a place: before a value of another block, or within the same block'
   assert.equal(mod.run('f', [7]), 10);
   assert.throws(() => one.moveTo(out, { before: two }), /moveTo: .* is not a value of block out/);
 });
+
+test('setAttr changes an attribute, checked; orderBlocks reorders the blocks, the entry first', () => {
+  const mod = H().module();
+  const f = mod.fn('f', ['x'], (b, x) => {
+    const a = b.block('a');
+    const c = b.block('c');
+    b.jump(a.to());
+    b.at(a);
+    b.jump(c.to());
+    b.at(c);
+    b.ret(b.add(x, b.const(1)));
+  });
+  const k = f.values().find(v => v.kind === 'const');
+  k.setAttr('k', 41);
+  assert.equal(mod.run('f', [1]), 42);
+  assert.match(k.history().join(' / '), /attr k set/);
+  assert.throws(() => k.setAttr('kk', 1), /const has no attr 'kk'/);
+  assert.throws(() => k.setAttr('k', 'one'), /const\.k is/);
+  const [entry, a, c] = f.blocks;
+  f.orderBlocks([entry, c, a]);
+  assert.deepEqual(
+    f.blocks.map(b => b.name),
+    ['entry', 'c', 'a'],
+  );
+  assert.equal(mod.run('f', [1]), 42);
+  assert.throws(() => f.orderBlocks([c, entry, a]), /the entry entry must stay first/);
+  assert.throws(() => f.orderBlocks([entry, c]), /not an order of the blocks of f/);
+});
