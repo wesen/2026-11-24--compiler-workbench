@@ -765,6 +765,7 @@ Next, in the order that would let a real compiler be written:
 
 ## 8. References
 
+- `toolkit/docs/guide.md`: the user guide, by task, with a reference of every public function and option.
 - `toolkit/src/index.js`: the `tk` surface.
 - `toolkit/src/ir.js`: values, the five kinds of change, the builder, the analysis cache, traces.
 - `toolkit/test/examples.test.mjs`: examples 1–11, 13 and 14.
