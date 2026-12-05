@@ -409,3 +409,25 @@ fit, and a complete reference.
 ### Technical details
 - Sections run as separate node processes; the marked definitions run first in each. Error claims compare
   `err.name` and `err.message` exactly.
+
+## Step 6: The guide moves to its own branch and PR
+
+PR #3 was merged into main (merge commit 496f57d) with the review fixes and the README, through 894f431, while the
+guide was being finished. The coordinator asked for the guide on a new branch from `origin/main`, `irwb-143/guide`,
+with its own PR against main, and for no more pushes to `irwb-143/toolkit`. The guide commit had already been pushed
+to `irwb-143/toolkit` as 49473cc, after the merge and before the message was read; that branch was left as it is.
+
+### Evidence and commits
+- `git fetch`; `git diff --stat 894f431 origin/main -- toolkit ttmp/…/IRWB-143--…` printed nothing (main has no
+  other change there); `git switch -c irwb-143/guide origin/main`; `git cherry-pick 49473cc` applied cleanly as
+  a579c4e (`4 files changed, 1790 insertions(+), 6 deletions(-)`).
+- On the branch: `npm test` exit 0, `ℹ tests 23`, `ℹ pass 23`, `ℹ fail 0` in both runs; QuickJS exit 0,
+  `passed 13, failed 0` twice and `passed 10, failed 0` twice; the checker on the guide and on the README, with
+  `TK_CHECKS=0` and `1`: exit 0, `all blocks ran; every text block matches`.
+
+### Noteworthy decisions or failures
+- 49473cc stays on `irwb-143/toolkit` (already merged; a force-push to remove it would be another push to that
+  branch). It is the same change as a579c4e.
+
+### Remaining requirements and next action
+- Push `irwb-143/guide`, open the PR "IRWB-143: toolkit user guide" against main, report back.
