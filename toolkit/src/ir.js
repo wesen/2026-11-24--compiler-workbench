@@ -508,12 +508,19 @@ export class Block {
   get preds() {
     return this.fn.blocks.filter(b => b.succs.includes(this));
   }
+  /** the leading values of one kind (_insert keeps a block's parameters, and its phis, first) */
+  _leading(kind) {
+    const vs = this._values;
+    let n = 0;
+    while (n < vs.length && vs[n].kind === kind) n++;
+    return vs.slice(0, n);
+  }
   get phis() {
-    return this._values.filter(v => v.kind === 'phi');
+    return this._leading('phi');
   }
   /** the block's parameters (tk.frag.edges): values its incoming edges pass */
   get params() {
-    return this._values.filter(v => v.kind === 'arg');
+    return this._leading('arg');
   }
   /** an edge to this block, passing these values to its parameters (tk.frag.edges terminators take edges) */
   to(...args) {
