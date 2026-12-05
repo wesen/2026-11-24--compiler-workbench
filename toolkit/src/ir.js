@@ -560,8 +560,7 @@ export class Fn {
     return new Fn(null, '(expression)', ir, true);
   }
   _writable() {
-    if (this.module?.readOnly)
-      throw new TkError(`snapshot ${this.module.label} is read-only: .clone() gives an editable copy`);
+    this.module?._writable();
   }
   _log(by, what, value) {
     this.revision++;
@@ -773,10 +772,13 @@ export class Module {
   get fns() {
     return [...this._fns.values()];
   }
-  /** remove a function from the module */
-  remove(name) {
+  _writable() {
     if (this.readOnly)
       throw new TkError(`snapshot ${this.label} is read-only: .clone() gives an editable copy`);
+  }
+  /** remove a function from the module */
+  remove(name) {
+    this._writable();
     this.fn(name);
     this._fns.delete(name);
     this.revision++;
@@ -891,6 +893,7 @@ export class Module {
   }
   /** take another module's functions (tk.choose keeps the winner this way) */
   adopt(other) {
+    this._writable();
     this._fns = new Map(other._fns);
     for (const f of this.fns) f.module = this;
     this.revision++;
@@ -1034,14 +1037,26 @@ export function applyPass(pass, target) {
   return pass.applyTo(target);
 }
 
-/** with checks on, an analysis result that throws once its function has changed (Map, Set and arrays keep working) */
+/**
+ * with checks on, an analysis result that throws once its function has changed (Map, Set and arrays keep working); its
+ * methods check again when called, so one taken out before a change (const { dominates } = …) throws after it too
+ */
 function guard(res, check) {
   if (!checks() || res === null || (typeof res !== 'object' && typeof res !== 'function')) return res;
   return new Proxy(res, {
     get(t, k) {
       check();
       const v = Reflect.get(t, k, t);
-      return typeof v === 'function' ? v.bind(t) : v;
+      return typeof v === 'function'
+        ? (...a) => {
+            check();
+            return Reflect.apply(v, t, a);
+          }
+        : v;
+    },
+    apply(t, self, a) {
+      check();
+      return Reflect.apply(t, self, a);
     },
   });
 }

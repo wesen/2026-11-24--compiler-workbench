@@ -286,6 +286,59 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
   assert.throws(() => f.apply(drop), /pass drop works on a module/);
 });
 
+// ------------------------------------------------------------------ fixes from the review of PR #3
+test("dce keeps an expression graph's root", () => {
+  const Arith = tk
+    .ir('arith')
+    .op('const', { attrs: { value: 'i32' }, eval: (_, { value }) => value })
+    .op('add', { args: 2, eval: ([a, b]) => (a + b) | 0 });
+  const b = Arith.builder();
+  // the root has no users; dce used to erase it, then its operands, leaving fold nothing
+  const r = b.add(b.const(1), b.const(2)).apply(tk.seq(tk.std.dce, tk.std.fold));
+  assert.equal(r.erased, false);
+  assert.equal(String(r), 'const 3');
+  r.apply(tk.std.dce); // the operands fold left behind go; the root stays
+  assert.deepEqual(r.fn.values().map(String), ['const 3']);
+});
+
+test('an analysis method taken out of its result checks freshness when called', () => {
+  const mod = Mini.module();
+  const f = sum(mod);
+  const { dominates } = f.get(tk.std.dominators);
+  const head = f.block('head');
+  assert.equal(dominates(f.entry, head), true);
+  f.addBlock('extra'); // a control-flow change: dominators (on: 'cfg') is stale
+  if (!tk.checks()) return; // without checks, results are not guarded
+  assert.throws(() => dominates(f.entry, head), {
+    message:
+      'dominators of sum is from revision 8, and sum is now at revision 9: call sum.get(dominators) again',
+  });
+  // an analysis whose result is itself a function
+  const size = f.get(tk.analysis('size', fn => () => fn.size));
+  assert.equal(size(), 11);
+  f.values('const')[1].moveTo(f.entry);
+  assert.throws(() => size(), {
+    message: 'size of sum is from revision 21, and sum is now at revision 22: call sum.get(size) again',
+  });
+});
+
+test('a snapshot cannot adopt: tk.choose on a snapshot throws and changes nothing', () => {
+  const mod = Mini.module();
+  sum(mod);
+  const snap = mod.snapshot();
+  const text = String(snap);
+  // licm moves sum's const 1 out of the loop, so an adopted winner would change the snapshot's text
+  assert.throws(() => snap.apply(tk.choose([licm, O1], m => m.size)), {
+    message: `snapshot ${snap.label} is read-only: .clone() gives an editable copy`,
+  });
+  assert.equal(String(snap), text);
+  assert.deepEqual([snap.choices.length, snap.log.length], [0, 0]);
+  mod.apply(licm);
+  assert.equal(String(mod.diff(snap)), 'sum  11 -> 11 values\n  licm: move 1'); // the baseline is intact
+  mod.apply(tk.choose([licm, O1], m => m.size)); // an editable module still adopts
+  assert.equal(mod.choices.length, 1);
+});
+
 // ------------------------------------------------------------------ random programs
 function rng(seed) {
   return () => {
