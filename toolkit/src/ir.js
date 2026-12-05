@@ -494,6 +494,10 @@ export class Block {
   values() {
     return [...this._values];
   }
+  /** remove this block and everything in it (see fn.removeBlocks) */
+  remove() {
+    this.fn.removeBlocks([this]);
+  }
   get terminator() {
     const l = this._values[this._values.length - 1];
     return l && l.op.terminator ? l : null;
@@ -608,6 +612,41 @@ export class Fn {
     const by = currentBy();
     for (const v of set) if (!v._erased) v._detach(by, 'erased');
     for (const v of set) this._log(by, 'erase', v);
+    return set.size;
+  }
+  /** a builder on this function: at the end of a block (default: the entry), or just before a value */
+  builder(at = this.entry) {
+    this._writable();
+    if (at instanceof Value) {
+      if (at.fn !== this || !at.block)
+        throw new TkError(`builder: ${at.ref} is not a value in ${this.name}'s blocks`);
+      return makeBuilder(this.ir, this, at.block, { before: at, by: currentBy() });
+    }
+    if (!(at instanceof Block) || at.fn !== this)
+      throw new TypeError(`builder(…) takes a block or a value of ${this.name}, got ${describe(at)}`);
+    return makeBuilder(this.ir, this, at, { by: currentBy() });
+  }
+  /**
+   * remove blocks with everything in them. No block that stays may branch to one of them, and a value in them may be
+   * used only by values in them (the entry cannot go).
+   */
+  removeBlocks(blocks) {
+    this._writable();
+    const set = new Set(blocks);
+    if (!set.size) return 0;
+    for (const b of set) {
+      if (b.fn !== this)
+        throw new TkError(`removeBlocks: block ${b.name} is in ${b.fn.name}, not ${this.name}`);
+      if (b === this.entry) throw new TkError(`removeBlocks: ${b.name} is the entry of ${this.name}`);
+    }
+    for (const b of this.blocks) {
+      if (set.has(b)) continue;
+      const to = b.succs.find(s => set.has(s));
+      if (to) throw new TkError(`removeBlocks: ${b.name} still branches to ${to.name}`);
+    }
+    this.eraseAll([...set].flatMap(b => b._values));
+    this.blocks = this.blocks.filter(b => !set.has(b));
+    this._log(currentBy(), 'block');
     return set.size;
   }
   /** a new block (it does not move the builder) */
