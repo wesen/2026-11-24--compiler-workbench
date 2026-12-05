@@ -57,7 +57,7 @@ Fourteen examples, ordered from simple to complex, specify the design (section 4
 test in `toolkit/test/examples.test.mjs`, and every output shown here is asserted by those tests (example 14's two
 listings are printed by `scripts/02-doc-outputs.mjs`). Example 12, equality saturation, is planned and not built.
 
-The prototype is plain ES-module JavaScript with no dependencies. Its 19 tests pass under node 24, and under QuickJS
+The prototype is plain ES-module JavaScript with no dependencies. Its 20 tests pass under node 24, and under QuickJS
 with the ESP32-P4's 56 KB stack (`scripts/01-quickjs-check.mjs`).
 
 ## 2. Why a new API
@@ -197,6 +197,15 @@ Blocks, terminators and phis are not built in; they come from two fragments:
 - `tk.frag.cfg`: blocks, and the terminators `br`, `cbr` and `ret`, each with a `control` lambda;
 - `tk.frag.ssa`: `phi`, and `phi.incoming(block, value)`.
 
+A third fragment, `tk.frag.edges`, gives blocks parameters instead of phis, as MLIR, Cranelift and the book's Host IR
+have them. Its terminators are `jump`, `br`, `switch`, `ret` and `trap`, and each edge passes arguments to its target:
+`b.br(c, body.to(), exit.to(s))`. The edge arguments are ordinary uses of the terminator. Use lists, `replaceWith` and
+the interpreter therefore need nothing special for them, and `t.setEdge(k, block.to(...))` redirects an edge.
+
+A value takes an id only if its op has a result. Terminators, and ops declared `result: false` (or with a function of
+the attributes, such as `result: a => !a.void`), print without `%n =`. `b.id(n)` gives the next value a chosen id, for
+importers that keep another IR's numbering.
+
 The `Mini` IR and the `sum` function below are used by the later examples.
 
 ```js
@@ -238,11 +247,11 @@ fn sum(%n) {
   head:
     %i = phi [entry: %1, body: %i1]
     %s = phi [entry: %1, body: %s1]
-    %5 = lt %i, %n
-    cbr %5, body, exit
+    %4 = lt %i, %n
+    cbr %4, body, exit
   body:
-    %7 = const 1
-    %i1 = add %i, %7
+    %5 = const 1
+    %i1 = add %i, %5
     %s1 = add %s, %i
     br head
   exit:
@@ -265,10 +274,10 @@ const double = tk.pass('double').each(v => {
 f.apply(double);
 
 const add = f.values('add')[0];
-add.print();                 // %6 = add %x, %x
+add.print();                 // %5 = add %x, %x
 add.history();               // ['created by double']
-add.origin()[0].history();   // ['created by build', 'double: replaced by %6']   (the mul it replaced)
-add.erase();                 // cannot erase %6 (add): 1 use remains (%4 (add) in entry): replaceWith(…) first
+add.origin()[0].history();   // ['created by build', 'double: replaced by %5']   (the mul it replaced)
+add.erase();                 // cannot erase %5 (add): 1 use remains (%4 (add) in entry): replaceWith(…) first
 ```
 
 ### Example 6: rewrite rules are values
@@ -341,14 +350,14 @@ g.apply(peephole).apply(dce).print();
 ```text
 fn g(%a) {
   entry:
-    %6 = const 3
-    %7 = shl %a, %6
-    ret %7
+    %5 = const 3
+    %6 = shl %a, %5
+    ret %6
 }
 ```
 
 `licm` on `sum` moves the loop's `const 1` to the entry block, which is the loop's preheader. The entry block becomes
-`%1 = const 0`, `%7 = const 1`, `br head`, and `sum(10)` is still 45.
+`%1 = const 0`, `%5 = const 1`, `br head`, and `sum(10)` is still 45.
 
 ### Example 8: standard-library algorithms are generic and configured with lambdas
 
@@ -414,8 +423,8 @@ mod.fn('k').print();
 ```text
 fn k() {
   entry:
-    %7 = const 20
-    ret %7
+    %6 = const 20
+    ret %6
 }
 ```
 
@@ -470,8 +479,8 @@ sum:
 .head:
   # %i = phi entry: %1, body: %i1
   # %s = phi entry: %1, body: %s1
-  slt %5, %i, %n
-  bnez %5, .body
+  slt %4, %i, %n
+  bnez %4, .body
   j .exit
 .body:
   addi %i1, %i, 1
@@ -485,7 +494,7 @@ sum:
 Each lowering case receives the source value, a builder of the target IR placed in the matching block, and the
 source arguments already lowered. Blocks, phis and the cfg terminators carry over without cases.
 
-Whatever a case builds records the source value as its origin; `addi`'s origin is `%i1 = add %i, %7`. An op without
+Whatever a case builds records the source value as its origin; `addi`'s origin is `%i1 = add %i, %5`. An op without
 a case is an error that says how many values need it:
 
 ```js
@@ -635,16 +644,16 @@ The optimized `mini` function (left) and the assembly (right), as printed by `sc
 fn sum(%n) {                                 1  sum:
   entry:                                     2  .entry:
     %1 = const 0                             3    li %1, 0
-    %12 = const 1                            4    j .head
+    %8 = const 1                             4    j .head
     br head                                  5  .head:
   head:                                      6    # %i = phi entry: %1, body: %i1
     %i = phi [entry: %1, body: %i1]          7    # %s = phi entry: %1, body: %s1
-    %s = phi [entry: %1, body: %s1]          8    slt %6, %i, %n
-    %5 = lt %i, %n                           9    bnez %6, .body
-    cbr %5, body, exit                      10    j .exit
+    %s = phi [entry: %1, body: %s1]          8    slt %5, %i, %n
+    %4 = lt %i, %n                           9    bnez %5, .body
+    cbr %4, body, exit                      10    j .exit
   body:                                     11  .body:
     %s1 = add %s, %i                        12    add %s1, %s, %i
-    %i1 = add %i, %12                       13    addi %i1, %i, 1
+    %i1 = add %i, %8                        13    addi %i1, %i, 1
     br head                                 14    j .head
   exit:                                     15  .exit:
     ret %s                                  16    mv a0, %s
@@ -661,15 +670,15 @@ asm.line(asm.find(/addi/)).trace().print();
 ```text
 asm      13  addi %i1, %i, 1
 rv32    %i1 = addi %i, 1       select
-mini    %i1 = add %i, %12      peephole: const-right
-mini    %i1 = add %8, %i
+mini    %i1 = add %i, %8       peephole: const-right
+mini    %i1 = add %6, %i
 source  i = i + 1              sum.js:5
 ```
 
 Read from the bottom up:
 
-1. Line 5 of the source became `add %8, %i`, with the constant on the left, as written.
-2. The peephole rule `const-right` rebuilt it as `add %i, %12`, and `licm` moved the new constant to the entry block.
+1. Line 5 of the source became `add %6, %i`, with the constant on the left, as written.
+2. The peephole rule `const-right` rebuilt it as `add %i, %8`, and `licm` moved the new constant to the entry block.
 3. Instruction selection turned it into `addi`, with the constant as an immediate.
 
 The name `i1` follows the value through each replacement.
@@ -714,7 +723,7 @@ build.runs('opt');                  // 2
 Built and tested: everything in examples 1–11, 13 and 14.
 
 - IRs, the builder, values and the five kinds of change.
-- Fragments: `cfg`, `ssa`, `machine`.
+- Fragments: `cfg`, `ssa`, `edges` (block parameters), `machine`.
 - Rule sets and the greedy driver.
 - Passes, and analyses with the staleness guard.
 - The combinators `seq`, `fixpoint`, `when` and `choose`.

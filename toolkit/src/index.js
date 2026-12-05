@@ -3,7 +3,7 @@
 
 import { strict, TkError } from './diag.js';
 import { IR, Fragment } from './ir.js';
-import { cfg, ssa, machine, REGS } from './frag.js';
+import { cfg, ssa, edges, machine, REGS } from './frag.js';
 import { RuleSet } from './rules.js';
 import { Pass, Analysis, seq, fixpoint, when, choose } from './pass.js';
 import { Lowering } from './lower.js';
@@ -20,7 +20,7 @@ const named = (name, o) => strict(o, () => name);
 export const tk = named('tk', {
   ir: name => new IR(name),
   fragment: name => new Fragment(name),
-  frag: named('tk.frag', { cfg, ssa, machine }),
+  frag: named('tk.frag', { cfg, ssa, edges, machine }),
   rules: (name, ir) => new RuleSet(name, ir),
   pass: name => new Pass(name),
   analysis: (name, compute, opts) => new Analysis(name, compute, opts),

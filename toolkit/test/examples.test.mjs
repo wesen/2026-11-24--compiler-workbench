@@ -133,11 +133,11 @@ test('4. a function IR assembled from fragments', () => {
       '  head:',
       '    %i = phi [entry: %1, body: %i1]',
       '    %s = phi [entry: %1, body: %s1]',
-      '    %5 = lt %i, %n',
-      '    cbr %5, body, exit',
+      '    %4 = lt %i, %n',
+      '    cbr %4, body, exit',
       '  body:',
-      '    %7 = const 1',
-      '    %i1 = add %i, %7',
+      '    %5 = const 1',
+      '    %i1 = add %i, %5',
       '    %s1 = add %s, %i',
       '    br head',
       '  exit:',
@@ -157,13 +157,13 @@ test('5. direct mutation, with provenance recorded automatically', () => {
   });
   f.apply(double);
   const add = f.values('add')[0];
-  assert.equal(String(add), '%6 = add %x, %x');
+  assert.equal(String(add), '%5 = add %x, %x');
   assert.deepEqual(add.history(), ['created by double']);
   assert.equal(add.origin()[0].kind, 'mul'); // the value it replaced
-  assert.deepEqual(add.origin()[0].history(), ['created by build', 'double: replaced by %6']);
+  assert.deepEqual(add.origin()[0].history(), ['created by build', 'double: replaced by %5']);
 
   assert.throws(() => f.values('add')[1].args[0].erase(), {
-    message: 'cannot erase %6 (add): 1 use remains (%4 (add) in entry): replaceWith(…) first',
+    message: 'cannot erase %5 (add): 1 use remains (%4 (add) in entry): replaceWith(…) first',
   });
 });
 
@@ -199,14 +199,14 @@ test('7. passes: from rules, from a walk, from a function with analyses', () => 
   f.apply(peephole).apply(dce);
   assert.equal(
     String(f),
-    ['fn g(%a) {', '  entry:', '    %6 = const 3', '    %7 = shl %a, %6', '    ret %7', '}'].join('\n'),
+    ['fn g(%a) {', '  entry:', '    %5 = const 3', '    %6 = shl %a, %5', '    ret %6', '}'].join('\n'),
   );
 
   sum(mod);
   mod.fn('sum').apply(licm);
   assert.deepEqual(mod.fn('sum').block('entry').values().map(String), [
     '%1 = const 0',
-    '%7 = const 1',
+    '%5 = const 1',
     'br head',
   ]);
   assert.equal(mod.run('sum', [10]), 45);
@@ -267,7 +267,7 @@ test('9. composition', () => {
   mod.apply(Os);
   assert.equal(
     String(mod.fn('k')),
-    ['fn k() {', '  entry:', '    %7 = const 20', '    ret %7', '}'].join('\n'),
+    ['fn k() {', '  entry:', '    %6 = const 20', '    ret %6', '}'].join('\n'),
   );
 
   // a value inside a loop costs 10 for each loop around it
@@ -285,7 +285,7 @@ test('9. composition', () => {
   );
   assert.deepEqual(m2.fn('sum').block('entry').values().map(String), [
     '%1 = const 0',
-    '%7 = const 1',
+    '%5 = const 1',
     'br head',
   ]);
   assert.equal(m2.run('sum', [10]), 45);
@@ -341,8 +341,8 @@ test('10. lowering to another IR', () => {
       '.head:',
       '  # %i = phi entry: %1, body: %i1',
       '  # %s = phi entry: %1, body: %s1',
-      '  slt %5, %i, %n',
-      '  bnez %5, .body',
+      '  slt %4, %i, %n',
+      '  bnez %4, .body',
       '  j .exit',
       '.body:',
       '  addi %i1, %i, 1',
@@ -354,7 +354,7 @@ test('10. lowering to another IR', () => {
     ].join('\n'),
   );
   const addi = rv.fn('sum').values('addi')[0];
-  assert.equal(String(addi.origin()[0]), '%i1 = add %i, %7'); // each instruction's origin is its mini value
+  assert.equal(String(addi.origin()[0]), '%i1 = add %i, %5'); // each instruction's origin is its mini value
 
   mod.fn('m', ['a'], (b, a) => b.ret(b.mul(a, a)));
   assert.throws(() => select.run(mod), {
@@ -489,8 +489,8 @@ test('14. a whole compiler as a graph of stages, with provenance end to end', ()
     [
       'asm      13  addi %i1, %i, 1',
       'rv32    %i1 = addi %i, 1       select',
-      'mini    %i1 = add %i, %12      peephole: const-right',
-      'mini    %i1 = add %8, %i',
+      'mini    %i1 = add %i, %8       peephole: const-right',
+      'mini    %i1 = add %6, %i',
       'source  i = i + 1              sum.js:5',
     ].join('\n'),
   );

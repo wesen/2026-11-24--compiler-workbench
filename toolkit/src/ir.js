@@ -21,6 +21,9 @@ export const ATTR_TYPES = {
   any: () => true,
 };
 
+const baseType = t => (t.endsWith('?') ? t.slice(0, -1) : t);
+const typeOk = (t, v) => (v === undefined ? t.endsWith('?') : ATTR_TYPES[baseType(t)](v));
+
 /** Side tables (tk.attr) whose entries follow a value to its replacement, and all side tables (copied by clones). */
 export const FOLLOWING = new Set();
 export const ALL_ATTRS = new Set();
@@ -35,9 +38,18 @@ const RESERVED = new Set([
   'fn',
   'targets',
   'incomingBlocks',
+  'edgeArgc',
   'name',
   'loc',
+  'params',
 ]);
+/** a deep copy of plain data (arrays, plain objects, primitives): structuredClone is missing in QuickJS */
+const copyData = x =>
+  Array.isArray(x)
+    ? x.map(copyData)
+    : x !== null && typeof x === 'object'
+      ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, copyData(v)]))
+      : x;
 const isPlain = x => x !== null && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype;
 const fmt = x => (typeof x === 'string' ? JSON.stringify(x) : String(x));
 
@@ -105,6 +117,12 @@ class Op {
   get terminator() {
     return !!this.spec.terminator;
   }
+  /** does a value of this op (with these attrs) define a result? (spec.result: a boolean or a function of the attrs) */
+  hasResult(attrs) {
+    const r = this.spec.result;
+    if (r === undefined) return !this.spec.terminator;
+    return typeof r === 'function' ? !!r(attrs) : !!r;
+  }
 }
 
 export class IR {
@@ -136,7 +154,7 @@ export class IR {
     if (args !== '*' && !(Number.isInteger(args) && args >= 0))
       throw new TypeError(`op ${name}: args is a count or '*', got ${describe(args)}`);
     for (const [a, t] of Object.entries(spec.attrs ?? {})) {
-      if (!ATTR_TYPES[t])
+      if (typeof t !== 'string' || !ATTR_TYPES[baseType(t)])
         throw new TypeError(
           `op ${name}: attr '${a}' has unknown type '${t}'${didYouMean(t, Object.keys(ATTR_TYPES))} ` +
             `(types: ${Object.keys(ATTR_TYPES).join(', ')})`,
@@ -222,6 +240,7 @@ function newValue(op, fields) {
       fn: null,
       targets: null,
       incomingBlocks: null,
+      edgeArgc: null,
       name: null,
       loc: null,
       _origin: [],
@@ -246,10 +265,16 @@ export class Value {
   }
   /** no effect and not a terminator: removable when unused, movable */
   get pure() {
-    return !this.op.spec.effect && !this.op.spec.terminator && this.op.name !== 'phi';
+    return (
+      !this.op.spec.effect && !this.op.spec.terminator && this.op.name !== 'phi' && this.op.name !== 'arg'
+    );
+  }
+  /** does this value define a result? (terminators, stores and the like do not, and take no id) */
+  get hasResult() {
+    return this.id !== null;
   }
   get ref() {
-    return '%' + (this.name ?? this.id);
+    return this.name === null && this.id === null ? this.kind : '%' + (this.name ?? this.id);
   }
   get erased() {
     return this._erased;
@@ -402,18 +427,35 @@ export class Value {
       if (!this.args.length) return attrs.length ? `${this.kind} ${attrs.join(' ')}` : this.kind;
       return `${this.kind}(${[...this.args.map(a => String(a)), ...attrs].join(', ')})`;
     }
+    if (this.op.spec.format) {
+      // an op that prints itself: format(value) gives the text after '=' (or the whole line, without a result)
+      const body = this.op.spec.format(this);
+      return this.hasResult ? `${this.ref} = ${body}` : body;
+    }
     let parts;
     if (this.incomingBlocks)
       parts = [`[${this.args.map((a, i) => `${this.incomingBlocks[i].name}: ${a.ref}`).join(', ')}]`];
     else {
-      parts = this.args.map(a => a.ref);
-      const names = this.op.attrNames;
-      if (names.length === 1) parts.push(fmt(this.attrs[names[0]]));
+      const own = this.edgeArgc
+        ? this.args.length - this.edgeArgc.reduce((a, b) => a + b, 0)
+        : this.args.length;
+      parts = this.args.slice(0, own).map(a => a.ref);
+      const names = this.op.attrNames.filter(k => this.attrs[k] !== undefined);
+      if (names.length === 1 && this.op.attrNames.length === 1) parts.push(fmt(this.attrs[names[0]]));
       else for (const k of names) parts.push(`${k}=${fmt(this.attrs[k])}`);
     }
-    if (this.targets) parts.push(...this.targets.map(t => t.name));
+    if (this.targets) {
+      let at = this.args.length - (this.edgeArgc ? this.edgeArgc.reduce((a, b) => a + b, 0) : 0);
+      parts.push(
+        ...this.targets.map((t, k) => {
+          if (!this.edgeArgc) return t.name;
+          const xs = this.args.slice(at, (at += this.edgeArgc[k]));
+          return `${t.name}(${xs.map(x => x.ref).join(', ')})`;
+        }),
+      );
+    }
     const body = parts.length ? `${this.kind} ${parts.join(', ')}` : this.kind;
-    return this.op.terminator || this.op.spec.result === false ? body : `${this.ref} = ${body}`;
+    return this.hasResult ? `${this.ref} = ${body}` : body;
   }
   print() {
     console.log(String(this));
@@ -445,11 +487,21 @@ export class Block {
   get phis() {
     return this._values.filter(v => v.kind === 'phi');
   }
+  /** the block's parameters (tk.frag.edges): values its incoming edges pass */
+  get params() {
+    return this._values.filter(v => v.kind === 'arg');
+  }
+  /** an edge to this block, passing these values to its parameters (tk.frag.edges terminators take edges) */
+  to(...args) {
+    return { block: this, args };
+  }
   _insert(v, before) {
     if (before) {
       const k = this._values.indexOf(before);
       if (k < 0) throw new TkError(`${before.ref} is not in block ${this.name}`);
       this._values.splice(k, 0, v);
+    } else if (v.kind === 'arg') {
+      this._values.splice(this.params.length, 0, v);
     } else if (v.kind === 'phi') {
       this._values.splice(this.phis.length, 0, v);
     } else {
@@ -477,7 +529,10 @@ export class Fn {
     this.revision = 0;
     this.cfgRevision = 0;
     this._exprValues = [];
-    this._nextId = 0;
+    /** the id the next value with a result takes */
+    this.nextId = 0;
+    /** whatever a frontend keeps about the function (return count, flags, …) */
+    this.meta = {};
     this._cache = new Map();
     return strict(this, t => (t.expr ? 'expression graph' : `function ${t.name}`));
   }
@@ -500,11 +555,12 @@ export class Fn {
     this._writable();
     const by = place.by ?? currentBy();
     const v = newValue(op, {
-      id: this._nextId++,
+      id: op.hasResult(attrs) ? (place.id ?? this.nextId++) : null,
       args: [...args],
       attrs: { ...attrs },
       fn: this,
       targets: place.targets ?? null,
+      edgeArgc: place.edgeArgc ?? null,
       incomingBlocks: op.name === 'phi' ? [] : null,
       loc: place.loc ?? null,
       _origin: [...(place.origin ?? [])],
@@ -615,8 +671,10 @@ export class Fn {
       for (const a of c.args) a.uses.push(c);
       c.targets = v.targets ? v.targets.map(t => bmap.get(t)) : null;
       c.incomingBlocks = v.incomingBlocks ? v.incomingBlocks.map(t => bmap.get(t)) : null;
+      c.edgeArgc = v.edgeArgc ? [...v.edgeArgc] : null;
     }
-    g._nextId = this._nextId;
+    g.nextId = this.nextId;
+    g.meta = copyData(this.meta);
     return g;
   }
   toString() {
@@ -645,10 +703,15 @@ export class Module {
     this._fns = new Map();
     this._snapFrom = null;
     this._snapLog = 0;
+    /** whatever a frontend keeps about the module (globals, …) */
+    this.meta = {};
     return strict(this, t => `${t.ir.name} module`);
   }
-  /** fn(name) finds a function; fn(name, params, (b, ...params) => { … }) defines one */
-  fn(name, params, body) {
+  /**
+   * fn(name) finds a function; fn(name, params, (b, ...params) => { … }, opts?) defines one. opts.entry names the entry
+   * block; opts.ids gives the parameters' ids (as an importer needs).
+   */
+  fn(name, params, body, opts = {}) {
     if (params === undefined) {
       const f = this._fns.get(name);
       if (!f)
@@ -660,8 +723,11 @@ export class Module {
     if (this._fns.has(name)) throw new TypeError(`module already has a function '${name}'`);
     const f = new Fn(this, name, this.ir, false);
     withBy('build', () => {
-      f.entry = f.addBlock('entry');
-      f.params = params.map((p, i) => f._create(this.ir.ops.get('param'), [], { index: i }, {}).named(p));
+      f.entry = f.addBlock(opts.entry ?? 'entry');
+      f.params = params.map((p, i) => {
+        const v = f._create(this.ir.ops.get('param'), [], { index: i }, { id: opts.ids?.[i] });
+        return p === null ? v : v.named(p);
+      });
       if (body) body(makeBuilder(this.ir, f, f.entry, { by: 'build' }), ...f.params);
     });
     this._fns.set(name, f);
@@ -687,8 +753,10 @@ export class Module {
     };
     let blk = f.entry;
     let prev = null;
+    let passed = [];
     let fuel = ctx.fuel ?? 10_000_000;
     for (;;) {
+      blk.params.forEach((p, i) => env.set(p, passed[i]));
       const phis = blk.phis;
       const incoming = phis.map(p => {
         const k = p.incomingBlocks.indexOf(prev);
@@ -701,13 +769,23 @@ export class Module {
       phis.forEach((p, i) => env.set(p, incoming[i]));
       let next = null;
       for (const v of blk._values) {
-        if (v.kind === 'phi') continue;
+        if (v.kind === 'phi' || v.kind === 'arg') continue;
         if (--fuel < 0) throw new TkError(`run ${name}: out of fuel (ctx.fuel) in block ${blk.name}`);
         const a = v.args.map(x => val(x, v));
         if (v.op.terminator) {
-          const c = v.op.spec.control(a, v.targets ?? [], ctx);
+          const nEdge = v.edgeArgc ? v.edgeArgc.reduce((x, y) => x + y, 0) : 0;
+          const c = v.op.spec.control(a.slice(0, a.length - nEdge), v.targets ?? [], ctx, v);
           if (c && typeof c === 'object' && 'ret' in c) return c.ret;
-          next = c;
+          if (typeof c === 'number') {
+            // an edge index (tk.frag.edges): its values go to the target's parameters
+            let at = a.length - nEdge;
+            for (let k = 0; k < c; k++) at += v.edgeArgc[k];
+            passed = a.slice(at, at + v.edgeArgc[c]);
+            next = v.targets[c];
+          } else {
+            passed = [];
+            next = c;
+          }
           break;
         }
         if (!v.op.spec.eval)
@@ -723,6 +801,7 @@ export class Module {
   clone() {
     const m = new Module(this.ir);
     for (const f of this.fns) m._fns.set(f.name, f._cloneInto(m));
+    m.meta = copyData(this.meta);
     return m;
   }
   /** a read-only copy that diff() compares against */
@@ -806,6 +885,11 @@ export class Builder {
   block(name) {
     return this.fn.addBlock(name);
   }
+  /** the id the next value takes (an importer keeps the numbering it reads) */
+  id(n) {
+    this._id = n;
+    return this.self;
+  }
   /** the source position the next values come from (shows at the end of a trace) */
   loc(where, text) {
     this._loc = { where, text: text ?? '' };
@@ -836,8 +920,9 @@ export class Builder {
     }
     for (const k of names) {
       const t = op.attrs[k];
-      if (attrs[k] === undefined) throw new TypeError(`${op.name} needs attr '${k}' (${t})`);
-      if (!ATTR_TYPES[t](attrs[k])) throw new TypeError(`${op.name}.${k} is ${t}, got ${describe(attrs[k])}`);
+      if (attrs[k] === undefined && !t.endsWith('?'))
+        throw new TypeError(`${op.name} needs attr '${k}' (${t})`);
+      if (!typeOk(t, attrs[k])) throw new TypeError(`${op.name}.${k} is ${t}, got ${describe(attrs[k])}`);
     }
     for (const v of args) {
       if (v.ir !== this.ir)
@@ -848,12 +933,15 @@ export class Builder {
         );
       if (v._erased) throw new TkError(`${v.ref} (${v.kind}) was erased`);
     }
+    const id = this._id;
+    this._id = undefined;
     return this.fn._create(op, args, attrs, {
       block: this._cur,
       before: this._before,
       origin: this._origin,
       by: this._by,
       loc: this._loc,
+      id,
       ...extra,
     });
   }
@@ -871,6 +959,7 @@ export function makeBuilder(ir, fn, block, o) {
     _origin: o.origin ?? [],
     _by: o.by ?? null,
     _loc: o.loc ?? null,
+    _id: undefined,
   });
   const p = new Proxy(raw, {
     get(t, k, r) {

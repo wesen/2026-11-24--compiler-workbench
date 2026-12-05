@@ -316,3 +316,68 @@ Steps 2 and 3 now name that commit.
 ### Remaining requirements and next action
 - The user's review of the API (design doc section 4) decides what comes next. Section 6 lists the build order:
   SSA construction from variables first.
+
+## Step 5: The PR, and extensions for a first real user (the gb-riscv32 compiler)
+
+The user asked for a PR, then whether the Game Boy compiler in gb-riscv32 (GBRV) could be rewritten on the toolkit
+with exactly the same results. The PR is #3 (base `research/r5`). The port is tracked in gb-riscv32 (GBRV-011). It
+needs the toolkit to represent the book's Host IR losslessly, which takes four extensions, made here.
+
+### Prompt Context
+**User prompt (verbatim):** "make a PR. Now, can we rewrite our GB compiler to use that framework and reach the exact same results?"
+**Assistant interpretation:** Open a PR for the toolkit; then port gb-riscv32's compiler onto it with byte-identical
+output, starting with what the toolkit lacks.
+**Inferred user intent:** Prove the toolkit on a real compiler, without changing what that compiler produces.
+**Commit (code):** see "Evidence" below
+
+### What I did
+- PR: https://github.com/wesen/2026-11-24--compiler-workbench/pull/3 (`irwb-143/toolkit` into `research/r5`).
+- `ir.js`:
+  - A value takes an id only if its op has a result. `spec.result` is a boolean or a function of the attributes;
+    the default is "not a terminator".
+  - `nextId` is public, and `b.id(n)` gives the next value a chosen id.
+  - Optional attribute types are written `'type?'`.
+  - `fn.meta` and `module.meta` hold frontend data; `mod.fn(name, params, body, { entry, ids })`.
+  - `block.params` and `block.to(...args)` (an edge).
+  - The interpreter takes an edge index from `control` and binds the target block's parameters.
+  - Ops may print themselves (`spec.format`).
+  - `arg` values are not `pure`, so `dce` never removes a block parameter on its own.
+- `frag.js`: `tk.frag.edges`, which provides:
+  - the ops `arg`, `jump`, `br` (optional `hint`), `switch` (`cases`), `ret` (0 or 1 values) and `trap`;
+  - the builder methods `params(block, n, { ids })`, `jump`, `br`, `switch`, `ret` and `trap`;
+  - the value members `own`, `edges` and `setEdge(k, edge)`.
+- A test of all of it in `more.test.mjs`, and the design doc updated (example 4's note, section 6, the ids).
+
+### Why
+- The book's Host IR has block parameters, and terminators, stores and void calls take no value number. An importer
+  must reproduce its numbering exactly, because passes create values with `f.next++` and the allocator sees the numbers.
+
+### What worked
+- `npm test`: `pass 20, fail 0`. QuickJS (56 KB stack): `passed 13, failed 0` and `passed 7, failed 0`.
+
+### What didn't work
+- Seven tests failed after the id change. Every difference was an id shift (terminators no longer take ids), and the
+  expectations were updated. Example: example 4's `%5 = lt %i, %n` is now `%4 = lt %i, %n`.
+- Under QuickJS, tests 9, 13, 14 and the random-program test failed. The new clone code called `structuredClone`,
+  which this QuickJS does not have. Replaced with a copy of plain data.
+
+### What I learned
+- `structuredClone` is a host API, not part of the language. QuickJS lacks it, so the toolkit must not use it.
+
+### What was tricky to build
+- Keeping edge arguments in the terminator's `args`, after its own operands, with `edgeArgc` per edge. Everything that
+  walks uses (`replaceWith`, `dce`, `verifySSA`) works unchanged; only edge-aware code reads `edges`.
+
+### What warrants a second pair of eyes
+- `setEdge` changes `targets`, so it must bump `cfgRevision`. It does, because `_log` bumps it for any change to a
+  terminator.
+
+### What should be done in the future
+- Block removal and reordering (`cfg`, `thread`) when the passes that need them are ported (GBRV-011).
+
+### Code review instructions
+- `toolkit/src/frag.js` (`edges`), `toolkit/src/ir.js` (`_create`'s ids, `Module.run`'s edges), and the test
+  "blocks with parameters" in `more.test.mjs`.
+
+### Technical details
+- N/A
