@@ -324,6 +324,19 @@ export class Value {
     fn._log(by, 'replace', this);
     return r;
   }
+  /** every use of this value reads x instead; this value stays, unused, for dce (replaceWith erases it at once) */
+  replaceUses(x) {
+    const fn = this.fn;
+    fn._writable();
+    if (!(x instanceof Value)) throw new TypeError(`replaceUses(…) needs a value, got ${describe(x)}`);
+    if (x.fn !== fn) throw new TkError(`replaceUses: ${x.ref} belongs to ${x.fn.name}, not ${fn.name}`);
+    if (x === this || !this.uses.length) return this;
+    const by = currentBy();
+    for (const u of [...this.uses]) u._swapArg(this, x);
+    this._history.push({ by, what: `uses moved to ${x.ref}` });
+    fn._log(by, 'replace-uses', this);
+    return this;
+  }
   /** remove a value nothing uses */
   erase() {
     const fn = this.fn;

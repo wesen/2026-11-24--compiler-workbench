@@ -258,6 +258,17 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
   assert.equal(f.eraseAll([one, i1, s1]), 3);
   assert.deepEqual(f.block('body').values().map(String), ['store %n, %2, 4', 'jump head(%n, %n)']);
 
+  // replaceUses keeps the value (for a later dce); replaceWith erases it
+  const st = f.block('body').values()[0]; // store %n, %2, 4
+  const k = f.values('const')[0]; // %4 = const 0, unused since setEdge
+  st.setArg(0, k);
+  assert.equal(String(st), 'store %4, %2, 4');
+  k.replaceUses(f.params[0]);
+  assert.equal(String(st), 'store %n, %2, 4');
+  assert.equal(k.uses.length, 0);
+  assert.ok(f.values('const').includes(k));
+  assert.match(k.history().at(-1), /uses moved to %n/);
+
   // module-level passes, and removing a function
   const drop = tk.pass('drop').module(m => m.remove('pick'));
   mod.apply(drop);
