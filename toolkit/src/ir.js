@@ -363,15 +363,22 @@ export class Value {
     this._detach(by, 'erased');
     fn._log(by, 'erase', this);
   }
-  /** move to another block, before its terminator */
-  moveTo(block) {
+  /**
+   * move to a block: before its terminator (or last, while it has none), or at { before: value } of that block. With
+   * { before }, the block may be the value's own (a move within the block).
+   */
+  moveTo(block, at = {}) {
     const fn = this.fn;
     fn._writable();
     if (block.fn !== fn)
       throw new TkError(`moveTo: block ${block.name} is in ${block.fn.name}, not ${fn.name}`);
-    if (this.block === block) return this;
+    const before = at.before;
+    if (before !== undefined && (!(before instanceof Value) || before.block !== block))
+      throw new TkError(`moveTo: ${describe(before)} is not a value of block ${block.name}`);
+    if (before === this) return this;
+    if (this.block === block && before === undefined) return this;
     this.block._values.splice(this.block._values.indexOf(this), 1);
-    const t = block.terminator;
+    const t = before ?? block.terminator;
     if (t) block._values.splice(block._values.indexOf(t), 0, this);
     else block._values.push(this);
     this.block = block;
@@ -494,6 +501,10 @@ export class Block {
   values() {
     return [...this._values];
   }
+  /** remove this block and everything in it (see fn.removeBlocks) */
+  remove() {
+    this.fn.removeBlocks([this]);
+  }
   get terminator() {
     const l = this._values[this._values.length - 1];
     return l && l.op.terminator ? l : null;
@@ -504,12 +515,19 @@ export class Block {
   get preds() {
     return this.fn.blocks.filter(b => b.succs.includes(this));
   }
+  /** the leading values of one kind (_insert keeps a block's parameters, and its phis, first) */
+  _leading(kind) {
+    const vs = this._values;
+    let n = 0;
+    while (n < vs.length && vs[n].kind === kind) n++;
+    return vs.slice(0, n);
+  }
   get phis() {
-    return this._values.filter(v => v.kind === 'phi');
+    return this._leading('phi');
   }
   /** the block's parameters (tk.frag.edges): values its incoming edges pass */
   get params() {
-    return this._values.filter(v => v.kind === 'arg');
+    return this._leading('arg');
   }
   /** an edge to this block, passing these values to its parameters (tk.frag.edges terminators take edges) */
   to(...args) {
@@ -610,13 +628,58 @@ export class Fn {
     for (const v of set) this._log(by, 'erase', v);
     return set.size;
   }
-  /** a new block (it does not move the builder) */
-  addBlock(name) {
+  /** a builder on this function: at the end of a block (default: the entry), or just before a value */
+  builder(at = this.entry) {
+    this._writable();
+    if (at instanceof Value) {
+      if (at.fn !== this || !at.block)
+        throw new TkError(`builder: ${at.ref} is not a value in ${this.name}'s blocks`);
+      return makeBuilder(this.ir, this, at.block, { before: at, by: currentBy() });
+    }
+    if (!(at instanceof Block) || at.fn !== this)
+      throw new TypeError(`builder(…) takes a block or a value of ${this.name}, got ${describe(at)}`);
+    return makeBuilder(this.ir, this, at, { by: currentBy() });
+  }
+  /**
+   * remove blocks with everything in them. No block that stays may branch to one of them, and a value in them may be
+   * used only by values in them (the entry cannot go).
+   */
+  removeBlocks(blocks) {
+    this._writable();
+    const set = new Set(blocks);
+    if (!set.size) return 0;
+    for (const b of set) {
+      if (b.fn !== this)
+        throw new TkError(`removeBlocks: block ${b.name} is in ${b.fn.name}, not ${this.name}`);
+      if (b === this.entry) throw new TkError(`removeBlocks: ${b.name} is the entry of ${this.name}`);
+    }
+    for (const b of this.blocks) {
+      if (set.has(b)) continue;
+      const to = b.succs.find(s => set.has(s));
+      if (to) throw new TkError(`removeBlocks: ${b.name} still branches to ${to.name}`);
+    }
+    this.eraseAll([...set].flatMap(b => b._values));
+    this.blocks = this.blocks.filter(b => !set.has(b));
+    this._log(currentBy(), 'block');
+    return set.size;
+  }
+  /**
+   * a new block (it does not move the builder), last, or at { before: block } or { after: block }; a block put before
+   * the entry becomes the entry
+   */
+  addBlock(name, at = {}) {
     this._writable();
     let n = name ?? `b${this.blocks.length}`;
     while (this.blocks.some(b => b.name === n)) n += "'";
     const b = new Block(this, n);
-    this.blocks.push(b);
+    const ref = at.before ?? at.after;
+    if (ref === undefined) this.blocks.push(b);
+    else {
+      const k = this.blocks.indexOf(ref);
+      if (k < 0) throw new TkError(`addBlock: ${describe(ref)} is not a block of ${this.name}`);
+      this.blocks.splice(at.before ? k : k + 1, 0, b);
+      if (at.before === this.entry) this.entry = b;
+    }
     this._log(currentBy(), 'block');
     return b;
   }
@@ -932,8 +995,9 @@ export class Builder {
     return this.self;
   }
   /** a new block in the function (the builder stays where it is) */
-  block(name) {
-    return this.fn.addBlock(name);
+  /** a new block of the function (see fn.addBlock: last, or at { before } / { after }) */
+  block(name, at) {
+    return this.fn.addBlock(name, at);
   }
   /** the id the next value takes (an importer keeps the numbering it reads) */
   id(n) {

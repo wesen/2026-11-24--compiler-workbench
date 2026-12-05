@@ -467,3 +467,74 @@ methods on a prototype layer, so a builder needs no proxy unless checks are on.
 
 ### Technical details
 - N/A
+
+## Step 7: Building into existing code, removing and placing blocks (for the gb-riscv32 port)
+
+The gb-riscv32 port (its ticket GBRV-011) moved on to passes that rewrite control flow: fold, cfg, licm, splitbr, cases
+and devirt. Those need four things the toolkit lacked:
+- a builder positioned inside an existing function;
+- a way to remove blocks;
+- a way to put a new block at a chosen place;
+- a `block.params` that does not scan the whole block.
+
+The review subagent owned `irwb-143/toolkit` while PR #3 was open, so I made these on a separate branch,
+`irwb-143/blocks`. After the user merged #2 and #3, I rebased it onto main (496f57d).
+
+### Prompt Context
+**User prompt (verbatim):** "then continue. Don't forget to keep a diary" (gb-riscv32 session; the port is GBRV-011);
+then "merged compiler-workbench #2 and #3 btw"
+**Assistant interpretation:** Keep porting; land the toolkit changes the port needs as a follow-up to the merged PR.
+**Inferred user intent:** The toolkit grows with a real user, through reviewed PRs.
+**Commit (code):** 48d05cf, d940e4b, 601ff5f (rebased from b712439, d194e5d, 404985b)
+
+### What I did
+- `fn.builder(at)`: a builder at the end of a block, or just before a value.
+- `fn.removeBlocks(blocks)` and `block.remove()`. They refuse:
+  - the entry;
+  - a block that a block not being removed still branches to;
+  - a value used outside the blocks removed.
+- `block.params` and `block.phis` read the block's leading values only (`Block._leading(kind)`).
+- `fn.addBlock(name, { before | after })`. A block put before the entry becomes the entry. `b.block(name, at)` passes
+  the place on.
+- Tests: `toolkit/test/blocks.test.mjs`.
+
+### Why
+- **The builder.** fold replaces a branch on a constant with a jump in the same block; promote and cases insert loads
+  and copies at a block's top.
+- **Removal.** cfg removes emptied blocks; every pass that removes unreachable code needs it.
+- **Placement.** licm puts a loop's preheader before its header, which can be the entry; splitbr, devirt and inline
+  put new blocks right after the one they split. The port must reproduce the book's block order exactly, because block
+  order reaches the machine code through layout.
+- **params.** It filtered every value of the block. That made fold 3.1 times the book's time; with `_leading` it is 1.5.
+
+### What worked
+- After the rebase onto 496f57d: `npm test`, `tests 25, pass 25, fail 0` in both modes. QuickJS: every file
+  `failed 0`, `exit=0`.
+- GBRV-011 uses all of this. Nine of the twelve passes ported so far match the book's on every run checked.
+
+### What didn't work
+- My first blocks test expected 12; the function returns 11 (`1 + 0 + 10`). The expectation was wrong, not the code.
+
+### What I learned
+- A pass that splits a block can append the moved values with `moveTo`. While the block has no terminator, `moveTo`
+  appends, so moving the old terminator last makes it the new block's terminator. No "split block" primitive is
+  needed.
+
+### What was tricky to build
+- **What `removeBlocks` refuses.** It checks the whole set at once, not block by block. Blocks that only branch among
+  themselves, such as an unreachable loop, can then be removed together.
+
+### What warrants a second pair of eyes
+- **`_leading` assumes a block never mixes `arg` and `phi` values.** No IR here does.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- `toolkit/src/ir.js`:
+  - `Fn.builder`, `Fn.removeBlocks`, `Fn.addBlock`;
+  - `Block.remove`, `Block._leading`.
+- `toolkit/test/blocks.test.mjs`. Run `npm test`.
+
+### Technical details
+- N/A
