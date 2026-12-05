@@ -890,9 +890,9 @@ export class Builder {
     this._id = n;
     return this.self;
   }
-  /** the source position the next values come from (shows at the end of a trace) */
+  /** the source position the next values come from (shows at the end of a trace); loc(null) forgets it */
   loc(where, text) {
-    this._loc = { where, text: text ?? '' };
+    this._loc = where === null || where === undefined ? null : { where, text: text ?? '' };
     return this.self;
   }
   _make(op, a, extra = {}) {
