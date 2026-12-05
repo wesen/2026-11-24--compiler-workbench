@@ -90,3 +90,32 @@ test('blocks added at a place; a block before the entry is the new entry', () =>
   assert.equal(mod.run('f', [7]), 7);
   assert.throws(() => f.addBlock('z', { after: 'out' }), /addBlock: the string 'out' is not a block of f/);
 });
+
+test('moveTo a place: before a value of another block, or within the same block', () => {
+  const mod = H().module();
+  const f = mod.fn('f', ['x'], (b, x) => {
+    const out = b.block('out');
+    const one = b.const(1);
+    const two = b.const(2);
+    const s = b.add(x, one);
+    const t = b.add(s, two);
+    b.jump(out.to());
+    b.at(out);
+    b.ret(t);
+  });
+  const [one, two, s, t] = f.entry.values();
+  const out = f.block('out');
+  t.moveTo(out, { before: out.terminator });
+  s.moveTo(out, { before: t });
+  assert.deepEqual(
+    out.values().map(v => v.kind),
+    ['add', 'add', 'ret'],
+  );
+  two.moveTo(f.entry, { before: one });
+  assert.deepEqual(
+    f.entry.values().map(v => v.attrs.k ?? v.kind),
+    [2, 1, 'jump'],
+  );
+  assert.equal(mod.run('f', [7]), 10);
+  assert.throws(() => one.moveTo(out, { before: two }), /moveTo: .* is not a value of block out/);
+});

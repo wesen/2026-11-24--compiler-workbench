@@ -363,15 +363,22 @@ export class Value {
     this._detach(by, 'erased');
     fn._log(by, 'erase', this);
   }
-  /** move to another block, before its terminator */
-  moveTo(block) {
+  /**
+   * move to a block: before its terminator (or last, while it has none), or at { before: value } of that block. With
+   * { before }, the block may be the value's own (a move within the block).
+   */
+  moveTo(block, at = {}) {
     const fn = this.fn;
     fn._writable();
     if (block.fn !== fn)
       throw new TkError(`moveTo: block ${block.name} is in ${block.fn.name}, not ${fn.name}`);
-    if (this.block === block) return this;
+    const before = at.before;
+    if (before !== undefined && (!(before instanceof Value) || before.block !== block))
+      throw new TkError(`moveTo: ${describe(before)} is not a value of block ${block.name}`);
+    if (before === this) return this;
+    if (this.block === block && before === undefined) return this;
     this.block._values.splice(this.block._values.indexOf(this), 1);
-    const t = block.terminator;
+    const t = before ?? block.terminator;
     if (t) block._values.splice(block._values.indexOf(t), 0, this);
     else block._values.push(this);
     this.block = block;
