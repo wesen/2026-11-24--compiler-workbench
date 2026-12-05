@@ -197,3 +197,108 @@ the same error as any other mutation of it.
 ### Technical details
 - The stale message has the form `<analysis> of <fn> is from revision <at>, and <fn> is now at revision <now>: call
   <fn>.get(<analysis>) again`; for `on: 'cfg'` analyses the numbers are `cfgRevision`s.
+
+## Step 3: Commit, push, and the replies on GitHub
+
+The fixes and Steps 1-2 of this diary were committed as bd668be and pushed to `origin irwb-143/toolkit`. One reply
+went to each review thread, naming the change, the commit and the regression test. No thread was resolved.
+
+### Evidence and commits
+- bd668be — "IRWB-143: review fixes: dce keeps an expression's root; analysis methods check freshness when called;
+  snapshots refuse adopt". `git status -sb` after the push: `## irwb-143/toolkit...origin/irwb-143/toolkit`.
+- Replies (`gh api -X POST repos/wesen/2026-11-24--compiler-workbench/pulls/3/comments/<id>/replies -f body=…`):
+  - dce: https://github.com/wesen/2026-11-24--compiler-workbench/pull/3#discussion_r4808759257
+  - guard: https://github.com/wesen/2026-11-24--compiler-workbench/pull/3#discussion_r4808759345
+  - adopt: https://github.com/wesen/2026-11-24--compiler-workbench/pull/3#discussion_r4808759452
+
+### Noteworthy decisions or failures
+- None.
+
+### Remaining requirements and next action
+- The README (`toolkit/README.md`), then the guide (`toolkit/docs/guide.md`), each with every example run by a scratch
+  script outside the repo, each in its own commit.
+
+## Step 4: A README for someone who has never seen the toolkit
+
+`toolkit/README.md` was a short file table and test notes. It is now a README in eight parts: what the toolkit is (one
+paragraph), a quick start (an IR, a function built with the builder, rules, a pipeline, running, printing, a trace),
+the concepts with one runnable example each, an API overview table, the source layout, testing (node in both check
+modes, QuickJS), status, and a pointer to the design doc. Every code example was run by a scratch script that pulls
+the examples out of the Markdown, so the outputs shown are the ones the code prints today.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1 ("also make a proper README.md for toolkit/ (as part of #3)").
+**Assistant interpretation:** A README with a quick start, the core concepts, an API table, the layout, testing and
+status, whose every example runs against the current code in both check modes.
+**Inferred user intent:** A newcomer can start from `toolkit/README.md` without reading the design doc first.
+**Commit (code):** see the end of this step.
+
+### What I did
+- Wrote a checker, `/tmp/claude-1000/s/143966256292/scratchpad/readme/extract.mjs` (scratch, outside the repo):
+  - each `## ` section's ```js blocks run in order as one module (with `SETUP_SECTIONS="Quick start"`, the quick
+    start's code is prepended to later sections, so the concepts can continue from it without markers in the
+    Markdown);
+  - a ```text block must equal the stdout of the js block before it;
+  - a one-line statement commented `// TypeError: msg` or `// TkError: msg` must throw exactly that;
+  - any other commented one-line expression is printed as `CLAIM <line>: <value>    // <comment>`, which I compared
+    by eye.
+- Wrote the README, then ran
+  `TK_CHECKS=0|1 SETUP_SECTIONS="Quick start" node extract.mjs <toolkit>/README.md <toolkit>/src`.
+- Kept the Markdown hand-formatted: the repo's Prettier covers `src/**/*.ts` only (`package.json` scripts), and
+  `prettier --check` already warns on `README.md`, the design doc and the old toolkit README. Running it would turn
+  the chained rule definitions into one call per line.
+
+### Why
+- Checking the Markdown itself (not a copy of the examples) is the only way to know the README and the code agree.
+
+### What worked
+- Second run, both modes: `ok   text block at line 47`, `206`, `238`, `303`, `376`; the four error claims
+  `OK    180: TkError: cannot erase %3 (add): 1 use remains (ret in entry): replaceWith(…) first`,
+  `OK    235: TkError: snapshot r47 is read-only: .clone() gives an editable copy`,
+  `OK    451: TypeError: checked has no op 'ad': did you mean 'add'? (ops: const, add)`,
+  `OK    452: TypeError: checked value %0 (const) has no 'vlaue': did you mean 'value'?`; then
+  `all blocks ran; every text block matches`, exit 0. The 22 value claims are identical with checks off and on, and
+  each equals its comment.
+- `npm test`: exit 0, `ℹ tests 23`, `ℹ pass 23`, `ℹ fail 0` in both runs. QuickJS: exit 0, `passed 13, failed 0`
+  twice and `passed 10, failed 0` twice.
+
+### What didn't work
+- The first run of the checker: `4 problem(s)`, exit 1. All were my predictions, not the code:
+  - the diff also listed `twice  3 -> 2 values` / `dce: erase 1` (the `const 2` that `double` left unused), which the
+    README now shows and explains;
+  - `k` folds to `%8 = const 20`, not `%7`;
+  - the lowered `slli` is `%2` at asm line 3 (`asm       3  slli %2, %x, 3`), not `%6` at line 4, and the trace's
+    columns are wider;
+  - `BAD   235: got TkError: snapshot r47 is read-only: …` (I had guessed r37).
+- Two claims were also off: the edges example's branch prints `'br %5, body(), exit(%2)'` (not `%6`), and the
+  live-in set came out in insertion order, `["%5","%n","%1","%s","%i"]`; the README now sorts it, as the design doc
+  does.
+
+### What I learned
+- Each function numbers its own values, so a trace across IRs shows different ids for one entity; names carry over.
+  The README says so next to the trace.
+- The liveness transfer in the design doc's example treats phi inputs as uses in the phi's block; the README says so,
+  since it explains why `%1` is live in the loop body.
+
+### What was tricky to build
+- Making the concept examples one continuous program that a reader can follow in order, while keeping each short:
+  the quick start's `Mini` has `ssa` and `lt` so that `sum`, `licm`, liveness and the lowering can follow without a
+  second IR.
+
+### What warrants a second pair of eyes
+- The QuickJS command in the README names the development machine's runner path, as the request gave it; the text
+  says what the runner is and where it comes from, for anyone else.
+- `Status` says only what the request allowed about gb-riscv32, plus one sentence on what is not built (from the
+  design doc's section 6).
+
+### What should be done in the future
+- The README links to the guide once the guide exists (Step 5).
+
+### Code review instructions
+- Read `toolkit/README.md` top to bottom; run its examples with the checker above, or paste the quick start into a
+  file in `toolkit/` and run it with node.
+
+### Technical details
+- The checker instruments a line `expr; // comment` as `__claim(() => (expr), comment, line)` (stderr), and
+  `expr; // TkError: msg` as `__throws(…)`; lines starting with `const`, `let`, `for`, `if`, `}` and the like are left
+  alone.
