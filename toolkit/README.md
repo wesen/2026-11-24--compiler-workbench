@@ -530,5 +530,7 @@ allocation, and an equality-saturation rule driver (see section 6 of the design 
 
 ## Further reading
 
-The design doc, `ttmp/2026/12/04/IRWB-143--*/design-doc/01-the-toolkit-api-in-examples.md` from the repository
-root, presents the API in fourteen examples, from simple to complex, with the reasons for each decision.
+- [The guide](docs/guide.md), the toolkit's manual: each part of the toolkit by task, with runnable examples, and a
+  reference of every public function and option.
+- The design doc, `ttmp/2026/12/04/IRWB-143--*/design-doc/01-the-toolkit-api-in-examples.md` from the repository
+  root, presents the API in fourteen examples, from simple to complex, with the reasons for each decision.
