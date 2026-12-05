@@ -656,13 +656,23 @@ export class Fn {
     this._log(currentBy(), 'block');
     return set.size;
   }
-  /** a new block (it does not move the builder) */
-  addBlock(name) {
+  /**
+   * a new block (it does not move the builder), last, or at { before: block } or { after: block }; a block put before
+   * the entry becomes the entry
+   */
+  addBlock(name, at = {}) {
     this._writable();
     let n = name ?? `b${this.blocks.length}`;
     while (this.blocks.some(b => b.name === n)) n += "'";
     const b = new Block(this, n);
-    this.blocks.push(b);
+    const ref = at.before ?? at.after;
+    if (ref === undefined) this.blocks.push(b);
+    else {
+      const k = this.blocks.indexOf(ref);
+      if (k < 0) throw new TkError(`addBlock: ${describe(ref)} is not a block of ${this.name}`);
+      this.blocks.splice(at.before ? k : k + 1, 0, b);
+      if (at.before === this.entry) this.entry = b;
+    }
     this._log(currentBy(), 'block');
     return b;
   }
@@ -978,8 +988,9 @@ export class Builder {
     return this.self;
   }
   /** a new block in the function (the builder stays where it is) */
-  block(name) {
-    return this.fn.addBlock(name);
+  /** a new block of the function (see fn.addBlock: last, or at { before } / { after }) */
+  block(name, at) {
+    return this.fn.addBlock(name, at);
   }
   /** the id the next value takes (an importer keeps the numbering it reads) */
   id(n) {

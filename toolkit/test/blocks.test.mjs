@@ -69,3 +69,24 @@ test('a builder on an existing function, and blocks removed with what is in them
   );
   assert.equal(g.blocks.length, 3);
 });
+
+test('blocks added at a place; a block before the entry is the new entry', () => {
+  const mod = H().module();
+  const f = mod.fn('f', ['x'], (b, x) => {
+    const out = b.block('out');
+    b.jump(out.to());
+    b.at(out);
+    b.ret(x);
+  });
+  const mid = f.addBlock('mid', { after: f.entry });
+  f.builder(mid).jump(f.block('out').to());
+  const pre = f.addBlock('pre', { before: f.entry });
+  assert.equal(f.entry, pre);
+  f.builder(pre).jump(f.block('entry').to());
+  assert.deepEqual(
+    f.blocks.map(b => b.name),
+    ['pre', 'entry', 'mid', 'out'],
+  );
+  assert.equal(mod.run('f', [7]), 7);
+  assert.throws(() => f.addBlock('z', { after: 'out' }), /addBlock: the string 'out' is not a block of f/);
+});
