@@ -594,3 +594,18 @@ blocks. It has both now, on branch `irwb-143/mir` (c50c9e9), not pushed yet.
 
 ### Technical details
 - N/A
+
+## Step 9: PR #6
+
+The user agreed to a PR for Step 8's additions. `irwb-143/mir` is pushed and open as
+https://github.com/wesen/2026-11-24--compiler-workbench/pull/6 against main.
+
+### Evidence and commits
+- **User prompt (verbatim):** "yes PR"
+- Branch `irwb-143/mir`: c50c9e9 (`setAttr`, `orderBlocks`), 26ae565 (diary Step 8), and this entry.
+
+### Noteworthy decisions or failures
+- N/A
+
+### Remaining requirements and next action
+- The user reviews and merges PR #6. gb-riscv32 then syncs its vendored toolkit from main again.
