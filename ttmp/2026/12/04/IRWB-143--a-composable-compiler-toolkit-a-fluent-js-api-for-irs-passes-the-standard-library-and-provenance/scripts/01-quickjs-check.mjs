@@ -4,7 +4,7 @@
 //
 // The host runner (gb-riscv32 GBRV-004 scripts/10-qjs-runner.c, built as build/qjs/qjs-run) evaluates global scripts
 // only, so this bundles each test with the toolkit's modules: every module becomes a function scope that returns its
-// exports, in dependency order. node:test and node:assert/strict are replaced by small shims (test, equal, deepEqual,
+// exports, in dependency order. node:test and node:assert/strict are replaced by small shims (test, equal, deepEqual, match,
 // throws, ok). The bundles go to $OUT (default: a temp directory); the script exits 1 if any test fails.
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { dirname, resolve, relative, join } from 'node:path';
@@ -52,6 +52,7 @@ const SHIMS = {
       equal: (a, b, msg) => { if (a !== b) fail(msg, a, b); },
       deepEqual: (a, b, msg) => { if (!same(a, b)) fail(msg, a, b); },
       ok: (x, msg) => { if (!x) throw new Error(msg || 'not ok'); },
+      match: (s, re, msg) => { if (!re.test(s)) fail(msg || 'does not match', s, String(re)); },
       throws: (fn, want) => {
         let err = null;
         try { fn(); } catch (e) { err = e; }

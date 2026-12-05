@@ -267,7 +267,7 @@ test('blocks with parameters (tk.frag.edges); values without a result take no id
   assert.equal(String(st), 'store %n, %2, 4');
   assert.equal(k.uses.length, 0);
   assert.ok(f.values('const').includes(k));
-  assert.match(k.history().at(-1), /uses moved to %n/);
+  assert.match(k.history().pop(), /uses moved to %n/);
 
   // module-level passes, and removing a function
   const drop = tk.pass('drop').module(m => m.remove('pick'));
