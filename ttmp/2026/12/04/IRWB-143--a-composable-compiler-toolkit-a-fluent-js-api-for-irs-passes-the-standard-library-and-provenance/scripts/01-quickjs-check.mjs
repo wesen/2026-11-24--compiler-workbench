@@ -5,9 +5,10 @@
 // The host runner (gb-riscv32 GBRV-004 scripts/10-qjs-runner.c, built as build/qjs/qjs-run) evaluates global scripts
 // only, so this bundles each test with the toolkit's modules: every module becomes a function scope that returns its
 // exports, in dependency order. node:test and node:assert/strict are replaced by small shims (test, equal, deepEqual, match,
-// throws, ok). The bundles go to $OUT (default: a temp directory); the script exits 1 if any test fails.
+// throws, ok). Each test runs twice: with the toolkit's checks off (the default) and on (globalThis.TK_CHECKS = true
+// at the top of the bundle). The bundles go to $OUT (default: a temp directory); the script exits 1 if any test fails.
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
-import { dirname, resolve, relative, join } from 'node:path';
+import { dirname, resolve, relative, join, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -113,18 +114,20 @@ function bundle(entry) {
 }
 
 let bad = 0;
-for (const t of tests) {
-  const js = join(out, relative(join(root, 'toolkit/test'), t).replace(/\.test\.mjs$/, '.qjs.js'));
-  writeFileSync(js, bundle(t));
-  let text;
-  try {
-    text = execFileSync(qjs, [js], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    text = (e.stdout ?? '') + (e.stderr ?? '');
-    bad++;
+for (const t of tests)
+  for (const mode of ['checks off', 'checks on']) {
+    const tag = mode === 'checks on' ? '.checks' : '';
+    const js = join(out, basename(t).replace(/(\.test|\.bench)?\.mjs$/, `${tag}.qjs.js`));
+    writeFileSync(js, (mode === 'checks on' ? 'globalThis.TK_CHECKS = true;\n' : '') + bundle(t));
+    let text;
+    try {
+      text = execFileSync(qjs, [js], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) {
+      text = (e.stdout ?? '') + (e.stderr ?? '');
+      bad++;
+    }
+    console.log(`== ${relative(root, t)} under QuickJS, ${mode} (${js})`);
+    console.log(text.trimEnd());
+    if (!/passed \d+, failed 0\s*$/.test(text)) bad++;
   }
-  console.log(`== ${relative(root, t)} under QuickJS (${js})`);
-  console.log(text.trimEnd());
-  if (!/passed \d+, failed 0\s*$/.test(text)) bad++;
-}
 process.exit(bad ? 1 : 0);

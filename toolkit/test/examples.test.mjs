@@ -104,13 +104,18 @@ test('3. misuse gets a precise message', () => {
   const x = b.const(1),
     y = other.const(2);
 
-  assert.throws(() => b.ad(x, x), {
-    message: "arith has no op 'ad': did you mean 'add'? (ops: const, add, mul)",
-  });
+  // with checks on (TK_CHECKS=1), a misspelled member throws where it is read; off, it is plain JavaScript
+  if (tk.checks())
+    assert.throws(() => b.ad(x, x), {
+      message: "arith has no op 'ad': did you mean 'add'? (ops: const, add, mul)",
+    });
+  else assert.throws(() => b.ad(x, x), TypeError);
   assert.throws(() => b.add(x), { message: 'add takes 2 args, got 1' });
   assert.throws(() => b.const('7'), { message: "const.value is i32, got the string '7'" });
   assert.throws(() => b.add(x, y), { message: '%0 (const) belongs to another builder' });
-  assert.throws(() => x.vlaue, { message: "arith value %0 (const) has no 'vlaue': did you mean 'value'?" });
+  if (tk.checks())
+    assert.throws(() => x.vlaue, { message: "arith value %0 (const) has no 'vlaue': did you mean 'value'?" });
+  else assert.equal(x.vlaue, undefined);
   assert.throws(
     () => tk.ir('bad').op('k', { attrs: { v: 'int32' } }),
     /attr 'v' has unknown type 'int32': did you mean 'i32'\?/,
@@ -244,10 +249,11 @@ test('8. standard-library algorithms are generic and configured with lambdas', (
 
   const loops = f.get(tk.std.loops);
   f.apply(licm);
-  assert.throws(() => live.in(f.block('body')), {
-    message:
-      'liveness of sum is from revision 20, and sum is now at revision 21: call sum.get(liveness) again',
-  });
+  if (tk.checks())
+    assert.throws(() => live.in(f.block('body')), {
+      message:
+        'liveness of sum is from revision 20, and sum is now at revision 21: call sum.get(liveness) again',
+    });
   assert.equal(f.get(tk.std.loops), loops); // loops depend on the control flow only: still cached
 });
 

@@ -381,3 +381,89 @@ output, starting with what the toolkit lacks.
 
 ### Technical details
 - N/A
+
+## Step 6: Checks are a mode, off by default
+
+Porting gb-riscv32's compiler showed the ported passes running 4 to 11 times slower than the originals. Measured there
+(GBRV-011, Step 4), the strict proxies were about three quarters of that time. The user asked for a mode: checks and
+proxies on when wanted, off by default for speed. `tk.checks()` and `TK_CHECKS` now decide whether `strict()` wraps,
+whether analysis results are guarded, and whether a pass's analyses object is a proxy. A builder's op methods became real
+methods on a prototype layer, so a builder needs no proxy unless checks are on.
+
+### Prompt Context
+**User prompt (verbatim):** "ok, make a mode to enable checks / proxies (off by dfault for speed)", then "then continue. Don't forget to keep a diary"
+**Assistant interpretation:** A switch for the toolkit's runtime checks, off by default; then go on porting the compiler.
+**Inferred user intent:** Keep the toolkit's diagnostics for development without paying for them when compiling.
+**Commit (code):** see "Evidence" at the end of this step
+
+### What I did
+- `src/diag.js`:
+  - `checks(on)`. The flag starts from `globalThis.TK_CHECKS`, else `process.env.TK_CHECKS` (`1`, `true` or any value
+    but `0`, `false` or empty).
+  - `strict()` returns its target when the flag is off.
+- `src/ir.js`:
+  - `IR` has `opsProto` (one method per op, `function (...a) { return this._make(op, a) }`) under `builderProto` (the
+    fragments' methods), above `Builder.prototype`.
+  - `makeBuilder` returns the plain object when checks are off; on, its proxy only reports unknown names.
+  - `guard` returns the result unwrapped when checks are off.
+- `src/pass.js`: without checks, `analysesFor` returns an object with lazy getters, one per declared analysis.
+- `src/index.js`: `tk.checks`.
+- Tests:
+  - The assertions about check errors depend on `tk.checks()`. Off, they assert plain JavaScript: `b.ad` throws a
+    `TypeError`, `x.vlaue` is `undefined`, and an analysis not asked for is `undefined`.
+  - `npm test` runs the suite with checks off, then with `TK_CHECKS=1`.
+- `scripts/01-quickjs-check.mjs` runs every file with checks off and on (`globalThis.TK_CHECKS = true;` before the
+  bundle). Output files are named by basename, so files from outside `toolkit/test/` can be run.
+- `scripts/02-checks-cost.bench.mjs`: builds 20 functions of 500 values, then times a CSE pass and a dce on three
+  clones. It runs under node and, through 01, under QuickJS.
+- The design doc (§3, example 3, the design notes) and the README describe the mode.
+
+### Why
+- The checks never change a result; they only make a mistake throw early. A run that compiles for real does not need
+  them, and they cost a factor of several.
+
+### What worked
+- `node --test`: `pass 20, fail 0` with checks off and on.
+- QuickJS (01-quickjs-check), both modes: `passed 13, failed 0` and `passed 7, failed 0`.
+- `02-checks-cost.bench.mjs` under node, two runs each:
+  - `checks off: build 28 ms, cse 21 ms, dce 22 ms (3 clones); 13360 values, 9220 after cse+dce; f3(3) = 1055853440`
+  - `checks on : build 84 ms, cse 74 ms, dce 197 ms (3 clones); 13360 values, 9220 after cse+dce; f3(3) = 1055853440`
+  - `checks off: build 27 ms, cse 23 ms, dce 26 ms ...`
+  - `checks on : build 87 ms, cse 75 ms, dce 173 ms ...`
+- The same under QuickJS (host build of the P4's engine):
+  - `checks off: build 121 ms, cse 70 ms, dce 120 ms (3 clones); 13360 values, 9220 after cse+dce; f3(3) = 1055853440`
+  - `checks on : build 232 ms, cse 189 ms, dce 575 ms ...`
+  - `checks off: build 134 ms, cse 78 ms, dce 142 ms ...`
+  - `checks on : build 245 ms, cse 205 ms, dce 561 ms ...`
+
+### What didn't work
+- With checks off, three tests failed: 3 (misuse messages), 8 (the stale-analysis error) and "a pass reads only the
+  analyses it asked for". Each asserted a check's error, so they now depend on the mode.
+- The first benchmark run failed: `Cannot find module '.../irwb-143-toolkit/ttmp/toolkit/src/index.js'`. The script is
+  six directories below the root, not five.
+- Under QuickJS it then failed with `TypeError: not a function` at `test(...)`. It imported `test` as a default; the
+  shim, like the tests, uses `import { test } from 'node:test'`.
+
+### What I learned
+- Under QuickJS the checks cost less than under node (CSE 2.6 times against 3.4; dce 4.3 times against 7), but still
+  enough to matter on the P4. QuickJS on the host runs these passes only 3 to 5 times slower than node.
+
+### What was tricky to build
+- **The order of the builder's layers.** A fragment's `jump(edge)` must hide the op `jump`, and no op may hide `at`,
+  `id` or `loc`. Ops go on the lower layer, and only if `Builder.prototype` lacks the name. Fragments' methods go on the
+  upper layer.
+
+### What warrants a second pair of eyes
+- **An object keeps the mode it was made in.** `tk`, `tk.std` and `tk.frag` are made when the toolkit loads, so only
+  `TK_CHECKS` (environment or global) covers them; `tk.checks(true)` later does not.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- `toolkit/src/diag.js` (`checks`, `strict`), `toolkit/src/ir.js` (`opsProto`, `makeBuilder`, `guard`),
+  `toolkit/src/pass.js` (`analysesFor`). Run `npm test`, and
+  `QJS=... node ttmp/.../scripts/01-quickjs-check.mjs ttmp/.../scripts/02-checks-cost.bench.mjs`.
+
+### Technical details
+- N/A

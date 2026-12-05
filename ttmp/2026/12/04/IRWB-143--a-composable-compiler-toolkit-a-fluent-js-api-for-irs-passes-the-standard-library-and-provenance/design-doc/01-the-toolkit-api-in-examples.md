@@ -110,8 +110,20 @@ Only five kinds of change exist:
 Each records the current actor: the pass, the rule inside a pass, the lowering, or `build`. That record is the
 provenance; a pass writes nothing extra to get it.
 
-Every object the toolkit hands out is a proxy. A misspelled or missing member raises an error that names what exists
-and the closest match. A builder's methods are its IR's op names.
+A builder's methods are its IR's op names. With **checks** on, every object the toolkit hands out is a proxy: a
+misspelled or missing member raises an error that names what exists and the closest match. The same mode also guards
+analysis results against use after a change.
+
+Checks are off by default, because a proxy runs on every property read. Measured on gb-riscv32's compiler, the proxies
+took about three quarters of a ported gvn's time. They make no difference to what a pass computes.
+
+Turn checks on to write or debug passes, and in tests, in any of three ways:
+- `TK_CHECKS=1` in the environment;
+- `globalThis.TK_CHECKS = true` before the toolkit loads (both of these also cover `tk`, `tk.std` and `tk.frag`);
+- `tk.checks(true)` before the objects are made.
+
+An object keeps the mode it was made in. Validation that runs once per creation or definition does not depend on the
+mode: a value's args and attributes, op and attribute definitions, rule patterns, lowering cases.
 
 ## 4. The examples
 
@@ -174,7 +186,8 @@ const 14
 
 ### Example 3: misuse gets a precise message
 
-Each call below throws the message shown.
+Each call below throws the message shown. The two misspelled members (`b.ad`, `x.vlaue`) give these messages with
+checks on. With checks off, `b.ad(x, x)` is a plain `TypeError` (not a function), and `x.vlaue` is `undefined`.
 
 ```js
 b.ad(x, x)        // arith has no op 'ad': did you mean 'add'? (ops: const, add, mul)
@@ -708,8 +721,9 @@ build.runs('opt');                  // 2
   preserved analyses has to be maintained.
 - **Rule sets are values, and drivers are separate.** The greedy driver exists. An equality-saturation driver can take
   the same sets (example 12).
-- **Proxies for diagnostics.** Every object the toolkit returns rejects unknown members with a message that lists what
-  exists. Each error is raised where the mistake is made:
+- **Proxies for diagnostics, when asked for.** With checks on (§3), every object the toolkit returns rejects unknown
+  members with a message that lists what exists. They are off by default for speed. The other errors are raised where
+  the mistake is made, in both modes:
   - a bad pattern, when the rule is defined;
   - a bad attribute, when the value is built;
   - a missing lowering case, when lowering reaches it.

@@ -111,14 +111,21 @@ test('verifySSA names what is wrong', () => {
 test('a pass reads only the analyses it asked for', () => {
   const mod = Mini.module();
   sum(mod);
-  const p = tk.pass('p').run((f, { loops }) => loops);
-  assert.throws(() => mod.apply(p), {
-    message: "pass p did not ask for 'loops': add it to .needs({ … }) (it needs: nothing)",
-  });
+  const p = tk.pass('p').run((f, { loops }) => assert.equal(loops, undefined));
   const q = tk
     .pass('q')
     .needs({ loops: tk.std.loops })
-    .run((f, { lops }) => lops);
+    .run((f, { lops, loops }) => {
+      assert.equal(lops, undefined);
+      assert.equal(loops, f.get(tk.std.loops)); // computed when read
+    });
+  if (!tk.checks()) {
+    mod.apply(p).apply(q); // without checks, an analysis not asked for is undefined
+    return;
+  }
+  assert.throws(() => mod.apply(p), {
+    message: "pass p did not ask for 'loops': add it to .needs({ … }) (it needs: nothing)",
+  });
   assert.throws(() => mod.apply(q), {
     message:
       "pass q did not ask for 'lops': did you mean 'loops'?: add it to .needs({ … }) (it needs: loops)",
