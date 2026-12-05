@@ -1,0 +1,8 @@
+
+gate default: mutants, killed, survived-wrong, equivalent, kill rate lower..upper
+swap                   7     7    0    0 100.0% 100.0%
+f32                   53    41    0    0  77.4%  77.4%
+TOTAL                 60    48    0    0  80.0%  80.0%
+
+gate time (ms): {"default":6612.7}
+total 40015 ms

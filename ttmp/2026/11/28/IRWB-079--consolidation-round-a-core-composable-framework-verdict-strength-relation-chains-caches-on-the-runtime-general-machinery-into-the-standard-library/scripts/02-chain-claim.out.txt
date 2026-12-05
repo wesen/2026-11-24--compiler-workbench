@@ -1,0 +1,36 @@
+origin b9c0b911 current (after inline) a5ab646c
+optimizeTix steps: [{"pass":"split-sum","accepted":true,"changed":true}]
+optimizeTix result keys: [ 'program', 'steps' ] | program keys: [ 'origin', 'current' ]
+
+split-sum result keys: [
+  'pass',           'before',
+  'relation',       'changed',
+  'artifact',       'changes',
+  'correspondence', 'edits',
+  'preserved',      'contract',
+  'report',         'obligations'
+]
+split-sum relation: tolerance | obligations: [ 'ensures:tix.meaning-gate' ]
+split-sum evidence: {"method":"sampled","invariant":"tensor.meaning.tolerance","total":30,"agree":30,"inconclusive":0}
+split-sum assuranceOf(evidence): checked-sampled
+
+lower-cuda result keys: [
+  'pass',
+  'before',
+  'relation',
+  'changed',
+  'artifact',
+  'correspondence',
+  'edits',
+  'preserved',
+  'report',
+  'obligations',
+  'pending'
+]
+lower-cuda relation: exact | pending: the unit only; tensor.cuda-meaning runs on the GPU in checkLowering
+lower-cuda obligations: [{"phase":"ensures","id":"tensor.lower-cuda","evidence":{"pending":"the unit only; tensor.cuda-meaning runs on the GPU in checkLowering"},"status":"pending"}]
+
+composeCorrespondence(split, lower): ok, 8 entries, a5ab646c -> ee9c71d3
+split result mentions the origin revision outside `before`: false
+lowering result mentions the origin revision: false
+framework/passes exports with "compose" or "chain" in the name: []

@@ -1,8 +1,15 @@
 // IRWB-030-E: staged terms and the fusion gate, checked on the GB10. Needs the GPU machine (tools/cuda-remote.mjs).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { seededRandom } from '../../dist/framework/contracts/index.js';
-import { checkLowering, compileTix, cudaSource, runTix, runTixCuda } from '../../dist/tensor/index.js';
+import { seededRandom } from '../../dist/framework/index.js';
+import {
+  checkLowering,
+  compileTix,
+  cudaSource,
+  lowerTixCuda,
+  runTix,
+  runTixCuda,
+} from '../../dist/tensor/index.js';
 import { checkCudaLowering, cudaArtifact } from '../../dist/tensor/cuda-contract.js';
 import { runCudaBatch } from '../../dist/tensor/cuda-runtime.js';
 import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';
@@ -71,6 +78,8 @@ test('GB10: staged terms are exact on both sides of the gate', async () => {
 test('GB10: the gate picks a side by shape, and both give the interpreter words; long rows keep terms in scratch', async () => {
   const random = seededRandom(31);
   const source = cudaSource(features, 'inside');
+  // IRWB-111: the batch takes the program's manifest; there is no table from a source text to one
+  const { kernels } = lowerTixCuda(features, 'inside').artifact.value;
   const fn = features.current.value.functions.find(f => f.name === 'inside');
   // [3, 200]: rows of 96 or more, fused; [3000, 3]: more than 1,024 rows shorter than 96, run statement by
   // statement; [2, 30000]: x, the terms and two scalars are 240 008 bytes per block, above the 99 KiB opt-in
@@ -84,7 +93,7 @@ test('GB10: the gate picks a side by shape, and both give the interpreter words;
     const expected = words(runTix(features, 'inside', { x }));
     assert.deepEqual(words(await runTixCuda(features, 'inside', { x })), expected, 'rule ' + shape);
     for (const gate of ['fused', 'unfused']) {
-      const [forced] = await runCudaBatch(source, fn, [{ x }], { gate });
+      const [forced] = await runCudaBatch(source, fn, [{ x }], { gate, kernels });
       assert.deepEqual(words(forced), expected, `${gate} ${shape}`);
     }
   }

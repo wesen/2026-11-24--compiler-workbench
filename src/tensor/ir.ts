@@ -1,6 +1,15 @@
-import { defineIR } from '../framework/contracts/index.js';
-import { defineAdapter, type IREntity, type IRRelation } from '../framework/ir/index.js';
-import { plain, visit, type Affine, type Axis, type Expr, type Fn, type Module } from './model.js';
+import { defineAdapter, defineIR, type IREntity, type IRRelation } from '../framework/index.js';
+import {
+  extentWidth,
+  plain,
+  visit,
+  type Affine,
+  type Axis,
+  type Expr,
+  type Extent,
+  type Fn,
+  type Module,
+} from './model.js';
 
 function requireIR(condition: unknown, reason: string): asserts condition {
   if (!condition) throw Error(reason);
@@ -26,6 +35,7 @@ function validateFn(fn: Fn) {
     tensors.set(t.name, t.shape);
   };
   fn.params.forEach(declare);
+  const extents = new Map<string, Extent>();
   function bind(axes: Axis[], outer: Set<string>) {
     const scope = new Set(outer);
     requireIR(axes.length, 'Missing axes');
@@ -39,6 +49,14 @@ function validateFn(fn: Fn) {
           (e.kind === 'tail' && scope.has(e.block)),
         'Invalid reduction bound',
       );
+      // IRWB-074: a split width is a positive integer, and a tail splits by its block's width
+      if (e.kind !== 'dim' && e.width !== undefined)
+        requireIR(Number.isInteger(e.width) && e.width > 0, 'Invalid split width');
+      if (e.kind === 'tail') {
+        const block = extents.get(e.block)!;
+        requireIR(block.kind === 'blocks' && extentWidth(block) === extentWidth(e), 'Invalid split width');
+      }
+      extents.set(a.id, e);
       scope.add(a.id);
     }
     return scope;
@@ -58,13 +76,24 @@ function validateFn(fn: Fn) {
       case 'op':
         requireIR(
           (['neg', 'exp', 'log', 'tanh', 'sqrt'].includes(e.op) && e.args.length === 1) ||
-            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2),
+            (['+', '-', '*', '/', 'min', 'max'].includes(e.op) && e.args.length === 2) ||
+            (e.op === 'fma' && e.args.length === 3),
           'Invalid operation',
         );
         e.args.forEach(x => expr(x, scope));
         break;
       case 'reduce':
         requireIR(e.op === 'sum' || e.op === 'max', 'Invalid reduction');
+        // IRWB-078-A: a fused accumulation is a sum of a product
+        if (e.fused !== undefined)
+          requireIR(
+            e.fused === true &&
+              e.op === 'sum' &&
+              e.body.kind === 'op' &&
+              e.body.op === '*' &&
+              e.body.args.length === 2,
+            'Invalid fused reduction',
+          );
         expr(e.body, bind(e.axes, scope));
         break;
       default:

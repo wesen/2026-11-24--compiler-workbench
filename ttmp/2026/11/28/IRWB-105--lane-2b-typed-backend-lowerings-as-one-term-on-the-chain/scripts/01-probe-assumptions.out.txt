@@ -1,0 +1,8 @@
+(a) stepwise accepted: premises 3, ranges 2
+    obligations rv32.select, rv32.equations, rv32.decodes, typed.lower-rv32
+(a) fused accepted: premises 3, ranges 2
+    obligations rv32.select, rv32.equations, rv32.decodes, typed.lower-rv32
+(b) rejected refused {"phase":"ensures","id":"rv32.select"} method contract
+    failing parts rv32.mach-agrees
+    candidate mach:regalloc_lab:selected stage selected; chain 0
+    error.evidence {"cause":"ContractError: rv32.mach-agrees: 39/120 sampled cases disagree"}

@@ -1,0 +1,9974 @@
+{
+ "variant": "speed+egraph",
+ "passes": [
+  "inline",
+  "inline",
+  "cfg",
+  "thread",
+  "fold",
+  "simplify",
+  "eqsat",
+  "constprop",
+  "copies",
+  "fold",
+  "simplify",
+  "eqsat",
+  "dce",
+  "cfg",
+  "licm",
+  "lvn",
+  "strength",
+  "thread",
+  "guards",
+  "bce",
+  "subst-mem",
+  "subst-mem",
+  "dce",
+  "cfg",
+  "subst-mem",
+  "identities",
+  "eqsat",
+  "rotate",
+  "cfg"
+ ],
+ "params": {
+  "maxNodes": 100,
+  "rules": "all"
+ },
+ "projects": {
+  "chess-search": {
+   "rejected": [],
+   "checks": [
+    "80/80",
+    "80/80",
+    "80/80"
+   ],
+   "edits": [
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.34",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.41",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.81",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.20",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.28",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCompleteNode.25",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPrepareNode.15",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPrepareNode.34",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.155",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.176",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.37",
+     "rules": [
+      "fold/fold-sub"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.168",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.172",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.198",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.202",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.206",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearch.232",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSquare.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessDense.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMove.5",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMove.9",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMove.2",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessFrom.4",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessTo.4",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnStep.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessRay.1",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessRay.5",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.91",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.16",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.28",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.160",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAttacked.164",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.315",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.319",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.279",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.53",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.292",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.110",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.124",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.303",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.160",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessMake.249",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.119",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.123",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.19",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.33",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessUnmake.82",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAdd.18",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAdd.22",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessAdd.14",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.56",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.60",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.62",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.13",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.70",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.74",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.76",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.97",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.148",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.152",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.154",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.43",
+     "rules": [
+      "simplify/not-le"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.74",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.131",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.29",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.181",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.185",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.187",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.156",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.195",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.199",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.201",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.362",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.395",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.125",
+     "rules": [
+      "simplify/not-le"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.159",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.20",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.178",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.182",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.420",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.424",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.426",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.434",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.270",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.460",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.466",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.487",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.5",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.38",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.131",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.198",
+     "rules": [
+      "simplify/not-le"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.245",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.66",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.264",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.268",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.324",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.353",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.371",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.430",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessLegalMoves.5",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.13",
+     "rules": [
+      "simplify/not-ge"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.14",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.15",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.117",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.87",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPerft.96",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCenter.3",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCenter.11",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.6",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.110",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.189",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.197",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.69",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.205",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.213",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.221",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.229",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.100",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessEvaluate.107",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCapture.65",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCapture.69",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCapture.73",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCapture.36",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPriority.121",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPriority.26",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessTacticalMoves.3",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessOrder.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessOrder.113",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessOrder.96",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessFirstLegal.2",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessFrame.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessList.0",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStartSearch.32",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStartSearch.36",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStartSearch.49",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStartSearch.84",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStopSearch.1",
+     "rules": [
+      "simplify/not-gt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessStopSearch.18",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCompleteNode.44",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCompleteNode.48",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCompleteNode.60",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.157",
+     "rules": [
+      "simplify/not-gt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.311",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.191",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.204",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.226",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.253",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPrepareNode.414",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.134",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.317",
+     "rules": [
+      "simplify/not-gt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.324",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.357",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.370",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.408",
+     "rules": [
+      "simplify/not-lt"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.445",
+     "rules": [
+      "simplify/pow2-mul"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.285",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessSearchStep.311",
+     "rules": [
+      "simplify/mul-pow2"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.5",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-mul",
+      "fold/fold-shl",
+      "algebra/mul-add-dist",
+      "algebra/shl-add-dist",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.9",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.12",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.1",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.5",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.9",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.12",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.128",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.132",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.136",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.139",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.164",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-mul",
+      "fold/fold-shl",
+      "algebra/mul-add-dist",
+      "algebra/shl-add-dist",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.168",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.171",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPawnMoves.17",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessCastle.0",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.101",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.182",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-mul",
+      "fold/fold-shl",
+      "algebra/mul-add-dist",
+      "algebra/shl-add-dist",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.186",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.189",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.194",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.198",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.202",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.205",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.242",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.160",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.268",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-mul",
+      "fold/fold-shl",
+      "algebra/mul-add-dist",
+      "algebra/shl-add-dist",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.272",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.275",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.280",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.284",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.288",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.291",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-mul",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.335",
+     "rules": [
+      "fold/fold-mul",
+      "algebra/mul-assoc",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessEvaluate.69",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc-left",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc-left",
+      "algebra/mul-comm",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessEvaluate.107",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/mul-add-dist",
+      "algebra/mul-assoc-left",
+      "algebra/mul-comm",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessOrder.14",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessOrder.41",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPrepareNode.266",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPrepareNode.291",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessSearchStep.458",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessSearchStep.483",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "simplify/one-mul",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.168",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.172",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.176",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.181",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.184",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.198",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.211",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.214",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.157",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearch.160",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSide.1",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSide.5",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.62",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.64",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.26",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.67",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.69",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.36",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.72",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.74",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.46",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.77",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.79",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessRookRight.56",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.272",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.275",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.15",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.19",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.88",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.92",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.147",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.151",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.153",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.157",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.166",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.170",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.175",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.179",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.180",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.181",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.196",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.200",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.203",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.209",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.210",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.214",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.215",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.216",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.224",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessMake.228",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.112",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.115",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.75",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessUnmake.79",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnAdd.52",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnAdd.62",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.144",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.154",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.36",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPawnMoves.40",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.6",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.10",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.177",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.187",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.191",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCastle.201",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.391",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.395",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.119",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.122",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.416",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.426",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.248",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.251",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.456",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.460",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.483",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPieceMoves.487",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.31",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.34",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.183",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.192",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.195",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.320",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.324",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.341",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.344",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.422",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPseudoMoves.488",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessLegal.10",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessLegal.13",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessLegalMoves.42",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessLegalMoves.45",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPerft.7",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPerft.11",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.85",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.89",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.91",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.95",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.184",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessEvaluate.187",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.13",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.17",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.58",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCapture.61",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessFirstLegal.33",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessFirstLegal.36",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.32",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.36",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.40",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.67",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.70",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessStartSearch.84",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCompleteNode.44",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessCompleteNode.60",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPrepareNode.2",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPrepareNode.174",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessPrepareNode.177",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.142",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.340",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.343",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.290",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.293",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.124",
+     "rules": []
+    },
+    {
+     "pass": "constprop",
+     "stmt": "s:chessSearchStep.127",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.14",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.15",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.16",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.16",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.17",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.17",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.18",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.20",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.21",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.21",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.23",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.28",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.29",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.178",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.181",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.184",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.186",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.189",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.190",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.193",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.32",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.34",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.41",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.47",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.202",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.51",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.54",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.55",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.59",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.60",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.63",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.64",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.65",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.68",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.69",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.70",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.74",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.75",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.76",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.80",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.81",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.85",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.88",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.89",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.92",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.206",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.97",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.100",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.101",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.102",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.106",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.107",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.208",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.211",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.214",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.218",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.115",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.220",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.221",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.223",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.224",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.227",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.117",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.118",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.122",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.123",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.126",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.128",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.130",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.131",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.135",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.136",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.139",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.140",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.141",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.144",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.145",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.146",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.149",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.152",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.153",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.156",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.162",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearch.163",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMove.5",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMove.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.14",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.15",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.20",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.1",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessIsPiece.7",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.91",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.189",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.190",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.195",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.98",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.100",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.4",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.203",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.204",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.209",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.114",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.116",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.121",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.8",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.234",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.127",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.128",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.131",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.132",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.135",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.136",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.139",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.217",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.218",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.223",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.146",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.148",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.153",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.159",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.160",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.163",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.164",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.168",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.171",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.175",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.176",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.181",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.34",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.40",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.242",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.244",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAttacked.82",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRemoveRight.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.61",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.64",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.26",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.29",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.66",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.69",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.71",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.74",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.46",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.49",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.76",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.56",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessRookRight.59",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.313",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.1",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.317",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.272",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.275",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.6",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.7",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.11",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.21",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.26",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.277",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.279",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.42",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.46",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.94",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.99",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.100",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.321",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.322",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.324",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.286",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.289",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.326",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.329",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.296",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.299",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.104",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.118",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.111",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.119",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.124",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.125",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.137",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.301",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.303",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.160",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.170",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.201",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.228",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.229",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.230",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.234",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.235",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.237",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.241",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.307",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.247",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.309",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.311",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.249",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.252",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.253",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessMake.257",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.117",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.1",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.121",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.112",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.115",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.14",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.20",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.28",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.34",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.46",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.51",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.52",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessUnmake.56",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAdd.16",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAdd.18",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAdd.20",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAdd.22",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessAdd.14",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.28",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.51",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.54",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.56",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.58",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.60",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.32",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.33",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.42",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.43",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.64",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.65",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.66",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.68",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.70",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.72",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.74",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.76",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.47",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnAdd.48",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.97",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.101",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.102",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.107",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.5",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.6",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.10",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.14",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.15",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.115",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.117",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.120",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.121",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.142",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.146",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.148",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.150",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.152",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.125",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.126",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.130",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.131",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.136",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.47",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.51",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.69",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.82",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPawnMoves.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.128",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.133",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.138",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.142",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.147",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.148",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.175",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.179",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.181",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.183",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.185",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.152",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.153",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.158",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.168",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.189",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.193",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.195",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.197",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.199",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.172",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCastle.173",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.85",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.360",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.362",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.88",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.366",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.367",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.372",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.90",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.91",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.95",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.98",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.99",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.101",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.102",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.104",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.378",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.379",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.380",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.381",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.382",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.385",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.386",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.389",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.393",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.394",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.397",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.398",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.119",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.122",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.402",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.403",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.408",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.129",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.131",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.135",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.137",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.153",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.154",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.159",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.162",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.165",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.503",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.168",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.177",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.178",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.181",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.182",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.185",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.186",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.189",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.193",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.194",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.197",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.198",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.201",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.202",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.205",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.209",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.210",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.215",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.33",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.37",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.507",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.228",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.229",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.414",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.415",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.418",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.420",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.422",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.424",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.233",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.234",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.242",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.243",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.244",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.248",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.251",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.252",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.431",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.436",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.261",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.264",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.266",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.269",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.270",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.441",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.273",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.274",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.279",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.282",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.283",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.288",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.291",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.292",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.297",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.300",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.443",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.444",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.445",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.446",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.447",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.450",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.451",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.454",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.458",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.459",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.462",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.463",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.468",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.312",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.313",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.318",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.321",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.322",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.327",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.330",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.331",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.336",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.339",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.340",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.345",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.348",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.470",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.471",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.473",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.474",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.477",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.478",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.481",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.485",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.486",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.489",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPieceMoves.490",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.34",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.38",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.8",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.15",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.43",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.46",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.47",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.122",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.123",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.124",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.125",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.128",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.129",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.131",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.134",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.137",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.138",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.143",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.149",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.150",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.154",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.157",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.158",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.160",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.161",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.163",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.164",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.169",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.172",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.173",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.174",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.175",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.176",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.179",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.180",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.183",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.184",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.185",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.192",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.195",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.203",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.204",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.209",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.215",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.217",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.221",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.223",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.239",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.240",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.245",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.248",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.251",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.510",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.254",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.63",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.263",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.264",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.267",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.268",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.271",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.272",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.275",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.279",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.280",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.283",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.284",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.287",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.288",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.291",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.75",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.295",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.296",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.301",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.78",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.82",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.85",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.514",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.307",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.308",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.310",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.314",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.315",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.318",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.319",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.322",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.323",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.326",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.327",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.329",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.330",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.332",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.335",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.336",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.337",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.341",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.344",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.345",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.349",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.355",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.362",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.365",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.367",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.370",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.371",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.375",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.378",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.379",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.384",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.387",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.388",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.393",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.396",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.397",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.402",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.405",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.411",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.412",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.413",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.414",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.415",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.418",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.419",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.422",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.423",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.424",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.432",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.435",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.436",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.441",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.444",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.445",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.450",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.453",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.454",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.459",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.462",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.463",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.468",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.471",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.477",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.478",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.480",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.481",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.484",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.485",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.488",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.489",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPseudoMoves.490",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.10",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.16",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.18",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.22",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegal.4",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.5",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.42",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.33",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.47",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.48",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.51",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.54",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.35",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessLegalMoves.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.18",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.22",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.112",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.117",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.24",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.26",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.120",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.121",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.124",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.125",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.127",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.128",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.132",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.30",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.44",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPerft.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.114",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.118",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.122",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.126",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.130",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.197",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.29",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.32",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.35",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.43",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.50",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.145",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.149",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.153",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.157",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.161",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.184",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessEvaluate.187",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.63",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.1",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.2",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.7",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.17",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.67",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.20",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.24",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.71",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.30",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.58",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCapture.61",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessTactical.10",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.8",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.119",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.18",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.43",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.67",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.26",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.91",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.93",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.97",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.101",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.109",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPriority.113",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessTacticalMoves.37",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessTacticalMoves.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessTacticalMoves.32",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessTacticalMoves.11",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.71",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.75",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.105",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.107",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.80",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.109",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.111",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.89",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.90",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.117",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.141",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.96",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.97",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.165",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.171",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.175",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.179",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.183",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.187",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessOrder.62",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.30",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.33",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.36",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.24",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.38",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.41",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.42",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.26",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessFirstLegal.10",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessInitNode.1",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessInitNode.5",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.44",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.49",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.52",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.53",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.56",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.57",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.67",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.70",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.75",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.76",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessStartSearch.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCompleteNode.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCompleteNode.52",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCompleteNode.53",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCompleteNode.56",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessCompleteNode.39",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.157",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.158",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.161",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.161",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.309",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.164",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.313",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.169",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.174",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.177",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.182",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.183",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.186",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.9",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.191",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.12",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.27",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.195",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.198",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.199",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.204",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.207",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.208",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.211",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.212",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.33",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.452",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.53",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.61",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.65",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.220",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.221",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.226",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.87",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.229",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.230",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.233",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.317",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.320",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.322",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.327",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.235",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.236",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.237",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.241",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.247",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.253",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.256",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.257",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.260",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.332",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.334",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.336",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.340",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.342",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.344",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.347",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.348",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.356",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.358",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.361",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.362",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.365",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.390",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.414",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.415",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.416",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.418",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.422",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.426",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.430",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.434",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.438",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.266",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.267",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.272",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.275",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.276",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.277",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.278",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.281",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.282",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.283",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.286",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.287",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.288",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.291",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.292",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.293",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.296",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.301",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.302",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.303",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.306",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.306",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.106",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessPrepareNode.130",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.134",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.3",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.4",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.8",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.138",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.140",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.313",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.314",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.317",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.318",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.321",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.321",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.322",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.327",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.330",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.331",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.335",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.145",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.145",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.146",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.337",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.340",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.343",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.345",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.348",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.349",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.352",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.149",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.357",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.152",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.157",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.158",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.161",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.162",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.163",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.167",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.361",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.171",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.174",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.176",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.180",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.183",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.185",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.504",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.193",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.194",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.195",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.199",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.201",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.205",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.207",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.208",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.211",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.212",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.213",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.216",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.217",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.363",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.364",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.365",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.370",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.225",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.373",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.374",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.377",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.378",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.381",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.385",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.390",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.391",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.392",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.396",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.232",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.236",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.401",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.402",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.408",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.411",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.412",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.415",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.416",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.418",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.420",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.424",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.426",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.428",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.429",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.437",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.439",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.442",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.444",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.445",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.446",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.447",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.458",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.459",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.464",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.467",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.468",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.469",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.470",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.473",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.474",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.475",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.478",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.479",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.480",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.483",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.484",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.485",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.488",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.493",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.494",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.495",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.498",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.498",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.241",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.242",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.245",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.246",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.247",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.250",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.251",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.252",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.255",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.256",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.257",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.260",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.262",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.266",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.267",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.270",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.271",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.272",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.275",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.276",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.277",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.280",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.13",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.19",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.25",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.31",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.45",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.285",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.61",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.67",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.290",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.293",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.297",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.77",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.300",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.302",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.303",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.306",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.79",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.80",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.84",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.93",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.94",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.98",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.104",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.110",
+     "rules": []
+    },
+    {
+     "pass": "copies",
+     "stmt": "s:chessSearchStep.118",
+     "rules": []
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.168",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.172",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.176",
+     "rules": [
+      "fold/fold-mul",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.184",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.198",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearch.214",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSide.5",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.275",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.19",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.92",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.151",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.157",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.170",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.179",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.200",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.209",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.214",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessMake.228",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessUnmake.115",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessUnmake.79",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPawnAdd.62",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPawnMoves.154",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPawnMoves.40",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCastle.10",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCastle.187",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCastle.201",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.395",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.122",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.426",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.251",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.460",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPieceMoves.487",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPseudoMoves.34",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPseudoMoves.195",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPseudoMoves.324",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPseudoMoves.344",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessLegal.13",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessLegalMoves.45",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPerft.11",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessEvaluate.89",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessEvaluate.95",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessEvaluate.187",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCapture.17",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCapture.61",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessFirstLegal.36",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.32",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.36",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.40",
+     "rules": [
+      "fold/fold-mul",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.70",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessStartSearch.84",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCompleteNode.44",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessCompleteNode.60",
+     "rules": [
+      "fold/fold-shl",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessPrepareNode.177",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.343",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "fold",
+     "stmt": "s:chessSearchStep.293",
+     "rules": [
+      "fold/fold-shl"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessRookRight.64",
+     "rules": [
+      "simplify/div-one"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnAdd.62",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPawnMoves.154",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.187",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessCastle.201",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.395",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.426",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.460",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPieceMoves.487",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "simplify",
+     "stmt": "s:chessPseudoMoves.324",
+     "rules": [
+      "simplify/zero-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.9",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessRay.12",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.5",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.9",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessKnight.12",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.132",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.136",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.139",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.168",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessAttacked.171",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.186",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.189",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.198",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.202",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPieceMoves.205",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.272",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.275",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.284",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.288",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPseudoMoves.291",
+     "rules": [
+      "algebra/add-assoc-left",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessAttacked.143",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPawnMoves.43",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPawnMoves.74",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.125",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.159",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.61",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.56",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPieceMoves.23",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPseudoMoves.198",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPseudoMoves.245",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPseudoMoves.109",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPseudoMoves.104",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPseudoMoves.70",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.36",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.57",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessOrder.197",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPrepareNode.287",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPrepareNode.302",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessPrepareNode.460",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessSearchStep.479",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessSearchStep.494",
+     "rules": []
+    },
+    {
+     "pass": "licm",
+     "stmt": "s:chessSearchStep.512",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessOnBoard.6",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessIsPiece.20",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.195",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.209",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.223",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.181",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.42",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessAttacked.43",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessMake.12",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessMake.324",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessMake.141",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessUnmake.12",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.107",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.136",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.53",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPawnMoves.58",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.372",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.408",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.137",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.142",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.215",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.41",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPieceMoves.42",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.38",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.15",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.46",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.47",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.143",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.161",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.209",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.223",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.228",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.301",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.89",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.91",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.349",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.355",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.375",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPseudoMoves.432",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.110",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.15",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.16",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.20",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.136",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.167",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.168",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.174",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessEvaluate.175",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessCapture.24",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPriority.43",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessTacticalMoves.39",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessOrder.107",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessOrder.111",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessOrder.113",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessOrder.117",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPrepareNode.322",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPrepareNode.344",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPrepareNode.358",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessPrepareNode.365",
+     "rules": []
+    },
+    {
+     "pass": "strength",
+     "stmt": "s:chessSearchStep.442",
+     "rules": []
+    },
+    {
+     "pass": "guards",
+     "stmt": "s:chessPieceMoves.424",
+     "rules": []
+    },
+    {
+     "pass": "guards",
+     "stmt": "s:chessCapture.30",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.23",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.41",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.96",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.112",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.131",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.232",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessOnBoard.11",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessIsPiece.26",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.2",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.229",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.231",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.234",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.235",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.237",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.239",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessRookRight.64",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessRookRight.69",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessRookRight.74",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessRookRight.79",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.331",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.334",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.42",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.324",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.329",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.160",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.340",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.249",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessUnmake.5",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAdd.6",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnAdd.32",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnAdd.47",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.156",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.18",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.159",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.125",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.160",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.162",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.164",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.1",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.133",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.206",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.208",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.210",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.211",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.152",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.158",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.214",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.216",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.218",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.220",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.221",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.172",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.362",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.492",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.102",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.495",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.397",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.496",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.498",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.500",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.504",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.426",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.509",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.511",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.243",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.436",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.515",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.517",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.519",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.520",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.462",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.468",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.523",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.525",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.527",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.529",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.530",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.489",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.497",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.131",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.499",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.161",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.502",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.187",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.503",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.505",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.507",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.511",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.326",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.516",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.518",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.336",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.355",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.522",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.524",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.526",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.527",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.426",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.432",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.530",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.532",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.534",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.536",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.537",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.492",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessLegal.1",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessLegal.6",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessLegalMoves.32",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessLegalMoves.13",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.189",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.237",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.205",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.221",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.98",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessEvaluate.107",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCapture.76",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCapture.36",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPriority.123",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessTacticalMoves.39",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessOrder.193",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessOrder.115",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessOrder.196",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessFirstLegal.23",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessFirstLegal.10",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessStartSearch.10",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessStartSearch.28",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessStopSearch.18",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessStopSearch.22",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCompleteNode.2",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCompleteNode.48",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCompleteNode.67",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCompleteNode.25",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCompleteNode.64",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.311",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.315",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.450",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.454",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.322",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.455",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.458",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.324",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.333",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.502",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.171",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.506",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.507",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.510",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.55",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.74",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.94",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.311",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.27",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.324",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessMake.337",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnAdd.7",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnAdd.15",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.30",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.203",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.69",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessCastle.121",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.114",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.233",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.512",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.307",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.355",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.98",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.519",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessTacticalMoves.29",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessStopSearch.4",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.163",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.324",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.326",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearch.27",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessIsPiece.28",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.246",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.249",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.250",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.252",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.255",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.256",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.258",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessAttacked.260",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.170",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPawnMoves.172",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.536",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.538",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.540",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.542",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPieceMoves.50",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.543",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.545",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.547",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPseudoMoves.549",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessTacticalMoves.42",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessPrepareNode.463",
+     "rules": []
+    },
+    {
+     "pass": "subst-mem",
+     "stmt": "s:chessSearchStep.515",
+     "rules": []
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessOnBoard.6",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessIsPiece.28",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessAttacked.246",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessAttacked.250",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessAttacked.252",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessAttacked.256",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPawnMoves.170",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPawnMoves.172",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPieceMoves.536",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPieceMoves.538",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPieceMoves.540",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPseudoMoves.38",
+     "rules": [
+      "identities/shl-shr3-mask"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPseudoMoves.543",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPseudoMoves.545",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessPseudoMoves.547",
+     "rules": [
+      "identities/lt-and15-8"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessEvaluate.110",
+     "rules": [
+      "identities/shl-shr3-mask"
+     ]
+    },
+    {
+     "pass": "identities",
+     "stmt": "s:chessOrder.115",
+     "rules": [
+      "identities/shl-shr3-mask"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessSearch.232",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessMake.249",
+     "rules": [
+      "algebra/add-as-sub",
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "algebra/sub-as-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessStopSearch.4",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessCompleteNode.2",
+     "rules": [
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessPrepareNode.163",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessSearchStep.326",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add"
+     ]
+    },
+    {
+     "pass": "eqsat",
+     "stmt": "s:chessSearchStep.311",
+     "rules": [
+      "algebra/add-assoc",
+      "algebra/add-comm",
+      "fold/fold-add",
+      "fold/fold-shl",
+      "algebra/shl-add-dist"
+     ]
+    }
+   ],
+   "ms": 121052,
+   "eqsatApplyMs": 12004,
+   "stats": {
+    "regions": 4338,
+    "rewritten": 69,
+    "saturated": 4313,
+    "hitNodes": 25,
+    "hitIterations": 0,
+    "nodes": 27879,
+    "ms": 1635,
+    "predicted": [
+     {
+      "stmt": "s:chessRay.5",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessRay.9",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessRay.12",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.1",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.5",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.9",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessKnight.12",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessAttacked.128",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.132",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessAttacked.136",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessAttacked.139",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessAttacked.164",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.168",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessAttacked.171",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPawnMoves.17",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessCastle.0",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.101",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.182",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.186",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPieceMoves.189",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPieceMoves.194",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.198",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPieceMoves.202",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPieceMoves.205",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPieceMoves.242",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.160",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.268",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.272",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPseudoMoves.275",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPseudoMoves.280",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.284",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPseudoMoves.288",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPseudoMoves.291",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessPseudoMoves.335",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessEvaluate.69",
+      "before": 5,
+      "after": 4
+     },
+     {
+      "stmt": "s:chessEvaluate.107",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessOrder.14",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessOrder.41",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessPrepareNode.266",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessPrepareNode.291",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessSearchStep.458",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessSearchStep.483",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessRay.9",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessRay.12",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.5",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.9",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessKnight.12",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.132",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.136",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.139",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.168",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessAttacked.171",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.186",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.189",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.198",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.202",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPieceMoves.205",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.272",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.275",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.284",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.288",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessPseudoMoves.291",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessSearch.232",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessMake.249",
+      "before": 4,
+      "after": 3
+     },
+     {
+      "stmt": "s:chessStopSearch.4",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessCompleteNode.2",
+      "before": 2,
+      "after": 1
+     },
+     {
+      "stmt": "s:chessPrepareNode.163",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessSearchStep.326",
+      "before": 3,
+      "after": 2
+     },
+     {
+      "stmt": "s:chessSearchStep.311",
+      "before": 3,
+      "after": 2
+     }
+    ]
+   },
+   "instructions": 274876,
+   "heldout": 547189,
+   "limited": 0,
+   "bytes": 22952
+  }
+ }
+}

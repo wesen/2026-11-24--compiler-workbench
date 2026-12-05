@@ -10,48 +10,16 @@ function registry(){
   register('constant','transform',(_c,_v,args)=>args);
   register('add','transform',(_c,v,args)=>v+args.n);
   register('stats','analysis',(_c,v)=>({sum:Array.isArray(v)?v.reduce((a,b)=>a+b,0):v}));
-  register('positive','predicate',(_c,v)=>v>0);
   register('valid','invariant',(_c,v)=>({ok:v>=0,reason:'Expected a nonnegative value',evidence:{value:v}}));
-  register('items','selector',(_c,v)=>v.items);
   register('metrics','metrics',(_c,v)=>v.metrics);
   register('reject','transform',c=>c.reject('unsupported','Expected unsupported input',{domain:'test'}));
   register('crash','transform',()=>{throw new Error('Implementation bug');});
+  register('values','transform',(_c,v)=>v.candidates.map(c=>c.value));
   return r;
 }
 const plan=(...steps)=>S.plan('test',S.sequence('root',...steps));
 const run=(p,input=null,r=registry(),options={})=>S.execute(p,r,input,options);
 const errors=p=>S.validate(p).issues.map(i=>i.code);
-
-test('all 13 node kinds execute in a nested serializable plan with bindings and observations',async()=>{
-  const p=plan(
-    S.apply('seed',A('constant'),{args:[1,2,3],bind:'seed'}),
-    S.require('analyse',A('stats'),'stats'),
-    S.checkpoint('observe','sum',S.binding('stats',['sum'])),
-    S.apply('sum',A('constant'),{args:S.binding('stats',['sum'])}),
-    S.conditional('branch',A('positive'),S.apply('plus',A('add'),{args:{n:1}}),S.apply('never',A('crash'))),
-    S.verify('check',A('valid')),
-    S.scope('scoped','Local sequence',S.repeatUntilStable('fixed',S.apply('stable',A('identity')),{maxIterations:2})),
-    S.parallel('independent',[S.apply('left',A('identity')),S.apply('right',A('add'),{args:{n:1}})]),
-    S.forEach('each',S.apply('item',A('add'),{args:{n:S.ref('index')}}),{maxItems:5,concurrency:2}),
-    S.chooseBest('pick',S.fork('alternatives',[
-      {name:'rejected',strategy:S.apply('reject',A('reject'))},
-      {name:'good',strategy:S.apply('good',A('constant'),{args:{metrics:{cost:2},payload:'winner'}})},
-      {name:'expensive',strategy:S.apply('expensive',A('constant'),{args:{metrics:{cost:3},payload:'loser'}})}
-    ]),{metric:'cost',direction:'min'},{metrics:A('metrics')}),
-    S.attempt('recover',S.apply('optional',A('reject')),S.apply('fallback',A('identity')),{codes:['unsupported']})
-  );
-  assert.deepEqual(S.deserialize(S.serialize(p)),p);
-  const result=await run(p);
-  assert.equal(result.status,'succeeded');assert.equal(result.value.payload,'winner');
-  assert.equal(new Set(result.records.filter(r=>r.status!=='skipped').map(r=>r.kind)).size,13);
-  assert.equal(result.records.find(r=>r.nodeId==='observe').evidence[0].data,6);
-  assert.equal(result.records.find(r=>r.nodeId==='never').status,'skipped');
-  assert.equal(result.records.filter(r=>r.nodeId==='item').length,2);
-  assert.deepEqual(result.records.filter(r=>r.nodeId==='item').map(r=>[r.index,r.input,r.output]),[[0,7,7],[1,8,9]]);
-  assert.equal(result.records.find(r=>r.nodeId==='fixed').evidence.at(-1).data.stable,true);
-  assert.equal(result.records.find(r=>r.nodeId==='pick').evidence.find(e=>e.label==='selection').data.winner,'good');
-  assert.equal(result.records.find(r=>r.nodeId==='reject').status,'rejected');
-});
 
 test('algorithm inputs, arguments, plans, observer events and returned results are immutable snapshots',async()=>{
   const r=registry(),observed=[];let seen;
@@ -90,16 +58,16 @@ test('registry version pinning and snapshot prevent hot mutation from changing a
 test('global algorithm concurrency stays bounded across nested groups and ordering follows source, not completion',async()=>{
   const r=registry();let active=0,peak=0;
   r.register({id:'wait',version:'1',kind:'transform',description:'delayed',async run(_c,input,args){active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,args.ms));active--;return input;}});
-  const steps=Array.from({length:4},(_,i)=>S.parallel(`p${i}`,Array.from({length:3},(_,j)=>S.apply(`a${i}-${j}`,A('wait'),{input:i*3+j,args:{ms:(3-j)*2}})),{concurrency:3}));
-  const result=await run(S.plan('nested',S.parallel('all',steps,{concurrency:4})),null,r,{maxConcurrency:2});
+  const steps=Array.from({length:4},(_,i)=>({name:`p${i}`,strategy:S.sequence(`p${i}`,S.fork(`f${i}`,Array.from({length:3},(_,j)=>({name:`a${i}-${j}`,strategy:S.apply(`a${i}-${j}`,A('wait'),{input:i*3+j,args:{ms:(3-j)*2}})})),{concurrency:3}),S.apply(`v${i}`,A('values')))}));
+  const result=await run(S.plan('nested',S.sequence('root',S.fork('all',steps,{concurrency:4}),S.apply('values',A('values')))),null,r,{maxConcurrency:2});
   assert.equal(result.status,'succeeded');assert.equal(peak,2);assert.deepEqual(result.value,[[0,1,2],[3,4,5],[6,7,8],[9,10,11]]);assert.equal(active,0);
 });
 
-test('parallel failure drains started siblings and never schedules queued work',async()=>{
+test('fork failure drains started siblings and never schedules queued work',async()=>{
   const r=registry();let completed=false,queued=false;
   r.register({id:'slow',version:'1',kind:'transform',description:'slow',async run(){await new Promise(resolve=>setTimeout(resolve,5));completed=true;return 2;}});
   r.register({id:'queued',version:'1',kind:'transform',description:'queued',run(){queued=true;return 3;}});
-  const result=await run(S.plan('failure',S.parallel('all',[S.apply('bug',A('crash')),S.apply('slow',A('slow')),S.apply('queue',A('queued'))],{concurrency:2})),null,r);
+  const result=await run(S.plan('failure',S.fork('all',[{name:'bug',strategy:S.apply('bug',A('crash'))},{name:'slow',strategy:S.apply('slow',A('slow'))},{name:'queue',strategy:S.apply('queue',A('queued'))}],{concurrency:2})),null,r);
   assert.equal(result.status,'failed');assert.match(result.error.message,/Implementation bug/);assert.equal(completed,true);assert.equal(queued,false);
   assert.equal(result.records.find(x=>x.nodeId==='queue').status,'skipped');assert.ok(result.records.every(r=>r.status!=='running'));
 });
@@ -166,32 +134,12 @@ test('repeat detects cycles, rejects nonconvergence, exposes iteration refs, and
   result=await run(S.plan('custom',S.repeatUntilStable('repeat',S.apply('same',A('constant'),{args:{n:1,annotation:'different'}}),{maxIterations:2,identity:A('logical')})),{n:1,annotation:'before'},r);assert.equal(result.status,'succeeded');
 });
 
-test('forEach selectors, item/index refs, empty sets and bounds are explicit',async()=>{
-  const body=S.apply('body',A('constant'),{args:{item:S.ref('item'),index:S.ref('index'),root:S.ref('input',['label'])}});
-  const p=S.plan('each',S.forEach('each',body,{selector:A('items'),maxItems:3}));
-  const result=await run(p,{label:'root',items:['a','b']});assert.deepEqual(result.value,[{item:'a',index:0,root:'root'},{item:'b',index:1,root:'root'}]);
-  const empty=await run(p,{label:'root',items:[]});assert.deepEqual(empty.value,[]);assert.equal(empty.records[1].status,'skipped');
-  const tooMany=await run(p,{label:'root',items:[1,2,3,4]});assert.equal(tooMany.status,'failed');assert.equal(tooMany.error.code,'item-budget');
-  const invalid=await run(p,{label:'root',items:{}});assert.equal(invalid.error.code,'selector-result');
-});
 
 test('require leaves current unchanged, analysis binding is lexical, and scopes do not leak',async()=>{
   const result=await run(plan(S.require('analysis',A('stats'),'s'),S.apply('inspect',A('constant'),{args:{current:S.ref('current'),sum:S.binding('s',['sum'])}})),[1,2]);
   assert.deepEqual(result.value,{current:[1,2],sum:3});
-  const invalid={formatVersion:1,id:'invalid',root:S.sequence('root',S.scope('scope','Local',S.require('analysis',A('stats'),'local')),S.checkpoint('read','invalid',S.binding('local')))};
+  const invalid={formatVersion:1,id:'invalid',root:S.sequence('root',S.sequence('scope',S.require('analysis',A('stats'),'local')),S.apply('read',A('constant'),{args:S.binding('local')}))};
   assert.ok(errors(invalid).includes('unbound-reference'));
-});
-
-test('verify false records proof evidence and verification failure is recoverable',async()=>{
-  const result=await run(S.plan('verify',S.attempt('recover',S.verify('check',A('valid'),{code:'invalid-geometry'}),S.apply('fix',A('constant'),{args:0}),{codes:['invalid-geometry']})),-1);
-  assert.equal(result.value,0);const check=result.records.find(r=>r.nodeId==='check');assert.equal(check.status,'rejected');assert.deepEqual(check.error.evidence,{value:-1});
-});
-
-test('malformed predicate, invariant and algorithm undefined results are fatal',async()=>{
-  const r=registry();r.register({id:'badpred',version:'1',kind:'predicate',description:'bad',run:()=>1});r.register({id:'badinv',version:'1',kind:'invariant',description:'bad',run:()=>({ok:'yes'})});r.register({id:'undefined',version:'1',kind:'transform',description:'bad',run:()=>undefined});
-  const a=await run(S.plan('pred',S.conditional('c',A('badpred'),S.sequence('yes'),S.sequence('no'))),null,r);assert.equal(a.error.code,'predicate-result');
-  const b=await run(S.plan('inv',S.verify('v',A('badinv'))),null,r);assert.equal(b.error.code,'invariant-result');
-  const c=await run(plan(S.apply('u',A('undefined'))),null,r);assert.equal(c.status,'failed');assert.match(c.error.message,/undefined/);
 });
 
 test('cancellation before execution and during work has terminal immutable records and never runs fallback',async()=>{
@@ -206,7 +154,7 @@ test('cancellation before execution and during work has terminal immutable recor
 test('cancellation releases queued semaphore callers without deadlocks',async()=>{
   const r=registry(),abort=new AbortController();let calls=0;
   r.register({id:'stop',version:'1',kind:'transform',description:'stop',async run(){calls++;abort.abort();await Promise.resolve();return 1;}});
-  const p=S.plan('cancel',S.parallel('parallel',Array.from({length:8},(_,i)=>S.apply(`n${i}`,A('stop')))));
+  const p=S.plan('cancel',S.fork('all',Array.from({length:8},(_,i)=>({name:`n${i}`,strategy:S.apply(`n${i}`,A('stop'))}))));
   const result=await run(p,null,r,{maxConcurrency:1,signal:abort.signal});assert.equal(result.status,'cancelled');assert.equal(calls,1);assert.ok(result.records.every(r=>r.status!=='running'));
 });
 
@@ -235,27 +183,26 @@ test('validation rejects unknown nodes, fields, duplicate ids, invalid algorithm
   assert.equal(S.validate({formatVersion:1,id:'x',root:{id:'x',kind:'apply',algorithm:A('identity'),args:()=>1}}).valid,false);
 });
 
-test('validation rejects illegal iteration/item references, ambiguous selectors, bounds and duplicate candidate names',()=>{
-  const badRefs=[S.ref('item'),S.ref('index'),S.ref('iteration')];for(const args of badRefs)assert.ok(errors({formatVersion:1,id:'x',root:S.apply('a',A('constant'),{args})}).includes('unbound-reference'));
-  const badEach={formatVersion:1,id:'x',root:{...S.forEach('f',S.sequence('body'),{maxItems:1,items:[]}),selector:A('items')}};assert.ok(errors(badEach).includes('selector-conflict'));
+test('validation rejects illegal iteration references, bounds and duplicate candidate names',()=>{
+  const args=S.ref('iteration');assert.ok(errors({formatVersion:1,id:'x',root:S.apply('a',A('constant'),{args})}).includes('unbound-reference'));
   const badBound={formatVersion:1,id:'x',root:S.repeatUntilStable('r',S.sequence('body'),{maxIterations:0})};assert.ok(errors(badBound).includes('iteration-bound'));
   const duplicate={formatVersion:1,id:'x',root:S.fork('f',[{name:'n',strategy:S.sequence('a')},{name:'n',strategy:S.sequence('b')}])};assert.ok(errors(duplicate).includes('branch-name'));
 });
 
 test('walk/find cover every child position and immutable edits preserve unrelated nodes',()=>{
-  const original=plan(S.apply('a',A('identity')),S.scope('scope','s',S.apply('leaf',A('identity'))));
+  const original=plan(S.apply('a',A('identity')),S.sequence('scope',S.apply('leaf',A('identity'))));
   assert.deepEqual(S.walk(original).map(v=>v.node.id),['root','a','scope','leaf']);assert.equal(S.find(original,'leaf').kind,'apply');assert.equal(S.find(original,'none'),undefined);
-  let edited=S.insertBefore(original,'a',S.checkpoint('pre','Before'));edited=S.insertAfter(edited,'a',S.checkpoint('post','After'));edited=S.replace(edited,'leaf',S.apply('leaf',A('constant'),{args:3}));
+  let edited=S.insertBefore(original,'a',S.apply('pre',A('identity')));edited=S.insertAfter(edited,'a',S.apply('post',A('identity')));edited=S.replace(edited,'leaf',S.apply('leaf',A('constant'),{args:3}));
   assert.deepEqual(S.walk(edited).map(v=>v.node.id),['root','pre','a','post','scope','leaf']);assert.equal(S.find(original,'leaf').algorithm.id,'identity');assert.ok(Object.isFrozen(edited));
   edited=S.remove(edited,'pre');assert.equal(S.find(edited,'pre'),undefined);
   const changes=S.diff(original,edited);assert.ok(changes.some(c=>c.type==='added'&&c.nodeId==='post'));assert.ok(changes.some(c=>c.type==='changed'&&c.nodeId==='leaf'));
 });
 
 test('insertion can wrap a required child and edits reject dangling bindings, duplicate ids and invalid removal',()=>{
-  const p=S.plan('root',S.scope('scope','s',S.apply('leaf',A('identity'))));const q=S.insertBefore(p,'leaf',S.checkpoint('before','Before'));assert.equal(q.root.body.kind,'sequence');assert.equal(q.root.body.steps[1].id,'leaf');
+  const p=S.plan('root',S.repeatUntilStable('scope',S.apply('leaf',A('identity')),{maxIterations:1}));const q=S.insertBefore(p,'leaf',S.apply('before',A('identity')));assert.equal(q.root.body.kind,'sequence');assert.equal(q.root.body.steps[1].id,'leaf');
   assert.throws(()=>S.remove(p,'scope'),/Cannot remove the root/);assert.throws(()=>S.remove(p,'leaf'),/required/);assert.throws(()=>S.replace(p,'missing',S.sequence('new')),/not found/);
   assert.throws(()=>S.insertAfter(p,'leaf',S.sequence('scope')),S.PlanValidationError);
-  const deps=plan(S.require('analyse',A('stats'),'s'),S.checkpoint('read','sum',S.binding('s')));assert.throws(()=>S.remove(deps,'analyse'),S.PlanValidationError);
+  const deps=plan(S.require('analyse',A('stats'),'s'),S.apply('read',A('constant'),{args:S.binding('s')}));assert.throws(()=>S.remove(deps,'analyse'),S.PlanValidationError);
   const fork=S.plan('fork',S.fork('f',[{name:'one',strategy:S.sequence('one')},{name:'two',strategy:S.sequence('two')}]));const fewer=S.remove(fork,'one');assert.equal(fewer.root.branches.length,1);assert.throws(()=>S.remove(fewer,'two'),S.PlanValidationError);
 });
 
@@ -265,21 +212,21 @@ test('serialization is deterministic, rejects malformed input, and round-trips e
   assert.throws(()=>S.deserialize('{bad'),SyntaxError);assert.throws(()=>S.deserialize('{"formatVersion":99,"id":"x","root":{}}'),S.PlanValidationError);
 });
 
-test('a parallel rejection cannot hide a simultaneously failing implementation behind attempt fallback',async()=>{
-  const p=S.plan('mixed',S.attempt('recover',S.parallel('both',[S.apply('rejected',A('reject')),S.apply('bug',A('crash'))],{concurrency:2}),S.apply('fallback',A('constant'),{args:'wrong'})));
+test('a fork rejection cannot hide a simultaneously failing implementation behind attempt fallback',async()=>{
+  const p=S.plan('mixed',S.attempt('recover',S.fork('both',[{name:'rejected',strategy:S.apply('rejected',A('reject'))},{name:'bug',strategy:S.apply('bug',A('crash'))}],{concurrency:2}),S.apply('fallback',A('constant'),{args:'wrong'})));
   const result=await run(p);assert.equal(result.status,'failed');assert.match(result.error.message,/Implementation bug/);assert.equal(result.records.find(r=>r.nodeId==='fallback').status,'skipped');
 });
 
 test('cancellation between acquired permits and algorithm starts avoids starting subsequent algorithms',async()=>{
   const r=registry(),abort=new AbortController();let calls=0;
   r.register({id:'stop-immediate',version:'1',kind:'transform',description:'abort',run(){calls++;abort.abort();return 1;}});
-  const result=await run(S.plan('cancel',S.parallel('all',Array.from({length:5},(_,i)=>S.apply(`n${i}`,A('stop-immediate'))))),null,r,{maxConcurrency:5,signal:abort.signal});
+  const result=await run(S.plan('cancel',S.fork('all',Array.from({length:5},(_,i)=>({name:`n${i}`,strategy:S.apply(`n${i}`,A('stop-immediate'))})))),null,r,{maxConcurrency:5,signal:abort.signal});
   assert.equal(result.status,'cancelled');assert.equal(calls,1);
 });
 
 test('node budget includes skipped subtrees and bounds trace allocation during repeated branches',async()=>{
-  const skipped=S.sequence('never',...Array.from({length:100},(_,i)=>S.checkpoint(`skipped-${i}`,'Never')));
-  const body=S.conditional('branch',A('positive'),S.apply('grow',A('add'),{args:{n:1}}),skipped);
+  const skipped=S.sequence('never',...Array.from({length:100},(_,i)=>S.apply(`skipped-${i}`,A('identity'))));
+  const body=S.attempt('branch',S.apply('grow',A('add'),{args:{n:1}}),skipped);
   const p=S.plan('bounded-trace',S.repeatUntilStable('repeat',body,{maxIterations:1000}));
   const result=await run(p,1,registry(),{maxSteps:150});assert.equal(result.status,'failed');assert.equal(result.error.code,'step-budget');assert.equal(result.records.length,150);assert.ok(result.records.every(r=>r.status!=='running'));
 });
@@ -302,7 +249,7 @@ test('plan requirements pin hidden host dependencies independently of directly e
 });
 
 test('walk visitor and find predicate expose typed traversal context without modifying the plan',()=>{
-  const p=plan(S.scope('scope','named',S.apply('inside',A('identity'))),S.checkpoint('outside','note'));
+  const p=plan(S.sequence('scope',S.apply('inside',A('identity'))),S.apply('outside',A('identity')));
   const before=S.serialize(p),seen=[];const visits=S.walk(p,(node,visit)=>seen.push([node.id,visit.depth,visit.parent?.id??null]));
   assert.deepEqual(seen,[['root',0,null],['scope',1,'root'],['inside',2,'scope'],['outside',1,'root']]);assert.equal(visits.length,4);
   assert.equal(S.find(p,(node,visit)=>node.kind==='apply'&&visit.depth===2).id,'inside');assert.equal(S.find(p,node=>node.kind==='fork'),undefined);assert.equal(S.serialize(p),before);

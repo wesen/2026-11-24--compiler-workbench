@@ -1,0 +1,12 @@
+{
+ "IRWB-084": {
+  "task": "c1-1a",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "c1-1a-op",
+  "harness": "claude-code-subagent",
+  "branch": "c1-1a-op/irwb-084",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c1-1a-op-irwb-084"
+ }
+}

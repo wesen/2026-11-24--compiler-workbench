@@ -1,0 +1,20 @@
+cfg       preserves []
+  runner accepted  typed.optimization:holds/sampled
+  chain  accepted  typed.cfg:holds/declared
+  same artifact: true
+fold      preserves [typed.cfg, typed.dominators, typed.loops, typed.liveness, typed.reaching]
+  runner accepted  typed.optimization:holds/sampled  preserves:typed.cfg:holds/proved  preserves:typed.dominators:holds/proved  preserves:typed.loops:holds/proved  preserves:typed.liveness:holds/proved  preserves:typed.reaching:holds/sampled
+  chain  accepted  typed.fold:holds/declared
+  same artifact: true
+simplify  preserves [typed.cfg, typed.dominators, typed.loops]
+  runner accepted  typed.optimization:holds/sampled  preserves:typed.cfg:holds/proved  preserves:typed.dominators:holds/proved  preserves:typed.loops:holds/proved
+  chain  accepted  typed.simplify:holds/declared
+  same artifact: true
+bce       preserves []
+  runner accepted  typed.optimization:holds/sampled
+  chain  accepted  typed.bce:holds/declared
+  same artifact: true
+cfg       preserves []
+  runner accepted  typed.optimization:holds/sampled
+  chain  accepted  typed.cfg:holds/declared
+  same artifact: true

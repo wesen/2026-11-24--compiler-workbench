@@ -1,0 +1,13 @@
+Implemented the Q0 logical query foundation in commit `0832849`. The [IRWB-124 ticket](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/ttmp/2026/12/01/IRWB-124--q0-shared-query-types-and-logical-ir/index.md) contains the design, diary, and [report](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/ttmp/2026/12/01/IRWB-124--q0-shared-query-types-and-logical-ir/reference/02-report.md).
+
+- [model.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/src/query/model.ts): shared catalog, expression, logical-plan and module types.
+- [ir.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/src/query/ir.ts): logical IR validation and graph adapter.
+- [ir.test.mjs](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/tests/query/ir.test.mjs): valid plans, rejection messages and adapter projection.
+- [README.md](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/corpus/query/README.md): corpus placeholder for Q-A.
+- [public-api.test.mjs](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/q0-tl-irwb-124/tests/framework/public-api.test.mjs): added the query directories to the two requested lists. No framework barrel exports were added.
+
+On the last commit, the focused query and public API tests passed **7/7**, and `npm run check` passed. The earlier CPU suite run reported **123 passing files and 4 failing files**; an escalated retry of those four passed **15 tests, with 1 skipped**. The baseline check printed **`no differences`**. The broad suites and baseline ran before the final query-only literal typing correction, so the requirement to check *all* acceptance items on the last commit is not fully met.
+
+The framework counts stayed at **369 declarations** and **192 public barrel names**. Query source grew from zero to **322 lines**. `npm run format:check` reported warnings in three untouched files; the new query TypeScript files pass Prettier.
+
+Two integration items remain: `PhysicalModule` is omitted because its `PhysicalNode` type belongs to the later physical lane, and the validator does not cover every SQL type and nullability rule. Integral float literals also lose their source spelling in `Value`, so contextual typing needs review when the binder lands.

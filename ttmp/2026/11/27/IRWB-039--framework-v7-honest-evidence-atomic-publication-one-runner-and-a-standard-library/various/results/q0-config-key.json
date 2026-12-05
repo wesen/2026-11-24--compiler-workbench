@@ -1,0 +1,10 @@
+{
+ "IRWB-124": {
+  "task": "q0",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "q0-tl",
+  "harness": "codex"
+ }
+}

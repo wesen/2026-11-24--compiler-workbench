@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: the site bundles Candela and the reference compiler as checked, lazily loaded scripts
+ok 1 - the site bundles Candela and the reference compiler as checked, lazily loaded scripts
+  ---
+  duration_ms: 821.658217
+  type: 'test'
+  ...
+# Subtest: the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text
+ok 2 - the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text
+  ---
+  duration_ms: 5.777868
+  type: 'test'
+  ...
+# Subtest: renderProgressive: one span per row at stride 1, one per pixel otherwise, as renderScene
+ok 3 - renderProgressive: one span per row at stride 1, one per pixel otherwise, as renderScene
+  ---
+  duration_ms: 3.281389
+  type: 'test'
+  ...
+# Subtest: renderProgressive: pass p renders frame 0, then p + 1, and colour is summed as f32
+ok 4 - renderProgressive: pass p renders frame 0, then p + 1, and colour is summed as f32
+  ---
+  duration_ms: 1.046815
+  type: 'test'
+  ...
+# Subtest: renderProgressive stops when asked, and keeps what it rendered
+ok 5 - renderProgressive stops when asked, and keeps what it rendered
+  ---
+  duration_ms: 0.714434
+  type: 'test'
+  ...
+# Subtest: compareFrames counts differing bits, and compares the colour sums only over the same passes
+ok 6 - compareFrames counts differing bits, and compares the colour sums only over the same passes
+  ---
+  duration_ms: 1.222576
+  type: 'test'
+  ...
+# Subtest: B-01 at stride 32: the emulator and the evaluator at r0 give the same floats
+ok 7 - B-01 at stride 32: the emulator and the evaluator at r0 give the same floats
+  ---
+  duration_ms: 2533.558556
+  type: 'test'
+  ...
+# Subtest: Candela opens as a project: ingested from the tape, check inputs derived (IRWB_FULL=1)
+ok 8 - Candela opens as a project: ingested from the tape, check inputs derived (IRWB_FULL=1) # SKIP
+  ---
+  duration_ms: 0.216402
+  type: 'test'
+  ...
+# Subtest: checkedImage: the accepted image is lowerToImage's, with sampled evidence of rv32.image-agrees
+ok 9 - checkedImage: the accepted image is lowerToImage's, with sampled evidence of rv32.image-agrees
+  ---
+  duration_ms: 293.603661
+  type: 'test'
+  ...
+# Subtest: verdictFor: an image the caller holds is accepted only if the checked lowering makes that very image
+ok 10 - verdictFor: an image the caller holds is accepted only if the checked lowering makes that very image
+  ---
+  duration_ms: 169.06534
+  type: 'test'
+  ...
+# Subtest: the workbench checks every image it makes, once, off the caller's turn; a planted wrong image is rejected
+ok 11 - the workbench checks every image it makes, once, off the caller's turn; a planted wrong image is rejected
+  ---
+  duration_ms: 125.073085
+  type: 'test'
+  ...
+# Subtest: through the wb layer: the image handle reports its verdict, and the imageCheck event announces it
+ok 12 - through the wb layer: the image handle reports its verdict, and the imageCheck event announces it
+  ---
+  duration_ms: 137.403302
+  type: 'test'
+  ...
+# Subtest: tools/reference-check.mjs --o2 reports a planted wrong image as a disagreeing function
+ok 13 - tools/reference-check.mjs --o2 reports a planted wrong image as a disagreeing function
+  ---
+  duration_ms: 1649.465074
+  type: 'test'
+  ...
+# Subtest: tools/candela-render.mjs --engine image checks the image before rendering, and refuses a wrong one
+ok 14 - tools/candela-render.mjs --engine image checks the image before rendering, and refuses a wrong one
+  ---
+  duration_ms: 43.149304
+  type: 'test'
+  ...
+# Subtest: the Candela project leaves its images' check pending in the workbench, and says why
+ok 15 - the Candela project leaves its images' check pending in the workbench, and says why
+  ---
+  duration_ms: 17.413023
+  type: 'test'
+  ...
+# Subtest: checkedImage: an ineligible planted lowering is thrown, not reported
+ok 16 - checkedImage: an ineligible planted lowering is thrown, not reported
+  ---
+  duration_ms: 165.501379
+  type: 'test'
+  ...
+# Subtest: checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did
+ok 17 - checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did
+  ---
+  duration_ms: 103.827187
+  type: 'test'
+  ...
+# Subtest: the workbench pipeline records a pass its gate refuses, and nothing is published
+ok 18 - the workbench pipeline records a pass its gate refuses, and nothing is published
+  ---
+  duration_ms: 159.291897
+  type: 'test'
+  ...
+# Subtest: project scripts run unchanged through the wb layer
+ok 19 - project scripts run unchanged through the wb layer
+  ---
+  duration_ms: 1336.620776
+  type: 'test'
+  ...
+# Subtest: build:site writes the page, the bundle, the styles and the checked vendor scripts
+ok 20 - build:site writes the page, the bundle, the styles and the checked vendor scripts
+  ---
+  duration_ms: 938.332104
+  type: 'test'
+  ...
+# Subtest: the reference, the divergences and the book are wrapped at 72 columns
+ok 21 - the reference, the divergences and the book are wrapped at 72 columns
+  ---
+  duration_ms: 146.664801
+  type: 'test'
+  ...
+# Subtest: wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Blend
+ok 22 - wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Blend
+  ---
+  duration_ms: 562.969391
+  type: 'test'
+  ...
+# Subtest: wb.strategy: in a replay context a strategy returns its result directly
+ok 23 - wb.strategy: in a replay context a strategy returns its result directly
+  ---
+  duration_ms: 259.633002
+  type: 'test'
+  ...
+# Subtest: wb.strategy: a candidate whose pass breaks the contract is a rejected alternative
+ok 24 - wb.strategy: a candidate whose pass breaks the contract is a rejected alternative
+  ---
+  duration_ms: 165.655587
+  type: 'test'
+  ...
+# Subtest: wb.strategy: project files in the short form, presets and pipelines, at tile width
+ok 25 - wb.strategy: project files in the short form, presets and pipelines, at tile width
+  ---
+  duration_ms: 57.881804
+  type: 'test'
+  ...
+# Subtest: wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate
+ok 26 - wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate
+  ---
+  duration_ms: 198.711118
+  type: 'test'
+  ...
+# Subtest: wb.compiler and wb.source: declarations with ids and versions, and where each is defined
+ok 27 - wb.compiler and wb.source: declarations with ids and versions, and where each is defined
+  ---
+  duration_ms: 85.481999
+  type: 'test'
+  ...
+# Subtest: wb: Blend at O2 shows the hoisted statement, an 88-byte image and its why chain
+ok 28 - wb: Blend at O2 shows the hoisted statement, an 88-byte image and its why chain
+  ---
+  duration_ms: 497.418966
+  type: 'test'
+  ...
+# Subtest: wb.sync: passes are synchronous inside a replay context, and Promises outside it
+ok 29 - wb.sync: passes are synchronous inside a replay context, and Promises outside it
+  ---
+  duration_ms: 114.365994
+  type: 'test'
+  ...
+# Subtest: wb: the gate is the kernel contract; a rejected pass changes nothing
+ok 30 - wb: the gate is the kernel contract; a rejected pass changes nothing
+  ---
+  duration_ms: 148.415479
+  type: 'test'
+  ...
+# Subtest: projects: browser-local edits over the built-in files, kept in storage, and reset
+ok 31 - projects: browser-local edits over the built-in files, kept in storage, and reset
+  ---
+  duration_ms: 50.457035
+  type: 'test'
+  ...
+# Subtest: projects: project.json the workbench writes fits a tile; prose read back as one string
+ok 32 - projects: project.json the workbench writes fits a tile; prose read back as one string
+  ---
+  duration_ms: 27.718045
+  type: 'test'
+  ...
+# Subtest: params, book and help
+ok 33 - params, book and help
+  ---
+  duration_ms: 13.067626
+  type: 'test'
+  ...
+# Subtest: events: views hear revisions, focus and files
+ok 34 - events: views hear revisions, focus and files
+  ---
+  duration_ms: 41.449362
+  type: 'test'
+  ...
+# Subtest: projects: shared metadata parser matches workbench metadata across the corpus
+ok 35 - projects: shared metadata parser matches workbench metadata across the corpus
+  ---
+  duration_ms: 25.704142
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 3596.066243

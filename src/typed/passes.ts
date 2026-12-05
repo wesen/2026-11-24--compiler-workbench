@@ -8,11 +8,16 @@
  * new revision is published. Correspondence between the revisions comes from the origin records the transaction
  * wrote and from the `because` of each removal, so `why` can walk any entity back to the front end.
  */
-import { defineTransformation } from '../framework/contracts/definitions.js';
-import type { TransformationDefinition } from '../framework/contracts/types.js';
-import type { CorrespondenceEntry } from '../framework/ir/types.js';
-import { transformation, type Pass } from '../framework/passes/transformation.js';
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import {
+  type Artifact,
+  type CorrespondenceEntry,
+  type DataflowResult,
+  type DerivationStep,
+  differentialCheck,
+  makeDerivation,
+  transformation,
+  type Transformation,
+} from '../framework/index.js';
 import {
   ANALYSES,
   domView,
@@ -33,7 +38,6 @@ import {
 import { F32_OPERANDS, F32_RESULT } from './f32.js';
 import { BlocksIR, blocksAdapter, blocksEntities, entityIdSet } from './ir.js';
 import { hash, meaningKept, type MeaningParams } from './evaluate.js';
-import { makeDerivation, type DerivationStep } from '../framework/ir/derivation.js';
 import { tableBody } from './rules/compile.js';
 import { FOLD_RULES } from './rules/fold.js';
 import { SIMPLIFY_RULES } from './rules/simplify.js';
@@ -52,6 +56,8 @@ import { rotateSpec } from './rotate.js';
 import { promoteSpec } from './promote.js';
 import { websSpec } from './webs.js';
 import { makeInline } from './inline.js';
+import { callGraphOf } from './parts.js';
+import { eqsatSpec } from './eqsat.js';
 import { copyReads, guardPlan, threadTests } from './guards.js';
 import { ssaAnalysis, type SsaFn } from './ssa.js';
 
@@ -207,7 +213,7 @@ function published(steps: readonly DerivationStep[], native: TypedBlocks, edits:
   return kept;
 }
 
-export type TypedPass = Pass<TypedBlocks, Record<string, any>, Record<string, unknown>> & {
+export type TypedPass = Transformation<TypedBlocks, Record<string, any>, Record<string, unknown>> & {
   readonly typed: TypedPassSpec;
 };
 
@@ -272,31 +278,20 @@ export function typedPass(spec: TypedPassSpec): TypedPass {
   return Object.freeze({ ...pass, typed: spec }) as TypedPass;
 }
 
-const contracts = new Map<string, TransformationDefinition<any, any>>();
-/** The gate every optimization passes: the output still agrees with the origin (r0) on generated cases. */
-export function optimizationContract(params: MeaningParams = {}): TransformationDefinition<any, any> {
-  const check = meaningKept(params);
-  let c = contracts.get(check.version);
-  if (!c) {
-    c = defineTransformation({
-      id: 'typed.optimization',
-      version: check.version,
-      description: 'an optimization keeps the meaning of the original program',
-      inputs: { input: BlocksIR, origin: BlocksIR },
-      outputs: { output: BlocksIR },
-      ensures: [
-        {
-          invariant: check,
-          bindings: {
-            origin: { from: 'inputs', port: 'origin' },
-            candidate: { from: 'outputs', port: 'output' },
-          },
-        },
-      ],
-    });
-    contracts.set(check.version, c);
-  }
-  return c;
+/**
+ * The gate every optimization passes: the output still agrees with the origin (r0) on generated cases. Built per
+ * call (IRWB-112-B): equal parameters give an equal version and descriptor, which the registry accepts.
+ *
+ * IRWB-117 (lane 5E-2): the meaning check as an obligation (`differentialCheck`), on the application's origin and
+ * candidate; its claim is `typed.optimization`, the id of the v6 contract it replaces, which `Program`'s step record
+ * keys on. The origin is the application's (`options.origin`, else the input).
+ */
+export function optimizationContract(params: MeaningParams = {}) {
+  return differentialCheck(
+    meaningKept(params),
+    app => ({ origin: app.origin as Artifact<TypedBlocks>, candidate: app.candidate }),
+    { claim: 'typed.optimization' },
+  );
 }
 
 // ---------- the passes ----------
@@ -974,27 +969,11 @@ const dfeDefinition = transformation<TypedBlocks, Record<string, any>, Record<st
       throw new TxError('unsupported', 'dfe needs params.roots: the functions the host calls');
     const st = Store.from(before.value);
     for (const r of roots) st.fn(r);
-    const callees = (f: WorkFn): string[] => {
-      const out = new Set<string>();
-      const walk = (id: string | undefined) => {
-        if (!id) return;
-        const v = st.get(id) as ValueRec;
-        if (v.op === 'call') out.add(v.imm as string);
-        v.args.forEach(walk);
-      };
-      for (const b of f.blocks)
-        for (const sid of b.stmts) {
-          const s = st.get(sid) as StmtRec;
-          walk(s.value);
-          walk(s.cond);
-          walk(s.addr);
-        }
-      return [...out];
-    };
+    const callees = callGraphOf(st).callees;
     const reached = new Set<string>(roots),
       todo = [...roots];
     while (todo.length)
-      for (const c of callees(st.fn(todo.pop()!))) if (!reached.has(c)) (reached.add(c), todo.push(c));
+      for (const c of callees.get(todo.pop()!) ?? []) if (!reached.has(c)) (reached.add(c), todo.push(c));
     const dead = [...st.fns.keys()].filter(n => !reached.has(n));
     if (!dead.length) return;
     const rev = before.value.rev + 1;
@@ -1212,6 +1191,8 @@ export const promote = typedPass(promoteSpec);
 export const webs = typedPass(websSpec);
 /** IRWB-003: inlining, a whole-program pass like dfe (src/typed/inline.ts). */
 export const inline = makeInline(revisionCorrespondence);
+/** IRWB-072-B: equality saturation over value trees (src/typed/eqsat.ts, src/typed/egraph.ts). */
+export const eqsat = typedPass(eqsatSpec);
 
 export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   fold,
@@ -1236,6 +1217,7 @@ export const PASSES: Readonly<Record<string, TypedPass>> = Object.freeze({
   identities,
   promote,
   webs,
+  eqsat,
 });
 
 /** Compiler Workbench's pipelines, by pass name. */
@@ -1320,6 +1302,64 @@ export const PIPELINES: Readonly<Record<string, readonly string[]>> = Object.fre
     'cfg',
     'subst-mem',
     'identities',
+    'rotate',
+    'cfg',
+  ],
+  /**
+   * IRWB-072-B: O2 with `eqsat` after each `simplify` (the trees the front end wrote) and after the last `subst`
+   * (the trees forward substitution built, which no rewrite pass of O2 sees). `fold` and `simplify` stay: they
+   * rewrite under `div` and `rem`, which are opaque leaves to `eqsat`. O2 itself is unchanged.
+   */
+  'O2+egraph': [
+    'cfg',
+    'fold',
+    'simplify',
+    'eqsat',
+    'constprop',
+    'fold',
+    'simplify',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'bce',
+    'subst',
+    'subst',
+    'eqsat',
+    'dce',
+    'cfg',
+  ],
+  /** IRWB-072-B: `speed` with `eqsat` at the same three places (after each `simplify`, after `identities`). */
+  'speed+egraph': [
+    'inline',
+    'inline',
+    'cfg',
+    'thread',
+    'fold',
+    'simplify',
+    'eqsat',
+    'constprop',
+    'copies',
+    'fold',
+    'simplify',
+    'eqsat',
+    'dce',
+    'cfg',
+    'licm',
+    'lvn',
+    'strength',
+    'thread',
+    'guards',
+    'bce',
+    'subst-mem',
+    'subst-mem',
+    'dce',
+    'cfg',
+    'subst-mem',
+    'identities',
+    'eqsat',
     'rotate',
     'cfg',
   ],

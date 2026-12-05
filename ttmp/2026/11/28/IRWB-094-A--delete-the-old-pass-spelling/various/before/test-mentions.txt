@@ -1,0 +1,3 @@
+     29 applyNativePassSync
+     60 applyPass
+     19 definePass

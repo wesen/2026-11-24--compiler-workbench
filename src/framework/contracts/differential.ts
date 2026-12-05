@@ -7,12 +7,24 @@
  * the method (`sampled`), the case count and seed, how many cases agreed, disagreed or were inconclusive, and the
  * first counterexamples. Inconclusive cases (for example a step limit hit by either side) are counted and never
  * treated as a verdict; a check with no decided case fails, because it has established nothing.
+ *
+ * IRWB-084 (IRWB-083 lane 1A): the tally is also an `Evidence` (check/evidence.ts): `claim` is the spec's id, the
+ * verdict follows `status` (no decided case is `unknown`), the strength defaults to `sampled`, `counts` is the decided share
+ * in unit `case`, and `reason` is the reason text the check has always given. The invariant callback also answers
+ * with a boolean and this tally, including the reason texts used by the tools.
+ *
+ * IRWB-116-A (IRWB-113 lane 5E-1): `differentialCheck` is the same differential as a `Check` on an application, beside
+ * the invariant form: it runs the invariant's own steps on the ports `bind` names, and answers the tally as evidence.
+ * Under it, an executor that could not run (`decide`'s promise rejects) leaves its cases undecided (`unknown`), as
+ * design section 4.3 lists an unreachable GPU; the invariant keeps today's behaviour (the rejection propagates).
  */
-import { fingerprint } from '../core/data.js';
+import { fingerprint, sha256Parts } from '../core/data.js';
 import { ContractError } from './analysis-manager.js';
 import { defineInvariant } from './definitions.js';
 import { drive, driveAsync, wait, type Steps } from '../core/steps.js';
 import type { CheckResult, InvariantDefinition, PortValue, PortValues, Ports } from './types.js';
+import type { Check, Evidence } from '../check/evidence.js';
+import { fromDifferential, type Application } from '../check/application.js';
 
 /** A small deterministic generator (mulberry32), so a reported counterexample can be run again from its seed. */
 export function seededRandom(seed: number): () => number {
@@ -26,7 +38,7 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-export interface CaseComparison {
+interface CaseComparison {
   readonly ok: boolean;
   readonly reason?: string;
 }
@@ -49,6 +61,10 @@ export interface DifferentialSpec<P extends Ports, Case, Outcome> {
   /** Run one side on one case. `side` names which port `value` came from. */
   run(side: 'baseline' | 'subject', value: PortValue<P[keyof P]>, kase: Case, inputs: PortValues<P>): Outcome;
   compare(baseline: Outcome, subject: Outcome, kase: Case): CaseComparison | boolean;
+  /** The generated cases cover this whole bounded domain. Complete agreement proves the claim for it. */
+  readonly exhaustive?: { readonly domain: string };
+  /** A disagreement soundly refutes the claim, including when a delegated executor decides it. */
+  readonly soundCompare?: true;
   inconclusive?(outcome: Outcome): boolean;
   describeCase?(kase: Case): unknown;
   readonly maxCounterexamples?: number;
@@ -58,6 +74,9 @@ export interface DifferentialSpec<P extends Ports, Case, Outcome> {
    * key, both are computed once per key and reused by every later check.
    */
   readonly baselineKey?: (inputs: PortValues<P>) => string | undefined;
+  /** Complete fingerprint of the case generator's inputs. Together with baselineKey, seed and count,
+   * it authorizes reusing the generated array without invoking the generator to validate a cache hit. */
+  readonly caseInputsKey?: (inputs: PortValues<P>) => string;
   /**
    * IRWB-004 D1: a key such that the subject's outcome on a case is a function of the case and the key alone (for a
    * program, a hash of the code the case can reach). Used only together with `baselineKey`: a decided verdict is
@@ -86,7 +105,8 @@ export type Decided =
   | { readonly v: 'inconclusive' }
   | { readonly v: 'disagree'; readonly reason: string };
 
-export interface DifferentialEvidence {
+/** The tally of a differential: today's fields, and the same tally as `Evidence` (IRWB-084). */
+export interface DifferentialEvidence extends Evidence {
   readonly method: 'sampled';
   readonly invariant: string;
   readonly seed: number;
@@ -94,6 +114,11 @@ export interface DifferentialEvidence {
   readonly agree: number;
   readonly disagree: number;
   readonly inconclusive: number;
+  /**
+   * IRWB-116-A: cases an executor held and could not decide (`onUnavailable: 'unknown'`); present only when some
+   * were. They count as `counts.unknown`, beside the inconclusive ones, and `reason` is the executor's error.
+   */
+  readonly undecided?: number;
   readonly status: 'agree' | 'disagree' | 'inconclusive';
   readonly counterexamples: readonly { readonly case: unknown; readonly reason: string }[];
 }
@@ -112,13 +137,8 @@ export function differential<P extends Ports, Case, Outcome>(
   const seed = spec.seed ?? 1,
     maxCx = spec.maxCounterexamples ?? 5;
   const result = (evidence: DifferentialEvidence): CheckResult => ({
-    ok: evidence.status === 'agree',
-    reason:
-      evidence.status === 'agree'
-        ? `${evidence.agree}/${evidence.total} sampled cases agree (${evidence.inconclusive} inconclusive)`
-        : evidence.status === 'disagree'
-          ? `${evidence.disagree}/${evidence.total} sampled cases disagree`
-          : `no decided case among ${evidence.total} (all inconclusive)`,
+    ok: evidence.verdict === 'holds',
+    reason: evidence.reason,
     evidence,
   });
   const inv = defineInvariant<P>({
@@ -158,15 +178,25 @@ export function differentialSpec<P extends Ports>(
 interface Reuse {
   readonly key: string;
   readonly cases: readonly unknown[];
-  readonly caseDigest: string;
+  readonly caseDigest: string | undefined;
   readonly outcomes: unknown[];
   readonly verdicts: Map<string, Decided>;
 }
 const REUSE = new Map<string, Reuse>();
 // A running batch can outlive its baseline's entry in the bounded verdict cache.
 const IN_FLIGHT = new Map<string, Promise<readonly Decided[]>>();
-const REUSE_MAX = 4;
+/** IRWB-140 (census F6): how many baseline keys are kept; today's default, raised by `reserveDifferentialReuse`. */
+let reuseMax = 4;
 let reuseEnabled = true;
+/**
+ * Keep the cases, baseline outcomes and verdicts of at least `entries` baseline keys (default 4, least recently used
+ * out), so that a caller who checks that many baselines and checks them again replays every verdict. The bound only
+ * grows: a caller cannot evict another's entries by asking for fewer. Returns the bound in force.
+ */
+export function reserveDifferentialReuse(entries: number): number {
+  if (entries > reuseMax) reuseMax = entries;
+  return reuseMax;
+}
 /** Turn the reuse of cases, baseline outcomes and verdicts on or off (tests and measurements compare both). */
 export function setDifferentialReuse(enabled: boolean): void {
   reuseEnabled = enabled;
@@ -218,7 +248,7 @@ function caseDigest(cases: readonly unknown[]): string {
       ];
     throw new Error('Unsupported differential case value');
   }
-  return fingerprint(encode(cases));
+  return sha256Parts(cases.map(c => fingerprint(encode(c))));
 }
 
 function prepare<P extends Ports, Case, Outcome>(
@@ -228,25 +258,28 @@ function prepare<P extends Ports, Case, Outcome>(
 ): { cases: readonly Case[]; reuse?: Reuse } {
   const bk = reuseEnabled ? spec.baselineKey?.(inputs) : undefined;
   if (bk === undefined) return { cases: spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count) };
-  const key = `${spec.id}@${spec.version}#${seed}#${spec.count}#${bk}`;
+  const caseKey = spec.caseInputsKey?.(inputs);
+  const key = JSON.stringify([spec.id, spec.version, seed, spec.count, bk, caseKey]);
   let reuse = REUSE.get(key);
   if (reuse) {
-    const current = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);
-    if (reuse.caseDigest !== caseDigest(current))
-      throw new ContractError('baseline-key', `Differential baseline key ${bk} produced different cases`);
+    if (caseKey === undefined) {
+      const current = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);
+      if (reuse.caseDigest !== caseDigest(current))
+        throw new ContractError('baseline-key', `Differential baseline key ${bk} produced different cases`);
+    }
     REUSE.delete(key);
   } else {
     const cases = spec.cases(inputs, (spec.random ?? seededRandom)(seed), spec.count);
     reuse = {
       key,
       cases,
-      caseDigest: caseDigest(cases),
+      caseDigest: caseKey === undefined ? caseDigest(cases) : undefined,
       outcomes: [],
       verdicts: new Map(),
     };
   }
   REUSE.set(key, reuse);
-  while (REUSE.size > REUSE_MAX) REUSE.delete(REUSE.keys().next().value!);
+  while (REUSE.size > reuseMax) REUSE.delete(REUSE.keys().next().value!);
   return { cases: reuse.cases as readonly Case[], reuse };
 }
 
@@ -283,36 +316,63 @@ function tally<P extends Ports, Case, Outcome>(
   spec: DifferentialSpec<P, Case, Outcome>,
   seed: number,
   cases: readonly Case[],
-  verdicts: readonly Decided[],
+  verdicts: readonly (Decided | undefined)[],
   maxCounterexamples: number,
+  unavailable?: string,
 ): DifferentialEvidence {
   let agree = 0,
     disagree = 0,
-    inconclusive = 0;
+    inconclusive = 0,
+    undecided = 0;
   const counterexamples: { case: unknown; reason: string }[] = [];
+  let witness: (typeof counterexamples)[number] | undefined;
   for (let i = 0; i < cases.length; i++) {
     const d = verdicts[i];
-    if (d.v === 'inconclusive') inconclusive++;
+    if (d === undefined) undecided++;
+    else if (d.v === 'inconclusive') inconclusive++;
     else if (d.v === 'agree') agree++;
     else {
       disagree++;
-      if (counterexamples.length < maxCounterexamples)
-        counterexamples.push({
+      if (counterexamples.length < maxCounterexamples || (spec.soundCompare && witness === undefined)) {
+        const example = {
           case: spec.describeCase ? spec.describeCase(cases[i]) : cases[i],
           reason: d.reason,
-        });
+        };
+        witness ??= example;
+        if (counterexamples.length < maxCounterexamples) counterexamples.push(example);
+      }
     }
   }
+  // a case decided elsewhere before (a replayed disagreement) still refutes; otherwise an undecided case leaves it open
+  const total = cases.length,
+    status = disagree ? 'disagree' : agree && !undecided ? 'agree' : 'inconclusive';
+  const exhaustive = status === 'agree' && agree === total ? spec.exhaustive : undefined;
+  const proved = exhaustive !== undefined || (status === 'disagree' && spec.soundCompare === true);
   return {
     method: 'sampled',
     invariant: spec.id,
     seed,
-    total: cases.length,
+    total,
     agree,
     disagree,
     inconclusive,
-    status: disagree ? 'disagree' : agree ? 'agree' : 'inconclusive',
+    ...(undecided ? { undecided } : {}),
+    status,
     counterexamples,
+    claim: spec.id,
+    verdict: status === 'agree' ? 'holds' : status === 'disagree' ? 'fails' : 'unknown',
+    strength: proved ? 'proved' : 'sampled',
+    premises: exhaustive ? [exhaustive.domain] : [],
+    counts: { unit: 'case', holds: agree, fails: disagree, unknown: inconclusive + undecided },
+    ...(witness ? { witness } : {}),
+    reason:
+      status === 'agree'
+        ? `${agree}/${total} sampled cases agree (${inconclusive} inconclusive)`
+        : status === 'disagree'
+          ? `${disagree}/${total} sampled cases disagree`
+          : undecided
+            ? (unavailable ?? `${undecided}/${total} cases undecided`)
+            : `no decided case among ${total} (all inconclusive)`,
   };
 }
 
@@ -367,16 +427,24 @@ export function runDifferentialAsync<P extends Ports, Case, Outcome>(
 ): Promise<DifferentialEvidence> {
   return driveAsync(differentialSteps(spec, inputs, seed, maxCounterexamples));
 }
-/** The run as steps (steps.ts): it yields only when `spec.decide`, or a batch already in flight, has the cases. */
+/**
+ * The run as steps (steps.ts): it yields only when `spec.decide`, or a batch already in flight, has the cases.
+ *
+ * IRWB-116-A: `onUnavailable` says what a rejected `decide` promise (an executor that could not run) means. `throw`
+ * (the default, the invariant's): the rejection propagates. `unknown` (the check's): the cases it held are undecided,
+ * no verdict of theirs is memoized, and the tally is `unknown` with the error's message as its reason, unless a case
+ * decided before disagrees. Any other fault (in `cases`, `run`, `compare`, or `decide`'s answer) throws either way.
+ */
 function* differentialSteps<P extends Ports, Case, Outcome>(
   spec: DifferentialSpec<P, Case, Outcome>,
   inputs: PortValues<P>,
   seed: number,
   maxCounterexamples: number,
+  options: { readonly onUnavailable?: 'throw' | 'unknown' } = {},
 ): Steps<DifferentialEvidence> {
   const { cases, reuse } = prepare(spec, inputs, seed);
   const keys = memoKeys(spec, inputs, cases, reuse);
-  const verdicts: Decided[] = new Array(cases.length);
+  const verdicts: (Decided | undefined)[] = new Array(cases.length);
   const todo: number[] = [];
   for (let i = 0; i < cases.length; i++) {
     const known = keys[i] === undefined ? undefined : reuse!.verdicts.get(keys[i]!);
@@ -391,27 +459,61 @@ function* differentialSteps<P extends Ports, Case, Outcome>(
       : undefined;
   const pending = batchKey === undefined ? undefined : IN_FLIGHT.get(batchKey);
   const elsewhere = pending ?? (todo.length ? spec.decide?.(inputs, cases, todo) : undefined);
+  let unavailable: string | undefined;
   if (elsewhere) {
     if (batchKey !== undefined && !pending) IN_FLIGHT.set(batchKey, elsewhere);
     try {
-      const decided = yield* wait(elsewhere);
-      if (decided.length !== todo.length)
-        throw new Error(`${spec.id}: decide returned ${decided.length} of ${todo.length}`);
-      todo.forEach((i, k) => (verdicts[i] = decided[k]));
-      if (pending) STATS.replayed += todo.length;
-      else STATS.delegated += todo.length;
+      let decided: readonly Decided[] | undefined;
+      if (options.onUnavailable === 'unknown')
+        try {
+          decided = yield* wait(elsewhere);
+        } catch (error) {
+          unavailable = error instanceof Error ? error.message : String(error);
+        }
+      else decided = yield* wait(elsewhere);
+      if (decided) {
+        if (decided.length !== todo.length)
+          throw new Error(`${spec.id}: decide returned ${decided.length} of ${todo.length}`);
+        todo.forEach((i, k) => (verdicts[i] = decided[k]));
+        if (pending) STATS.replayed += todo.length;
+        else STATS.delegated += todo.length;
+      }
     } finally {
       if (batchKey !== undefined && IN_FLIGHT.get(batchKey) === elsewhere) IN_FLIGHT.delete(batchKey);
     }
   } else for (const i of todo) verdicts[i] = decideCase(spec, inputs, cases[i], i, reuse?.outcomes);
-  for (const i of todo) if (keys[i] !== undefined) reuse!.verdicts.set(keys[i]!, verdicts[i]);
-  return tally(spec, seed, cases, verdicts, maxCounterexamples);
+  if (unavailable === undefined)
+    for (const i of todo) if (keys[i] !== undefined) reuse!.verdicts.set(keys[i]!, verdicts[i]!);
+  return tally(spec, seed, cases, verdicts, maxCounterexamples, unavailable);
 }
 
-/** The assurance a check's evidence supports: sampled differential testing is weaker than an exact checker. */
-export function assuranceOf(evidence: unknown): 'checked' | 'checked-sampled' | 'checked-exact' {
-  const method = (evidence as { method?: string } | null)?.method;
-  if (method === 'sampled') return 'checked-sampled';
-  if (method === 'exhaustive' || method === 'exact') return 'checked-exact';
-  return 'checked';
+/** IRWB-116-A: a differential as a check; `invariant` is the one it runs (`differentialSpec` finds its spec). */
+export interface DifferentialCheck<A> extends Check<A> {
+  readonly invariant: DifferentialInvariant<any>;
+}
+
+/**
+ * IRWB-116-A (lane 5E-1): the differential `invariant` as a `Check` on `bind`'s ports. It runs the steps the invariant
+ * runs (the same cases, reuse keys, verdict memo and `decide` hook), with `onUnavailable: 'unknown'`, and answers the
+ * tally as evidence for `claim` (default the invariant's id; the tally keeps the invariant's id as its own claim).
+ * A value when nothing was delegated, so a synchronous driver can run it; a promise when `decide` took the cases.
+ */
+export function differentialCheck<P extends Ports, A = Application<any, any>>(
+  invariant: DifferentialInvariant<P>,
+  bind: (ctx: A) => PortValues<P>,
+  { claim = invariant.id }: { readonly claim?: string } = {},
+): DifferentialCheck<A> {
+  const spec = differentialSpec(invariant);
+  const seed = spec.seed ?? 1,
+    maxCx = spec.maxCounterexamples ?? 5;
+  const evidence = (tally: DifferentialEvidence): Evidence => fromDifferential(claim, tally);
+  return Object.freeze({
+    id: claim,
+    version: invariant.version,
+    invariant,
+    run(ctx: A): Evidence | Promise<Evidence> {
+      const tally = drive(differentialSteps(spec, bind(ctx), seed, maxCx, { onUnavailable: 'unknown' }));
+      return tally instanceof Promise ? tally.then(evidence) : evidence(tally);
+    },
+  });
 }

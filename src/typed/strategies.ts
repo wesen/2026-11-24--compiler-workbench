@@ -9,31 +9,29 @@
  * metrics or its rejection. `runStrategy` publishes only the winning chain into the program's revision timeline,
  * one revision per pass, with each pass's edits and correspondence intact, so `why` works as for any pipeline.
  */
-import type { Artifact } from '../framework/core/types.js';
-import { passAlgorithm } from '../framework/passes/bridge.js';
-import type { PassResult } from '../framework/passes/define-pass.js';
 import {
   algorithm,
+  AlgorithmRegistry,
   apply,
+  type Artifact,
+  assertValid,
   chooseBest,
+  deserialize,
+  execute,
   fork,
   identityAlgorithm,
   literal,
+  type NodeExecution,
+  passAlgorithm,
   plan,
   repeatUntilStable,
   sequence,
-} from '../framework/strategy/builders.js';
-import { execute } from '../framework/strategy/interpreter.js';
-import type {
-  NodeExecution,
-  StrategyAlgorithm,
-  StrategyNode,
-  StrategyPlan,
-  TraceEvent,
-} from '../framework/strategy/ir.js';
-import { AlgorithmRegistry } from '../framework/strategy/registry.js';
-import { deserialize } from '../framework/strategy/serialization.js';
-import { assertValid } from '../framework/strategy/validation.js';
+  type StrategyAlgorithm,
+  type StrategyNode,
+  type StrategyPlan,
+  type TraceEvent,
+  type TransformationResult,
+} from '../framework/index.js';
 import { formatJson, joinText, TILE_WIDTH } from './format.js';
 import { lowerToImage, runImage } from './backend/index.js';
 import { USER_PASSES } from './builder.js';
@@ -98,7 +96,7 @@ export function measure(
 /** Algorithms a strategy may name: every built-in and user pass, the identity, and the metrics. */
 export function strategyRegistry(
   p: Program,
-  opts: MetricsOptions & { onResult?: (r: PassResult<TypedBlocks>) => void } = {},
+  opts: MetricsOptions & { onResult?: (r: TransformationResult<TypedBlocks>) => void } = {},
 ): AlgorithmRegistry {
   const registry = new AlgorithmRegistry();
   const pause = opts.pause;
@@ -136,9 +134,10 @@ export function strategyRegistry(
     register(
       passAlgorithm(pass, {
         manager: p.manager,
-        contract,
-        contractInputs: () => ({ origin: p.origin }),
-        onResult: opts.onResult as never,
+        // the meaning gate is a check (IRWB-117); a leaf adds it to the pass's own `ensures`
+        also: [contract],
+        origin: p.origin,
+        onResult: opts.onResult,
       }),
     );
   register(identityAlgorithm);
@@ -263,7 +262,7 @@ export async function runStrategy(
   strategy: StrategyPlan,
   opts: MetricsOptions = {},
 ): Promise<StrategyRun> {
-  const results = new Map<string, PassResult<TypedBlocks>>();
+  const results = new Map<string, TransformationResult<TypedBlocks>>();
   const registry = strategyRegistry(p, {
     ...opts,
     onResult: r => r.changed && results.set(r.artifact.revision, r),
@@ -288,7 +287,7 @@ export async function runStrategy(
       trace: traceRows(exec.records),
     };
   // walk back from the winner to the head through the pass results, then publish them in order
-  const chain: PassResult<TypedBlocks>[] = [];
+  const chain: TransformationResult<TypedBlocks>[] = [];
   for (let cur = exec.value as Artifact<TypedBlocks>; cur.revision !== p.head.revision; ) {
     const r = results.get(cur.revision);
     if (!r)

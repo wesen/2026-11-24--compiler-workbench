@@ -1,0 +1,20 @@
+# Probe 03: a toy logical and physical plan IR on the framework (barrel only)
+
+origin b03016e79ac6: root sel; 4 nodes
+
+## seq(pushdown, lower)
+status accepted; result kind query.physical; root j
+plan: {"j":{"left":"sel","on":["R.b","S.b"],"op":"hashjoin","right":"s"},"r":{"op":"seqscan","table":"R"},"s":{"op":"seqscan","table":"S"},"sel":{"input":"r","op":"filter","pred":{"col":"R.a","eq":1}}}
+certificate.relation {"kind":"exact","observe":"query.bag","anchor":"input"}
+certificate.evidence holds/sampled via all; parts: query.pushdown holds/sampled counts {"unit":"case","holds":200,"fails":0,"unknown":0}; query.lower holds/sampled counts {"unit":"case","holds":200,"fails":0,"unknown":0}
+composed correspondence pairs (logical origin -> physical): 4 (j -> j, r -> r, s -> s, sel -> sel)
+
+## pushdown to the wrong side
+status rejected; evidence fails/sampled; reason: 56/200 sampled cases disagree
+tally: agree 144 disagree 56 inconclusive 0; witness: {"case":{"R":[[1,0],[2,0]],"S":[[2,2],[0,0],[0,2],[0,2]]},"reason":"bags differ: 3 rows against 0"}
+(the comparison is exact equality of bags, so one disagreeing database refutes the rewrite: the design's 'fails/proved'; the tally says 'sampled')
+
+## two runs and composeCertificate (what Q1 does without bind)
+composed: relation {"kind":"exact","observe":"query.bag","anchor":"input"}; evidence holds/sampled; steps query.pushdown, query.lower; origin is r0: true; pairs 4
+
+elapsed 21 ms

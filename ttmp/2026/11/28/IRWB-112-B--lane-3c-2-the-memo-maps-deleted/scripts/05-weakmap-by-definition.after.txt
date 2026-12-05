@@ -1,0 +1,8 @@
+two calls: a === b? false; versions 1+2686cc23 / 1+2686cc23
+differentialSpec of each: ok, spec objects distinct? true
+  same id/version/count/seed: true, true, true, true
+  same baselineKey: true
+  a non-differential object: x is not a differential invariant of this realm
+  selectionContract(check).ensures[0].invariant: rv32.mach-agrees
+through definition a: 40 subject runs, 0 replayed; through definition b: 0 subject runs, 40 replayed
+verdicts agree: true

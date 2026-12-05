@@ -1,0 +1,10 @@
+{
+ "IRWB-096": {
+  "task": "k-k3",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "k-k3-am",
+  "harness": "codex"
+ }
+}

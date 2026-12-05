@@ -343,7 +343,7 @@ test('identities: every rule has recorded evidence for its current form, it says
     assert.equal(e.fingerprint, ruleFingerprint(r), `${r.name} changed since it was verified: scripts/17`);
     assert.equal(e.verdict, 'sound', r.name);
     assert.ok(['proof', 'exhaustive'].includes(e.strength), `${r.name}: ${e.strength}`);
-    assert.equal(verifyRule(r, { random: 2000 }).verdict, 'sound', r.name);
+    assert.equal(verifyRule(r, { random: 2000 }).verdict, 'holds', r.name); // IRWB-089-A: the verifier answers evidence
   }
   const text = rulesListing(IDENTITY_RULES);
   for (const line of text.split('\n')) assert.ok(line.length <= 72, line);
@@ -356,8 +356,8 @@ test('the same shapes over a division are refused by the verifier: they are wron
   const div = rule('shl-div8-3', X, op('shl', op('div', v('x'), c(8)), c(3)), op('and', v('x'), c(-8)));
   for (const r of [rem, div]) {
     const e = verifyRule(r, { random: 20000, seed: 7 });
-    assert.equal(e.verdict, 'unsound', r.name);
-    assert.ok(e.counterexample.bindings.x < 0, r.name);
+    assert.equal(e.verdict, 'fails', r.name);
+    assert.ok(e.witness.bindings.x < 0, r.name);
   }
 });
 

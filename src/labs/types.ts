@@ -1,16 +1,17 @@
-import type { Artifact } from '../framework/core/types.js';
-import type { DatabaseSnapshot } from './records.js';
-import type { ContractSnapshot } from '../framework/contracts/index.js';
 import type {
   AdapterDescriptor,
+  Artifact,
   ChangeSet,
+  ContractSnapshot,
+  DatabaseSnapshot,
+  EditResult,
   EntityCorrespondence,
   IRGraph,
-  TransformationResult,
-} from '../framework/ir/types.js';
+  StrategyExecution,
+  StrategyPlan,
+} from '../framework/index.js';
 import type { MatchExplanation, PatternDescriptor, PatternMatch } from './patterns.js';
 import type { RewriteStep } from './rewrites.js';
-import type { StrategyExecution, StrategyPlan } from '../framework/strategy/index.js';
 export type IRLabDomain = 'expressions' | 'scenes' | 'meshes' | 'constraints';
 export interface IRLabDescriptor {
   id: IRLabDomain;
@@ -47,7 +48,7 @@ export interface IRLabRewrite {
     attempts: number;
     steps: readonly RewriteStep[];
   };
-  result?: TransformationResult;
+  result?: EditResult;
 }
 export interface IRLabResult {
   domain: IRLabDomain;

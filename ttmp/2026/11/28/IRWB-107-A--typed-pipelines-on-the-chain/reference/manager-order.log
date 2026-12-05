@@ -1,0 +1,11 @@
+Identical ordered calls and revision hashes for first-steps O2 with loops cached on r0.
+{
+  counts: {
+    analyseSteps: 27,
+    verifyTransformationSteps: 4,
+    hasAnalysis: 13,
+    preserveSteps: 7
+  },
+  revisions: 5,
+  digest: '084c78890d3fa40db6bea889b8fa6c7642a5a7f77c932e73bd937595597ab460'
+}

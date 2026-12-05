@@ -6,3 +6,4 @@ export * from './constraints.js';
 export * from './contracts.js';
 export * from './rules.js';
 export * from './lab.js';
+export * from './strategy-leaves.js';

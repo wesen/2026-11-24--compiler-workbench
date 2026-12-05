@@ -1,0 +1,12 @@
+{
+ "IRWB-142": {
+  "task": "r7-qg",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "r7-qg-op",
+  "harness": "claude-code-subagent",
+  "branch": "r7-qg-op/irwb-142",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qg-op-irwb-142"
+ }
+}

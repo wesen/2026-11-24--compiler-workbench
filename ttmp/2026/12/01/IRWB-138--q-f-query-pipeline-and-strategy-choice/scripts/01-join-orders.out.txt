@@ -1,0 +1,12 @@
+star.outdoor_brands  ((f ⋈ p) ⋈ c) → (f ⋈ (p ⋈ c))
+star.coast_formats  ((f ⋈ s) ⋈ r) → (f ⋈ (s ⋈ r))
+star.winter_brands  ((f ⋈ p) ⋈ d) → ((f ⋈ d) ⋈ p)
+star.member_categories  (((f ⋈ p) ⋈ c) ⋈ b) → ((f ⋈ b) ⋈ (p ⋈ c))
+star.garden_regions  ((((f ⋈ s) ⋈ r) ⋈ p) ⋈ c) → ((f ⋈ (p ⋈ c)) ⋈ (s ⋈ r))
+star.coast_brands  (((f ⋈ p) ⋈ s) ⋈ r) → ((f ⋈ (s ⋈ r)) ⋈ p)
+star.spring_regions  (((f ⋈ s) ⋈ r) ⋈ d) → ((f ⋈ d) ⋈ (s ⋈ r))
+star.member_shops  (((f ⋈ s) ⋈ r) ⋈ b) → ((f ⋈ b) ⋈ (s ⋈ r))
+star.top_winter_categories  (((((f ⋈ p) ⋈ c) ⋈ s) ⋈ r) ⋈ d) → ((p ⋈ ((f ⋈ (s ⋈ r)) ⋈ d)) ⋈ c)
+star.outdoor_members  ((((f ⋈ b) ⋈ s) ⋈ p) ⋈ c) → (s ⋈ ((f ⋈ (p ⋈ c)) ⋈ b))
+uni.department_load  ((((d ⋈ o) ⋈ c) ⋈ e) ⋈ s) → ((e ⋈ s) ⋈ ((o ⋈ c) ⋈ d))
+11 changed join trees

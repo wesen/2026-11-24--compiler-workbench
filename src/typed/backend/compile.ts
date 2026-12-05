@@ -4,17 +4,18 @@
  * order, labels resolved, and every instruction encoded with every entry known. A port of Compiler Workbench's
  * backend.js `finish` and `compileAt`, producing the native value of `rv32.image` instead of store entities.
  */
-import type { AnalysisManager } from '../../framework/contracts/analysis-manager.js';
-import type { Artifact } from '../../framework/core/types.js';
-import type { DataflowResult } from '../../framework/dataflow/analysis.js';
-import type { EntityCorrespondence, IRStore } from '../../framework/ir/index.js';
 import {
+  type AnalysisManager,
   applyTransformation,
   applyTransformationSync,
-  transformation,
+  type Artifact,
   type CrossTransformation,
+  type DataflowResult,
+  type EntityCorrespondence,
+  type IRStore,
+  transformation,
   type TransformationResult,
-} from '../../framework/passes/transformation.js';
+} from '../../framework/index.js';
 import { livenessAnalysis, liveView, rangesAnalysis, rangeView } from '../analyses.js';
 import { BlocksIR, blocksAdapter, storeOf } from '../ir.js';
 import { typeClass, type Store, type TypedBlocks, type WorkFn } from '../model.js';
@@ -76,12 +77,39 @@ export interface Finished {
  * label that follows are removed, a return with no frame to pop becomes `ret`, and an exit nobody reaches is dropped.
  */
 export function finish(
-  f: WorkFn,
+  f: FnName,
   code: readonly MInsn[],
   alloc: Allocation,
   leaf: boolean,
-  layout: { readonly fregs?: ReadonlySet<number>; readonly outgoing?: number; readonly arrays?: number } = {},
+  layout: FrameLayout = {},
 ): Finished {
+  const { origin: _origin, ...fin } = finishAllocated(f, code, alloc, leaf, layout);
+  return { ...fin, code: relaxBranches(fin.code) };
+}
+
+/** The function a frame belongs to: its name (for messages) and its typed.blocks id (what frame code covers). */
+export interface FnName {
+  readonly name: string;
+  readonly id: string;
+}
+export interface FrameLayout {
+  readonly fregs?: ReadonlySet<number>;
+  readonly outgoing?: number;
+  readonly arrays?: number;
+}
+/**
+ * IRWB-071-B: `finish` before branch relaxation, with `origin`: for each item of the physical code, the index in
+ * `code` of the virtual item it realizes (its reloads, the instruction, its spill store; the prologue belongs to
+ * the `entry` label), or -1 for the exit sequence. The allocation step publishes it as its correspondence, and the
+ * equation validator reads it as an untrusted witness.
+ */
+export function finishAllocated(
+  f: FnName,
+  code: readonly MInsn[],
+  alloc: Allocation,
+  leaf: boolean,
+  layout: FrameLayout = {},
+): Finished & { readonly origin: number[] } {
   const { assign, spilled } = alloc;
   const fregs = layout.fregs ?? new Set<number>();
   const slotBase = 4 * (layout.outgoing ?? 0) + (layout.arrays ?? 0);
@@ -113,7 +141,10 @@ export function finish(
     covers: m.covers,
     spill: 'store',
   });
+  // starts[i]: where the items of code[i] begin in `out`
+  const starts: number[] = [];
   for (const m of code) {
+    starts.push(out.length);
     if (m.op === 'label') {
       out.push(m);
       if (m.name === 'entry' && frame) {
@@ -188,6 +219,10 @@ export function finish(
     out.push(n);
     if (spillDef !== null) out.push(store(spillDef, m));
   }
+  const from: number[] = [];
+  starts.forEach((s, i) => {
+    for (let k = s; k < (starts[i + 1] ?? out.length); k++) from[k] = i;
+  });
   // the exit sequence, and jumps to the next label removed
   out.push({ op: 'label', name: 'exit', covers: [] });
   for (const r of saved)
@@ -201,9 +236,11 @@ export function finish(
     });
   if (frame) out.push({ op: 'addi', rd: SP, rs1: SP, imm: frame, covers: [f.id], note: 'frame' });
   out.push({ op: 'ret', covers: [f.id] });
-  const final: MInsn[] = [];
+  const final: MInsn[] = [],
+    origin: number[] = [];
   for (let i = 0; i < out.length; i++) {
     const m = out[i];
+    origin.push(from[i] ?? -1);
     const target = m.op === 'jexit' ? 'exit' : m.op === 'j' ? m.target : null;
     if (target) {
       let k = i + 1,
@@ -212,7 +249,10 @@ export function finish(
         if (out[k].name === target) falls = true;
         k++;
       }
-      if (falls) continue;
+      if (falls) {
+        origin.pop();
+        continue;
+      }
       if (target === 'exit' && !frame) {
         final.push({ ...m, op: 'ret', note: 'return (no frame to pop)' });
         continue;
@@ -226,9 +266,10 @@ export function finish(
   const exitAt = final.findIndex(m => m.op === 'label' && m.name === 'exit');
   const before = final[exitAt - 1]; // a label just before exit could be a jump target that falls into it
   if (!final.some(m => m.target === 'exit') && before && ['ret', 'j', 'ebreak'].includes(before.op))
-    final.length = exitAt;
+    final.length = origin.length = exitAt;
   return {
-    code: relaxBranches(final),
+    code: final,
+    origin,
     frame,
     saved,
     spills: slots.size,
@@ -298,7 +339,7 @@ export interface FnCompilation {
   readonly choice?: VariantChoice;
 }
 
-function compileFunction(
+export function compileFunction(
   st: Store,
   f: WorkFn,
   o: BackendOptions,
@@ -328,7 +369,7 @@ function compileFunction(
 }
 
 /** A function's signature by type class (i32 or f32), as an image records it. */
-const sigOf = (f: WorkFn): ImageSig => ({
+export const sigOf = (f: WorkFn): ImageSig => ({
   params: f.params.map(typeClass),
   result: typeClass(f.result),
   ...(f.results ? { results: f.results.map(typeClass) } : {}),
@@ -349,40 +390,82 @@ export function compileImage(
   const st = storeOf(blocks.value);
   const { liveness, ranges } = factsFor(blocks, o, facts);
   const perFn = [...st.fns.values()].map(f => compileFunction(st, f, o, liveness, ranges));
+  return assembleImage(
+    { program: blocks.value.program, source: { artifact: blocks.id, revision: blocks.revision }, options: o },
+    perFn.map(x => ({
+      name: x.f.name,
+      code: x.fin.code,
+      frame: x.fin.frame,
+      saved: x.fin.saved,
+      spills: x.fin.spills,
+      regs: x.fin.regs,
+      vregs: x.sel.vregs,
+      leaf: x.leaf,
+      ...(needsConvention(sigOf(x.f)) ? { sig: sigOf(x.f) } : {}),
+    })),
+    c => st.has(c),
+  );
+}
+
+/** One function ready for layout: its physical code after branch relaxation, and the facts an image records. */
+export interface FinishedFn {
+  readonly name: string;
+  readonly code: readonly MInsn[];
+  readonly frame: number;
+  readonly saved: readonly number[];
+  readonly spills: number;
+  readonly regs: readonly number[];
+  readonly vregs: number;
+  readonly leaf: boolean;
+  /** The calling convention, for functions a caller cannot call as integers in a0-a7 with a result in a0. */
+  readonly sig?: ImageSig;
+}
+
+/**
+ * Lay the functions out in order, then encode every instruction with every label and entry known. `covered` says
+ * which of an instruction's `covers` are entities of the source revision. The second half of `compileImage`, and
+ * the encoding step of the stepped pipeline (steps.ts), so the two produce one image.
+ */
+export function assembleImage(
+  head: Pick<Rv32Image, 'program' | 'source' | 'options'>,
+  perFn: readonly FinishedFn[],
+  covered: (id: string) => boolean,
+  encode: typeof encodeOne = encodeOne,
+): Rv32Image {
   // lay out functions in order, then encode with every label known
   let pc = 0;
   const entries: Record<string, number> = {},
     labelAts = new Map<string, Map<string, number>>(),
     pcs = new Map<string, number[]>();
   for (const x of perFn) {
-    entries[x.f.name] = pc;
+    entries[x.name] = pc;
     const at = new Map<string, number>(),
       list: number[] = [];
-    for (const m of x.fin.code) {
+    for (const m of x.code) {
       if (m.op === 'label') at.set(m.name!, pc);
       else {
         list.push(pc);
         pc += 4;
       }
     }
-    labelAts.set(x.f.name, at);
-    pcs.set(x.f.name, list);
+    labelAts.set(x.name, at);
+    pcs.set(x.name, list);
   }
   const bytes = new Uint8Array(pc),
     view = new DataView(bytes.buffer);
   const insns: ImageInsn[] = [],
     fns: Record<string, ImageFn> = {};
   for (const x of perFn) {
-    const name = x.f.name,
+    const name = x.name,
       at = labelAts.get(name)!,
       list = pcs.get(name)!;
     let count = 0;
-    for (const m of x.fin.code) {
+    for (const m of x.code) {
       if (m.op === 'label') continue;
       const mpc = list[count];
-      const word = encodeOne(m, mpc, at, entries) >>> 0;
+      const word = encode(m, mpc, at, entries) >>> 0;
       view.setUint32(mpc, word, true);
-      const covers = m.covers.filter(c => c && st.has(c));
+      const covers = m.covers.filter(c => c && covered(c));
       const why = m.spill
         ? `spill ${m.spill}`
         : m.note || m.why || (m.mv ? 'copy' : m.zero !== undefined ? 'zero a local' : undefined);
@@ -414,25 +497,24 @@ export function compileImage(
       entry: entries[name],
       bytes: count * 4,
       insns: count,
-      frame: x.fin.frame,
-      saved: x.fin.saved.map(r => REGS[r]),
-      spills: x.fin.spills,
-      regs: x.fin.regs.map(r => REGS[r]),
-      vregs: x.sel.vregs,
+      frame: x.frame,
+      saved: x.saved.map(r => REGS[r]),
+      spills: x.spills,
+      regs: x.regs.map(r => REGS[r]),
+      vregs: x.vregs,
       leaf: x.leaf,
-      // the calling convention, for functions a caller cannot call as integers in a0-a7 with a result in a0
-      ...(needsConvention(sigOf(x.f)) ? { sig: sigOf(x.f) } : {}),
+      ...(x.sig ? { sig: x.sig } : {}),
     };
   }
   return {
     formatVersion: 1,
-    program: blocks.value.program,
-    source: { artifact: blocks.id, revision: blocks.revision },
-    options: o,
+    program: head.program,
+    source: head.source,
+    options: head.options,
     bytes: pc,
     code: toBase64(bytes),
     entries,
-    fnOrder: perFn.map(x => x.f.name),
+    fnOrder: perFn.map(x => x.name),
     fns,
     insns,
   };
@@ -451,13 +533,14 @@ export interface LoweringParams {
 }
 const FACTS = { liveness: livenessAnalysis, ranges: rangesAnalysis };
 type Lowering<N extends {} | typeof FACTS> = CrossTransformation<TypedBlocks, Rv32Image, N, LoweringParams>;
-const lowerings = new Map<string, Lowering<{}> | Lowering<typeof FACTS>>();
 /**
  * IRWB-061: the lowering as a transformation, `typed.lower-rv32`, from `typed.blocks` to `rv32.image`. Its relation
- * is exact; its `ensures` is `loweringContract(check)`, whose condition is `rv32.image-agrees`; its correspondence
+ * is exact; its `ensures` is `loweringContract(check)`, the check `rv32.image-agrees`; its correspondence
  * is the image's `covers` (`coverEntries`), completed by the runner. With `facts: 'needs'` liveness and ranges are
  * declared analyses, computed and cached by the application's analysis manager; with `'own'` (an application
- * without a manager) `compileImage` solves them itself, or takes them from the parameters.
+ * without a manager) `compileImage` solves them itself, or takes them from the parameters. Built per call
+ * (IRWB-112-B): the facts mode is in `needs` and the check's parameters in its version, so two calls with equal
+ * parameters have equal descriptors.
  */
 export function imageLowering(check?: ImageCheckParams, facts?: 'own'): Lowering<{}>;
 export function imageLowering(check: ImageCheckParams | undefined, facts: 'needs'): Lowering<typeof FACTS>;
@@ -465,34 +548,25 @@ export function imageLowering(
   check: ImageCheckParams = {},
   facts: 'own' | 'needs' = 'own',
 ): Lowering<{}> | Lowering<typeof FACTS> {
-  const contract = loweringContract(check),
-    key = `${facts} ${contract.version}`;
-  let t = lowerings.get(key);
-  if (!t) {
-    t = transformation<TypedBlocks, Rv32Image, {} | typeof FACTS, LoweringParams>({
-      id: 'typed.lower-rv32',
-      version: '1',
-      description:
-        'Compile a typed.blocks revision to an RV32 image whose instructions record what they cover',
-      from: { ir: BlocksIR, adapter: blocksAdapter },
-      to: { ir: ImageIR, adapter: imageAdapter },
-      needs: facts === 'needs' ? FACTS : {},
-      relation: 'exact',
-      prepare({ before, params, facts: solved }) {
-        const output = compileImage(before, params?.options, { ...params?.facts, ...solved });
-        return {
-          output,
-          outputId: `img:${before.value.program}`,
-          correspondence: coverEntries(before, output),
-          edits: output.insns.length,
-        };
-      },
-      bind: ({ before, candidate }) => ({ inputs: { program: before }, outputs: { image: candidate } }),
-      obligations: { ensures: [contract] },
-    });
-    lowerings.set(key, t);
-  }
-  return t;
+  return transformation<TypedBlocks, Rv32Image, {} | typeof FACTS, LoweringParams>({
+    id: 'typed.lower-rv32',
+    version: '1',
+    description: 'Compile a typed.blocks revision to an RV32 image whose instructions record what they cover',
+    from: { ir: BlocksIR, adapter: blocksAdapter },
+    to: { ir: ImageIR, adapter: imageAdapter },
+    needs: facts === 'needs' ? FACTS : {},
+    relation: 'exact',
+    prepare({ before, params, facts: solved }) {
+      const output = compileImage(before, params?.options, { ...params?.facts, ...solved });
+      return {
+        output,
+        outputId: `img:${before.value.program}`,
+        correspondence: coverEntries(before, output),
+        edits: output.insns.length,
+      };
+    },
+    obligations: { ensures: [loweringContract(check)] },
+  });
 }
 
 const lowered = (r: TransformationResult<TypedBlocks, Rv32Image>): Lowered => ({

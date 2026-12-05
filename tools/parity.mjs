@@ -7,7 +7,7 @@ import { projectIds, projectFiles } from './corpus.mjs';
 await installVendor();
 const { projectSource, ingestProject, runPipeline } = await import('../dist/typed/project.js');
 const { meaningKept } = await import('../dist/typed/evaluate.js');
-const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
+const { AnalysisManager } = await import('../dist/framework/index.js');
 
 const args = process.argv.slice(2), json = args.includes('--json'), only = args.filter(a => !a.startsWith('--'));
 const rows = [];

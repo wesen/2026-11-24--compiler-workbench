@@ -7,8 +7,7 @@
  * belongs to a `SyncContext` (scripts, queries, the console) they are synchronous: recorded outcomes replay, new
  * ones suspend the attempt (see sync.ts). On a free handle they return Promises.
  */
-import type { Artifact } from '../framework/core/types.js';
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import type { Artifact, DataflowResult, StrategyPlan } from '../framework/index.js';
 import {
   cfgOf,
   dominatorsOf,
@@ -36,7 +35,6 @@ import {
   type Rv32Image,
 } from '../typed/backend/index.js';
 import { benchCase, casesFrom, hash, readBuffer } from '../typed/evaluate.js';
-import type { StrategyPlan } from '../framework/strategy/ir.js';
 import { USER_PASSES } from '../typed/builder.js';
 import { runStrategy, toJson } from '../typed/strategies.js';
 import { storeOf } from '../typed/ir.js';
@@ -45,6 +43,7 @@ import type { Store, TypedBlocks, WorkFn } from '../typed/model.js';
 import { PIPELINES, type TypedPass } from '../typed/passes.js';
 import { Program, type Revision } from '../typed/program.js';
 import { didYouMean, fail, guard, now } from './base.js';
+import { verdictFor, type CheckedLowering, type ImageCheck } from './checked.js';
 import { handle, selection } from './entities.js';
 import { keyOf, settle, unwrap, yieldToHost, type Outcome, type SyncContext } from './sync.js';
 
@@ -131,6 +130,15 @@ export interface ImageEnt {
   readonly ms: number;
   readonly byId: Map<string, ImageInsn>;
   readonly store: Store;
+  /**
+   * IRWB-070 (F43): the checked lowering of this image's revision and options (`verdictFor`), started one host
+   * turn after the image is made, once per cached image. It never rejects.
+   */
+  readonly checked: Promise<ImageCheck>;
+  /** The verdict once `checked` has settled; null while the check runs. */
+  verdict: ImageCheck | null;
+  /** Whether a handle has announced the verdict (the `imageCheck` event, once per image). */
+  announced?: boolean;
 }
 
 /** Positional or named arguments as the evaluator's input specs (the prototype's argSpec). */
@@ -189,6 +197,10 @@ export class WbProgram {
       project?: string | null;
       scratch?: boolean;
       fileMap?: readonly { file: string; start: number; lines: number }[];
+      /** The checked lowering every image's check runs (the `typed.lower-rv32` application; a test plants one). */
+      lower?: CheckedLowering;
+      /** Leave every image's check pending, for this reason (a project's `"imageCheck": { "pending" }`). */
+      imageCheck?: { readonly pending: string };
     } = {},
   ) {
     this.spec = hash(`${k.name}\u0000${k.source}\u0000${JSON.stringify(k.inputs)}`);
@@ -450,8 +462,13 @@ export class WbProgram {
       const t0 = now();
       const id =
         `img:${this.name}@r${rev}` + (Object.keys(changed).length ? `~${hash(okey).slice(0, 4)}` : '');
+      // The image itself is the pending lowering: `compile` is synchronous (the site, exec, check and asmDiff use
+      // its result at once) and `lowerImageChecked` is not. Its check runs next, off the caller's turn.
       const { image } = lowerToImage(art, o, { id });
-      img = {
+      const check = { inputs: this.k.inputs },
+        lower = this.opts.lower,
+        pending = this.opts.imageCheck?.pending;
+      const ent: ImageEnt = {
         id,
         rev,
         options: changed as Record<string, unknown>,
@@ -460,7 +477,13 @@ export class WbProgram {
         ms: +(now() - t0).toFixed(2),
         byId: new Map(image.value.insns.map(x => [x.id, x])),
         store: storeOf(art.value),
+        checked: (pending !== undefined
+          ? Promise.resolve<ImageCheck>({ status: 'pending', check: 'rv32.image-agrees', reason: pending })
+          : yieldToHost().then(() => verdictFor(art, image, o, { check, lower }))
+        ).then(v => (ent.verdict = v)),
+        verdict: null,
       };
+      img = ent;
       shared.push(img);
     }
     if (!this.images.includes(img)) {
@@ -686,33 +709,14 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
       }
       const keys = names.map(n => passKey(n).key);
       const label = typeof x === 'string' ? x : 'adhoc';
-      return mutate('pipeline', `${label}|${keys.join(',')}|${checkEach}|${keyOf(opts)}`, async s => {
-        if (checkEach && !opts.enabled) {
-          const r = await s.pipeline(typeof x === 'string' ? x : names, { count: opts.count });
-          return { ...r, pipeline: label };
-        }
-        // without the gate after each pass (Compiler Workbench's checkEach: false), or with steps switched off
-        const steps: unknown[] = [];
-        for (const name of names) {
-          if (opts.enabled && opts.enabled[name] === false) {
-            steps.push({ pass: name, skipped: true });
-            continue;
-          }
-          try {
-            steps.push(await s.apply(env.resolvePass(name), { check: checkEach, count: opts.count }));
-          } catch (e) {
-            if ((e as { code?: string }).code !== 'contractRejected') throw e;
-            steps.push({
-              pass: name,
-              rev: `r${s.rev}`,
-              edits: 0,
-              changed: false,
-              rejected: (e as Error).message.split('\n')[0],
-            });
-          }
-        }
-        return { kind: 'pipelineRun', pipeline: label, program: p.id, rev: `r${s.rev}`, steps };
-      });
+      return mutate('pipeline', `${label}|${keys.join(',')}|${checkEach}|${keyOf(opts)}`, s =>
+        s.pipeline(typeof x === 'string' ? x : names, {
+          count: opts.count,
+          check: checkEach,
+          enabled: opts.enabled,
+          resolve: env.resolvePass,
+        }),
+      );
     },
     /**
      * Run a compilation strategy (a v6 Strategy IR plan, its JSON, or the name of a project strategy or a
@@ -876,6 +880,10 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
       const { rev, ...o } = opts;
       const img = p.compile(o, revNumber(rev, p.rev));
       env.emit('image', { program: p.name, image: img.id });
+      if (!img.announced) {
+        img.announced = true;
+        void img.checked.then(check => env.emit('imageCheck', { program: p.name, image: img.id, check }));
+      }
       return imageHandle(p, img, env, ctx);
     },
     asmDiff(
@@ -955,6 +963,7 @@ export function makeProgramHandle(p: WbProgram, env: HandleEnv, ctx: SyncContext
         bytes: x.value.bytes,
         status: p.imageStatus(x),
         options: x.options,
+        check: x.verdict?.status ?? 'checking',
       }));
     },
     reference() {
@@ -998,6 +1007,21 @@ export function imageHandle(p: WbProgram, img: ImageEnt, env: HandleEnv, ctx: Sy
     },
     get ms() {
       return img.ms;
+    },
+    /** IRWB-070: the checked lowering's verdict on this image, or `{ status: 'checking' }` while it runs. */
+    get verdict(): ImageCheck | { readonly status: 'checking'; readonly check: 'rv32.image-agrees' } {
+      return img.verdict ?? { status: 'checking', check: 'rv32.image-agrees' };
+    },
+    /** The verdict once the check is done: a Promise on a free handle, the value in a script's context. */
+    checked(): ImageCheck | Promise<ImageCheck> {
+      if (!ctx || ctx.closed) return img.checked;
+      if (img.verdict) return img.verdict;
+      return ctx.op(
+        `the check of ${img.id}`,
+        `imageCheck|${img.id}|${img.artifact.revision}`,
+        () => settle(() => img.checked),
+        o => unwrap(o) as ImageCheck,
+      );
     },
     insns(fn?: string) {
       return v.insns
@@ -1054,6 +1078,7 @@ export function imageHandle(p: WbProgram, img: ImageEnt, env: HandleEnv, ctx: Sy
         bytes: v.bytes,
         fns: v.fns,
         options: img.options,
+        check: img.verdict?.status ?? 'checking',
       };
     },
     _img: img,

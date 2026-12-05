@@ -1,0 +1,20 @@
+{
+ "IRWB-100-A": {
+  "task": "p2-a",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "p2-a-op",
+  "harness": "claude-code-subagent",
+  "branch": "p2-a-op/irwb-100-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-a-op-irwb-100-a"
+ },
+ "IRWB-100-B": {
+  "task": "p2-a",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "p2-a-sm",
+  "harness": "codex"
+ }
+}

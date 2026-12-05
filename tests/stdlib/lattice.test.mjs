@@ -191,7 +191,7 @@ test('the aggregate exposes the four lattices and the two flat values', () => {
   assert.equal(map.infiniteHeight, false);
 });
 
-test('the framework re-exports these lattices, so there is one copy', async () => {
+test('the library is the one copy of the lattices, with no second path through the framework', async () => {
   const fw = await import('../../dist/framework/dataflow/index.js');
   for (const n of [
     'BOT',
@@ -204,5 +204,5 @@ test('the framework re-exports these lattices, so there is one copy', async () =
     'mapLattice',
     'lattice',
   ])
-    assert.equal(fw[n], { BOT, TOP, I32_MIN, I32_MAX, setLattice, flatLattice, intervalLattice, mapLattice, lattice }[n], n);
+    assert.equal(n in fw, false, n);
 });

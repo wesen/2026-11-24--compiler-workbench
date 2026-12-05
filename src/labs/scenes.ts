@@ -1,9 +1,5 @@
 /** Native scene storage has separate definition and instance tables. */
-import { assert } from '../framework/core/types.js';
-import { canonical } from '../framework/core/data.js';
-import { defineIR } from '../framework/contracts/index.js';
-import { defineAdapter } from '../framework/ir/index.js';
-import type { IRGraph } from '../framework/ir/types.js';
+import { assert, canonical, defineAdapter, defineIR, type IRGraph } from '../framework/index.js';
 import {
   array,
   closedGraph,

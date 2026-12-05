@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "585ed98e0108ddf126051b004db5a25f0c2704ce9bd64926c15117fc98dad6c9",
+  "request": {
+    "ticket": "IRWB-131-B",
+    "status": "complete",
+    "intent": "",
+    "entry": "Framework lane complete for blind review. All 20 new tests and seven CPU suite groups pass."
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-31a8cf01c896e7e0abfddd7967b1fcbd",
+    "state": "committed",
+    "created_at": "2026-12-01T12:42:30.529345268Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "4ffb59df290563b0624a18ff00dd530f9a2b0d282ea9b8983a4131c4d2fe021c",
+      "index.md": "040a4cf0c027ec99b91e463f167ba4d0577b8027ee826ebb61fa0e5b5a781efe"
+    },
+    "after": {
+      "changelog.md": "a7400ddbd7dbd96b2cb245c485dce8611f187224f2326abd25f08112f2af9ecd",
+      "index.md": "bd54771df2a152c7ba44609843a7512a62f274dd0cc86023341cb08aa97d51bb"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "4ffb59df290563b0624a18ff00dd530f9a2b0d282ea9b8983a4131c4d2fe021c",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMDEKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0wMQoKRGVzaWduIGZhOTIzODQsIGluaXRpYWwgY2hlY2tlZCBydW5uZXIgZjYyMmFhNSwgcHVibGljYXRpb24gYW5kIHJlcGxheSBmaXhlcyBiZTRkMDNhLiBTZWUgdGhlIHJldmlldyByZXBvcnQgZm9yIHRoZSBtZWFzdXJlZCBjb21wYXJpc29uIGFuZCBsYXcgdGVzdHMuCgojIyAyMDI2LTEyLTAxCgpGcmFtZXdvcmsgbGFuZSBjb21wbGV0ZSBmb3IgYmxpbmQgcmV2aWV3LiBBbGwgMjAgbmV3IHRlc3RzIGFuZCBzZXZlbiBDUFUgc3VpdGUgZ3JvdXBzIHBhc3MuCg=="
+    },
+    {
+      "path": "index.md",
+      "before": "040a4cf0c027ec99b91e463f167ba4d0577b8027ee826ebb61fa0e5b5a781efe",
+      "after": "LS0tClRpdGxlOiBDaGVja2VkIGNob2ljZSBhbmQgZGVjaWRlZCBwYXJhbWV0ZXJzClRpY2tldDogSVJXQi0xMzEtQgpTdGF0dXM6IGNvbXBsZXRlClRvcGljczoKICAgIC0gY29tcGlsZXIKICAgIC0gZnJhbWV3b3JrCiAgICAtIGF1dG90dW5pbmcKRG9jVHlwZTogaW5kZXgKSW50ZW50OiBsb25nLXRlcm0KT3duZXJzOiBbXQpSZWxhdGVkRmlsZXM6IFtdCkV4dGVybmFsU291cmNlczogW10KU3VtbWFyeTogTGFuZSA3QiBzdWJtaXNzaW9uIGZvciBibGluZCByZXZpZXcuCkxhc3RVcGRhdGVkOiAyMDI2LTEyLTAxVDA3OjQyOjMwLjUyOTI2ODYwMS0wNTowMApXaGF0Rm9yOiAiIgpXaGVuVG9Vc2U6ICIiCi0tLQoKIyBDaGVja2VkIGNob2ljZSBhbmQgZGVjaWRlZCBwYXJhbWV0ZXJzCgpJUldCLTEzMS1CIGltcGxlbWVudHMgbGFuZSA3QiBvZiBUNy4gQSBzdHJhdGVneSBjYW4gc2VsZWN0IGFtb25nIGNoZWNrZWQgYWx0ZXJuYXRpdmVzIHVzaW5nIGV4YWN0IG9yIHNhbXBsZWQgY29zdHMgYW5kIGJpbmQgYSBkZWNpZGVkIHBhcmFtZXRlciB0byBhIHN0ZXAuCgotIFtSZXZpZXcgcmVwb3J0IGFuZCBhY2NlcHRhbmNlIHJlc3VsdHNdKHJlZmVyZW5jZS8wMi1yZXBvcnQubWQpCi0gW0Rlc2lnbiBjb21taXR0ZWQgYmVmb3JlIGltcGxlbWVudGF0aW9uXShkZXNpZ24tZG9jLzAxLWNob2ljZS1vbi10aGUtY2hlY2tlZC1jaGFpbi5tZCkKLSBbSW1wbGVtZW50YXRpb24gZGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkKLSBbQ1BVIHN1aXRlIHJ1bm5lcl0oc2NyaXB0cy8wMS1jcHUtYWNjZXB0YW5jZS5zaCkKLSBbV2lubmVyIHB1YmxpY2F0aW9uIGV4cGVyaW1lbnRdKHNjcmlwdHMvMDItcHVibGljYXRpb24tcHJvYmUubWpzKQo="
+    }
+  ]
+}

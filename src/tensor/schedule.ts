@@ -9,17 +9,18 @@
 //     variant at launch (`select`).
 // IRWB-057: a schedule starts as stage 2's one kernel per statement and is changed by two transformations, each
 // taking a plan as its parameter (K6, below): `fusePass` (the grouping) and `loopsPass` (the loop nests).
-import { defineIR, type CheckResult } from '../framework/contracts/index.js';
 import {
-  defineAdapter,
+  type Artifact,
+  canonical,
+  type CheckResult,
   type CorrespondenceEntry,
+  createIRArtifact,
+  decision,
+  defineAdapter,
+  defineIR,
   type IREntity,
   type IRRelation,
-} from '../framework/ir/index.js';
-import { transformation } from '../framework/passes/index.js';
-import { createIRArtifact } from '../framework/ir/index.js';
-import { canonical } from '../framework/core/data.js';
-import type { Artifact } from '../framework/core/types.js';
+} from '../framework/index.js';
 import { distanceVector } from '../stdlib/affine/distances.js';
 import { direction, orderViolation, stripMine, type Direction } from '../stdlib/affine/directions.js';
 import {
@@ -90,6 +91,12 @@ export interface ContractionKernel {
   operands: { m: string; n: string };
   variants: Variant[];
   select: LaunchSelect<VariantArm>;
+  /**
+   * IRWB-077-A: a split contraction, `sum(chunk) sum(lane in chunk) X * Y` (split-k.ts). The tiled variants are
+   * phase 1: the chunk is the last batch dim (`dims.b`), the lane the reduction (`dims.r`), and each chunk's partial
+   * is a fresh accumulator. Phase 2 folds the partials of each output in chunk order from +0 (`fold: 'serial'`).
+   */
+  split?: { chunk: string; fold: 'serial' };
 }
 
 /** First accepting arm wins. Variant zero is the unconditional plain kernel. */
@@ -115,9 +122,16 @@ export type GateSelect = readonly [
   Extract<GateArm, { gate: 'unfused' }>,
 ];
 
+/**
+ * IRWB-077-A: a one-statement kernel printed with one warp per element: its outermost split reductions (split-k.ts)
+ * have each lane compute chunk partials, and every lane folds them in chunk order through warp shuffles.
+ */
+export interface WarpLanes {
+  warp?: true;
+}
 export type ScheduleKernel =
-  | { name: string; kind: 'pointwise'; group: FusionGroup }
-  | { name: string; kind: 'rows'; group: FusionGroup; select?: GateSelect }
+  | ({ name: string; kind: 'pointwise'; group: FusionGroup } & WarpLanes)
+  | ({ name: string; kind: 'rows'; group: FusionGroup; select?: GateSelect } & WarpLanes)
   | ContractionKernel;
 export interface Schedule {
   fn: Fn;
@@ -140,17 +154,44 @@ const loadsOf = (e: Expr) => {
   return out;
 };
 
-/** The contraction form of s, or why it has none (the design's "tileable contraction"). */
+/**
+ * IRWB-077-A: the split of a contraction, when `split` is allowed and `r` is `sum(c in blocks) sum(l in tail(c))`
+ * over one axis each: the chunk axis and the inner reduction (whose body is then the contraction's body).
+ */
+function splitOf(r: Reduce, split: boolean): { chunk: string; inner: Reduce } | undefined {
+  const inner = r.body;
+  if (!split || r.op !== 'sum' || r.axes.length !== 1 || r.axes[0].extent.kind !== 'blocks') return undefined;
+  if (inner.kind !== 'reduce' || inner.op !== 'sum' || inner.axes.length !== 1) return undefined;
+  const lane = inner.axes[0].extent;
+  return lane.kind === 'tail' && lane.block === r.axes[0].id ? { chunk: r.axes[0].id, inner } : undefined;
+}
+
+/**
+ * The contraction form of s, or why it has none (the design's "tileable contraction"). With `options.split`
+ * (IRWB-077-A), a split sum over one axis is a contraction too: its chunk axis joins the batch dims and its lane
+ * axis is the reduction, so that each chunk's partial is an ordinary contraction (`ContractionKernel.split`).
+ */
 export function contractionForm(
   s: Statement,
   members: ReadonlySet<string> = new Set([s.name]),
-): { dims: Record<Dim, string[]>; operands: { m: string; n: string }; reduce: Reduce } | string {
+  options: { split?: boolean } = {},
+):
+  | {
+      dims: Record<Dim, string[]>;
+      operands: { m: string; n: string };
+      reduce: Reduce;
+      split?: { chunk: string };
+    }
+  | string {
   const all = reductions(s.expr),
     outer = outerReductions(s.expr);
-  if (all.length !== 1 || outer.length !== 1) return 'it does not have exactly one reduction';
-  const [r] = outer;
+  const splitting = outer.length === 1 ? splitOf(outer[0], options.split === true) : undefined;
+  if (all.length !== (splitting ? 2 : 1) || outer.length !== 1)
+    return 'it does not have exactly one reduction';
+  const r = splitting ? splitting.inner : outer[0];
   if (r.op !== 'sum') return 'its reduction is a max';
-  if (r.axes.some(a => a.extent.kind !== 'dim')) return 'a reduction extent is not a dimension (split-sum)';
+  if (r.axes.some(a => a.extent.kind !== (splitting ? 'tail' : 'dim')))
+    return 'a reduction extent is not a dimension (split-sum)';
   const body = r.body;
   if (body.kind !== 'op' || body.op !== '*' || body.args.some(a => a.kind !== 'load'))
     return 'the reduction body is not a product of two loads';
@@ -163,10 +204,12 @@ export function contractionForm(
   const m = out.filter(a => ux.has(a) && !uy.has(a)),
     n = out.filter(a => uy.has(a) && !ux.has(a));
   if (!m.length || !n.length) return 'no output axis is read by one operand only, so a tile has no reuse';
+  const b = out.filter(a => !m.includes(a) && !n.includes(a));
   return {
-    dims: { b: out.filter(a => !m.includes(a) && !n.includes(a)), m, n, r: r.axes.map(a => a.id) },
+    dims: { b: splitting ? [...b, splitting.chunk] : b, m, n, r: r.axes.map(a => a.id) },
     operands: { m: x.name, n: y.name },
     reduce: r,
+    ...(splitting && { split: { chunk: splitting.chunk } }),
   };
 }
 
@@ -220,9 +263,13 @@ function validate(value: unknown) {
   for (const k of s.kernels) {
     require(['pointwise', 'rows', 'contraction'].includes(k.kind), 'Invalid kernel kind');
     if (k.kind === 'rows' && k.group.statements.length > 1) validateGate(k.name, k.select);
+    if (k.kind !== 'contraction' && k.warp)
+      require(k.group.statements.length === 1 && k.warp === true, 'A warp kernel has one statement');
     if (k.kind !== 'contraction') continue;
     require(k.group.statements.includes(k.contraction), 'Contraction outside its kernel');
     require(k.variants.length > 0, 'A contraction kernel needs a variant');
+    if (k.split)
+      require(k.dims.b.at(-1) === k.split.chunk && k.split.fold === 'serial', 'Invalid split contraction');
     k.variants.forEach(validateVariant);
     const violation = selectionViolation(k.name, k.variants, k.select);
     require(violation === undefined, violation ?? 'Invalid variant selection');
@@ -233,11 +280,13 @@ function* entities(s: Schedule): Generator<IREntity> {
     const { name, kind, group } = k;
     const attributes: Record<string, unknown> = { kind, group };
     if ('select' in k && k.select) attributes.select = k.select;
+    if (k.kind !== 'contraction' && k.warp) attributes.warp = true;
     if (k.kind === 'contraction')
       Object.assign(attributes, {
         contraction: k.contraction,
         dims: k.dims,
         operands: k.operands,
+        ...(k.split && { split: k.split }),
       });
     yield { id: name, kind: 'kernel', attributes };
     if (k.kind !== 'contraction') continue;
@@ -313,35 +362,7 @@ export const scheduleAdapter = defineAdapter<Schedule>({
 
 const ok: CheckResult = { ok: true };
 const no = (reason: string): CheckResult => ({ ok: false, reason });
-type Native = { native: Schedule; correspondence?: CorrespondenceEntry[] };
-function planPass<P>(spec: {
-  name: string;
-  description: string;
-  eligible: (s: Schedule, plan: P) => CheckResult;
-  prepare: (s: Schedule, plan: P) => Native;
-  /** Whether the candidate schedule is what the plan says. */
-  conforms: (candidate: Schedule, plan: P, before: Schedule) => CheckResult;
-}) {
-  return transformation<Schedule, {}, P>({
-    id: 'tensor.schedule.' + spec.name,
-    version: '1',
-    description: spec.description,
-    ir: ScheduleIR,
-    adapter: scheduleAdapter,
-    writes: { entities: ['kernel', 'variant', 'loop', 'stage'], relations: ['contains'] },
-    relation: 'exact',
-    eligible: ({ before, params }) => spec.eligible(before.value, params),
-    prepare: ({ before, params }) => spec.prepare(before.value, params),
-    obligations: {
-      ensures: [
-        {
-          id: 'tensor.schedule.conforms',
-          check: ({ before, candidate, params }) => spec.conforms(candidate.value, params, before.value),
-        },
-      ],
-    },
-  });
-}
+const scheduleWrites = { entities: ['kernel', 'variant', 'loop', 'stage'], relations: ['contains'] };
 
 /** Schedule kernels for a fusion plan: block-mode groups are rows kernels, the others pointwise. */
 export function scheduleKernels(plan: FusionPlan): ScheduleKernel[] {
@@ -399,8 +420,12 @@ function regrouped(
  * Fusion: the plan is the grouping (`FusionChoice`), legal by `fusionEligible` (zero dependence distance in each
  * kernel's block domain). It applies before any loop scheduling.
  */
-export const fusePass = planPass<FusionChoice>({
-  name: 'fuse',
+export const fusePass = decision<Schedule, FusionChoice>({
+  id: 'tensor.schedule.fuse',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
   description: 'Group the statements into kernels as the plan says',
   eligible: (s, plan) =>
     s.kernels.some(k => k.kind === 'contraction')
@@ -422,6 +447,8 @@ export interface KernelLoops {
   kernel: string;
   variants: Variant[];
   select: LaunchSelect<VariantArm>;
+  /** IRWB-077-A: the kernel's contraction is a split one (`contractionForm`'s `split` option). */
+  split?: boolean;
 }
 /** The loop-scheduling plan: for each kernel it names, the order, tiling and bindings of every variant. */
 export interface LoopPlan {
@@ -429,13 +456,13 @@ export interface LoopPlan {
 }
 
 /** The member of a pointwise kernel whose reduction is a tileable contraction, with its form, or why there is none. */
-export function contractionOf(s: Schedule, kernel: string) {
+export function contractionOf(s: Schedule, kernel: string, options: { split?: boolean } = {}) {
   const k = s.kernels.find(x => x.name === kernel);
   if (k?.kind !== 'pointwise') return `${kernel} is not a pointwise kernel`;
   const members = k.group.statements.map(n => s.fn.statements.find(t => t.name === n)!);
   const reducing = members.filter(m => reductions(m.expr).length);
   if (reducing.length !== 1) return `${kernel} has ${reducing.length} members with a reduction, not one`;
-  const form = contractionForm(reducing[0], new Set(k.group.statements));
+  const form = contractionForm(reducing[0], new Set(k.group.statements), options);
   return typeof form === 'string' ? `${reducing[0].name}: ${form}` : { statement: reducing[0].name, form, k };
 }
 
@@ -576,7 +603,7 @@ export function loopsEligible(s: Schedule, plan: LoopPlan): CheckResult {
   for (const entry of plan.kernels) {
     if (seen.has(entry.kernel)) return no(`${entry.kernel} is scheduled twice`);
     seen.add(entry.kernel);
-    const found = contractionOf(s, entry.kernel);
+    const found = contractionOf(s, entry.kernel, { split: entry.split === true });
     if (typeof found === 'string') return no(found);
     if (!Array.isArray(entry.variants) || !entry.variants.length)
       return no(`${entry.kernel} needs a variant`);
@@ -591,8 +618,12 @@ export function loopsEligible(s: Schedule, plan: LoopPlan): CheckResult {
 }
 
 /** Loop scheduling: the named pointwise kernels become contraction kernels with the plan's variants and rule. */
-export const loopsPass = planPass<LoopPlan>({
-  name: 'loops',
+export const loopsPass = decision<Schedule, LoopPlan>({
+  id: 'tensor.schedule.loops',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
   description:
     'Give each contraction kernel the loop nests, bindings, staged tiles and launch rule of the plan',
   eligible: loopsEligible,
@@ -602,7 +633,7 @@ export const loopsPass = planPass<LoopPlan>({
       kernels: s.kernels.map((k): ScheduleKernel => {
         const entry = plan.kernels.find(e => e.kernel === k.name);
         if (!entry) return k;
-        const { statement, form } = contractionOf(s, k.name) as Exclude<
+        const { statement, form } = contractionOf(s, k.name, { split: entry.split === true }) as Exclude<
           ReturnType<typeof contractionOf>,
           string
         >;
@@ -615,6 +646,7 @@ export const loopsPass = planPass<LoopPlan>({
           operands: form.operands,
           variants: structuredClone(entry.variants) as Variant[],
           select: structuredClone(entry.select),
+          ...(form.split && { split: { chunk: form.split.chunk, fold: 'serial' as const } }),
         };
       }),
     },
@@ -622,10 +654,80 @@ export const loopsPass = planPass<LoopPlan>({
   conforms: (candidate, plan, before) => {
     const planned = new Map(plan.kernels.map(e => [e.kernel, e]));
     const realized = (k: ScheduleKernel) =>
-      k.kind === 'contraction' ? { kernel: k.name, variants: k.variants, select: k.select } : k;
+      k.kind === 'contraction'
+        ? { kernel: k.name, variants: k.variants, select: k.select, ...(k.split && { split: true }) }
+        : k;
     return canonical(candidate.kernels.map(realized)) ===
       canonical(before.kernels.map(k => planned.get(k.name) ?? k))
       ? ok
       : no('the kernels are not the loop nests of the plan');
   },
+});
+
+// ---- IRWB-077-A: warp lanes for split reductions ----
+
+/** Whether `e` is a split reduction: one `blocks` axis whose body is the same reduction over its `tail`. */
+export function isSplitReduce(e: Expr): boolean {
+  if (e.kind !== 'reduce' || e.axes.length !== 1 || e.axes[0].extent.kind !== 'blocks') return false;
+  const inner = e.body;
+  return (
+    inner.kind === 'reduce' &&
+    inner.op === e.op &&
+    inner.axes.length === 1 &&
+    inner.axes[0].extent.kind === 'tail' &&
+    inner.axes[0].extent.block === e.axes[0].id
+  );
+}
+/** The warp plan: the one-statement kernels printed with one warp per element. */
+export interface WarpPlan {
+  kernels: string[];
+}
+/**
+ * Why `kernel` cannot be printed with warp lanes, or undefined. It is a one-statement pointwise or rows kernel with
+ * an outermost split reduction. The order is the program's either way: each lane folds its chunks' lanes from +0, and
+ * the fold over chunks runs in chunk order on every lane, so nothing here needs a dependence argument.
+ */
+export function warpViolation(s: Schedule, kernel: string): string | undefined {
+  const k = s.kernels.find(x => x.name === kernel);
+  if (!k || k.kind === 'contraction') return `${kernel} is not a pointwise or rows kernel`;
+  if (k.group.statements.length !== 1)
+    return `${kernel} has ${k.group.statements.length} statements, not one`;
+  const st = s.fn.statements.find(t => t.name === k.group.statements[0])!;
+  return outerReductions(st.expr).some(isSplitReduce)
+    ? undefined
+    : `${st.name} has no outermost split reduction`;
+}
+/** Warp lanes: the named one-statement kernels are printed with one warp per element. */
+export const warpPass = decision<Schedule, WarpPlan>({
+  id: 'tensor.schedule.warp',
+  ir: ScheduleIR,
+  adapter: scheduleAdapter,
+  writes: scheduleWrites,
+  conformsId: 'tensor.schedule.conforms',
+  description: 'Print the named one-statement kernels with one warp per element for their split reductions',
+  eligible: (s, plan) => {
+    if (!Array.isArray(plan?.kernels)) return no('the plan is not a list of kernels');
+    for (const name of plan.kernels) {
+      const why = warpViolation(s, name);
+      if (why) return no(why);
+    }
+    return ok;
+  },
+  prepare: (s, plan) => ({
+    native: {
+      fn: s.fn,
+      kernels: s.kernels.map(k =>
+        k.kind !== 'contraction' && plan.kernels.includes(k.name) ? { ...k, warp: true } : k,
+      ),
+    },
+  }),
+  conforms: (candidate, plan, before) =>
+    canonical(candidate.kernels) ===
+    canonical(
+      before.kernels.map(k =>
+        k.kind !== 'contraction' && plan.kernels.includes(k.name) ? { ...k, warp: true } : k,
+      ),
+    )
+      ? ok
+      : no('the kernels are not the warp plan'),
 });

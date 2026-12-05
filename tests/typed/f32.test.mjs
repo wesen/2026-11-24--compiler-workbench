@@ -8,17 +8,18 @@ import { F32_FIXTURE } from './f32-fixture.mjs';
 await installVendor({ reference: true });
 const { ingest } = await import('../../dist/typed/lift.js');
 const { blocksAdapter, storeOf, validateBlocks } = await import('../../dist/typed/ir.js');
-const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
+const { AnalysisManager, applyTransformation, createIRArtifact, PassError } = await import(
+  '../../dist/framework/index.js'
+);
 const { listing } = await import('../../dist/typed/listing.js');
 const E = await import('../../dist/typed/evaluate.js');
 const F = await import('../../dist/typed/f32.js');
 const P = await import('../../dist/typed/passes.js');
 const { runPipeline } = await import('../../dist/typed/project.js');
 const { referenceCompile, referenceRun } = await import('../../dist/typed/reference.js');
-const { applyPass, PassError } = await import('../../dist/framework/passes/index.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
 
-const lifted = () => createIRArtifact(blocksAdapter, 'fixture', ingest('fixture', F32_FIXTURE, { tape: true }).toNative());
+const lifted = () =>
+  createIRArtifact(blocksAdapter, 'fixture', ingest('fixture', F32_FIXTURE, { tape: true }).toNative());
 const b = F.toBits;
 
 test('P4.2: f32 operations on bits follow RV32F', () => {
@@ -62,10 +63,15 @@ test('P4.2: f32 operations on bits follow RV32F', () => {
   assert.equal(F.F32_COMPARE.fge(NAN, b(1)), 0);
   assert.equal(F.F32_COMPARE.fne(NAN, NAN), 1);
   assert.equal(F.F32_COMPARE.feq(b(0), b(-0)), 1);
-  assert.deepEqual(
-    [b(1.5), b(-0), b(Infinity), NAN, payload, b(0.1), 1].map(F.formatF32),
-    ['1.5', '-0', 'inf', 'nan', 'nan:0x7fc00123', '0.1', '1e-45'],
-  );
+  assert.deepEqual([b(1.5), b(-0), b(Infinity), NAN, payload, b(0.1), 1].map(F.formatF32), [
+    '1.5',
+    '-0',
+    'inf',
+    'nan',
+    'nan:0x7fc00123',
+    '0.1',
+    '1e-45',
+  ]);
 });
 
 test('P4.2: the evaluator agrees with the reference compiler on every pair of f32 edge values', () => {
@@ -83,7 +89,10 @@ test('P4.2: the evaluator agrees with the reference compiler on every pair of f3
     for (const args of tuples) {
       const ours = E.evaluate(st, fn, args, memory),
         ref = referenceRun(program, fn, args, memory);
-      assert.ok(E.agrees(ref, ours), `${fn}(${args.map(F.formatF32)}): reference ${ref.trap || ref.result}, evaluator ${ours.trap || ours.result}`);
+      assert.ok(
+        E.agrees(ref, ours),
+        `${fn}(${args.map(F.formatF32)}): reference ${ref.trap || ref.result}, evaluator ${ours.trap || ours.result}`,
+      );
       n++;
     }
     for (const c of E.casesFrom(st, fn, { count: 100 })) {
@@ -111,7 +120,9 @@ test('P4.2: values carry their type; a mistyped table is refused', () => {
   assert.throws(() => validateBlocks(a), /operand 1 of fadd must be f32, not i32/);
   // an f32 value set into an i32 local
   const c = structuredClone(nat);
-  const set = Object.values(c.stmts).find(s => s.op === 'set' && s.fn === 'fn:scale' && c.fns.scale.locals[s.local].type === 'f32');
+  const set = Object.values(c.stmts).find(
+    s => s.op === 'set' && s.fn === 'fn:scale' && c.fns.scale.locals[s.local].type === 'f32',
+  );
   c.fns.scale.locals[set.local].type = 'i32';
   assert.throws(() => validateBlocks(c), /set into i32 local|get of i32 local/);
   // a function returning the wrong class
@@ -126,10 +137,16 @@ test('P4.2: values carry their type; a mistyped table is refused', () => {
 });
 
 test('P4.2: O2 keeps the meaning of f32 code; f32 identities are not applied; fold rounds as the target does', async () => {
-  const r0 = lifted(), manager = new AnalysisManager();
+  const r0 = lifted(),
+    manager = new AnalysisManager();
   const run = await runPipeline(r0, 'O2', { manager, count: 40 });
-  assert.deepEqual(run.steps.filter(s => s.rejected), []);
-  const ev = (await manager.checkInvariant(E.meaningKept({ count: 100 }), { origin: r0, candidate: run.artifact })).evidence;
+  assert.deepEqual(
+    run.steps.filter(s => s.rejected),
+    [],
+  );
+  const ev = (
+    await manager.checkInvariant(E.meaningKept({ count: 100 }), { origin: r0, candidate: run.artifact })
+  ).evidence;
   assert.equal(ev.disagree, 0);
   const text = listing(storeOf(run.artifact.value));
   assert.match(text, /return \(x \+\. 0f\)/); // -0 + 0 is +0
@@ -137,7 +154,10 @@ test('P4.2: O2 keeps the meaning of f32 code; f32 identities are not applied; fo
   assert.match(text, /return \(x -\. x\)/); // ∞ - ∞ is NaN
   assert.match(text, /if !\(\(a <\. b\)\)/); // !(NaN < 1) is not NaN >= 1
   // folded in f32, rounded to nearest even: 0.1f + 0.2f and 1f / 3f
-  const consts = fn => Object.values(run.artifact.value.values).filter(v => v.fn === `fn:${fn}` && v.op === 'const' && v.type === 'f32').map(v => v.imm);
+  const consts = fn =>
+    Object.values(run.artifact.value.values)
+      .filter(v => v.fn === `fn:${fn}` && v.op === 'const' && v.type === 'f32')
+      .map(v => v.imm);
   assert.deepEqual(consts('tenth'), [b(Math.fround(Math.fround(0.1) + Math.fround(0.2)))]);
   assert.deepEqual(consts('third'), [b(1 / 3)]);
   assert.match(text, /ffloor\(2\.5f\)/); // rounding toward -∞ is left to run time
@@ -152,23 +172,60 @@ test('P4.2: unsound f32 rewrites are rejected by the meaning check with NaN, -0 
   const r0 = lifted();
   const isZero = h => h.isConst && h.imm === 0;
   const wrong = [
-    ['addZero', 'x + 0 = x (false for -0)', ({ tx }) => tx.rewrite(v => (v.op === 'fadd' && isZero(v.args[1]) ? v.args[0].id : undefined))],
-    ['mulZero', 'x * 0 = 0 (false for NaN and ∞)', ({ tx }) => tx.rewrite(v => (v.op === 'fmul' && isZero(v.args[1]) ? tx.const(0, { type: 'f32' }) : undefined))],
-    ['subSelf', 'x - x = 0 (false for NaN and ∞)', ({ tx }) => tx.rewrite(v => (v.op === 'fsub' && v.args[0].same(v.args[1]) ? tx.const(0, { type: 'f32' }) : undefined))],
-    ['notLess', '!(a < b) = a >= b (false for NaN)', ({ tx }) => tx.rewrite(v => (v.op === 'eqz' && v.args[0].op === 'flt' ? tx.make('fge', v.args[0].args[0].id, v.args[0].args[1].id) : undefined))],
+    [
+      'addZero',
+      'x + 0 = x (false for -0)',
+      ({ tx }) => tx.rewrite(v => (v.op === 'fadd' && isZero(v.args[1]) ? v.args[0].id : undefined)),
+    ],
+    [
+      'mulZero',
+      'x * 0 = 0 (false for NaN and ∞)',
+      ({ tx }) =>
+        tx.rewrite(v => (v.op === 'fmul' && isZero(v.args[1]) ? tx.const(0, { type: 'f32' }) : undefined)),
+    ],
+    [
+      'subSelf',
+      'x - x = 0 (false for NaN and ∞)',
+      ({ tx }) =>
+        tx.rewrite(v =>
+          v.op === 'fsub' && v.args[0].same(v.args[1]) ? tx.const(0, { type: 'f32' }) : undefined,
+        ),
+    ],
+    [
+      'notLess',
+      '!(a < b) = a >= b (false for NaN)',
+      ({ tx }) =>
+        tx.rewrite(v =>
+          v.op === 'eqz' && v.args[0].op === 'flt'
+            ? tx.make('fge', v.args[0].args[0].id, v.args[0].args[1].id)
+            : undefined,
+        ),
+    ],
   ];
   const contract = P.optimizationContract({ count: 40 });
   for (const [fn, about, body] of wrong) {
     const pass = P.typedPass({ name: `wrong-${fn}`, about, writes: ['values'], body });
-    await assert.rejects(applyPass(pass, r0, { manager: new AnalysisManager(), contract, contractInputs: { origin: r0 } }), e => {
-      assert.ok(e instanceof PassError && e.code === 'contractRejected', String(e));
-      assert.match(e.message, /disagree/);
-      return true;
-    });
+    const checked = { ...pass, obligations: { ...pass.obligations, ensures: [contract] } };
+    await assert.rejects(
+      applyTransformation(checked, r0, { manager: new AnalysisManager(), origin: r0 }),
+      e => {
+        assert.ok(e instanceof PassError && e.code === 'contractRejected', String(e));
+        assert.match(e.message, /disagree/);
+        return true;
+      },
+    );
   }
   // the counterexample of x + 0 = x is x = -0: r0 gives +0 (bits 0), the rewrite -0
   const pass = P.typedPass({ name: 'wrong-add-zero', about: '', writes: ['values'], body: wrong[0][2] });
-  const out = await applyPass(pass, r0, { manager: new AnalysisManager() });
-  const ev = (await new AnalysisManager().checkInvariant(E.meaningKept({ count: 40 }), { origin: r0, candidate: out.artifact })).evidence;
-  assert.ok(ev.counterexamples.some(c => c.case.fn === 'addZero' && c.case.args[0] === b(-0)), JSON.stringify(ev.counterexamples));
+  const out = await applyTransformation(pass, r0, { manager: new AnalysisManager() });
+  const ev = (
+    await new AnalysisManager().checkInvariant(E.meaningKept({ count: 40 }), {
+      origin: r0,
+      candidate: out.artifact,
+    })
+  ).evidence;
+  assert.ok(
+    ev.counterexamples.some(c => c.case.fn === 'addZero' && c.case.args[0] === b(-0)),
+    JSON.stringify(ev.counterexamples),
+  );
 });

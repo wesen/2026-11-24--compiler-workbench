@@ -5,20 +5,12 @@ import { assertValid } from './validation.js';
 export function childNodes(node: StrategyNode): Array<{ node: StrategyNode; slot: string }> {
   switch (node.kind) {
     case 'sequence':
-    case 'parallel':
       return node.steps.map((node, i) => ({ node, slot: `steps[${i}]` }));
     case 'fork':
       return node.branches.map((b, i) => ({ node: b.strategy, slot: `branches[${i}].strategy` }));
     case 'chooseBest':
       return [{ node: node.candidates, slot: 'candidates' }];
-    case 'conditional':
-      return [
-        { node: node.then, slot: 'then' },
-        { node: node.else, slot: 'else' },
-      ];
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       return [{ node: node.body, slot: 'body' }];
     case 'attempt':
       return [
@@ -64,17 +56,12 @@ export function find(
 function mapChildren(n: StrategyNode, fn: (n: StrategyNode) => StrategyNode): StrategyNode {
   switch (n.kind) {
     case 'sequence':
-    case 'parallel':
       return { ...n, steps: n.steps.map(fn) };
     case 'fork':
       return { ...n, branches: n.branches.map(b => ({ ...b, strategy: fn(b.strategy) })) };
     case 'chooseBest':
       return { ...n, candidates: fn(n.candidates) };
-    case 'conditional':
-      return { ...n, then: fn(n.then), else: fn(n.else) };
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       return { ...n, body: fn(n.body) };
     case 'attempt':
       return { ...n, body: fn(n.body), fallback: fn(n.fallback) };
@@ -132,9 +119,9 @@ export function remove(plan: StrategyPlan, id: string): StrategyPlan {
   if (!location) throw new Error(`Strategy node ${id} was not found`);
   const parent = location.parent;
   if (!parent) throw new Error('Cannot remove the root; replace it explicitly');
-  if (parent.kind === 'sequence' || parent.kind === 'parallel')
+  if (parent.kind === 'sequence')
     return edit(plan, parent.id, n => {
-      if (n.kind !== 'sequence' && n.kind !== 'parallel') throw new Error('Expected step container');
+      if (n.kind !== 'sequence') throw new Error('Expected step container');
       return { ...n, steps: n.steps.filter(s => s.id !== id) };
     });
   if (parent.kind === 'fork')
@@ -148,7 +135,6 @@ function localFields(node: StrategyNode): unknown {
   const copy = { ...node } as Record<string, unknown>;
   switch (node.kind) {
     case 'sequence':
-    case 'parallel':
       copy.steps = node.steps.map(n => n.id);
       break;
     case 'fork':
@@ -157,13 +143,7 @@ function localFields(node: StrategyNode): unknown {
     case 'chooseBest':
       copy.candidates = node.candidates.id;
       break;
-    case 'conditional':
-      copy.then = node.then.id;
-      copy.else = node.else.id;
-      break;
     case 'repeatUntilStable':
-    case 'forEach':
-    case 'scope':
       copy.body = node.body.id;
       break;
     case 'attempt':

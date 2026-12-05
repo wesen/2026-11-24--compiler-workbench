@@ -1,0 +1,10 @@
+{
+ "IRWB-126": {
+  "task": "r7-7m",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "r7-7m-tl",
+  "harness": "codex"
+ }
+}

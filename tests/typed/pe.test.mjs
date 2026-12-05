@@ -13,7 +13,7 @@ const { lowerToImage, runImage } = await import('../../dist/typed/backend/index.
 const { BindingsIR, factRef } = await import('../../dist/typed/specialize.js');
 const { pe, bindingTimes, RESIDUAL_PIPELINE } = await import('../../dist/typed/pe.js');
 const { ANALYSES, liveView } = await import('../../dist/typed/analyses.js');
-const { createArtifact } = await import('../../dist/framework/contracts/index.js');
+const { createArtifact } = await import('../../dist/framework/index.js');
 
 const files = projectAllFiles('bytecode-vm');
 const project = projectSource('bytecode-vm', files);

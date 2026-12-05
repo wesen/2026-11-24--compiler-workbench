@@ -1,0 +1,7 @@
+{"name":"matmul","elements":98,"pendingMs":"2892 [2812, 2981]","checkedMs":"3088 [2789, 6912]"}
+{"name":"softmax","elements":49,"pendingMs":"2788 [2712, 3222]","checkedMs":"3304 [3017, 5894]"}
+{"name":"layernorm","elements":64,"pendingMs":"2916 [2916, 3282]","checkedMs":"3151 [2482, 6797]"}
+{"name":"attention","elements":147,"pendingMs":"2862 [2625, 3005]","checkedMs":"3039 [2909, 6706]"}
+{"name":"mlp","elements":161,"pendingMs":"2833 [2610, 2838]","checkedMs":"2975 [2930, 6255]"}
+{"name":"conv2d","elements":2842,"pendingMs":"2680 [2536, 3087]","checkedMs":"5832 [5223, 7914]"}
+node $T/scripts/03-tix-run-cost.mjs  41.07s user 3.03s system 32% cpu 2:14.97 total

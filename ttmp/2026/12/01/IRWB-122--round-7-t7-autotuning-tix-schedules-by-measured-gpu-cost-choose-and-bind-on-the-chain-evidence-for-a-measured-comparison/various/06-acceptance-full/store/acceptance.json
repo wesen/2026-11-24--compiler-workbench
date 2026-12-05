@@ -1,0 +1,1235 @@
+{
+ "device": "manuel@bling; NVIDIA GB10, driver 580.178.04; /usr/local/cuda-13.0/bin/nvcc 13.0 V13.0.88 -O3 -arch=sm_121",
+ "shapes": "full",
+ "programs": {
+  "softmax": {
+   "shapes": {
+    "x": [
+     4096,
+     1024
+    ]
+   },
+   "autotuneSeconds": 367.3,
+   "plan": "default",
+   "choices": [
+    {
+     "id": "tix.autotune.softmax.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.38624
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.7889
+      },
+      {
+       "name": "p:m|e,s,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.53158
+      },
+      {
+       "name": "p:m,e|s,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.4823
+      },
+      {
+       "name": "p:m,e,s|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.488
+      },
+      {
+       "name": "p:m|e|s,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.69133
+      },
+      {
+       "name": "p:m|e,s|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.69846
+      },
+      {
+       "name": "p:m,e|s|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.58934
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.8,
+        "lower": 0.7879008112204513,
+        "upper": 0.8108832804125481,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.softmax.width.m",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 2,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.38635
+      },
+      {
+       "name": "m^8",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.38349
+      },
+      {
+       "name": "m^32",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.3843
+      },
+      {
+       "name": "m^64",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.3847
+      },
+      {
+       "name": "m^256",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.38619
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0051735652977272,
+        "lower": 0.9832812177729363,
+        "upper": 1.033927262204506,
+        "confidence": 0.9880747314638418
+       }
+      },
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 1.0076274277420445,
+        "lower": 0.9968179682397325,
+        "upper": 1.018216925442517,
+        "confidence": 0.9860527088890068
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.softmax.width.s",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 3,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.38643
+      },
+      {
+       "name": "s=8",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.38422
+      },
+      {
+       "name": "s=32",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.38432
+      },
+      {
+       "name": "s=64",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.38442
+      },
+      {
+       "name": "s=256",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.38611
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0085499087362206,
+        "lower": 0.9917588847573441,
+        "upper": 1.0272689203545835,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0069091062070044,
+        "lower": 0.9934345770534344,
+        "upper": 1.0209371062813206,
+        "confidence": 0.9853103552793955
+       }
+      },
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 1.0051636551033327,
+        "lower": 0.999091221830743,
+        "upper": 1.012659300993809,
+        "confidence": 0.9838715514838937
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.softmax.final",
+     "chosen": "default",
+     "reason": "only-one-accepted",
+     "looks": 0,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted"
+      }
+     ],
+     "comparisons": []
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": true,
+    "switchesHold": true,
+    "neverSlower": true
+   },
+   "item3": "kept the default: schedule=incumbent-not-beaten, width.m=incumbent-not-beaten, width.s=incumbent-not-beaten, final=only-one-accepted",
+   "item4": "not a split program",
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 34.3,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  },
+  "layernorm": {
+   "shapes": {
+    "x": [
+     4096,
+     1024
+    ],
+    "gamma": [
+     1024
+    ],
+    "beta": [
+     1024
+    ],
+    "eps": [
+     1
+    ]
+   },
+   "autotuneSeconds": 670.9,
+   "plan": {
+    "fusion": "rule",
+    "loops": "rule",
+    "warps": "rule",
+    "split": true
+   },
+   "choices": [
+    {
+     "id": "tix.autotune.layernorm.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.17536
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.46723
+      },
+      {
+       "name": "p:mean|centered,variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.24256
+      },
+      {
+       "name": "p:mean,centered|variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.2553
+      },
+      {
+       "name": "p:mean,centered,variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.26762
+      },
+      {
+       "name": "p:mean|centered|variance,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.38355
+      },
+      {
+       "name": "p:mean|centered,variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.39242
+      },
+      {
+       "name": "p:mean,centered|variance|y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.35859
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.7229551233983985,
+        "lower": 0.608524575587147,
+        "upper": 0.7706270437916919,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.width.mean",
+     "chosen": "mean=8",
+     "reason": "faster",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.17245
+      },
+      {
+       "name": "mean=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.1416
+      },
+      {
+       "name": "mean=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.14333
+      },
+      {
+       "name": "mean=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.15987
+      },
+      {
+       "name": "mean=256",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.16506
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "holds",
+       "speedup": {
+        "estimate": 1.2178530857032512,
+        "lower": 1.0273972877370419,
+        "upper": 1.3521793353789955,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.width.variance",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 3,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.15594
+      },
+      {
+       "name": "variance=8",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.1431
+      },
+      {
+       "name": "variance=32",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.13962
+      },
+      {
+       "name": "variance=64",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.14317
+      },
+      {
+       "name": "variance=256",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.14451
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0329063816069282,
+        "lower": 0.9307378918318817,
+        "upper": 1.2308465935489123,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0788308353986609,
+        "lower": 0.9396590498629444,
+        "upper": 1.166427182664555,
+        "confidence": 0.9853103552793955
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.1108202759733912,
+        "lower": 0.9940912412201492,
+        "upper": 1.1742316258646108,
+        "confidence": 0.9835682777806143
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.layernorm.final",
+     "chosen": "default+mean=8",
+     "reason": "incumbent-not-beaten",
+     "looks": 3,
+     "alternatives": [
+      {
+       "name": "default+mean=8",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.15994
+      },
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.16931
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 0.9382159706524068,
+        "lower": 0.8258385550734167,
+        "upper": 1.1123970373453513,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 0.9501003451290689,
+        "lower": 0.9084558697333087,
+        "upper": 1.0220273222451481,
+        "confidence": 0.9860167310965893
+       }
+      },
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.9446229190898773,
+        "lower": 0.9072427026884016,
+        "upper": 1.0054064736891692,
+        "confidence": 0.9838715514838937
+       }
+      }
+     ]
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": false,
+    "switchesHold": true,
+    "fresh": {
+     "seconds": 137.5,
+     "medians": {
+      "default": 0.1681,
+      "chosen": 0.15389
+     },
+     "defaultFaster": "fails",
+     "speedupOfDefault": {
+      "estimate": 0.9205589361458418,
+      "lower": 0.8552681674988436,
+      "upper": 0.9795649284911653,
+      "confidence": 0.9546661009020774
+     },
+     "ratio": 0.915
+    },
+    "neverSlower": true
+   },
+   "item3": "left the default for default+mean=8",
+   "item4": {
+    "sameWords": true,
+    "elements": 4194304
+   },
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 43.6,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  },
+  "attention": {
+   "shapes": {
+    "q": [
+     1024,
+     64
+    ],
+    "k": [
+     1024,
+     64
+    ],
+    "v": [
+     1024,
+     64
+    ]
+   },
+   "autotuneSeconds": 190.3,
+   "plan": {
+    "fusion": "rule",
+    "loops": "rule",
+    "warps": "rule",
+    "split": true
+   },
+   "choices": [
+    {
+     "id": "tix.autotune.attention.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.18371
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.41725
+      },
+      {
+       "name": "p:score|shift,e,z,weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.19376
+      },
+      {
+       "name": "p:score,shift|e,z,weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.90832
+      },
+      {
+       "name": "p:score,shift,e|z,weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.91261
+      },
+      {
+       "name": "p:score,shift,e,z|weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.89078
+      },
+      {
+       "name": "p:score,shift,e,z,weight|out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.85338
+      },
+      {
+       "name": "p:score|shift|e,z,weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.29808
+      },
+      {
+       "name": "p:score|shift,e|z,weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.22541
+      },
+      {
+       "name": "p:score|shift,e,z|weight,out",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.21888
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.9526637585172508,
+        "lower": 0.9458657015588318,
+        "upper": 0.9623459087482331,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.attention.width.score",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.18365
+      },
+      {
+       "name": "score=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.44211
+      },
+      {
+       "name": "score=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.22384
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.820840391686981,
+        "lower": 0.7952307970406332,
+        "upper": 0.851447170375305,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.attention.width.shift",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 2,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.18371
+      },
+      {
+       "name": "shift^8",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.18162
+      },
+      {
+       "name": "shift^32",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.18344
+      },
+      {
+       "name": "shift^64",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.18259
+      },
+      {
+       "name": "shift^256",
+       "status": "accepted",
+       "n": 10,
+       "median": 0.18371
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0139403391512918,
+        "lower": 0.998943839906294,
+        "upper": 1.0288255939377198,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 1.0111101339729998,
+        "lower": 1.002621898501305,
+        "upper": 1.0190174128945289,
+        "confidence": 0.9853103552793955
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.attention.width.z",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 3,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.18358
+      },
+      {
+       "name": "z=8",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.1815
+      },
+      {
+       "name": "z=32",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.1817
+      },
+      {
+       "name": "z=64",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.18291
+      },
+      {
+       "name": "z=256",
+       "status": "accepted",
+       "n": 15,
+       "median": 0.18355
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0114598489868296,
+        "lower": 1.001572929339193,
+        "upper": 1.0257540505097509,
+        "confidence": 0.9841269841269842
+       }
+      },
+      {
+       "verdict": "unknown",
+       "speedup": {
+        "estimate": 1.0120832451256037,
+        "lower": 1.0098730539327239,
+        "upper": 1.0238179839412576,
+        "confidence": 0.9860527088890068
+       }
+      },
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 1.0107584185321041,
+        "lower": 1.001922460150029,
+        "upper": 1.0137541282173819,
+        "confidence": 0.9839069888409834
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.attention.width.out",
+     "chosen": "out=256",
+     "reason": "faster",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.18368
+      },
+      {
+       "name": "out=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.41395
+      },
+      {
+       "name": "out=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.19552
+      },
+      {
+       "name": "out=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.17568
+      },
+      {
+       "name": "out=256",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.16522
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "holds",
+       "speedup": {
+        "estimate": 1.1081753557565783,
+        "lower": 1.0679593735067303,
+        "upper": 1.1219228354377,
+        "confidence": 0.9880747314638418
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.attention.final",
+     "chosen": "default+out=256",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default+out=256",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.16701
+      },
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.18374
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.908916748730481,
+        "lower": 0.8910378336321145,
+        "upper": 0.9216951630427677,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": false,
+    "switchesHold": true,
+    "fresh": {
+     "seconds": 12.3,
+     "medians": {
+      "default": 0.18381,
+      "chosen": 0.16707
+     },
+     "defaultFaster": "fails",
+     "speedupOfDefault": {
+      "estimate": 0.9083782853412654,
+      "lower": 0.9005686797014375,
+      "upper": 0.9099773704676373,
+      "confidence": 0.9536108322855906
+     },
+     "ratio": 0.909
+    },
+    "neverSlower": true
+   },
+   "item3": "left the default for default+out=256",
+   "item4": {
+    "sameWords": true,
+    "elements": 65536
+   },
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 68.5,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  },
+  "mlp": {
+   "shapes": {
+    "x": [
+     1024,
+     256
+    ],
+    "w": [
+     256,
+     1024
+    ],
+    "bias": [
+     1024
+    ],
+    "v": [
+     1024,
+     256
+    ],
+    "outBias": [
+     256
+    ]
+   },
+   "autotuneSeconds": 97.9,
+   "plan": "default",
+   "choices": [
+    {
+     "id": "tix.autotune.mlp.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.21786
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.24992
+      },
+      {
+       "name": "p:h|g,y",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.43091
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.8695208554306857,
+        "lower": 0.8620030483962573,
+        "upper": 0.8763323327824772,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.width.h",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.21776
+      },
+      {
+       "name": "h=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 1.34781
+      },
+      {
+       "name": "h=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.38317
+      },
+      {
+       "name": "h=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.29517
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.7399006126529092,
+        "lower": 0.6843482499619175,
+        "upper": 0.8099242214015367,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.width.y",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.21798
+      },
+      {
+       "name": "y=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 1.43802
+      },
+      {
+       "name": "y=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.45149
+      },
+      {
+       "name": "y=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.26934
+      },
+      {
+       "name": "y=256",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.2184
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.998095257719129,
+        "lower": 0.9713833923914266,
+        "upper": 1.0141990532908396,
+        "confidence": 0.9888405304440039
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.mlp.final",
+     "chosen": "default",
+     "reason": "only-one-accepted",
+     "looks": 0,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted"
+      }
+     ],
+     "comparisons": []
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": true,
+    "switchesHold": true,
+    "neverSlower": true
+   },
+   "item3": "kept the default: schedule=incumbent-not-beaten, width.h=incumbent-not-beaten, width.y=incumbent-not-beaten, final=only-one-accepted",
+   "item4": "not a split program",
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 45,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  },
+  "matmul": {
+   "shapes": {
+    "a": [
+     512,
+     512
+    ],
+    "b": [
+     512,
+     512
+    ]
+   },
+   "autotuneSeconds": 36.4,
+   "plan": "default",
+   "choices": [
+    {
+     "id": "tix.autotune.matmul.schedule",
+     "chosen": "default",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04592
+      },
+      {
+       "name": "unfused+tiled",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04592
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 1,
+        "lower": 1,
+        "upper": 1,
+        "confidence": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.matmul.width.y",
+     "chosen": "none",
+     "reason": "incumbent-not-beaten",
+     "looks": 1,
+     "alternatives": [
+      {
+       "name": "none",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.04544
+      },
+      {
+       "name": "y=8",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.59075
+      },
+      {
+       "name": "y=32",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.10176
+      },
+      {
+       "name": "y=64",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.05254
+      },
+      {
+       "name": "y=256",
+       "status": "accepted",
+       "n": 5,
+       "median": 0.05197
+      }
+     ],
+     "comparisons": [
+      {
+       "verdict": "fails",
+       "speedup": {
+        "estimate": 0.8823162879604739,
+        "lower": 0.8301113045077078,
+        "upper": 0.9352428538860862,
+        "confidence": 0.9841269841269842
+       }
+      }
+     ]
+    },
+    {
+     "id": "tix.autotune.matmul.final",
+     "chosen": "default",
+     "reason": "only-one-accepted",
+     "looks": 0,
+     "alternatives": [
+      {
+       "name": "default",
+       "status": "accepted"
+      }
+     ],
+     "comparisons": []
+    }
+   ],
+   "item1": {
+    "checked": true,
+    "measuredOnlyAccepted": true,
+    "refused": []
+   },
+   "item2": {
+    "chosenIsDefault": true,
+    "switchesHold": true,
+    "neverSlower": true
+   },
+   "item3": "kept the default: schedule=incumbent-not-beaten, width.y=incumbent-not-beaten, final=only-one-accepted",
+   "item4": "not a split program",
+   "item5": {
+    "replaySameChoices": true,
+    "replaySameComparisons": true,
+    "secondRunSeconds": 12.9,
+    "noNewSample": true,
+    "sameChoicesSecondRun": true
+   }
+  }
+ }
+}

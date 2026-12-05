@@ -1,0 +1,35 @@
+   4044 chain / prepareCross
+   2851 single / prepareCross
+   2741 chain / makeCorrespondence
+   2568 chain / contractSteps
+   2240 single / contractSteps
+   2229 single / verifyTransformationSteps
+   1929 chain / verifyTransformationSteps
+   1575 single / makeCorrespondence
+   1319 chain / project
+   1101 single / project
+   1078 chain contract leaf / build
+    812 single contract leaf / build
+    627 chain / covered
+    218 single contract leaf / run
+    205 single contract leaf / call
+    198 chain contract leaf / run
+    170 single contract leaf / placeCall
+    141 chain contract leaf / call
+    134 single contract leaf / runMach
+    123 single contract leaf / Trap
+    111 chain contract leaf / encode
+    106 chain contract leaf / evaluate
+    103 chain contract leaf / placeCall
+    101 chain contract leaf / Trap
+     95 chain contract leaf / runMach
+     79 chain contract leaf / <anonymous>
+     78 single contract leaf / evaluate
+     76 chain contract leaf / validateCorrespondence
+     66 single contract leaf / encodeCanonical
+     64 chain contract leaf / encodeCanonical
+     61 single contract leaf / ev
+     60 single contract leaf / Stop
+     53 single contract leaf / encodePrimitive
+     52 chain contract leaf / Stop
+     45 chain contract leaf / unique

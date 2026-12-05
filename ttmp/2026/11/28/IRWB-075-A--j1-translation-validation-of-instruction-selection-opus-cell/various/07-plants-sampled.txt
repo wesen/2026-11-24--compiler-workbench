@@ -1,0 +1,8 @@
+select-wrong-opcode    regalloc-lab/mixer: rejected by rv32.mach-agrees, blames sel:mixer#14 [s:mixer.8]
+select-wrong-branch    regalloc-lab/accum: rejected by rv32.mach-agrees, blames sel:accum#10 [s:accum.6]
+addi-wrong-immediate   regalloc-lab/step: rejected by rv32.mach-agrees, blames sel:step#3 [s:step.0]
+wrong-shift-amount     regalloc-lab/accum: rejected by rv32.mach-agrees, blames sel:accum#12 [s:accum.21]
+lw-offset              regalloc-lab/accum: ACCEPTED
+slt-unsigned           sort/sort: ACCEPTED
+dropped-division-test  div-checks/share: rejected by rv32.mach-agrees, blames sel:share#4 [s:share.0]
+dropped-store          bytecode-vm/runVm: rejected by rv32.mach-agrees, blames sel:runVm#237 [s:runVm.101]

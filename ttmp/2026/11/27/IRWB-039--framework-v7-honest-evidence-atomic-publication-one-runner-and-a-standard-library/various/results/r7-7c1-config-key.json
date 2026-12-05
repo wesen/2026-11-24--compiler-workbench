@@ -1,0 +1,11 @@
+{
+ "IRWB-127": {
+  "task": "r7-7c1",
+  "config": "ds-x",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "xhigh",
+  "round": "r7-7c1-ds-x",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

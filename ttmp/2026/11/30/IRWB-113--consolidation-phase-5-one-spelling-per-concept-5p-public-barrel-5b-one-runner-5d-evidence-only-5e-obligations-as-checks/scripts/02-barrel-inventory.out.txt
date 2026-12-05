@@ -1,0 +1,12 @@
+{
+  "bindings": 1335,
+  "importingFiles": 161,
+  "symbols": 220,
+  "domain": 186,
+  "domainValues": 108,
+  "domainTypesOnly": 78,
+  "extraOnly": [],
+  "testsOnly": 34,
+  "unresolved": [],
+  "exportStar": []
+}

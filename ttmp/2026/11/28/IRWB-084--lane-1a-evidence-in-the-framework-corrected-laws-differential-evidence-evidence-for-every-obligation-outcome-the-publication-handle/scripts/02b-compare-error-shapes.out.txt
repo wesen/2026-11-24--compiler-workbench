@@ -1,0 +1,24 @@
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.claim ADDED 'c1.undecided.cases'
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.counts ADDED {'fails': 0, 'holds': 0, 'unit': 'case', 'unknown': 6}
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.premises ADDED []
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.reason ADDED 'no decided case among 6 (all inconclusive)'
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.strength ADDED 'sampled'
+a differential inside a contract decides no case/async.executions[0].checks[0].evidence.verdict ADDED 'unknown'
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.claim ADDED 'c1.undecided.cases'
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.counts ADDED {'fails': 0, 'holds': 0, 'unit': 'case', 'unknown': 6}
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.premises ADDED []
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.reason ADDED 'no decided case among 6 (all inconclusive)'
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.strength ADDED 'sampled'
+a differential inside a contract decides no case/async.executions[0].events[0].data.result.evidence.verdict ADDED 'unknown'
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.claim ADDED 'c1.undecided.cases'
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.counts ADDED {'fails': 0, 'holds': 0, 'unit': 'case', 'unknown': 6}
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.premises ADDED []
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.reason ADDED 'no decided case among 6 (all inconclusive)'
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.strength ADDED 'sampled'
+a differential inside a contract decides no case/sync.executions[0].checks[0].evidence.verdict ADDED 'unknown'
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.claim ADDED 'c1.undecided.cases'
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.counts ADDED {'fails': 0, 'holds': 0, 'unit': 'case', 'unknown': 6}
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.premises ADDED []
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.reason ADDED 'no decided case among 6 (all inconclusive)'
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.strength ADDED 'sampled'
+a differential inside a contract decides no case/sync.executions[0].events[0].data.result.evidence.verdict ADDED 'unknown'

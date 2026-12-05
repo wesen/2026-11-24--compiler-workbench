@@ -13,14 +13,14 @@ import type {
   Reference,
   Rejection,
   StrategyExecution,
+  StrategyLeafNodes,
   StrategyNode,
   StrategyPlan,
   Template,
   TraceEvent,
-  Verification,
 } from './ir.js';
 import { AlgorithmRegistry } from './registry.js';
-import { assertValid } from './validation.js';
+import { assertValid, registerLeafSchema } from './validation.js';
 import { childNodes } from './editing.js';
 
 /** The only recoverable failure channel. Compiler errors never become rejected candidates. */
@@ -37,7 +37,7 @@ export class StrategyRejected extends Error {
     if (evidence !== undefined) this.evidence = immutable(evidence);
   }
 }
-export class StrategyCancelled extends Error {
+class StrategyCancelled extends Error {
   readonly code = 'cancelled';
   constructor(message = 'Strategy execution was cancelled') {
     super(message);
@@ -61,8 +61,6 @@ export class StrategyExecutionError extends Error {
 }
 interface Frame {
   bindings: Map<string, unknown>;
-  item?: unknown;
-  index?: number;
   iteration?: number;
   branch?: string;
 }
@@ -128,8 +126,270 @@ function satisfies(value: number, c: Constraint) {
   }
 }
 
+interface HandlerState {
+  current: unknown;
+  frame: Frame;
+  maxConcurrency: number;
+  evaluate(template: Template | undefined, fallback: unknown, value?: unknown): unknown;
+  call(ref: AlgorithmRef, kind: AlgorithmKind, current: unknown, args: unknown): Steps<unknown>;
+  evidence(label: string, data: unknown): void;
+  sub(child: StrategyNode, slot: string, value?: unknown, frame?: Frame): Steps<unknown>;
+  skip(child: StrategyNode, slot: string, frame: Frame, reason: string): void;
+  group<T>(
+    items: readonly T[],
+    limit: number,
+    run: (item: T, index: number) => Steps<unknown>,
+    skip: (item: T, index: number) => void,
+  ): Steps<unknown[]>;
+}
+type Handlers = {
+  [K in StrategyNode['kind']]: (
+    node: Extract<StrategyNode, { kind: K }>,
+    state: HandlerState,
+  ) => Steps<unknown>;
+};
+type LeafKind = keyof StrategyLeafNodes & string;
+const handlers: Omit<Handlers, LeafKind> & Partial<Pick<Handlers, LeafKind>> = {
+  *apply(node, { current, evaluate, call }) {
+    return yield* call(node.algorithm, 'transform', evaluate(node.input, current), evaluate(node.args, {}));
+  },
+  *sequence(node, { current, frame, sub, skip }) {
+    const local = copyFrame(frame);
+    let value = current;
+    for (let i = 0; i < node.steps.length; i++) {
+      try {
+        value = yield* sub(node.steps[i], `steps[${i}]`, value, local);
+      } catch (error) {
+        for (let j = i + 1; j < node.steps.length; j++)
+          skip(node.steps[j], `steps[${j}]`, local, 'Earlier sequence step did not succeed');
+        throw error;
+      }
+    }
+    return value;
+  },
+  *fork(node, { current, frame, maxConcurrency, evidence, sub, skip, group }) {
+    const candidates = yield* group(
+      node.branches,
+      node.concurrency ?? maxConcurrency,
+      function* (branch, i) {
+        try {
+          return {
+            name: branch.name,
+            status: 'succeeded',
+            value: yield* sub(branch.strategy, `branches[${i}]`, current, {
+              ...copyFrame(frame),
+              branch: branch.name,
+            }),
+          } satisfies Candidate;
+        } catch (error) {
+          if (error instanceof StrategyRejected)
+            return {
+              name: branch.name,
+              status: 'rejected',
+              rejection: errorInfo(error),
+            } satisfies Candidate;
+          throw error;
+        }
+      },
+      (branch, i) =>
+        skip(
+          branch.strategy,
+          `branches[${i}]`,
+          { ...frame, branch: branch.name },
+          'Fork stopped after a fatal failure',
+        ),
+    );
+    const value = {
+      kind: 'strategy.candidates',
+      candidates: candidates as Candidate[],
+    } satisfies CandidateSet;
+    evidence(
+      'candidates',
+      candidates.map(c => {
+        const v = c as Candidate;
+        return { name: v.name, status: v.status, ...(v.rejection ? { rejection: v.rejection } : {}) };
+      }),
+    );
+    return value;
+  },
+  *chooseBest(node, { frame, evaluate, call, evidence, sub }) {
+    const pool = yield* sub(node.candidates, 'candidates');
+    if (!isRecord(pool) || pool.kind !== 'strategy.candidates' || !Array.isArray(pool.candidates))
+      throw new StrategyFault('candidate-set', 'chooseBest requires a strategy.candidates value');
+    const names = new Set<string>();
+    const evaluated: Array<{
+      name: string;
+      status: string;
+      metrics?: Record<string, number>;
+      violations?: string[];
+      reason: string;
+      rejection?: Rejection;
+      value?: unknown;
+    }> = [];
+    for (const raw of pool.candidates) {
+      if (
+        !isRecord(raw) ||
+        typeof raw.name !== 'string' ||
+        !raw.name ||
+        names.has(raw.name) ||
+        !['succeeded', 'rejected'].includes(String(raw.status))
+      )
+        throw new StrategyFault(
+          'candidate-shape',
+          'Candidate names must be unique and candidate status valid',
+        );
+      names.add(raw.name);
+      const candidate = raw as unknown as Candidate;
+      if (candidate.status === 'rejected') {
+        if (
+          !candidate.rejection ||
+          typeof candidate.rejection.code !== 'string' ||
+          typeof candidate.rejection.message !== 'string'
+        )
+          throw new StrategyFault('candidate-rejection', 'Rejected candidates need rejection evidence');
+        evaluated.push({
+          name: candidate.name,
+          status: 'rejected',
+          reason: `${candidate.rejection.code}: ${candidate.rejection.message}`,
+          rejection: candidate.rejection,
+        });
+        continue;
+      }
+      if (!Object.hasOwn(candidate, 'value'))
+        throw new StrategyFault('candidate-value', `Candidate ${candidate.name} is missing its value`);
+      const metricData = node.metrics
+        ? yield* call(node.metrics, 'metrics', candidate.value, evaluate(node.args, {}, candidate.value))
+        : isRecord(candidate.value)
+          ? candidate.value.metrics
+          : undefined;
+      if (
+        !isRecord(metricData) ||
+        Object.values(metricData).some(v => typeof v !== 'number' || !Number.isFinite(v))
+      )
+        throw new StrategyFault(
+          'candidate-metrics',
+          `Candidate ${candidate.name} needs a finite numeric metric map`,
+        );
+      const metrics = metricData as Record<string, number>;
+      for (const metric of [node.objective.metric, ...node.constraints.map(c => c.metric)])
+        if (!Object.hasOwn(metrics, metric))
+          throw new StrategyFault('missing-metric', `Candidate ${candidate.name} has no ${metric} metric`);
+      const violations = node.constraints
+        .filter(c => !satisfies(metrics[c.metric], c))
+        .map(c => `${c.metric}=${metrics[c.metric]} violates ${c.op} ${c.value}`);
+      evaluated.push({
+        name: candidate.name,
+        status: violations.length ? 'infeasible' : 'feasible',
+        metrics,
+        violations,
+        reason: violations.join('; ') || 'Feasible',
+        value: candidate.value,
+      });
+    }
+    const feasible = evaluated
+        .filter(e => e.status === 'feasible')
+        .sort((a, b) => {
+          const delta = a.metrics![node.objective.metric] - b.metrics![node.objective.metric];
+          return (
+            (node.objective.direction === 'min' ? delta : -delta) ||
+            (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+          );
+        }),
+      winner = feasible[0];
+    const decision = immutable({
+      nodeId: node.id,
+      objective: node.objective,
+      constraints: node.constraints,
+      tieBreak: 'lexicographic candidate name (code unit order)',
+      winner: winner?.name ?? null,
+      alternatives: evaluated.map(({ value, ...entry }) => ({
+        ...entry,
+        selected: entry.name === winner?.name,
+      })),
+    });
+    evidence('selection', decision);
+    if (!winner)
+      throw new StrategyRejected('no-feasible-candidate', 'No feasible optimization candidate', {
+        objective: node.objective,
+        constraints: node.constraints,
+      });
+    if (node.decisionAs) frame.bindings.set(node.decisionAs, decision);
+    return winner.value;
+  },
+  *repeatUntilStable(node, { current, frame, call, evidence, sub }) {
+    const identity = function* (v: unknown): Steps<string> {
+      return fingerprint(node.identity ? yield* call(node.identity, 'analysis', v, {}) : semanticIdentity(v));
+    };
+    let previous = current,
+      previousKey = yield* identity(current);
+    const seen = new Set([previousKey]);
+    for (let i = 1; i <= node.maxIterations; i++) {
+      const next = yield* sub(node.body, `iteration[${i}]`, previous, {
+          ...copyFrame(frame),
+          iteration: i,
+        }),
+        key = yield* identity(next);
+      evidence('iteration', {
+        iteration: i,
+        before: previousKey,
+        after: key,
+        stable: key === previousKey,
+      });
+      if (key === previousKey) {
+        return next;
+      }
+      if (seen.has(key)) throw new StrategyFault('cycle', `Transformation cycle detected at iteration ${i}`);
+      seen.add(key);
+      previous = next;
+      previousKey = key;
+    }
+    throw new StrategyFault(
+      'nonconvergence',
+      `Fixpoint did not converge within ${node.maxIterations} iterations`,
+    );
+  },
+  *require(node, { current, frame, evaluate, call, evidence }) {
+    const result = yield* call(
+      node.analysis,
+      'analysis',
+      evaluate(node.input, current),
+      evaluate(node.args, {}),
+    );
+    frame.bindings.set(node.as, result);
+    evidence('analysis', { binding: node.as, value: result });
+    return current;
+  },
+  *attempt(node, { frame, evidence, sub, skip }) {
+    try {
+      const value = yield* sub(node.body, 'body');
+      skip(node.fallback, `fallback`, frame, 'Attempt succeeded; fallback was not needed');
+      return value;
+    } catch (error) {
+      if (!(error instanceof StrategyRejected) || (node.codes && !node.codes.includes(error.code))) {
+        skip(node.fallback, `fallback`, frame, 'Failure does not match recoverable rejection policy');
+        throw error;
+      }
+      evidence('recovery', { rejection: errorInfo(error), fallback: node.fallback.id });
+      return yield* sub(node.fallback, 'fallback');
+    }
+  },
+};
+
+/** Install a leaf's validation and execution together. Leaf nodes have no child slots to edit or walk. */
+export function registerStrategyLeaf<K extends LeafKind>(
+  kind: K,
+  schema: Parameters<typeof registerLeafSchema>[1],
+  handle: (
+    node: StrategyLeafNodes[K],
+    state: Pick<HandlerState, 'current' | 'evaluate' | 'call' | 'evidence'>,
+  ) => Steps<unknown>,
+): void {
+  registerLeafSchema(kind, schema);
+  Object.defineProperty(handlers, kind, { value: handle, enumerable: true });
+}
+
 /** Execute an immutable plan against a snapshot of registered algorithm versions.
- * Parallelism is bounded async scheduling. Already-started algorithms are awaited on failure.
+ * A fork's branches use bounded async scheduling. Already-started algorithms are awaited on failure.
  * Cancellation is cooperative: an algorithm doing long asynchronous work must honor ctx.signal.
  */
 export function execute(
@@ -142,7 +402,7 @@ export function execute(
 }
 /**
  * IRWB-052: `execute` for a caller that cannot wait. The interpreter is the same generator (`executeSteps`); here
- * `maxConcurrency` is 1, so `parallel`, `fork` and `forEach` run their members one after the other in index order
+ * `maxConcurrency` is 1, so `fork` runs its branches one after the other in index order
  * instead of as concurrent workers. It throws when an algorithm answers with a promise; an algorithm that provides
  * `steps` (a pass, an analysis) answers through its own steps.
  */
@@ -158,7 +418,7 @@ export function executeSync(
   );
 }
 /** The interpreter as steps (core/steps.ts): it yields what it would `await`. */
-export function* executeSteps(
+function* executeSteps(
   plan: StrategyPlan,
   registry: AlgorithmRegistry,
   input: unknown,
@@ -248,16 +508,6 @@ export function* executeSteps(
               throw new StrategyFault('unbound-reference', `Binding ${reference.name} is unavailable`);
             result = frame.bindings.get(reference.name!);
             break;
-          case 'item':
-            if (!Object.hasOwn(frame, 'item'))
-              throw new StrategyFault('unbound-reference', 'item is unavailable');
-            result = frame.item;
-            break;
-          case 'index':
-            if (frame.index === undefined)
-              throw new StrategyFault('unbound-reference', 'index is unavailable');
-            result = frame.index;
-            break;
           case 'iteration':
             if (frame.iteration === undefined)
               throw new StrategyFault('unbound-reference', 'iteration is unavailable');
@@ -304,7 +554,6 @@ export function* executeSteps(
       evidence: [],
       children: [],
       ...(frame.iteration === undefined ? {} : { iteration: frame.iteration }),
-      ...(frame.index === undefined ? {} : { index: frame.index }),
       ...(frame.branch === undefined ? {} : { branch: frame.branch }),
     };
     records.push(r);
@@ -479,377 +728,20 @@ export function* executeSteps(
         throw new StrategyFault('depth-budget', `Strategy exceeded execution depth ${maxDepth}`);
       const sub = (child: StrategyNode, slot: string, value = current, childFrame = copyFrame(frame)) =>
         run(child, value, childFrame, r, `${path}/${slot}`, depth + 1);
-      let value: unknown;
-      switch (node.kind) {
-        case 'apply':
-          value = yield* call(
-            node.algorithm,
-            'transform',
-            evaluate(node.input, current, frame, current),
-            evaluate(node.args, current, frame, {}),
-            r,
-          );
-          break;
-        case 'sequence': {
-          const local = copyFrame(frame);
-          value = current;
-          for (let i = 0; i < node.steps.length; i++) {
-            try {
-              value = yield* sub(node.steps[i], `steps[${i}]`, value, local);
-            } catch (error) {
-              for (let j = i + 1; j < node.steps.length; j++)
-                skip(node.steps[j], r, `${path}/steps[${j}]`, local, 'Earlier sequence step did not succeed');
-              throw error;
-            }
-          }
-          break;
-        }
-        case 'parallel': {
-          value = yield* group(
-            node.steps,
-            node.concurrency ?? maxConcurrency,
-            (child, i) => sub(child, `steps[${i}]`),
-            (child, i) =>
-              skip(
-                child,
-                r,
-                `${path}/steps[${i}]`,
-                frame,
-                'Parallel execution stopped before scheduling this step',
-              ),
-          );
-          break;
-        }
-        case 'fork': {
-          const candidates = yield* group(
-            node.branches,
-            node.concurrency ?? maxConcurrency,
-            function* (branch, i) {
-              try {
-                return {
-                  name: branch.name,
-                  status: 'succeeded',
-                  value: yield* sub(branch.strategy, `branches[${i}]`, current, {
-                    ...copyFrame(frame),
-                    branch: branch.name,
-                  }),
-                } satisfies Candidate;
-              } catch (error) {
-                if (error instanceof StrategyRejected)
-                  return {
-                    name: branch.name,
-                    status: 'rejected',
-                    rejection: errorInfo(error),
-                  } satisfies Candidate;
-                throw error;
-              }
-            },
-            (branch, i) =>
-              skip(
-                branch.strategy,
-                r,
-                `${path}/branches[${i}]`,
-                { ...frame, branch: branch.name },
-                'Fork stopped after a fatal failure',
-              ),
-          );
-          value = {
-            kind: 'strategy.candidates',
-            candidates: candidates as Candidate[],
-          } satisfies CandidateSet;
-          evidence(
-            r,
-            'candidates',
-            candidates.map(c => {
-              const v = c as Candidate;
-              return { name: v.name, status: v.status, ...(v.rejection ? { rejection: v.rejection } : {}) };
-            }),
-          );
-          break;
-        }
-        case 'chooseBest': {
-          const pool = yield* sub(node.candidates, 'candidates');
-          if (!isRecord(pool) || pool.kind !== 'strategy.candidates' || !Array.isArray(pool.candidates))
-            throw new StrategyFault('candidate-set', 'chooseBest requires a strategy.candidates value');
-          const names = new Set<string>();
-          const evaluated: Array<{
-            name: string;
-            status: string;
-            metrics?: Record<string, number>;
-            violations?: string[];
-            reason: string;
-            rejection?: Rejection;
-            value?: unknown;
-          }> = [];
-          for (const raw of pool.candidates) {
-            if (
-              !isRecord(raw) ||
-              typeof raw.name !== 'string' ||
-              !raw.name ||
-              names.has(raw.name) ||
-              !['succeeded', 'rejected'].includes(String(raw.status))
-            )
-              throw new StrategyFault(
-                'candidate-shape',
-                'Candidate names must be unique and candidate status valid',
-              );
-            names.add(raw.name);
-            const candidate = raw as unknown as Candidate;
-            if (candidate.status === 'rejected') {
-              if (
-                !candidate.rejection ||
-                typeof candidate.rejection.code !== 'string' ||
-                typeof candidate.rejection.message !== 'string'
-              )
-                throw new StrategyFault('candidate-rejection', 'Rejected candidates need rejection evidence');
-              evaluated.push({
-                name: candidate.name,
-                status: 'rejected',
-                reason: `${candidate.rejection.code}: ${candidate.rejection.message}`,
-                rejection: candidate.rejection,
-              });
-              continue;
-            }
-            if (!Object.hasOwn(candidate, 'value'))
-              throw new StrategyFault('candidate-value', `Candidate ${candidate.name} is missing its value`);
-            const metricData = node.metrics
-              ? yield* call(
-                  node.metrics,
-                  'metrics',
-                  candidate.value,
-                  evaluate(node.args, candidate.value, frame, {}),
-                  r,
-                )
-              : isRecord(candidate.value)
-                ? candidate.value.metrics
-                : undefined;
-            if (
-              !isRecord(metricData) ||
-              Object.values(metricData).some(v => typeof v !== 'number' || !Number.isFinite(v))
-            )
-              throw new StrategyFault(
-                'candidate-metrics',
-                `Candidate ${candidate.name} needs a finite numeric metric map`,
-              );
-            const metrics = metricData as Record<string, number>;
-            for (const metric of [node.objective.metric, ...node.constraints.map(c => c.metric)])
-              if (!Object.hasOwn(metrics, metric))
-                throw new StrategyFault(
-                  'missing-metric',
-                  `Candidate ${candidate.name} has no ${metric} metric`,
-                );
-            const violations = node.constraints
-              .filter(c => !satisfies(metrics[c.metric], c))
-              .map(c => `${c.metric}=${metrics[c.metric]} violates ${c.op} ${c.value}`);
-            evaluated.push({
-              name: candidate.name,
-              status: violations.length ? 'infeasible' : 'feasible',
-              metrics,
-              violations,
-              reason: violations.join('; ') || 'Feasible',
-              value: candidate.value,
-            });
-          }
-          const feasible = evaluated
-              .filter(e => e.status === 'feasible')
-              .sort((a, b) => {
-                const delta = a.metrics![node.objective.metric] - b.metrics![node.objective.metric];
-                return (
-                  (node.objective.direction === 'min' ? delta : -delta) ||
-                  (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
-                );
-              }),
-            winner = feasible[0];
-          const decision = immutable({
-            nodeId: node.id,
-            objective: node.objective,
-            constraints: node.constraints,
-            tieBreak: 'lexicographic candidate name (code unit order)',
-            winner: winner?.name ?? null,
-            alternatives: evaluated.map(({ value, ...entry }) => ({
-              ...entry,
-              selected: entry.name === winner?.name,
-            })),
-          });
-          evidence(r, 'selection', decision);
-          if (!winner)
-            throw new StrategyRejected('no-feasible-candidate', 'No feasible optimization candidate', {
-              objective: node.objective,
-              constraints: node.constraints,
-            });
-          if (node.decisionAs) frame.bindings.set(node.decisionAs, decision);
-          value = winner.value;
-          break;
-        }
-        case 'conditional': {
-          const condition = yield* call(
-            node.predicate,
-            'predicate',
-            evaluate(node.input, current, frame, current),
-            evaluate(node.args, current, frame, {}),
-            r,
-          );
-          if (typeof condition !== 'boolean')
-            throw new StrategyFault('predicate-result', 'Predicate must return a boolean');
-          evidence(r, 'branch', { condition, selected: condition ? 'then' : 'else' });
-          skip(
-            condition ? node.else : node.then,
-            r,
-            `${path}/${condition ? 'else' : 'then'}`,
-            frame,
-            'Conditional branch was not selected',
-          );
-          value = yield* sub(condition ? node.then : node.else, condition ? 'then' : 'else');
-          break;
-        }
-        case 'repeatUntilStable': {
-          const identity = function* (v: unknown): Steps<string> {
-            return fingerprint(
-              node.identity ? yield* call(node.identity, 'analysis', v, {}, r) : semanticIdentity(v),
-            );
-          };
-          let previous = current,
-            previousKey = yield* identity(current);
-          const seen = new Set([previousKey]);
-          let converged = false;
-          for (let i = 1; i <= node.maxIterations; i++) {
-            const next = yield* sub(node.body, `iteration[${i}]`, previous, {
-                ...copyFrame(frame),
-                iteration: i,
-              }),
-              key = yield* identity(next);
-            evidence(r, 'iteration', {
-              iteration: i,
-              before: previousKey,
-              after: key,
-              stable: key === previousKey,
-            });
-            if (key === previousKey) {
-              value = next;
-              converged = true;
-              break;
-            }
-            if (seen.has(key))
-              throw new StrategyFault('cycle', `Transformation cycle detected at iteration ${i}`);
-            seen.add(key);
-            previous = next;
-            previousKey = key;
-          }
-          if (!converged)
-            throw new StrategyFault(
-              'nonconvergence',
-              `Fixpoint did not converge within ${node.maxIterations} iterations`,
-            );
-          break;
-        }
-        case 'forEach': {
-          const items = node.selector
-            ? yield* call(
-                node.selector,
-                'selector',
-                evaluate(node.input, current, frame, current),
-                evaluate(node.args, current, frame, {}),
-                r,
-              )
-            : evaluate(node.items, current, frame, current);
-          if (!Array.isArray(items))
-            throw new StrategyFault('selector-result', 'forEach selector/items must return an array');
-          if (items.length > node.maxItems)
-            throw new StrategyFault(
-              'item-budget',
-              `forEach selected ${items.length} items; maximum is ${node.maxItems}`,
-            );
-          evidence(r, 'iteration-domain', {
-            count: items.length,
-            maxItems: node.maxItems,
-            concurrency: Math.min(node.concurrency ?? maxConcurrency, maxConcurrency),
-          });
-          if (!items.length) skip(node.body, r, `${path}/empty`, frame, 'forEach selected no items');
-          value = yield* group(
-            items,
-            node.concurrency ?? maxConcurrency,
-            (item, i) => sub(node.body, `item[${i}]`, item, { ...copyFrame(frame), item, index: i }),
-            (item, i) =>
-              skip(
-                node.body,
-                r,
-                `${path}/item[${i}]`,
-                { ...frame, item, index: i },
-                'forEach stopped before scheduling this item',
-              ),
-          );
-          break;
-        }
-        case 'require': {
-          const result = yield* call(
-            node.analysis,
-            'analysis',
-            evaluate(node.input, current, frame, current),
-            evaluate(node.args, current, frame, {}),
-            r,
-          );
-          frame.bindings.set(node.as, result);
-          evidence(r, 'analysis', { binding: node.as, value: result });
-          value = current;
-          break;
-        }
-        case 'verify': {
-          const raw = yield* call(
-            node.invariant,
-            'invariant',
-            evaluate(node.input, current, frame, current),
-            evaluate(node.args, current, frame, {}),
-            r,
-          );
-          const verification: Verification = typeof raw === 'boolean' ? { ok: raw } : (raw as Verification);
-          if (
-            !isRecord(verification) ||
-            typeof verification.ok !== 'boolean' ||
-            (verification.reason !== undefined && typeof verification.reason !== 'string')
-          )
-            throw new StrategyFault(
-              'invariant-result',
-              'Invariant must return boolean or {ok,reason?,evidence?}',
-            );
-          evidence(r, 'verification', verification);
-          if (!verification.ok)
-            throw new StrategyRejected(
-              node.code ?? 'invariant-failed',
-              verification.reason ?? `Invariant ${node.invariant.id} rejected the value`,
-              verification.evidence,
-            );
-          value = current;
-          break;
-        }
-        case 'checkpoint':
-          evidence(r, node.name, evaluate(node.data, current, frame, current));
-          value = current;
-          break;
-        case 'attempt': {
-          try {
-            value = yield* sub(node.body, 'body');
-            skip(node.fallback, r, `${path}/fallback`, frame, 'Attempt succeeded; fallback was not needed');
-          } catch (error) {
-            if (!(error instanceof StrategyRejected) || (node.codes && !node.codes.includes(error.code))) {
-              skip(
-                node.fallback,
-                r,
-                `${path}/fallback`,
-                frame,
-                'Failure does not match recoverable rejection policy',
-              );
-              throw error;
-            }
-            evidence(r, 'recovery', { rejection: errorInfo(error), fallback: node.fallback.id });
-            value = yield* sub(node.fallback, 'fallback');
-          }
-          break;
-        }
-        case 'scope':
-          evidence(r, 'scope', { name: node.name });
-          value = yield* sub(node.body, 'body');
-          break;
-      }
+      // The table checks each handler against its own discriminant. Indexing by a union
+      // loses that correlation in TypeScript. The same node supplies the key and the argument.
+      const handle = handlers[node.kind] as (node: StrategyNode, state: HandlerState) => Steps<unknown>;
+      const value = yield* handle(node, {
+        current,
+        frame,
+        maxConcurrency,
+        evaluate: (template, fallback, value = current) => evaluate(template, value, frame, fallback),
+        call: (ref, kind, value, args) => call(ref, kind, value, args, r),
+        evidence: (label, data) => evidence(r, label, data),
+        sub,
+        skip: (child, slot, childFrame, reason) => skip(child, r, `${path}/${slot}`, childFrame, reason),
+        group,
+      });
       check();
       const output = immutable(value);
       if (node.bind) frame.bindings.set(node.bind, output);

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "digest": "5a1bc445a179bb0e852b5cc9074b42ae5f7fca12b5985f03c4945fe810f23f97",
+  "request": {
+    "ticket": "IRWB-134",
+    "status": "complete",
+    "intent": "",
+    "entry": "Ported the reviewed choice behavior and verified CPU suites, probes and corpus baselines"
+  },
+  "receipt": {
+    "sequence": 1,
+    "operation_id": "close-a61f374348ee1f144106708a651568fa",
+    "state": "committed",
+    "created_at": "2026-12-01T13:26:30.860124996Z",
+    "changed_paths": [
+      "changelog.md",
+      "index.md"
+    ],
+    "before": {
+      "changelog.md": "f469ffe77cba40d8674c0c5b57cf482e231588d47329dc1637f95c84a85b0867",
+      "index.md": "6f801bafff52a0b9a5739f0b1b993bd985d325d5c54c33e2a9b6bda456ec713a"
+    },
+    "after": {
+      "changelog.md": "108669884e175da6884d256a5e739e7d07dee40d67a62024b83da094d0cf2252",
+      "index.md": "6038f788ef577551a5ce3e732983666f97cff24210bd92ed1ac9cbf46b3c4be6"
+    }
+  },
+  "changes": [
+    {
+      "path": "changelog.md",
+      "before": "f469ffe77cba40d8674c0c5b57cf482e231588d47329dc1637f95c84a85b0867",
+      "after": "IyBDaGFuZ2Vsb2cKCiMjIDIwMjYtMTItMDEKCi0gSW5pdGlhbCB3b3Jrc3BhY2UgY3JlYXRlZAoKIyMgMjAyNi0xMi0wMQoKUG9ydGVkIHRoZSByZXZpZXdlZCBjaG9pY2UgYmVoYXZpb3IgYW5kIHZlcmlmaWVkIENQVSBzdWl0ZXMsIHByb2JlcyBhbmQgY29ycHVzIGJhc2VsaW5lcwo="
+    },
+    {
+      "path": "index.md",
+      "before": "6f801bafff52a0b9a5739f0b1b993bd985d325d5c54c33e2a9b6bda456ec713a",
+      "after": "LS0tClRpdGxlOiBQb3J0IHJldmlld2VkIGNoZWNrZWQgY2hvaWNlIGJlaGF2aW9yClRpY2tldDogSVJXQi0xMzQKU3RhdHVzOiBjb21wbGV0ZQpUb3BpY3M6CiAgICAtIGZyYW1ld29yawogICAgLSBzdHJhdGVneQpEb2NUeXBlOiBpbmRleApJbnRlbnQ6IGxvbmctdGVybQpPd25lcnM6IFtdClJlbGF0ZWRGaWxlczogW10KRXh0ZXJuYWxTb3VyY2VzOiBbXQpTdW1tYXJ5OiAiIgpMYXN0VXBkYXRlZDogMjAyNi0xMi0wMVQwODoyNjozMC44NjAwNzc0NzgtMDU6MDAKV2hhdEZvcjogIiIKV2hlblRvVXNlOiAiIgotLS0KCiMgUG9ydCByZXZpZXdlZCBjaGVja2VkIGNob2ljZSBiZWhhdmlvcgoKIyMgT3ZlcnZpZXcKClBvcnRzIHRoZSByZXZpZXdlZCBiZWhhdmlvciBpbnRvIGNoZWNrZWQgY2hvaWNlIHdoaWxlIGtlZXBpbmcgZnVzZWQgcHVibGljYXRpb24gYXRvbWljLiBTZWUgdGhlIFtkZXNpZ24gbm90ZV0oZGVzaWduLWRvYy8wMS1yZXZpZXdlZC1jaG9vc2UtcG9ydHMubWQpLCBbZGlhcnldKHJlZmVyZW5jZS8wMS1kaWFyeS5tZCkgYW5kIFtyZXBvcnRdKHJlZmVyZW5jZS8wMi1yZXBvcnQubWQpLgoKIyMgS2V5IExpbmtzCgotICoqUmVsYXRlZCBGaWxlcyoqOiBTZWUgZnJvbnRtYXR0ZXIgUmVsYXRlZEZpbGVzIGZpZWxkCi0gKipFeHRlcm5hbCBTb3VyY2VzKio6IFNlZSBmcm9udG1hdHRlciBFeHRlcm5hbFNvdXJjZXMgZmllbGQKCiMjIFN0YXR1cwoKQ3VycmVudCBzdGF0dXM6ICoqYWN0aXZlKioKCiMjIFRvcGljcwoKLSBmcmFtZXdvcmsKLSBzdHJhdGVneQoKIyMgVGFza3MKClNlZSBbdGFza3MubWRdKC4vdGFza3MubWQpIGZvciB0aGUgY3VycmVudCB0YXNrIGxpc3QuCgojIyBDaGFuZ2Vsb2cKClNlZSBbY2hhbmdlbG9nLm1kXSguL2NoYW5nZWxvZy5tZCkgZm9yIHJlY2VudCBjaGFuZ2VzIGFuZCBkZWNpc2lvbnMuCgojIyBTdHJ1Y3R1cmUKCi0gZGVzaWduLyAtIEFyY2hpdGVjdHVyZSBhbmQgZGVzaWduIGRvY3VtZW50cwotIHJlZmVyZW5jZS8gLSBQcm9tcHQgcGFja3MsIEFQSSBjb250cmFjdHMsIGNvbnRleHQgc3VtbWFyaWVzCi0gcGxheWJvb2tzLyAtIENvbW1hbmQgc2VxdWVuY2VzIGFuZCB0ZXN0IHByb2NlZHVyZXMKLSBzY3JpcHRzLyAtIFRlbXBvcmFyeSBjb2RlIGFuZCB0b29saW5nCi0gdmFyaW91cy8gLSBXb3JraW5nIG5vdGVzIGFuZCByZXNlYXJjaAotIGFyY2hpdmUvIC0gRGVwcmVjYXRlZCBvciByZWZlcmVuY2Utb25seSBhcnRpZmFjdHMK"
+    }
+  ]
+}

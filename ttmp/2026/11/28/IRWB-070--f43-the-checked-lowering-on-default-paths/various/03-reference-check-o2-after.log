@@ -1,0 +1,2 @@
+{"against":"our O2 images","functions":135,"decided":13486,"agree":13486,"inconclusive":14}
+node tools/reference-check.mjs --o2  24.06s user 0.73s system 129% cpu 19.217 total

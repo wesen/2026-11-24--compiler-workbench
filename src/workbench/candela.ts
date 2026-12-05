@@ -26,8 +26,7 @@ import {
 import { evaluate, hash } from '../typed/evaluate.js';
 import { lowerToImage, runImage } from '../typed/backend/index.js';
 import { blocksAdapter } from '../typed/ir.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
-import type { Artifact } from '../framework/core/types.js';
+import { type Artifact, createIRArtifact } from '../framework/index.js';
 import type { TypedBlocks } from '../typed/model.js';
 import { ingest } from '../typed/lift.js';
 import { vendor } from '../typed/vendor.js';
@@ -36,6 +35,7 @@ import { candelaInputs } from './candela-inputs.js';
 import { referenceCompile, referenceRun, type ReferenceProgram } from '../typed/reference.js';
 import { projectJson } from './projects.js';
 import { yieldToHost } from './sync.js';
+import type { ImageCheck } from './checked.js';
 
 export { candelaInputs, parseSceneTable, viewImage, type CandelaScene, type CandelaView };
 
@@ -61,6 +61,16 @@ export function candelaSource(data: CandelaData): string {
     .join('');
 }
 
+/**
+ * IRWB-070 (F43): why Candela's own images are not checked in the page. Measured on the shared machine (IRWB-070
+ * `scripts/02-candela-cost.mjs`): the lowering takes 8 s, the checked lowering 69 s (rv32.image-agrees on 40 cases
+ * for each of 332 functions), and the check runs on the thread that renders. `tools/candela-render.mjs --engine
+ * image` runs it before rendering.
+ */
+export const CANDELA_CHECK_PENDING =
+  "the image only: Candela's check (40 cases for each of 332 functions) takes about a minute, on the thread " +
+  'that renders; tools/candela-render.mjs --engine image runs it';
+
 /** The Candela gallery as a built-in project. */
 export function candelaProject(data: CandelaData): { id: string; files: Record<string, string> } {
   const files: Record<string, string> = {};
@@ -76,6 +86,7 @@ export function candelaProject(data: CandelaData): { id: string; files: Record<s
     ingest: { ...CANDELA_INGEST },
     inputsFrom: 'candela',
     slowPasses: '18 to 60 s',
+    imageCheck: { pending: CANDELA_CHECK_PENDING },
   });
   files['notes.md'] = [
     '# Candela gallery',
@@ -99,6 +110,8 @@ export interface CandelaEngineInfo {
   /** Time to make the engine (compiling the image), 0 when it was cached. */
   readonly setupMs: number;
   readonly imageBytes?: number;
+  /** IRWB-070: for this compiler's own image, its check (left pending: `CANDELA_CHECK_PENDING`). */
+  readonly check?: ImageCheck;
 }
 const images = new Map<string, ReferenceProgram>();
 /** The reference compiler's RV32 image of `source` under `policy`, on the RV32 interpreter. */
@@ -148,7 +161,10 @@ export function candelaArtifact(st: Store): Artifact<TypedBlocks> {
   return a;
 }
 const ownImages = new WeakMap<object, ReturnType<typeof lowerToImage>['image']>();
-/** This compiler's own RV32 image of a revision (the f32 backend), run on the RV32 interpreter. */
+/**
+ * This compiler's own RV32 image of a revision (the f32 backend), run on the RV32 interpreter. The image is the
+ * pending lowering: its check is left owed (`CANDELA_CHECK_PENDING` says why) and the engine says so.
+ */
 export function imageEngine(art: Artifact<TypedBlocks>, label: string): CandelaEngineInfo {
   let image = ownImages.get(art),
     setupMs = 0;
@@ -168,6 +184,7 @@ export function imageEngine(art: Artifact<TypedBlocks>, label: string): CandelaE
     unit: 'instructions',
     setupMs,
     imageBytes: img.value.bytes,
+    check: { status: 'pending', check: 'rv32.image-agrees', reason: CANDELA_CHECK_PENDING },
   };
 }
 

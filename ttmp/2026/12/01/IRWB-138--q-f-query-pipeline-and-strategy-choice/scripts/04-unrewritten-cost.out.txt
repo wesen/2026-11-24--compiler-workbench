@@ -1,0 +1,5 @@
+graph: unrewritten module 112310866897.8889 → chosen module 62574480.333333336
+shop: unrewritten module 41016238292.71429 → chosen module 12425705.375686813
+star: unrewritten module 706413507.0833334 → chosen module 664846
+uni.threshold: unrewritten {"total":24000,"nodes":{"n1":{"rows":12000,"cost":12000},"n2":{"rows":0,"cost":12000},"n3":{"rows":0,"cost":0},"n4":{"rows":0,"cost":0},"n5":{"rows":0,"cost":0}}} → chosen {"total":24000,"nodes":{"n1":{"rows":12000,"cost":12000},"n2":{"rows":0,"cost":0},"n2.1":{"rows":0,"cost":12000},"n3":{"rows":0,"cost":0},"n4":{"rows":0,"cost":0},"n5":{"rows":0,"cost":0}}}
+uni: unrewritten module 245351731.66666666 → chosen module 819555.6666666666

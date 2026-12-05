@@ -1,0 +1,10 @@
+{
+ "IRWB-138": {
+  "task": "r7-qf",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "r7-qf-sm",
+  "harness": "codex"
+ }
+}

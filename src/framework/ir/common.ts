@@ -18,8 +18,7 @@ export class IRBudgetError extends IRError {
     this.name = 'IRBudgetError';
   }
 }
-export const nonempty = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0;
+const nonempty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 export function requireText(value: unknown, label: string): asserts value is string {
   if (!nonempty(value)) throw new IRError('ir.invalid', `${label} must be nonempty text`);
 }

@@ -1,0 +1,10 @@
+{
+ "IRWB-101": {
+  "task": "p2-e",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "p2-e-tl",
+  "harness": "codex"
+ }
+}

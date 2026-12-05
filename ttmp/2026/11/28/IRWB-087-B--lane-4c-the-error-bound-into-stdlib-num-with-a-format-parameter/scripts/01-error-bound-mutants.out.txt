@@ -1,0 +1,20 @@
+decided share and validity, correct formats:
+binary16 (u 2^-11, eta 2^-25, max 65504): 17617 of 22000 cases decided, 0 violate the bound
+binary32 (u 2^-24, eta 2^-150, max (2-2^-23)2^127): 16693 of 22000 cases decided, 0 violate the bound
+
+mutants of binary16, one field each (a violation means the test would catch it):
+u of binary32 (2^-24, too small): 9036 of 22000 cases decided, 158 violate the bound
+    first: +(0.000009715557098388672 +-0.000007565027643985367, -0.1982421875 +-0): |-0.1982421875 - -0.1982319848299899| = 0.000010202670010089898 > 0.000007576843670969257
+eta of binary32 (2^-150, "no absolute term"): 9036 of 22000 cases decided, 3 violate the bound
+    first: *(-1.7881393432617188e-7 +-1.3871156667039086e-7, -0.000026404857635498047 +-0): |0 - 4.6157700044351876e-12| = 4.6157700044351876e-12 > 3.6667530256261515e-12
+eta 0 (drops the subnormal rounding): 9036 of 22000 cases decided, 5 violate the bound
+    first: *(-1.7881393432617188e-7 +-1.3871156667039086e-7, -0.000026404857635498047 +-0): |0 - 4.6157700044351876e-12| = 4.6157700044351876e-12 > 3.6667530256261515e-12
+max of binary32 (2^127: no binary16 overflow): 9068 of 22000 cases decided, 0 violate the bound
+round of binary32 (Math.fround: wrong precision): 11110 of 22000 cases decided, 0 violate the bound
+
+which check catches which mutant (a pin breaks when its value changes):
+  u of binary32: +(1, 2) = 3: u * 3; sumBound(3, 6, 0) = gamma(2) * 6; fusedSumBound(3, 6, 0)
+  eta of binary32: *(2^-10, 2^-15) = 0: at least eta; fusedSumBound(3, 6, 0)
+  eta 0: *(2^-10, 2^-15) = 0: at least eta; fusedSumBound(3, 6, 0)
+  max of binary32: +(4e4, 4e4) = 8e4: no claim; *(300, 300) = 9e4: no claim; /(1e5, 1e-5) = 1e10: no claim; exp(12): no claim; sum of 2 x 7e4: no claim; fused sum of 2 x 7e4: no claim
+  round of binary32: constantBound(0.1) = the rounding error

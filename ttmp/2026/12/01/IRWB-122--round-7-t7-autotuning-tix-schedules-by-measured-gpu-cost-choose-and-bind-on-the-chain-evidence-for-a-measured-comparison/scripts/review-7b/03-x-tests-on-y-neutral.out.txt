@@ -1,0 +1,148 @@
+✔ L1, unit: choose of one alternative is that alternative, accepted or refused, with nothing measured (59.086669ms)
+✔ L2: the incumbent stays unless a comparison holds (1 % faster stays, 20 % faster wins) (13.71651ms)
+✖ L3, idempotence: choose([a, a]) ≡ choose([a]), measured once (5.694635ms)
+✔ L4, order matters: swapping the incumbent changes the winner of a tie (4.56817ms)
+✔ L5: a deterministic shared prefix factors out (26.629461ms)
+✔ L6, flattening for an exact cost at margin 0 (20.451588ms)
+✔ L7, modes: stepwise and fused choose the same alternative and give the same artifact (20.147929ms)
+✔ L8, replay: a store holding the session takes no sample and gives the same record; decide replays it (4.887321ms)
+✖ refusals: ineligible, rejected and undecided alternatives are dropped and recorded with their evidence (5.026325ms)
+✖ pending: the incumbent goes on owed, reason pending, nothing measured (1.717057ms)
+✔ the certificate: the winner after the prefix, its relation and evidence; choices absent without a choose (22.584921ms)
+✔ drivers: an exact choose runs under runSync; a sampled one is refused there before any alternative runs (5.338523ms)
+✔ store: only the winner is published, in both modes; a winner that is not reproducible is a fault (25.900866ms)
+✔ bind: the decided value reaches the step and its report; an ineligible value is the step ineligible (11.518548ms)
+✔ step refuses a relation transformation() would refuse (1.335346ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 12
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 341.353848
+
+✖ failing tests:
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:214:1
+✖ L3, idempotence: choose([a, a]) ≡ choose([a]), measured once (5.694635ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     claim: 'faster:ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62:ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62',
+  +     counts: {
+  +       fails: 10,
+  +       holds: 10,
+  +       unit: 'pair',
+  +       unknown: 5
+  +     },
+  +     detail: {
+  +       keys: [
+  +         'ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62',
+  +         'ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62'
+  +       ],
+  +       margin: 0.02,
+  +       median: [
+  +         100,
+  +         100
+  +       ],
+  +       n: [
+  +         5,
+  +         5
+  +       ],
+  +       speedup: {
+  +         confidence: 1,
+  +         estimate: 1,
+  +         lower: 1,
+  +         upper: 1
+  +       }
+  +     },
+  +     method: 'hodges-lehmann/moses',
+  +     premises: [
+  +       'cost c7.time@1'
+  +     ],
+  +     strength: 'sampled',
+  +     verdict: 'fails'
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:226:14)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { claim: 'faster:ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62:ac5808cb1bdf5c4c7605291ac7f66b8b7049faed29eb17498769ca214a581d62', counts: [Object], detail: [Object], verdict: 'fails', strength: 'sampled', method: 'hodges-lehmann/moses', premises: [Array] } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:342:1
+✖ refusals: ineligible, rejected and undecided alternatives are dropped and recorded with their evidence (5.026325ms)
+  AssertionError [ERR_ASSERTION]: stepwise
+  + actual - expected
+  
+    [
+      [
+        'inel',
+        'ineligible',
+  +     undefined,
+  -     'eligible',
+        true,
+        true
+      ],
+      [
+        'rej',
+        'rejected',
+  +     undefined,
+  -     'ensures',
+        true,
+        true
+      ],
+      [
+        'und',
+        'undecided',
+  +     undefined,
+  -     'ensures',
+        true,
+        true
+      ],
+      [
+        'a',
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:356:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'inel', 'ineligible', undefined, true, true ], [ 'rej', 'rejected', undefined, true, true ], [ 'und', 'undecided', undefined, true, true ], [ 'a', 'accepted', undefined, false, false ], [ 'c', 'accepted', undefined, false, false ] ],
+    expected: [ [ 'inel', 'ineligible', 'eligible', true, true ], [ 'rej', 'rejected', 'ensures', true, true ], [ 'und', 'undecided', 'ensures', true, true ], [ 'a', 'accepted', undefined, false, false ], [ 'c', 'accepted', undefined, false, false ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:415:1
+✖ pending: the incumbent goes on owed, reason pending, nothing measured (1.717057ms)
+  AssertionError [ERR_ASSERTION]: stepwise
+  + actual - expected
+  
+  + 'ineligible'
+  - 'undecided'
+  
+      at TestContext.<anonymous> (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/scripts/review-7b/03-x-tests-on-y-neutral.test.mjs:422:12)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'ineligible',
+    expected: 'undecided',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

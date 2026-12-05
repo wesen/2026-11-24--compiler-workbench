@@ -4,8 +4,7 @@
  * A port of Compiler Workbench's evaluator.js (and its xorshift32 generator from base.js), so its case sets and
  * verdicts are reproduced exactly; the check is a framework `differential()` invariant (E5).
  */
-import { differential, type DifferentialInvariant } from '../framework/contracts/differential.js';
-import type { Artifact } from '../framework/core/types.js';
+import { type Artifact, differential, type DifferentialInvariant, sha256 } from '../framework/index.js';
 import { f32Op, toBits } from './f32.js';
 import { BlocksIR, storeOf } from './ir.js';
 import { meaningExecutor } from './meaning-exec.js';
@@ -578,18 +577,27 @@ export interface MeaningParams {
   readonly roots?: readonly string[];
 }
 
-const meaningChecks = new Map<string, DifferentialInvariant<any>>();
-const canonicalJson = (x: unknown): string =>
-  JSON.stringify(x, (_k, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
+// Preserve the historical version text for ordinary JSON configurations. JSON.stringify alone
+// conflates distinct f32 inputs (-0 with 0, and nonfinite numbers with null).
+function configurationKey(config: unknown): string {
+  const special: [number, string][] = [];
+  let position = 0;
+  const json = JSON.stringify(config, (_k, v) => {
+    if (typeof v === 'number' && (Object.is(v, -0) || !Number.isFinite(v)))
+      special.push([position, Object.is(v, -0) ? '-0' : String(v)]);
+    position++;
+    return v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v,
-  );
+      : v;
+  });
+  return special.length ? JSON.stringify([json, special]) : json;
+}
 
 /**
  * `typed.meaning-kept`: every function of `candidate` agrees with `origin` (normally r0) on `count` generated
- * cases per function. The case parameters are part of the definition (its version carries their hash), and one
- * definition object exists per parameter set, as the contract registry requires.
+ * cases per function. The case parameters are part of the definition (its version carries their hash), so a
+ * definition is built on every call: equal parameters give one whose version and descriptor are equal, which the
+ * contract registry accepts in place of the first (IRWB-112-B deleted the memo that made it one object).
  */
 export function meaningKept(
   params: MeaningParams = {},
@@ -599,45 +607,54 @@ export function meaningKept(
     inputs = params.inputs ?? {},
     limit = params.limit ?? 2e4,
     roots = params.roots ? [...params.roots].sort() : null;
-  const key = canonicalJson(roots ? { count, seed, inputs, limit, roots } : { count, seed, inputs, limit });
-  let check = meaningChecks.get(key);
-  if (!check) {
-    check = differential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, Case, RunResult>({
-      id: 'typed.meaning-kept',
-      version: `1+${hash(key)}`,
-      description: `${roots ? `the entries ${roots.join(', ')} agree` : 'every function agrees'} with the origin on ${count} generated cases (seed ${seed})`,
-      inputs: { origin: BlocksIR, candidate: BlocksIR },
-      baseline: 'origin',
-      subject: 'candidate',
-      count,
-      seed,
-      random: rng,
-      cases: ({ origin }) => {
-        const st = storeOf(origin.value);
-        return (roots ?? [...st.fns.keys()]).flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
-      },
-      run: (_side, art, c) =>
-        evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit }),
-      inconclusive: r => r.limit,
-      compare: (expected, got, c) =>
-        agrees(expected, got)
-          ? true
-          : {
-              ok: false,
-              reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got ${String(outcome(got))}`,
-            },
-      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
-      maxCounterexamples: 5,
-      // IRWB-004 D1: the cases and the origin's outcomes are a function of the origin's value (and of the parameters,
-      // which the version carries); a case's outcome on the candidate is a function of the case and the code the case
-      // can reach (closureKey). See src/typed/parts.ts.
-      baselineKey: ({ origin }) => `${origin.kind}@${origin.schemaVersion}:${origin.revision}`,
-      subjectKey: (art, c) => closureKey((art as Artifact<TypedBlocks>).value, c.fn),
-      // IRWB-004 F4: an installed executor (worker threads) decides the cases; without one, they are decided here
-      decide: (ports, cases, todo) =>
-        meaningExecutor()?.decide({ params, origin: ports.origin, candidate: ports.candidate, cases, todo }),
-    });
-    meaningChecks.set(key, check);
-  }
-  return check;
+  const key = configurationKey(
+    roots ? { count, seed, inputs, limit, roots } : { count, seed, inputs, limit },
+  );
+  const configFingerprint = sha256(key);
+  const caseInputs = structuredClone(inputs);
+  const workerParams = { count, seed, limit, inputs: caseInputs, ...(roots && { roots }) };
+  return differential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, Case, RunResult>({
+    id: 'typed.meaning-kept',
+    version: `1+${hash(key)}`,
+    description: `${roots ? `the entries ${roots.join(', ')} agree` : 'every function agrees'} with the origin on ${count} generated cases (seed ${seed})`,
+    inputs: { origin: BlocksIR, candidate: BlocksIR },
+    baseline: 'origin',
+    subject: 'candidate',
+    count,
+    seed,
+    random: rng,
+    cases: ({ origin }) => {
+      const st = storeOf(origin.value);
+      return (roots ?? [...st.fns.keys()]).flatMap(fn =>
+        casesFrom(st, fn, { count, seed, inputs: caseInputs[fn] ?? {} }),
+      );
+    },
+    run: (_side, art, c) =>
+      evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit }),
+    inconclusive: r => r.limit,
+    compare: (expected, got, c) =>
+      agrees(expected, got)
+        ? true
+        : {
+            ok: false,
+            reason: `${c.fn}#${c.n}: expected ${String(outcome(expected))}, got ${String(outcome(got))}`,
+          },
+    describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+    maxCounterexamples: 5,
+    // IRWB-004 D1: the cases and the origin's outcomes are a function of the origin's value (and of the parameters,
+    // which the version carries); a case's outcome on the candidate is a function of the case and the code the case
+    // can reach (closureKey). See src/typed/parts.ts.
+    baselineKey: ({ origin }) => `${origin.kind}@${origin.schemaVersion}:${origin.revision}`,
+    caseInputsKey: ({ origin }) => `${configFingerprint}:${origin.revision}`,
+    subjectKey: (art, c) => closureKey((art as Artifact<TypedBlocks>).value, c.fn),
+    // IRWB-004 F4: an installed executor (worker threads) decides the cases; without one, they are decided here
+    decide: (ports, cases, todo) =>
+      meaningExecutor()?.decide({
+        params: workerParams,
+        origin: ports.origin,
+        candidate: ports.candidate,
+        cases,
+        todo,
+      }),
+  });
 }

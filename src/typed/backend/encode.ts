@@ -246,6 +246,8 @@ export interface MInsn {
   pins?: boolean;
   /** Physical registers read besides rs1 and rs2: a call's argument registers, a return's result registers. */
   uses?: number[];
+  /** IRWB-071-B: physical registers a call writes besides rd: its result registers. */
+  defs?: number[];
 }
 
 export const R3: Readonly<Record<string, readonly [number, number]>> = {

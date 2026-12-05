@@ -1,44 +1,45 @@
 /** Composition root for the three reusable layers: strategies, semantics, and native IR edits. */
-import { assert, task, type Artifact, type PassContext, type Task } from '../framework/core/types.js';
-import { immutable } from '../framework/core/data.js';
-import { Compiler, type CompilationRun } from './runtime.js';
 import {
-  AnalysisManager,
-  defineTransformation,
-  type Correspondence,
-  type IRType,
-  type PropertyDefinition,
-  type TransformationDefinition,
-  type TransformationTransaction,
-  type PreparedTransformation,
-} from '../framework/contracts/index.js';
-import {
-  openIR,
-  composeCorrespondence,
-  makeCorrespondence,
-  diff,
-  type EntityCorrespondence,
-  type IRAdapter,
-  type IRView,
-  type TransformationResult,
-  type EditOptions,
-} from '../framework/ir/index.js';
-import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';
-import { saturate, type RewriteResult } from './rewrites.js';
-import {
-  AlgorithmRegistry,
   algorithm,
+  AlgorithmRegistry,
+  AnalysisManager,
   apply,
-  checkpoint,
+  type Artifact,
+  assert,
   chooseBest,
+  type CompilationRun,
+  composeCorrespondence,
+  type Correspondence,
+  defineTransformation,
+  diff,
+  type EditOptions,
+  type EditResult,
+  type EntityCorrespondence,
   execute,
   fork,
+  immutable,
+  type IRAdapter,
+  type IRType,
+  type IRView,
+  makeCorrespondence,
+  openIR,
+  type PassContext,
   plan,
+  type PreparedTransformation,
+  type PropertyDefinition,
+  QueryRuntime,
   ref,
   sequence,
-  type StrategyPlan,
   type StrategyExecution,
-} from '../framework/strategy/index.js';
+  type StrategyPlan,
+  task,
+  type Task,
+  type TransformationDefinition,
+} from '../framework/index.js';
+import { evaluateObjective } from './objectives.js';
+import { describePattern, explainMatch, matchAll, type PatternInput } from './patterns.js';
+import { saturate, type RewriteResult } from './rewrites.js';
+import { checkpoint } from './strategy-leaves.js';
 import {
   ExpressionIR,
   expressionAdapter,
@@ -106,7 +107,7 @@ const sharedPaths = [
   'src/labs/rewrites.ts',
   'src/contracts/analysis-manager.ts',
   'src/strategy/interpreter.ts',
-  'src/labs/runtime.ts',
+  'src/core/runtime.ts',
 ];
 export const IR_LAB_DOMAINS: readonly IRLabDescriptor[] = immutable([
   {
@@ -337,7 +338,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
     'Mesh tolerance must be finite and nonnegative',
   );
   const adapter = getIRLabAdapter(domain),
-    compiler = new Compiler(),
+    compiler = new QueryRuntime(),
     manager = new AnalysisManager(),
     prefix = `ir-lab/${domain}`;
   const defs: {
@@ -347,7 +348,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   } = definition(domain);
   defs.ir.validate(source);
   const rewrites: IRLabRewrite[] = [],
-    changes: TransformationResult['changes'][] = [],
+    changes: EditResult['changes'][] = [],
     correspondence: EntityCorrespondence[] = [],
     artifacts = new Map<string, Artifact>(),
     patterns: IRLabPattern[] = [],
@@ -356,7 +357,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   const remember = (a: Artifact) => {
     artifacts.set(`${a.id}@${a.revision}`, a);
   };
-  const rememberResult = (result: TransformationResult) => {
+  const rememberResult = (result: EditResult) => {
     remember(result.artifact);
     changes.push(result.changes);
     correspondence.push(result.correspondence);
@@ -526,33 +527,23 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
   compiler.setPassPolicy(sourcePass, {
     id: `${sourcePass}.policy`,
     version: '1',
-    before(ctx) {
-      return manager.beginTransformation(
-        sourceContract,
-        {},
-        {
-          id: `${ctx.invocationId}/source`,
-          invocationId: ctx.invocationId,
-          runId: ctx.runId,
-        },
-      );
+    before() {
+      return {} as { prepared?: PreparedTransformation };
     },
-    async after(_ctx, _params, a, state, result) {
-      (
-        state as {
-          prepared?: PreparedTransformation;
-        }
-      ).prepared = await state!.verify({ output: a }, [], { cached: result.cached });
+    async after(ctx, _params, a, state, result) {
+      state!.prepared = await manager.verifyTransformation({}, { output: a }, sourceContract, [], {
+        id: `${ctx.invocationId}/source`,
+        invocationId: ctx.invocationId,
+        runId: ctx.runId,
+        cached: result.cached,
+        deferCommit: true,
+      });
     },
     committed(_ctx, _params, _a, state) {
-      (
-        state as {
-          prepared?: PreparedTransformation;
-        }
-      ).prepared!.commit();
+      state!.prepared!.commit();
     },
     failed(_ctx, _params, state, error) {
-      state?.fail(error);
+      state?.prepared?.fail(error);
     },
   });
   const registerTransform = (
@@ -572,22 +563,13 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
     });
     type PolicyState = {
       before: Artifact;
-      tx: TransformationTransaction<any, any>;
       prepared?: PreparedTransformation;
     };
     compiler.setPassPolicy<PolicyState>(id, {
       id: `${id}.policy`,
       version: '1',
       async before(ctx, p) {
-        const before = await ctx.require((p as TransformParams).input);
-        return {
-          before,
-          tx: await manager.beginTransformation(defs.contract, inputs(before), {
-            id: `${ctx.invocationId}/pass`,
-            invocationId: ctx.invocationId,
-            runId: ctx.runId,
-          }),
-        };
+        return { before: await ctx.require((p as TransformParams).input) };
       },
       async after(ctx, _p, a, state, result) {
         assert(state, 'Missing semantic state');
@@ -605,15 +587,25 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
             remember(a);
           }
         } else c = identity(state.before, a, adapter);
-        state.prepared = await state.tx.verify({ output: a }, [semanticCorrespondence(c)], {
-          cached: result.cached,
-        });
+        state.prepared = await manager.verifyTransformation(
+          inputs(state.before),
+          { output: a },
+          defs.contract,
+          [semanticCorrespondence(c)],
+          {
+            id: `${ctx.invocationId}/pass`,
+            invocationId: ctx.invocationId,
+            runId: ctx.runId,
+            cached: result.cached,
+            deferCommit: true,
+          },
+        );
       },
       committed(_ctx, _p, _a, state) {
         state!.prepared!.commit();
       },
       failed(_ctx, _p, state, error) {
-        state?.tx.fail(error);
+        state?.prepared?.fail(error);
       },
     });
   };
@@ -803,7 +795,7 @@ export async function runIRLab(domain: IRLabDomain, options: IRLabOptions = {}):
             const candidate = input as Compiled,
               a = run.artifact<NativeMesh>(candidate.artifact)!,
               base = run.artifact<NativeMesh>(sourceTask.id)!;
-            const objective = await manager.evaluateObjective(minimizeTriangles, a),
+            const objective = await evaluateObjective(manager, minimizeTriangles, a),
               error = meshBoundaryError(base.value, a.value);
             ctx.record('Semantic objective evaluation', objective);
             return {

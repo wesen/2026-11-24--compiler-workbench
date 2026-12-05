@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { seededRandom } from '../../dist/framework/contracts/index.js';
+import { seededRandom } from '../../dist/framework/index.js';
 import { checkLowering, compileTix, optimizeTix, runTix, runTixCuda } from '../../dist/tensor/index.js';
 import { checkCudaLowering, cudaArtifact } from '../../dist/tensor/cuda-contract.js';
 import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';

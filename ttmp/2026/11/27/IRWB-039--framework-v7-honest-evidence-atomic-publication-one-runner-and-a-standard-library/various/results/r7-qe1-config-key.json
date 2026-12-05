@@ -1,0 +1,10 @@
+{
+ "IRWB-133": {
+  "task": "r7-qe1",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "r7-qe1-am",
+  "harness": "codex"
+ }
+}

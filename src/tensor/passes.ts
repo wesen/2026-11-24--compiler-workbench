@@ -1,14 +1,23 @@
-import type { Artifact } from '../framework/core/types.js';
-import { transformation, type EnsuresCheck, type Transformation } from '../framework/passes/index.js';
-import { makeDerivation, type Derivation, type DerivationStep } from '../framework/ir/derivation.js';
 import {
-  firstMatch as termFirstMatch,
+  type Artifact,
+  type Derivation,
+  type DerivationStep,
+  type EnsuresCheck,
+  makeDerivation,
+  relationOf,
+  step,
+  transformation,
+  type Transformation,
+} from '../framework/index.js';
+import {
   indexRules as termIndexRules,
   type Bindings,
+  type Build,
   type Signature,
 } from '../stdlib/term/terms.js';
+import { rewriteBottomUp, type Rebuild } from '../stdlib/term/rewrite.js';
 import type { TermRule } from '../stdlib/term/types.js';
-import { meaningGate, type Relation } from './contract.js';
+import { meaningGate, type Relation, type ToleranceRule } from './contract.js';
 import { adapter, TixIR } from './ir.js';
 import {
   add,
@@ -21,6 +30,7 @@ import {
   type Expr,
   type Fn,
   type Module,
+  type Op,
 } from './model.js';
 
 function replaceIndices(expr: Expr, bindings: Map<string, Affine>): Expr {
@@ -31,12 +41,13 @@ function replaceIndices(expr: Expr, bindings: Map<string, Affine>): Expr {
 
 // ---------- the rules (IRWB-060-A: both passes are rules over Tix's expression signature) ----------
 /** Tix expressions as the term library sees them: the kind (with the operator folded into it) is the operator. */
-const exprSig: Signature<Expr> = {
+export const exprSig: Signature<Expr> = {
   op: e =>
     e.kind === 'load'
       ? `load:${e.name}`
       : e.kind === 'reduce'
-        ? `reduce:${e.op}`
+        ? // IRWB-078-A: a fused sum is another operator, so rules over `reduce:sum` (split-sum) do not drop the mark
+          `reduce:${e.op}${e.fused ? ':fused' : ''}`
         : e.kind === 'op'
           ? e.op
           : e.kind,
@@ -53,6 +64,15 @@ const exprSig: Signature<Expr> = {
           : e.kind === 'literal'
             ? e.text
             : '',
+};
+
+/**
+ * How Tix rebuilds a term with new children (the rewrite driver's `Rebuild`): an `op` takes new `args`, a `reduce`
+ * its body as the one child; anything else is a leaf, so the driver never rebuilds it.
+ */
+export const exprRebuild: Rebuild<Expr> = {
+  withArgs: (e, args) =>
+    e.kind === 'op' ? { ...e, args: [...args] } : e.kind === 'reduce' ? { ...e, body: args[0] } : e,
 };
 
 /** A split-sum side condition, checked against the matched term. */
@@ -96,14 +116,9 @@ const SPLIT_SUM: TermRule<SplitGuard, never, Expr> = {
   },
 };
 
-/** Every matching site of `rule` in `expr`, rewritten by its template (children first, as `mapExpr` walks). */
+/** Every matching site of `rule` in `expr`, rewritten by its right-hand side (the library's children-first driver). */
 function rewriteWith(rule: TermRule<SplitGuard, never, Expr>, expr: Expr): Expr {
-  const index = termIndexRules([rule]);
-  const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
-  return mapExpr(expr, e => {
-    const m = termFirstMatch(index, exprSig, e, splitGuardHolds);
-    return m ? build(m.bindings, e) : e;
-  });
+  return rewriteBottomUp(exprSig, exprRebuild, termIndexRules([rule]), expr, { holds: splitGuardHolds });
 }
 
 function split(fn: Fn): Fn {
@@ -168,14 +183,7 @@ function inline(fn: Fn): { fn: Fn; merges: readonly { from: string; into: string
     const s = statements[consumer];
     const rule = inlineRule(p);
     const index = termIndexRules([rule]);
-    const build = rule.rhs as (b: Bindings<Expr>, matched: Expr) => Expr;
-    statements[consumer] = {
-      ...s,
-      expr: mapExpr(s.expr, e => {
-        const m = termFirstMatch(index, exprSig, e, () => true);
-        return m ? build(m.bindings, e) : e;
-      }),
-    };
+    statements[consumer] = { ...s, expr: rewriteBottomUp(exprSig, exprRebuild, index, s.expr) };
     statements.splice(i--, 1);
     merges.push({ from: p.name, into: s.name });
   }
@@ -184,17 +192,28 @@ function inline(fn: Fn): { fn: Fn; merges: readonly { from: string; into: string
 
 export type TixPass = Transformation<Module>;
 
+export const TIX_OBSERVATION = 'tix.f32-words';
+/** The application's rule fixes the bound of a tolerance pass. Exact passes keep their input anchor. */
+export function tixStep<P>(pass: Transformation<Module, {}, P>, rule: ToleranceRule, params?: P) {
+  return step(pass, { relation: relationOf(pass.relation, TIX_OBSERVATION, `tix.${rule}/binary32`), params });
+}
+
 /**
  * The Tix meaning gate, as the obligation every Tix pass carries (F27; the one encoding of the gate since
- * IRWB-052). It reads the relation the pass declares and the origin the application supplies (`inputs.origin`), so
+ * IRWB-052). It reads the relation the pass declares and the origin the application supplies, so
  * no caller builds the gate from the pass's name, and it runs wherever the pass does: `optimizeTix`, a strategy
- * plan, either driver.
+ * plan, either driver. `inputs.toleranceRule` (optional) is the tolerance rule: `'fixed'` or `'running'`.
+ *
+ * IRWB-090-A (D5): the gate answers three-valued evidence. Under the
+ * running rule a function with no conclusive case is `unknown`, so the runner answers `undecided` while today's
+ * drivers throw the same `PassError` they always did.
  */
 export const tixMeaning: EnsuresCheck<Module, unknown> = {
   id: 'tix.meaning-gate',
-  check({ before, candidate, relation, inputs }) {
-    if (!inputs.origin) throw new Error('tix.meaning-gate needs inputs.origin');
-    return meaningGate(inputs.origin as Artifact<Module>, relation)(before, candidate);
+  check({ before, candidate, relation, origin, inputs }) {
+    // `inputs.toleranceRule` selects how a tolerance pass is judged (contract.ts); absent, the fixed bound
+    const rule = inputs.toleranceRule as ToleranceRule | undefined;
+    return meaningGate(origin as Artifact<Module>, relation, { rule })(before, candidate);
   },
 };
 function pass(name: string, relation: Relation, transform: (fn: Fn) => Fn): TixPass {
@@ -259,3 +278,58 @@ export function mergedInto(derivation: Derivation | undefined): ReadonlyMap<stri
 }
 
 export const splitPass = pass('split-sum', 'tolerance', split);
+export const inlineStep = tixStep(inlinePass, 'fixed');
+export const splitStep = tixStep(splitPass, 'fixed');
+
+// ---------- contract: FMA contraction (IRWB-078-A, BACKLOG T11) ----------
+const product = { op: '*', args: [{ var: 'x' }, { var: 'y' }] } as const;
+/** How a template over `exprSig` builds Tix expressions: an operator node is an `op`. */
+const exprBuild: Build<Expr, never, Expr> = {
+  ref: e => e,
+  value: () => {
+    throw Error('contract: the templates have no constants');
+  },
+  constant: () => {
+    throw Error('contract: the templates have no constants');
+  },
+  make: (op, args) => ({ kind: 'op', op: op as Op, args: [...args] }),
+};
+/**
+ * `contract`'s rules. `x * y + z` (and `z + x * y`: IEEE addition is commutative) becomes `fma(x, y, z)`; a sum
+ * whose body is a product becomes a fused sum (`acc = fma(x, y, acc)` per term, the GEMM case, where the addition
+ * is the reduction's and there is no `+` node). In f64 both forms are the same binary64 operations as before, so
+ * the pass changes only how often f32 rounds: one rounding instead of two per multiply-add.
+ */
+const CONTRACT: readonly TermRule<never, never, Expr>[] = [
+  {
+    name: 'fma-add',
+    version: '1',
+    lhs: { op: '+', args: [product, { var: 'z' }] },
+    rhs: { op: 'fma', args: [{ var: 'x' }, { var: 'y' }, { var: 'z' }] },
+  },
+  {
+    name: 'fma-add',
+    version: '1',
+    lhs: { op: '+', args: [{ var: 'z' }, product] },
+    rhs: { op: 'fma', args: [{ var: 'x' }, { var: 'y' }, { var: 'z' }] },
+  },
+  {
+    name: 'fused-sum',
+    version: '1',
+    lhs: { op: 'reduce:sum', args: [product] },
+    // the reduction's axes are binders the library knows nothing of: the domain marks the matched node
+    rhs: (_b, matched) => ({ ...(matched as Extract<Expr, { kind: 'reduce' }>), fused: true }),
+  },
+];
+const contractIndex = termIndexRules(CONTRACT);
+function contractExpr(expr: Expr): Expr {
+  return rewriteBottomUp(exprSig, exprRebuild, contractIndex, expr, { build: exprBuild });
+}
+function contract(fn: Fn): Fn {
+  return { ...fn, statements: fn.statements.map(s => ({ ...s, expr: contractExpr(s.expr) })) };
+}
+/**
+ * `contract`: fuse multiply-add pairs (relation `tolerance`, checked against the origin like `split-sum`). It is in
+ * no default pipeline; the lowering emits `__fmaf_rn` exactly at its marks.
+ */
+export const contractPass = pass('contract', 'tolerance', contract);

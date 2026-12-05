@@ -5,8 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const C = await import('../../dist/framework/contracts/index.js');
-const { assuranceOf } = await import('../../dist/framework/contracts/differential.js');
-const { applyPass, applyNativePassSync, definePass, semanticCorrespondence } = await import(
+const { applyTransformation, applyTransformationSync, transformation, semanticCorrespondence } = await import(
   '../../dist/framework/passes/index.js'
 );
 const { IRStore } = await import('../../dist/framework/ir/index.js');
@@ -56,15 +55,22 @@ test('F34: sampled and exhaustive checks record different assurance; unknown evi
   });
   assert.equal(a.assurance, 'checked-sampled');
   assert.equal(b.assurance, 'checked-exact');
-  assert.equal(assuranceOf({ method: 'exact' }), 'checked-exact');
+  const recordedAssurance = async method => {
+    const inv = C.defineInvariant({
+      id: 'r3.method.' + method, version: '1', description: desc, inputs: {},
+      check: () => (method ? { ok: true, evidence: { method } } : { ok: true }),
+    });
+    return (await m.checkInvariant(inv, {})).assurance;
+  };
+  assert.equal(await recordedAssurance('exact'), 'checked-exact');
   assert.notDeepEqual(
     a.assurance,
     b.assurance,
     'a 5-case sample and a 256-case exhaustion record the same assurance',
   );
-  assert.notEqual(assuranceOf(undefined), 'checked-exact', 'no evidence must not count as exact');
+  assert.notEqual(await recordedAssurance(undefined), 'checked-exact', 'no evidence must not count as exact');
   assert.notEqual(
-    assuranceOf({ method: 'typo' }),
+    await recordedAssurance('typo'),
     'checked-exact',
     'an unknown method must not count as exact',
   );
@@ -90,12 +96,11 @@ test('F33: a candidate the contract rejects does not become a store head', async
   });
   const store = new IRStore();
   await assert.rejects(
-    applyPass(inlinePass, p.current, {
-      manager: new C.AnalysisManager(),
-      store,
-      outputId: 'candidate',
-      contract: rejecting,
-    }),
+    applyTransformation(
+      { ...inlinePass, obligations: { ...inlinePass.obligations, ensures: [rejecting] } },
+      p.current,
+      { manager: new C.AnalysisManager(), store, outputId: 'candidate' },
+    ),
     { code: 'contractRejected' },
   );
   let head;
@@ -123,7 +128,7 @@ test('F33: no accepted execution or fact survives a later preservation failure',
     version: '1',
     description: desc,
     input: TixIR,
-    output: C.Check,
+    output: C.CheckResultType,
     run: (_c, a) => ({ ok: a.value.functions[0].statements.length === 1 }),
   });
   const property = C.defineProperty({
@@ -142,13 +147,12 @@ test('F33: no accepted execution or fact survives a later preservation failure',
     establishes: [{ property, subject: { from: 'outputs', port: 'output' } }],
   });
   const m = new C.AnalysisManager();
-  const falseClaim = definePass({
+  const falseClaim = transformation({
     ...inlinePass,
     id: 'r3.false-claim',
-    contract: establishes,
-    preserves: [count],
+    obligations: { ...inlinePass.obligations, ensures: [establishes], preserves: [count] },
   });
-  await assert.rejects(applyPass(falseClaim, p.current, { manager: m, auditPreservation: true }), {
+  await assert.rejects(applyTransformation(falseClaim, p.current, { manager: m, auditPreservation: true }), {
     code: 'preserveViolated',
   });
   assert.equal(m.properties(candidate).length, 0, 'a fact about the rejected candidate is visible');
@@ -168,7 +172,17 @@ test('F33: no accepted execution or fact survives a later preservation failure',
 // ---------- F35 (probe 04): a required mapping must cover what it claims, and be consistent with the diff ----------
 test('F35: zero mapping groups and a false group are rejected; the honest mapping is accepted', async () => {
   const q = compileTix('fn f(x:f32[N,N]):f32[N,N] { p[i,j] = x[i,j] + 1; y[i,j] = p[j,i]; return y; }');
-  const inline = applyNativePassSync(inlinePass, q.current, meaningGate(q.origin, 'exact'));
+  const gate = meaningGate(q.origin, 'exact');
+  const inline = applyTransformationSync(
+    {
+      ...inlinePass,
+      obligations: {
+        ...inlinePass.obligations,
+        ensures: [{ id: 'gate', check: ({ before, candidate }) => gate(before, candidate) }],
+      },
+    },
+    q.current,
+  );
   const mappingOnly = C.defineTransformation({
     id: 'r3.mapping',
     version: '1',

@@ -1,18 +1,20 @@
 /** Run after the strict build: node dist/labs/conformance/02-ir-manipulation.js */
 import assert from 'node:assert/strict';
 import {
-  IRStore,
-  createIRArtifact,
-  openIR,
-  diff,
   affectedEntities,
   composeCorrespondence,
+  createIRArtifact,
+  diff,
+  type EditOptions,
+  type EditResult,
   invertCorrespondence,
+  IRStore,
+  openIR,
+  type RevisionRef,
   traceEntity,
-} from '../../framework/ir/index.js';
+} from '../../framework/index.js';
 import { capture, entity, op, pattern, matchAll, explainMatch } from '../patterns.js';
 import { rewrite, innermost } from '../rewrites.js';
-import type { EditOptions, RevisionRef, TransformationResult } from '../../framework/ir/index.js';
 import { expressionAdapter, expressionPolynomial, evaluateExpression } from '../expressions.js';
 import type { ExpressionProgram } from '../expressions.js';
 
@@ -91,7 +93,7 @@ const after = optimized.view;
 // Follow committed edges only. Rejected candidates can also carry evidence.
 const committed = optimized.steps
   .filter(step => step.status === 'applied')
-  .map(step => step.result as TransformationResult<ExpressionProgram>);
+  .map(step => step.result as EditResult<ExpressionProgram>);
 const chain = committed.map(result => result.correspondence);
 const composed = composeCorrespondence(chain[0], chain[1]);
 const traced = traceEntity(before.ref('second'), chain);

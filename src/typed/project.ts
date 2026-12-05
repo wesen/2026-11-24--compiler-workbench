@@ -4,17 +4,23 @@
  * remaining `.typed` files in name order; they are concatenated (each ending in a newline) into one program whose
  * name is the project id with `-` replaced by `_`, and a file map records where each file starts.
  */
-import type { PassResult } from '../framework/passes/define-pass.js';
-import { applyTransformation } from '../framework/passes/transformation.js';
-import type { AnalysisManager } from '../framework/contracts/analysis-manager.js';
-import type { Artifact } from '../framework/core/types.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
+import {
+  type AnalysisManager,
+  type Artifact,
+  attemptStep,
+  createIRArtifact,
+  orThrow,
+  run,
+  seq,
+  step,
+  type TransformationResult,
+} from '../framework/index.js';
 import type { ProgramInputs } from './evaluate.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 import type { TypedBlocks } from './model.js';
 import { joinText } from './format.js';
-import { optimizationContract, PASSES, PIPELINES, type RevisionReport } from './passes.js';
+import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
 
 export interface ProjectMeta {
   readonly title: string;
@@ -92,8 +98,22 @@ export interface PipelineStep {
   readonly rev: number;
   readonly edits: number;
   readonly report?: RevisionReport;
-  readonly result?: PassResult<TypedBlocks>;
+  readonly result?: TransformationResult<TypedBlocks>;
   readonly rejected?: string;
+}
+
+export function pipelineTerm<T>(
+  names: readonly T[],
+  { contract, resolve }: { contract?: ReturnType<typeof optimizationContract>; resolve(name: T): TypedPass },
+) {
+  return seq(
+    ...names.map(name =>
+      attemptStep(step(resolve(name), { also: contract ? [contract] : [] }), {
+        tolerate: ['rejected', 'undecided'],
+        refusedBy: ['ensures'],
+      }),
+    ),
+  );
 }
 
 /**
@@ -128,36 +148,32 @@ export async function runPipeline(
     ...(options.limit === undefined ? {} : { limit: options.limit }),
     ...(options.roots ? { roots: options.roots } : {}),
   });
-  let cur = options.start ?? origin;
-  const steps: PipelineStep[] = [];
-  for (const name of names) {
-    const pass = PASSES[name];
-    if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
-    try {
-      const r = await applyTransformation(pass, cur, {
-        manager: options.manager,
-        ensures: [contract],
-        inputs: { origin },
-      });
-      steps.push({
-        pass: name,
-        changed: r.changed,
-        rev: r.artifact.value.rev,
-        edits: r.edits,
-        report: r.report as RevisionReport,
-        result: r,
-      });
-      cur = r.artifact;
-    } catch (e) {
-      if ((e as { code?: string }).code !== 'contractRejected') throw e;
-      steps.push({
-        pass: name,
-        changed: false,
-        rev: cur.value.rev,
-        edits: 0,
-        rejected: (e as Error).message,
-      });
-    }
-  }
-  return { artifact: cur, steps };
+  const start = options.start ?? origin;
+  const term = pipelineTerm(names, {
+    contract,
+    resolve(name) {
+      const pass = PASSES[name];
+      if (!pass) throw new Error(`unknownPass: no pass named "${name}"`);
+      return pass;
+    },
+  });
+  const chain = await run(term, start, { manager: options.manager, origin });
+  const { artifact } = orThrow(chain);
+  let rev = start.value.rev;
+  const steps = chain.certificate.steps.map(({ outcome }, i): PipelineStep => {
+    const pass = names[i];
+    if (!('result' in outcome))
+      return { pass, changed: false, rev, edits: 0, rejected: outcome.error.message };
+    const result = outcome.result;
+    rev = result.artifact.value.rev;
+    return {
+      pass,
+      changed: result.changed,
+      rev,
+      edits: result.edits,
+      report: result.report as RevisionReport,
+      result,
+    };
+  });
+  return { artifact, steps };
 }

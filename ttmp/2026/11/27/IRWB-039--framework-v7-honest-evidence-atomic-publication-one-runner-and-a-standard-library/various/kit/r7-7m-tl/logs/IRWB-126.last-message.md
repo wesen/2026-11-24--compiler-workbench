@@ -1,0 +1,15 @@
+Implemented and committed IRWB-126. The [ticket](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/ttmp/2026/12/01/IRWB-126--observations-costs-and-stores/index.md) contains the [design note](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/ttmp/2026/12/01/IRWB-126--observations-costs-and-stores/design-doc/01-measurement-library-design.md), [diary](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/ttmp/2026/12/01/IRWB-126--observations-costs-and-stores/reference/01-diary.md), and [acceptance report](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/ttmp/2026/12/01/IRWB-126--observations-costs-and-stores/reference/02-report.md).
+
+- [observations.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/src/framework/measure/observations.ts): observation and session types, memory store, and session keys.
+- [cost.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/src/framework/measure/cost.ts): exact costs and sampled costs with deduplication, reuse, and recorded shuffled rounds.
+- [measure/index.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/src/framework/measure/index.ts): portable measurement exports.
+- [file-store.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/src/framework/measure/file-store.ts): atomic JSON session publication.
+- [node.ts](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/src/framework/node.ts): Node-only file-store entry.
+- [c7-measure.test.mjs](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/tests/framework/c7-measure.test.mjs): scripted sampling and concurrent writer tests.
+- [public-api.test.mjs](/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7m-tl-irwb-126/tests/framework/public-api.test.mjs): Node-only import and site reachability rules.
+
+The measurement tests passed **4/4**, and the public API tests passed **5/5**. The CPU suite initially passed 124 of 128 test files; four failed under the sandbox’s child-process restriction. Their escalated rerun passed 15 tests with one existing skip. The baseline check printed **`no differences`**. TypeScript checking, build, site build, and formatting checks passed.
+
+Framework declarations increased from 369 to 378; public barrel names stayed at 192, and query sources stayed at 322 lines. The public barrel has no new names because this lane’s permitted files contain no domain importer or domain test; the first consumer must add the exports with its imports. Concurrent file writes publish one complete session but do not merge sessions.
+
+Last commit: `ad0e7aaaa8dc3592848b618f1430278375ba6191`.

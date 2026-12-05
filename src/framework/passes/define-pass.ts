@@ -14,8 +14,8 @@
  * nothing and rolls the deferred evidence back.
  */
 import type { Artifact } from '../core/types.js';
-import { canonical } from '../core/data.js';
-import { createIRArtifact, openIR } from '../ir/index.js';
+import { immutable } from '../core/data.js';
+import { createIRArtifact, defineAdapter, openIR, project } from '../ir/index.js';
 import { diff } from '../ir/diff.js';
 import { makeCorrespondence } from '../ir/correspondence.js';
 import {
@@ -36,14 +36,10 @@ import type {
 import type {
   AnalysisDefinition,
   AnalysisRecord,
-  CheckResult,
   Correspondence,
-  IRType,
-  Ports,
   PreparedTransformation,
-  TransformationDefinition,
 } from '../contracts/types.js';
-import type { AnalysisManager } from '../contracts/analysis-manager.js';
+import type { TransformationSpec } from './transformation.js';
 
 export class PassError extends Error {
   constructor(
@@ -73,7 +69,7 @@ export interface PassRunContext<S, N extends Needs, P> {
   readonly facts: FactValues<N>;
   readonly records: { readonly [K in keyof N]: AnalysisRecord<unknown> };
   readonly params: P;
-  /** A v6 edit on the logical projection; used when `run` returns nothing. */
+  /** A v6 edit on the logical projection, used when `prepare` returns nothing. */
   readonly edit: IREdit<S>;
 }
 
@@ -94,58 +90,18 @@ export interface NativeResult<S> {
   readonly report?: unknown;
 }
 
-/**
- * The earlier spelling of a transformation, which `definePass` still accepts: `run` for `prepare`, `legal` for
- * `eligible`, and `preserves` and `contract` beside the body instead of under `obligations`.
- */
-export interface PassSpec<S, N extends Needs, P = unknown> {
-  readonly id: string;
-  readonly version: string;
-  readonly description: string;
-  readonly ir: IRType<S>;
-  readonly adapter: IRAdapter<S>;
-  readonly needs?: N;
-  /** Entity kinds (glob `prefix*`) and relation kinds the pass may change. */
-  readonly writes: { readonly entities: readonly string[]; readonly relations: readonly string[] };
-  readonly preserves?: readonly AnalysisDefinition<any, any>[];
-  readonly contract?: TransformationDefinition<Ports, Ports>;
-  /**
-   * IRWB-033-D: whether the pass may be applied to this revision with these parameters, decided from the IR before
-   * `run`. A refusal is `PassError('illegal', reason)` and nothing runs, so a caller can tell a step that does not
-   * apply from a pass that failed or a candidate that a contract rejected.
-   */
-  legal?(ctx: { readonly before: Artifact<S>; readonly view: IRView<S>; readonly params: P }): CheckResult;
-  run(ctx: PassRunContext<S, N, P>): void | NativeResult<S> | Promise<void | NativeResult<S>>;
-}
-
 export interface PreservationOutcome {
   readonly analysis: string;
   readonly how: 'transferred' | 'confirmed-by-recompute';
   readonly evidence: unknown;
 }
 
-/** `Out` is the output's IR; it differs from `S` only for a cross-IR transformation (IRWB-061). */
-export interface PassResult<S, Out = S> {
-  readonly pass: { readonly id: string; readonly version: string };
-  readonly changed: boolean;
-  readonly before: Artifact<S>;
-  readonly artifact: Artifact<Out>;
-  readonly changes?: ChangeSet;
-  readonly correspondence?: EntityCorrespondence;
-  /** IRWB-056-B: the producer's record of why, next to the edits and the correspondence. */
-  readonly derivation?: Derivation;
-  readonly edits: number;
-  readonly preserved: readonly PreservationOutcome[];
-  readonly contract?: unknown;
-  readonly report?: unknown;
-}
-
 const glob = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 
 /** The changes a pass made outside what it declared it writes. */
-export function undeclaredWrites(
-  writes: PassSpec<any, any>['writes'],
+function undeclaredWrites(
+  writes: TransformationSpec<unknown, Needs>['writes'],
   changes: ChangeSet,
 ): readonly string[] {
   const out = new Set<string>();
@@ -210,37 +166,24 @@ export function prepareNative<S>(
   view: IRView<S>,
   produced: NativeResult<S>,
   id: string,
+  lazy = false,
 ) {
-  const before = view.artifact;
   const after = createIRArtifact(pass.adapter, id, produced.native);
   // F33: the candidate is opened on a private store, so preparing it publishes nothing the caller can observe;
   // the runner publishes it, and the evidence about it, once every check has accepted it.
   const afterView = openIR(after, pass.adapter);
   const changes = diff(view, afterView);
-  const from = { artifact: before.id, revision: before.revision },
-    to = { artifact: after.id, revision: after.revision };
-  // the projections' entity ids, in order (what `view.entities()` names, without a reference per entity)
-  const source = view.graph().entities.map(e => e.id),
-    target = afterView.graph().entities.map(e => e.id);
-  // IRWB-056-B: one source for the correspondence. A derivation is checked for its sites and mapped under its
-  // declared coverage; without one, the entries the pass supplies are completed as before.
   if (produced.derivation && produced.correspondence)
     throw new PassError('badResult', 'A result gives a derivation or correspondence entries, not both');
-  const correspondence = produced.derivation
-    ? correspondenceFromDerivation(
-        validateDerivation(produced.derivation, source, target),
-        from,
-        to,
-        source,
-        target,
-        { coverage: produced.coverage },
-      )
-    : makeCorrespondence(from, to, source, target, produced.correspondence ?? []);
+  const complete = () => completeCorrespondence(view, afterView, produced);
+  let correspondence = lazy ? undefined : complete();
   const edits = produced.edits ?? changes.entities.length;
   return {
     after,
     changes,
-    correspondence,
+    get correspondence() {
+      return (correspondence ??= complete());
+    },
     edits,
     ...(produced.derivation ? { derivation: produced.derivation } : {}),
   };
@@ -266,9 +209,10 @@ export interface CrossResult<Out> {
  */
 export function prepareCross<In, Out>(
   pass: { readonly id: string; readonly to: { readonly adapter: IRAdapter<Out> } },
-  view: IRView<In>,
+  view: () => IRView<In>,
   produced: CrossResult<Out>,
   id: string,
+  lazy: boolean,
 ) {
   if (!produced || typeof produced !== 'object' || !('output' in produced))
     throw new PassError('badResult', `Pass ${pass.id}: a cross-IR prepare returns { output, outputId }`);
@@ -279,15 +223,70 @@ export function prepareCross<In, Out>(
       'badResult',
       `Pass ${pass.id}: a cross-IR result needs correspondence entries or a derivation`,
     );
-  const before = view.artifact;
-  const after = createIRArtifact(pass.to.adapter, id, produced.output);
-  const from = { artifact: before.id, revision: before.revision },
-    to = { artifact: after.id, revision: after.revision };
-  const source = view.graph().entities.map(e => e.id),
-    target = openIR(after, pass.to.adapter)
-      .graph()
-      .entities.map(e => e.id);
-  const correspondence = produced.derivation
+  const adapter = defineAdapter(pass.to.adapter);
+  const value = lazy ? immutable(produced.output) : produced.output;
+  let artifact: Artifact<Out> | undefined;
+  const materialize = () => (artifact ??= createIRArtifact(adapter, id, value));
+  const after = lazy
+    ? deferredRecord<Artifact<Out>>(
+        { id, kind: adapter.kind, schemaVersion: adapter.schemaVersion, value },
+        materialize,
+      )
+    : materialize();
+  let sourceEntities: readonly string[] | undefined;
+  let targetEntities: readonly string[] | undefined;
+  const source = () =>
+    (sourceEntities ??= Object.freeze(
+      view()
+        .graph()
+        .entities.map(e => e.id),
+    ));
+  const target = () =>
+    (targetEntities ??= Object.freeze(
+      project(adapter, lazy ? value : materialize().value).entities.map(e => e.id),
+    ));
+  const complete = () => buildCorrespondence(view().artifact, materialize(), source(), target(), produced);
+  const correspondence = lazy
+    ? deferredRecord<EntityCorrespondence>(
+        {
+          // A spanning check can name the endpoints without completing the internal correspondence.
+          get sourceEntities() {
+            return source();
+          },
+          get targetEntities() {
+            return target();
+          },
+        },
+        complete,
+      )
+    : complete();
+  return { after, materialize, correspondence, edits: produced.edits ?? 0, derivation: produced.derivation };
+}
+
+function completeCorrespondence(
+  sourceView: IRView<unknown>,
+  targetView: IRView<unknown>,
+  produced: Pick<CrossResult<unknown>, 'derivation' | 'coverage' | 'correspondence'>,
+): EntityCorrespondence {
+  return buildCorrespondence(
+    sourceView.artifact,
+    targetView.artifact,
+    sourceView.graph().entities.map(e => e.id),
+    targetView.graph().entities.map(e => e.id),
+    produced,
+  );
+}
+
+function buildCorrespondence(
+  before: Artifact,
+  after: Artifact,
+  source: readonly string[],
+  target: readonly string[],
+  produced: Pick<CrossResult<unknown>, 'derivation' | 'coverage' | 'correspondence'>,
+): EntityCorrespondence {
+  const from = { artifact: before.id, revision: before.revision };
+  const to = { artifact: after.id, revision: after.revision };
+  return produced.derivation
     ? correspondenceFromDerivation(
         validateDerivation(produced.derivation, source, target),
         from,
@@ -296,16 +295,38 @@ export function prepareCross<In, Out>(
         target,
         { coverage: produced.coverage },
       )
-    : makeCorrespondence(from, to, source, target, produced.correspondence!);
-  return {
-    after,
-    correspondence,
-    edits: produced.edits ?? 0,
-    ...(produced.derivation ? { derivation: produced.derivation } : {}),
-  };
+    : makeCorrespondence(from, to, source, target, produced.correspondence ?? []);
 }
 
-export function enforceWrites(pass: Pick<PassSpec<unknown, Needs>, 'writes' | 'id'>, changes: ChangeSet) {
+/** Cheap field reads use the stage. The full record is frozen when its other fields or descriptors are read. */
+function deferredRecord<T extends object>(stage: Partial<T>, materialize: () => T): T {
+  const target = {} as T;
+  let ready = false;
+  const finish = () => {
+    if (!ready) {
+      Object.freeze(Object.assign(target, materialize()));
+      ready = true;
+    }
+    return target;
+  };
+  return new Proxy(target, {
+    get: (target, key) => Reflect.get(ready || !Object.hasOwn(stage, key) ? finish() : stage, key),
+    has: (_target, key) => Reflect.has(finish(), key),
+    ownKeys: () => Reflect.ownKeys(finish()),
+    getOwnPropertyDescriptor: (_target, key) => Reflect.getOwnPropertyDescriptor(finish(), key),
+    isExtensible: () => Reflect.isExtensible(finish()),
+    preventExtensions: () => Reflect.preventExtensions(finish()),
+    set: () => false,
+    deleteProperty: () => false,
+    setPrototypeOf: () => false,
+    defineProperty: (_target, key, desc) => Reflect.defineProperty(finish(), key, desc),
+  });
+}
+
+export function enforceWrites(
+  pass: Pick<TransformationSpec<unknown, Needs>, 'writes' | 'id'>,
+  changes: ChangeSet,
+) {
   const undeclared = undeclaredWrites(pass.writes, changes);
   if (undeclared.length)
     throw new PassError('undeclaredWrite', `Pass ${pass.id} changed kinds it did not declare in writes`, {
@@ -320,10 +341,24 @@ export function discardEvidence(prepared: PreparedTransformation | undefined, re
 }
 
 /**
+ * What a publication commits together with the revision: one contract's prepared execution, or a holder of several
+ * (check/application.ts `Publication`, the runner's since IRWB-084). A `PreparedTransformation` is one.
+ */
+export interface Held {
+  commit(): unknown;
+  rollback(reason?: string): void;
+}
+const release = (held: Held | undefined, reason: string) =>
+  held && 'execution' in held
+    ? discardEvidence(held as PreparedTransformation, reason) // already accepted: nothing to roll back
+    : held?.rollback(reason);
+
+/**
  * F33: the one publication point of an accepted application. The revision becomes the store's head and the
- * contract's prepared execution and facts are committed inside that same atomic publication, so the head never
- * outlives the evidence that justified it; without a store the evidence is the whole publication. A store refusal
- * (a stale head, a colliding lineage) propagates as its own `IRError` after the evidence is rolled back.
+ * held records (a contract's prepared execution and facts) are committed inside that same atomic publication, so
+ * the head never outlives the evidence that justified it; without a store the evidence is the whole publication. A
+ * store refusal (a stale head, a colliding lineage) propagates as its own `IRError` after the records are rolled
+ * back.
  *
  * `base` is the head the revision replaces: the input when the output continues its lineage, the output lineage's
  * own head when a cross-IR output has one (IRWB-061), and nothing when the output opens a lineage.
@@ -333,15 +368,15 @@ export function publishAccepted(
   store: IRStore | undefined,
   base: Artifact | undefined,
   after: Artifact,
-  prepared: PreparedTransformation | undefined,
+  held: Held | undefined,
   generation: number | undefined,
 ): void {
-  const acceptance = prepared && {
-    commit: () => void prepared.commit(),
-    rollback: (reason?: string) => prepared.rollback(reason),
+  const acceptance = held && {
+    commit: () => void held.commit(),
+    rollback: (reason?: string) => held.rollback(reason),
   };
   if (!store) {
-    prepared?.commit();
+    held?.commit();
     return;
   }
   try {
@@ -350,7 +385,7 @@ export function publishAccepted(
       ...(acceptance ? { acceptance } : {}),
     });
   } catch (e) {
-    discardEvidence(prepared, `Pass ${pass.id} was not published: ${(e as Error).message}`);
+    release(held, `Pass ${pass.id} was not published: ${(e as Error).message}`);
     throw e;
   }
 }

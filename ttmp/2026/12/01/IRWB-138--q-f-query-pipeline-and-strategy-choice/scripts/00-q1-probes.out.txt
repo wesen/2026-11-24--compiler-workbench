@@ -1,0 +1,224 @@
+
+ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/01-barrel-needs.mjs
+# Probe 01: the public barrel against a query domain's needs
+barrel: 195 names (78 type-only)
+
+## IR (3.2)
+  ok       defineIR               value ./contracts/definitions.js
+  ok       defineAdapter          value ./ir/adapters.js
+  ok       createIRArtifact       value ./ir/adapters.js
+  ok       IRAdapter              type  ./ir/types.js
+  ok       IREntity               type  ./ir/types.js
+  ok       IRRelation             type  ./ir/types.js
+  ok       IRType                 type  ./contracts/types.js
+  ok       Artifact               type  ./core/types.js
+  ok       openIR                 value ./ir/view.js
+  ok       IRStore                value ./ir/store.js
+
+## provenance (3.2, 3.5)
+  ok       makeDerivation         value ./ir/derivation.js
+  ok       Derivation             type  ./ir/derivation.js
+  ok       DerivationStep         type  ./ir/derivation.js
+  ok       CorrespondenceEntry    type  ./ir/types.js
+  ok       composeCorrespondence  value ./ir/correspondence.js
+  MISSING  DerivationCoverage     defined at ir/derivation.ts:62
+  MISSING  NativeResult           defined at passes/define-pass.ts:77
+  ok       CrossResult            type  ./passes/define-pass.js
+
+## transformations (3.5)
+  ok       transformation         value ./passes/transformation.js
+  ok       Transformation         type  ./passes/transformation.js
+  ok       CrossTransformation    type  ./passes/transformation.js
+  ok       EnsuresCheck           type  ./passes/transformation.js
+  ok       decision               value ./passes/decision.js
+  ok       Outcome                type  ./passes/outcome.js
+  ok       orThrow                value ./passes/outcome.js
+
+## relations (3.4)
+  ok       exact                  value ./relation.js
+  ok       within                 value ./relation.js
+  MISSING  composeRelation        defined at relation.ts:37
+  ok       relationOf             value ./relation.js
+  ok       Relation               type  ./passes/transformation.js
+
+## checks (3.7)
+  ok       Check                  type  ./check/evidence.js
+  ok       Evidence               type  ./check/evidence.js
+  ok       Verdict                type  ./check/evidence.js
+  ok       Strength               type  ./check/evidence.js
+  ok       Counts                 type  ./check/evidence.js
+  MISSING  Application            defined at check/application.ts:50
+  ok       all                    value ./check/evidence.js
+  MISSING  either                 defined at check/evidence.ts:121
+  ok       firstDecided           value ./check/evidence.js
+  ok       byParts                value ./check/evidence.js
+  ok       declared               value ./check/evidence.js
+  ok       differential           value ./contracts/differential.js
+  ok       differentialCheck      value ./contracts/differential.js
+  ok       differentialSpec       value ./contracts/differential.js
+  ok       runDifferential        value ./contracts/differential.js
+  ok       seededRandom           value ./contracts/differential.js
+  ok       DifferentialSpec       type  ./contracts/differential.js
+  ok       Ports                  type  ./contracts/types.js
+  ok       PortValues             type  ./contracts/types.js
+  ok       ValueType              type  ./contracts/types.js
+  ok       defineType             value ./contracts/definitions.js
+
+## chain (3.6)
+  ok       run                    value ./strategy/chain.js
+  ok       runSync                value ./strategy/chain.js
+  ok       seq                    value ./strategy/chain.js
+  ok       step                   value ./strategy/chain.js
+  ok       attemptStep            value ./strategy/chain.js
+  ok       spanning               value ./strategy/chain.js
+  ok       Certificate            type  ./strategy/chain.js
+  ok       RunContext             type  ./strategy/chain.js
+  ok       composeCertificate     value ./strategy/chain.js
+  MISSING  Term                   defined at strategy/chain.ts:106
+  MISSING  StepTerm               defined at strategy/chain.ts:58
+  MISSING  StepOptions            defined at strategy/chain.ts:162
+
+## plans and cost (3.6)
+  ok       plan                   value ./strategy/builders.js
+  ok       fork                   value ./strategy/builders.js
+  ok       chooseBest             value ./strategy/builders.js
+  ok       execute                value ./strategy/interpreter.js
+  ok       executeSync            value ./strategy/interpreter.js
+  ok       AlgorithmRegistry      value ./strategy/registry.js
+  ok       algorithm              value ./strategy/builders.js
+  ok       apply                  value ./strategy/builders.js
+  ok       StrategyAlgorithm      type  ./strategy/ir.js
+
+## queries / caches (3.6)
+  ok       QueryRuntime           value ./core/runtime.js
+  ok       task                   value ./core/types.js
+  ok       Task                   type  ./core/types.js
+  ok       fingerprint            value ./core/data.js
+  ok       canonical              value ./core/data.js
+  ok       AnalysisManager        value ./contracts/analysis-manager.js
+  ok       defineAnalysis         value ./contracts/definitions.js
+  ok       AnalysisDefinition     type  ./contracts/types.js
+
+missing from the barrel: 8
+
+## the name Relation
+  the barrel's Relation comes from ./passes/transformation.js (type)
+  declarations named Relation: passes/transformation.ts:79, relation.ts:17
+    passes/transformation.ts:79: export type Relation = 'exact' | 'tolerance';
+    relation.ts:17: export type Relation = | { readonly kind: 'exact'; readonly observe: string; readonly anchor: 'input' | 'origin' } | { readonly kind: 'within'; readonly observe: string; readonly anchor: 'origin'; readonly bound: string };
+
+## the directory lists in tests/framework/public-api.test.mjs
+  'src' 'tools' 'site-src' 'tests/typed' 'tests/tensor' 'tests/query' 'tests/workbench' 'tests/labs'
+  'src/typed' 'src/tensor' 'src/query' 'src/workbench' 'src/labs' 'src/conformance' 'tools' 'site-src' 'tests/typed' 'tests/tensor' 'tests/query' 'tests/workbench' 'tests/labs'
+
+exit=0
+
+ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/02-relations.mjs
+# Probe 02: relations for a query language
+
+## 1. what transformation() accepts as a relation
+relation: { kind: 'bag', observe: 'query.rows' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: { kind: 'equivalence', observe: 'query.rows', equivalence: 'bag' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: exact('query.bag')  (bag equality as equality of a bag observation)
+    -> {"kind":"exact","observe":"query.bag","anchor":"input"}
+relation: 'exact' (the string spelling): the observation defaults to the IR id
+    -> {"kind":"exact","observe":"probe.toy","anchor":"input"}
+
+## 2. composeRelation on the observations a query chain has
+exact('query.list') ; exact('query.bag')   (an ORDER BY query, then a bag-only rewrite)
+    -> undefined
+exact('query.bag') ; exact('query.list')
+    -> undefined
+exact('query.bag') ; within('query.bag', 'sum-reorder')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+within('query.bag', 'sum-reorder') ; exact('query.bag')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+exact('query.bag') ; { kind: 'bag', observe: 'query.bag' }  (an unknown kind after exact)
+    -> undefined
+{ kind: 'bag', observe: 'query.bag' } ; exact('query.bag')  (an unknown kind, then exact)
+    -> undefined
+exact('query.logical') ; exact('query.physical')  (default observations of a rewrite and a lowering)
+    -> undefined
+
+## 3. step() and the chain with a relation transformation() would refuse
+step(t, { relation: { kind: 'bag', ... } }).relation
+    -> throws Error: Pass probe.reverse must declare its relation
+
+exit=1
+
+ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/03-toy-logical-ir.mjs
+# Probe 03: a toy logical and physical plan IR on the framework (barrel only)
+
+origin b03016e79ac6: root sel; 4 nodes
+
+## seq(pushdown, lower)
+status accepted; result kind query.physical; root j
+plan: {"j":{"left":"sel","on":["R.b","S.b"],"op":"hashjoin","right":"s"},"r":{"op":"seqscan","table":"R"},"s":{"op":"seqscan","table":"S"},"sel":{"input":"r","op":"filter","pred":{"col":"R.a","eq":1}}}
+certificate.relation {"kind":"exact","observe":"query.bag","anchor":"input"}
+certificate.evidence holds/sampled via all; parts: query.pushdown holds/sampled counts {"unit":"case","holds":200,"fails":0,"unknown":0}; query.lower holds/sampled counts {"unit":"case","holds":200,"fails":0,"unknown":0}
+composed correspondence pairs (logical origin -> physical): 4 (j -> j, r -> r, s -> s, sel -> sel)
+
+## pushdown to the wrong side
+status rejected; evidence fails/sampled; reason: 56/200 sampled cases disagree
+tally: agree 144 disagree 56 inconclusive 0; witness: {"case":{"R":[[1,0],[2,0]],"S":[[2,2],[0,0],[0,2],[0,2]]},"reason":"bags differ: 3 rows against 0"}
+(the comparison is exact equality of bags, so one disagreeing database refutes the rewrite: the design's 'fails/proved'; the tally says 'sampled')
+
+## two runs and composeCertificate (what Q1 does without bind)
+composed: relation {"kind":"exact","observe":"query.bag","anchor":"input"}; evidence holds/sampled; steps query.pushdown, query.lower; origin is r0: true; pairs 4
+
+elapsed 35 ms
+
+exit=0
+
+ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/04-rule-verification.mjs
+# Probe 04: relational identities through stdlib verifyRule
+
+## two-valued: values {0, 1}, bags of at most 2 rows: 15 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 900, sampled pass 1310 (38 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 917 (11 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 225, sampled pass 2064 (49 ms)
+  sound    select-commute: exhaustive pass 480, sampled pass 2256 (7 ms)
+  sound    select-split (p or not p keeps every row): exhaustive pass 3600, sampled pass 3024 (41 ms)
+
+## with NULL: values {0, 1, NULL}, bags of at most 2 rows: 55 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 12100, sampled pass 1310 (108 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 12157 (71 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 3025, sampled pass 2064 (96 ms)
+  sound    select-commute: exhaustive pass 1760, sampled pass 2256 (7 ms)
+  unsound  select-split (p or not p keeps every row): exhaustive fail 9 (6 ms); counterexample {"q":"a=0","L":[[0,0],[null,0]]}
+
+## with NULL: values {0, 1, NULL}, bags of at most 3 rows: 220 bags per relation variable, 8 predicates p
+  sound    select-push-product: exhaustive pass 193600, sampled pass 1310 (2336 ms)
+  unsound  select-push-product (no side condition): exhaustive fail 193822 (1889 ms); counterexample {"p":"c=0","L":[[0,0]],"R":[[0,0]]}
+  sound    product-commute: exhaustive pass 48400, sampled pass 2064 (1824 ms)
+  sound    select-commute: exhaustive pass 7040, sampled pass 2256 (10 ms)
+  unsound  select-split (p or not p keeps every row): exhaustive fail 10 (139 ms); counterexample {"q":"a=0","L":[[0,0],[0,0],[null,0]]}
+
+## a differential over all 15 databases of its domain (select(p, R) against select(p, select(p, R)))
+  verdict holds, strength sampled, method sampled, counts {"unit":"case","holds":15,"fails":0,"unknown":0}
+  (the case list is the whole bounded domain, so the claim is decided for that domain; the tally cannot say so)
+
+exit=0
+
+ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/05-cpu-join-timing.mjs
+# Probe 05: measured CPU cost of two join operators in a JavaScript interpreter
+
+Each size: 3 warm-up runs, then 31 interleaved runs of each operator; times in ms.
+cost model: nested loop |L|*|R| comparisons; hash |L|+|R| (build + probe) plus output rows.
+
+|L| x |R| (keys) | out rows | nested loop median [q10, q90] | hash median [q10, q90] | nlj/hash | spread q90/q10 (nlj, hash) | model nlj/hash
+4 x 4 (4)        |        6 | 0.0017 [0.0015, 0.0039] | 0.0028 [0.0017, 0.0046] | 0.62 | 2.64, 2.65 | 1.14
+16 x 16 (8)      |       33 | 0.0205 [0.0062, 0.0236] | 0.0127 [0.0075, 0.0167] | 1.61 | 3.80, 2.22 | 3.94
+64 x 64 (16)     |      267 | 0.0537 [0.0422, 0.1195] | 0.0085 [0.0076, 0.0131] | 6.32 | 2.83, 1.73 | 10.37
+256 x 256 (64)   |     1051 | 0.1161 [0.1075, 0.1749] | 0.0322 [0.0283, 0.0992] | 3.61 | 1.63, 3.50 | 41.93
+1000 x 1000 (100)|     9902 | 1.5396 [1.4618, 2.3499] | 0.1083 [0.0932, 0.2531] | 14.21 | 1.61, 2.71 | 84.02
+3000 x 3000 (300)|    30108 | 12.5294 [12.2905, 13.1405] | 0.4441 [0.4159, 0.8600] | 28.21 | 1.07, 2.07 | 249.25
+1000 x 10 (10)   |      992 | 0.0232 [0.0224, 0.0253] | 0.0143 [0.0137, 0.0152] | 1.62 | 1.13, 1.11 | 5.00
+10 x 1000 (10)   |     1003 | 0.0245 [0.0230, 0.0259] | 0.0168 [0.0161, 0.0179] | 1.46 | 1.12, 1.11 | 4.97
+
+Run-to-run at 16 x 16 (8 keys): the nlj/hash median ratio of five independent 31-run measurements
+  1.00, 0.93, 0.96, 0.97, 0.97
+
+exit=0

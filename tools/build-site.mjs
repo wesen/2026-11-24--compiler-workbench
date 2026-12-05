@@ -136,7 +136,13 @@ const LAZY = {
 
 const content = {
   LAZY,
-  PROJECTS: builtinProjects(),
+  PROJECTS: [...builtinProjects(), ...readdirSync(join(root, 'corpus/query'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory()).map(entry => entry.name).sort().map(schema => {
+      const dir = join(root, 'corpus/query', schema);
+      const files = Object.fromEntries(readdirSync(dir).filter(f => f === 'project.json' || f.endsWith('.sql'))
+        .map(f => [f, readFileSync(join(dir, f), 'utf8')]));
+      return { id: 'query-' + schema, files };
+    })],
   BOOK: book(),
   REFERENCE: reference(),
   SOURCES: sources(),

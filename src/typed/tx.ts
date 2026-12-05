@@ -12,7 +12,7 @@ import { prune } from './lift.js';
 import { describeText, show, showStmt, COMPARE } from './listing.js';
 import { hasEffect, isPure, readsOf } from './analyses.js';
 import { F32_RESULT } from './f32.js';
-import type { DerivationBy, DerivationStep } from '../framework/ir/derivation.js';
+import type { DerivationBy, DerivationStep } from '../framework/index.js';
 import {
   typeClass,
   type BlockRec,

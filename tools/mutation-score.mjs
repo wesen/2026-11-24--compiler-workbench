@@ -19,7 +19,7 @@ const { storeOf } = await import('../dist/typed/ir.js');
 const { ANALYSES, liveView } = await import('../dist/typed/analyses.js');
 const { meaningKept } = await import('../dist/typed/evaluate.js');
 const C = await import('./mutation-classify.mjs');
-const { applyPass } = await import('../dist/framework/passes/index.js');
+const { applyTransformation } = await import('../dist/framework/index.js');
 const M = await import('../dist/typed/mutate.js');
 const { referenceCompile } = await import('../dist/typed/reference.js');
 let strongModule = null;
@@ -88,7 +88,7 @@ for (const s of await subjects()) {
     const rec = { subject: s.id, base, baseRev: `r${baseRev}`, fn: site.fn, operator: site.operator, variant: site.variant, target: site.target, stmt: site.stmt, text: site.text, gates: {} };
     let mutant;
     try {
-      mutant = (await applyPass(M.mutantPass, baseArt, { manager: p.manager, params: { site } })).artifact;
+      mutant = (await applyTransformation(M.mutantPass, baseArt, { manager: p.manager, params: { site } })).artifact;
     } catch (e) {
       rec.invalid = e.message.split('\n')[0].slice(0, 200);
       records.push(rec);
@@ -98,13 +98,21 @@ for (const s of await subjects()) {
     if (mutant.revision === baseArt.revision) rec.invalid = 'no change';
     if (gateNames.includes('default') && !rec.invalid) {
       const t = performance.now();
-      try {
-        const r = await p.apply(M.mutantPass, { params: { site } });
-        rec.gates.default = { verdict: 'survived', check: r.check, ms: +(performance.now() - t).toFixed(2) };
+      // IRWB-092-B (1D): the gate's application read as an Outcome. `mutantPass` claims to preserve nothing, so a
+      // refused outcome is the meaning gate: `undecided` is exactly today's /no decided case/ (a differential's
+      // verdict is unknown precisely when no case was decided), `rejected` a counterexample, anything else an error.
+      const applied = await p.applyWithOutcome(M.mutantPass, { params: { site } });
+      if ('step' in applied) {
+        rec.gates.default = { verdict: 'survived', check: applied.step.check, ms: +(performance.now() - t).toFixed(2) };
         p.undo();
-      } catch (e) {
-        const msg = e.message.split('\n')[0];
-        rec.gates.default = { verdict: e.code === 'contractRejected' ? (/no decided case/.test(msg) ? 'killed-inconclusive' : 'killed') : 'error', reason: msg.slice(0, 200), ms: +(performance.now() - t).toFixed(2) };
+      } else {
+        const o = applied.outcome;
+        const msg = o.error.message.split('\n')[0];
+        const verdict =
+          o.status === 'rejected' || o.status === 'undecided'
+            ? (o.status === 'undecided' ? 'killed-inconclusive' : 'killed')
+            : 'error';
+        rec.gates.default = { verdict, reason: msg.slice(0, 200), ms: +(performance.now() - t).toFixed(2) };
       }
     }
     for (const [g, inv] of Object.entries(gates)) {

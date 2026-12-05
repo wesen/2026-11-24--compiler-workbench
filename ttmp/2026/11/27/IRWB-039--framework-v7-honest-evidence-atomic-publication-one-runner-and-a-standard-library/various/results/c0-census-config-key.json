@@ -1,0 +1,10 @@
+{
+ "IRWB-080": {
+  "task": "c0-census",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "c0-census-tl",
+  "harness": "codex"
+ }
+}

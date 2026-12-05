@@ -1,0 +1,6 @@
+malformed, applyOutcome: threw Error: Invalid stack code; obligations ran 0
+malformed, applyOutcomeSync: threw Error: Invalid stack code; obligations ran 0
+malformed, chain stepwise: threw Error: Invalid stack code; obligations ran 0
+malformed, chain fused: threw Error: Invalid stack code; obligations ran 1
+well-formed, empty correspondence, applyOutcome: status accepted; obligations ran 1
+well-formed, empty correspondence, chain fused: status accepted; obligations ran 1

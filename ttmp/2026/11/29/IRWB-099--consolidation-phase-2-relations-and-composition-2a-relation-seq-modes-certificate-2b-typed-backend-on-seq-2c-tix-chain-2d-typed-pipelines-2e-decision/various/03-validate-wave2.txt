@@ -1,0 +1,19 @@
+build+tsc ok
+typed: pass=271 fail=0 todo=0
+framework: pass=246 fail=0 todo=1
+workbench: pass=35 fail=0 todo=0
+tensor: pass=106 fail=0 todo=0
+stdlib: pass=93 fail=0 todo=0
+labs: pass=73 fail=0 todo=0
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+timing: inline on attention 0.562 -> 0.728 ms per application
+site ok
+exported names in src/framework: 386
+gpu cuda-gpu: pass=11 fail=0
+gpu fma-gpu: pass=3 fail=0
+gpu fusion-gpu: pass=5 fail=0
+gpu gate-choice-gpu: pass=1 fail=0
+gpu run-checked-gpu: pass=1 fail=0
+gpu schedule-gpu: pass=3 fail=0
+gpu split-k-gpu: pass=3 fail=0
+gpu terms-gpu: pass=3 fail=0

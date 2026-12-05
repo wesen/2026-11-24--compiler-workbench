@@ -1,0 +1,59 @@
+device: manuel@bling; NVIDIA GB10, driver 580.178.04; /usr/local/cuda-13.0/bin/nvcc 13.0 V13.0.88 -O3 -arch=sm_121
+shapes: full; store: ttmp/2026/12/01/IRWB-122--round-7-t7-autotuning-tix-schedules-by-measured-gpu-cost-choose-and-bind-on-the-chain-evidence-for-a-measured-comparison/various/06-acceptance-full/store
+
+== softmax {"x":[4096,1024]}: 367.3 s
+  tix.autotune.softmax.schedule: default (incumbent-not-beaten, 1 looks) | default 0.38624; unfused+tiled 0.7889; p:m|e,s,y 0.53158; p:m,e|s,y 0.4823; p:m,e,s|y 0.488; p:m|e|s,y 0.69133; p:m|e,s|y 0.69846; p:m,e|s|y 0.58934 | fails [0.788, 0.811]
+  tix.autotune.softmax.width.m: none (incumbent-not-beaten, 2 looks) | none 0.38635; m^8 0.38349; m^32 0.3843; m^64 0.3847; m^256 0.38619 | unknown [0.983, 1.034] fails [0.997, 1.018]
+  tix.autotune.softmax.width.s: none (incumbent-not-beaten, 3 looks) | none 0.38643; s=8 0.38422; s=32 0.38432; s=64 0.38442; s=256 0.38611 | unknown [0.992, 1.027] unknown [0.993, 1.021] fails [0.999, 1.013]
+  tix.autotune.softmax.final: default (only-one-accepted, 0 looks) | default - | 
+  item1 {"checked":true,"measuredOnlyAccepted":true,"refused":[]}
+  item2 {"chosenIsDefault":true,"switchesHold":true,"neverSlower":true}
+  item3 kept the default: schedule=incumbent-not-beaten, width.m=incumbent-not-beaten, width.s=incumbent-not-beaten, final=only-one-accepted
+  item4 "not a split program"
+  item5 {"replaySameChoices":true,"replaySameComparisons":true,"secondRunSeconds":34.3,"noNewSample":true,"sameChoicesSecondRun":true}
+
+== layernorm {"x":[4096,1024],"gamma":[1024],"beta":[1024],"eps":[1]}: 670.9 s
+  tix.autotune.layernorm.schedule: default (incumbent-not-beaten, 1 looks) | default 0.17536; unfused+tiled 0.46723; p:mean|centered,variance,y 0.24256; p:mean,centered|variance,y 0.2553; p:mean,centered,variance|y 0.26762; p:mean|centered|variance,y 0.38355; p:mean|centered,variance|y 0.39242; p:mean,centered|variance|y 0.35859 | fails [0.609, 0.771]
+  tix.autotune.layernorm.width.mean: mean=8 (faster, 1 looks) | none 0.17245; mean=8 0.1416; mean=32 0.14333; mean=64 0.15987; mean=256 0.16506 | holds [1.027, 1.352]
+  tix.autotune.layernorm.width.variance: none (incumbent-not-beaten, 3 looks) | none 0.15594; variance=8 0.1431; variance=32 0.13962; variance=64 0.14317; variance=256 0.14451 | unknown [0.931, 1.231] unknown [0.940, 1.166] unknown [0.994, 1.174]
+  tix.autotune.layernorm.final: default+mean=8 (incumbent-not-beaten, 3 looks) | default+mean=8 0.15994; default 0.16931 | unknown [0.826, 1.112] unknown [0.908, 1.022] fails [0.907, 1.005]
+  item1 {"checked":true,"measuredOnlyAccepted":true,"refused":[]}
+  item2 {"chosenIsDefault":false,"switchesHold":true,"fresh":{"seconds":137.5,"medians":{"default":0.1681,"chosen":0.15389},"defaultFaster":"fails","speedupOfDefault":{"estimate":0.9205589361458418,"lower":0.8552681674988436,"upper":0.9795649284911653,"confidence":0.9546661009020774},"ratio":0.915},"neverSlower":true}
+  item3 left the default for default+mean=8
+  item4 {"sameWords":true,"elements":4194304}
+  item5 {"replaySameChoices":true,"replaySameComparisons":true,"secondRunSeconds":43.6,"noNewSample":true,"sameChoicesSecondRun":true}
+
+== attention {"q":[1024,64],"k":[1024,64],"v":[1024,64]}: 190.3 s
+  tix.autotune.attention.schedule: default (incumbent-not-beaten, 1 looks) | default 0.18371; unfused+tiled 0.41725; p:score|shift,e,z,weight,out 0.19376; p:score,shift|e,z,weight,out 0.90832; p:score,shift,e|z,weight,out 0.91261; p:score,shift,e,z|weight,out 0.89078; p:score,shift,e,z,weight|out 0.85338; p:score|shift|e,z,weight,out 0.29808; p:score|shift,e|z,weight,out 0.22541; p:score|shift,e,z|weight,out 0.21888 | fails [0.946, 0.962]
+  tix.autotune.attention.width.score: none (incumbent-not-beaten, 1 looks) | none 0.18365; score=8 0.44211; score=32 0.22384 | fails [0.795, 0.851]
+  tix.autotune.attention.width.shift: none (incumbent-not-beaten, 2 looks) | none 0.18371; shift^8 0.18162; shift^32 0.18344; shift^64 0.18259; shift^256 0.18371 | unknown [0.999, 1.029] fails [1.003, 1.019]
+  tix.autotune.attention.width.z: none (incumbent-not-beaten, 3 looks) | none 0.18358; z=8 0.1815; z=32 0.1817; z=64 0.18291; z=256 0.18355 | unknown [1.002, 1.026] unknown [1.010, 1.024] fails [1.002, 1.014]
+  tix.autotune.attention.width.out: out=256 (faster, 1 looks) | none 0.18368; out=8 0.41395; out=32 0.19552; out=64 0.17568; out=256 0.16522 | holds [1.068, 1.122]
+  tix.autotune.attention.final: default+out=256 (incumbent-not-beaten, 1 looks) | default+out=256 0.16701; default 0.18374 | fails [0.891, 0.922]
+  item1 {"checked":true,"measuredOnlyAccepted":true,"refused":[]}
+  item2 {"chosenIsDefault":false,"switchesHold":true,"fresh":{"seconds":12.3,"medians":{"default":0.18381,"chosen":0.16707},"defaultFaster":"fails","speedupOfDefault":{"estimate":0.9083782853412654,"lower":0.9005686797014375,"upper":0.9099773704676373,"confidence":0.9536108322855906},"ratio":0.909},"neverSlower":true}
+  item3 left the default for default+out=256
+  item4 {"sameWords":true,"elements":65536}
+  item5 {"replaySameChoices":true,"replaySameComparisons":true,"secondRunSeconds":68.5,"noNewSample":true,"sameChoicesSecondRun":true}
+
+== mlp {"x":[1024,256],"w":[256,1024],"bias":[1024],"v":[1024,256],"outBias":[256]}: 97.9 s
+  tix.autotune.mlp.schedule: default (incumbent-not-beaten, 1 looks) | default 0.21786; unfused+tiled 0.24992; p:h|g,y 0.43091 | fails [0.862, 0.876]
+  tix.autotune.mlp.width.h: none (incumbent-not-beaten, 1 looks) | none 0.21776; h=8 1.34781; h=32 0.38317; h=64 0.29517 | fails [0.684, 0.810]
+  tix.autotune.mlp.width.y: none (incumbent-not-beaten, 1 looks) | none 0.21798; y=8 1.43802; y=32 0.45149; y=64 0.26934; y=256 0.2184 | fails [0.971, 1.014]
+  tix.autotune.mlp.final: default (only-one-accepted, 0 looks) | default - | 
+  item1 {"checked":true,"measuredOnlyAccepted":true,"refused":[]}
+  item2 {"chosenIsDefault":true,"switchesHold":true,"neverSlower":true}
+  item3 kept the default: schedule=incumbent-not-beaten, width.h=incumbent-not-beaten, width.y=incumbent-not-beaten, final=only-one-accepted
+  item4 "not a split program"
+  item5 {"replaySameChoices":true,"replaySameComparisons":true,"secondRunSeconds":45,"noNewSample":true,"sameChoicesSecondRun":true}
+
+== matmul {"a":[512,512],"b":[512,512]}: 36.4 s
+  tix.autotune.matmul.schedule: default (incumbent-not-beaten, 1 looks) | default 0.04592; unfused+tiled 0.04592 | fails [1.000, 1.000]
+  tix.autotune.matmul.width.y: none (incumbent-not-beaten, 1 looks) | none 0.04544; y=8 0.59075; y=32 0.10176; y=64 0.05254; y=256 0.05197 | fails [0.830, 0.935]
+  tix.autotune.matmul.final: default (only-one-accepted, 0 looks) | default - | 
+  item1 {"checked":true,"measuredOnlyAccepted":true,"refused":[]}
+  item2 {"chosenIsDefault":true,"switchesHold":true,"neverSlower":true}
+  item3 kept the default: schedule=incumbent-not-beaten, width.y=incumbent-not-beaten, final=only-one-accepted
+  item4 "not a split program"
+  item5 {"replaySameChoices":true,"replaySameComparisons":true,"secondRunSeconds":12.9,"noNewSample":true,"sameChoicesSecondRun":true}
+node $S --store $D/store  364.91s user 91.88s system 26% cpu 29:00.40 total

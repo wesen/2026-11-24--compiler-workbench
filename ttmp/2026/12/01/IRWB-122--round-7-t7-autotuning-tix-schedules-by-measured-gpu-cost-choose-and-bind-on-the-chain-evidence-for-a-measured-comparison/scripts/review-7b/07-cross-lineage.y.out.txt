@@ -1,0 +1,4 @@
+stepwise race=false {"status":"accepted","result":"suffix","destination":["x","1","suffix"],"input":["x"]}
+stepwise race=true {"threw":"Stale edit: other@49db940d5408e119be52d6c49e9e0c0a6b933d01908712ea06b660d486a751ee is no longer the ","destination":["x","new-head"],"input":["x"]}
+fused race=false {"status":"accepted","result":"suffix","destination":["x","suffix"],"input":["x"]}
+fused race=true {"threw":"Stale edit: other@49db940d5408e119be52d6c49e9e0c0a6b933d01908712ea06b660d486a751ee is no longer the ","destination":["x","new-head"],"input":["x"]}

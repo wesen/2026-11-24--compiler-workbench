@@ -37,6 +37,10 @@ topics:
       description: The standard library of compiler algorithms (src/stdlib)
     - slug: typed
       description: The Typed language and its compiler (src/typed)
+    - slug: query
+      description: The relational query language and its compilation
+    - slug: autotuning
+      description: Choosing among correct variants by measured cost
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

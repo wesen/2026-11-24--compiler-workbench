@@ -1,0 +1,49 @@
+pass | fail
+    src/stdlib/term/verify.ts:71  (verdict)
+    src/stdlib/term/verify.ts:216  (verdict)
+    src/stdlib/term/verify.ts:312  (methods)
+sound | unsound
+    src/stdlib/term/verify.ts:212  (verdict)
+    src/typed/rules/verify.ts:79  (verdict)
+agree | inconclusive | disagree
+    src/framework/contracts/differential.ts:84  (Decided)
+agree | disagree | inconclusive
+    src/framework/contracts/differential.ts:97  (status)
+checked | checked-sampled | checked-exact
+    src/framework/contracts/differential.ts:412  (evidence)
+declared | checked | checked-sampled | checked-exact | transferred | proof
+    src/framework/contracts/types.ts:169  (Assurance)
+checked | transferred
+    src/framework/contracts/types.ts:205  (assurance)
+prepared | accepted | rejected | failed | rolled-back
+    src/framework/contracts/types.ts:262  (status)
+info | warning | error
+    src/framework/core/types.ts:40  (severity)
+transferred | confirmed-by-recompute
+    src/framework/passes/define-pass.ts:123  (how)
+rejected | cancelled | failed
+    src/framework/strategy/interpreter.ts:92  (error)
+succeeded | rejected
+    src/framework/strategy/ir.ts:154  (status)
+feasible | infeasible | rejected
+    src/framework/strategy/ir.ts:164  (status)
+running | succeeded | rejected | failed | cancelled | skipped
+    src/framework/strategy/ir.ts:190  (ExecutionStatus)
+applied | converged | no-match | rejected | budget | cycle | cancelled
+    src/labs/rewrites.ts:139  (RewriteStatus)
+applied | guard-rejected | unchanged | rejected | budget-rejected | cycle-rejected | cancelled
+    src/labs/rewrites.ts:148  (RewriteStepStatus)
+stable | exhausted
+    src/stdlib/flow/solve-for.ts:17  (status)
+agree | differ | inconclusive
+    src/tensor/contract.ts:32  (Verdict)
+structural | by-construction | symbolic-linear | bitwise-w1 | exhaustive-w8 | random-32 | f32-special
+    src/typed/rules/verify.ts:47  (MethodName)
+pass | fail | n/a
+    src/typed/rules/verify.ts:61  (verdict)
+proof | exhaustive | reduced-width+argument | sampled | by-construction
+    src/typed/rules/verify.ts:74  (Strength)
+accepted | rejected | error
+    src/workbench/checked.ts:30  (status)
+
+22 distinct vocabularies in 25 declarations

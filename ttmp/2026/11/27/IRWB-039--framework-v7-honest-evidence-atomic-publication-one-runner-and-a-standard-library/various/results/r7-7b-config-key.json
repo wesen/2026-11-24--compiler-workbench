@@ -1,0 +1,20 @@
+{
+ "IRWB-131-A": {
+  "task": "r7-7b",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "r7-7b-op",
+  "harness": "claude-code-subagent",
+  "branch": "r7-7b-op/irwb-131-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7b-op-irwb-131-a"
+ },
+ "IRWB-131-B": {
+  "task": "r7-7b",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "r7-7b-am",
+  "harness": "codex"
+ }
+}

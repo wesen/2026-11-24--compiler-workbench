@@ -1,0 +1,74 @@
+add-const-assoc      proof      add(add(x, #a), #b) → add(x, #add(a, b))
+shl-add-const        proof      shl(add(x, #a), #k) → add(shl(x, k), #shl(a, k)) if pure k
+mul-add-const        proof      mul(add(x, #a), #b) → add(mul(x, b), #mul(a, b)) if pure b
+mul-sub-const        proof      mul(sub(x, #a), #b) → sub(mul(x, b), #mul(a, b)) if pure b
+sub-const-add        proof      sub(#c, add(y, #d)) → sub(#sub(c, d), y)
+sub-const-sub        proof      sub(#c, sub(y, #d)) → sub(#add(c, d), y)
+shl-amount-32        proof      shl(x, sub(32, y)) → shl(x, sub(0, y))
+shr-amount-32        proof      shr(x, sub(32, y)) → shr(x, sub(0, y))
+shru-amount-32       proof      shru(x, sub(32, y)) → shru(x, sub(0, y))
+xor-self             proof      xor(x, x) → 0 if pure x
+and-self             proof      and(x, x) → x if pure x
+or-self              proof      or(x, x) → x if pure x
+and-xor-factor-rr    proof      xor(and(x, z), and(y, z)) → and(xor(x, y), z) if pure z
+and-xor-factor-ll    proof      xor(and(z, x), and(z, y)) → and(z, xor(x, y)) if pure z
+and-xor-factor-lr    proof      xor(and(z, x), and(y, z)) → and(z, xor(x, y)) if pure z, pure x, pure y
+and-xor-factor-rl    proof      xor(and(x, z), and(z, y)) → and(xor(x, y), z) if pure z, pure x, pure y
+and-or-factor-rr     proof      or(and(x, z), and(y, z)) → and(or(x, y), z) if pure z
+and-or-factor-ll     proof      or(and(z, x), and(z, y)) → and(z, or(x, y)) if pure z
+and-or-factor-lr     proof      or(and(z, x), and(y, z)) → and(z, or(x, y)) if pure z, pure x, pure y
+and-or-factor-rl     proof      or(and(x, z), and(z, y)) → and(or(x, y), z) if pure z, pure x, pure y
+mul-add-factor-rr    proof      add(mul(x, z), mul(y, z)) → mul(add(x, y), z) if pure z
+mul-add-factor-ll    proof      add(mul(z, x), mul(z, y)) → mul(z, add(x, y)) if pure z
+mul-add-factor-lr    proof      add(mul(z, x), mul(y, z)) → mul(z, add(x, y)) if pure z, pure x, pure y
+mul-add-factor-rl    proof      add(mul(x, z), mul(z, y)) → mul(add(x, y), z) if pure z, pure x, pure y
+speed+greedy across-calls: 240 / 480, 620 ms
+speed+greedy algebra: 20 / 40, 217 ms
+speed+greedy blend: 1750 / 3140, 604 ms
+speed+greedy bounds-lab: 4817 / 7444, 938 ms
+speed+greedy bounds-offset: 1285 / 2708, 314 ms
+speed+greedy bounds-param: 449 / 972, 173 ms
+speed+greedy bounds-two: 706 / 1048, 394 ms
+speed+greedy branches: 139 / 285, 282 ms
+speed+greedy bytecode-vm: 31981 / 44517, 1392 ms
+speed+greedy call-chain: 310 / 620, 750 ms
+speed+greedy calls: 234 / 467, 482 ms
+speed+greedy checksum: 1251 / 3669, 256 ms
+speed+greedy chess-search: 277332 / 552093, 114319 ms
+speed+greedy collatz: 4861 / 13557, 380 ms
+speed+greedy constants: 60 / 120, 187 ms
+speed+greedy dead-code: 30 / 60, 220 ms
+speed+greedy diagnostics: 30 / 60, 51 ms
+speed+greedy distinct: 50 / 100, 283 ms
+speed+greedy div-checks: 160 / 323, 112 ms
+speed+greedy div-magic: 739 / 1489, 272 ms
+speed+greedy early-exit: 564 / 935, 5262 ms
+speed+greedy f32-dsp: 43445 / 74715, 3450 ms
+speed+greedy first-steps: 70 / 140, 537 ms
+speed+greedy fixed-point: 251 / 502, 710 ms
+speed+greedy fragments: 2090 / 4911, 575 ms
+speed+greedy gcd: 314 / 730, 161 ms
+speed+greedy heat-lab: 7584 / 22630, 1124 ms
+speed+greedy histogram: 2036 / 5990, 465 ms
+speed+greedy licm-nested: 1631 / 2834, 164 ms
+speed+greedy licm-traps: 149 / 504, 80 ms
+speed+greedy lz-roundtrip: 26839 / 57033, 3893 ms
+speed+greedy match-enum: 231 / 448, 308 ms
+speed+greedy my-analysis: 200966 / 615310, 592 ms
+speed+greedy my-first-pass: 50 / 100, 119 ms
+speed+greedy nested-loops: 2289 / 5191, 175 ms
+speed+greedy orders: 1127 / 2203, 631 ms
+speed+greedy params-demo: 2090 / 4911, 557 ms
+speed+greedy pressure: 240 / 480, 165 ms
+speed+greedy ramp: 962 / 2246, 342 ms
+speed+greedy records: 240 / 480, 135 ms
+speed+greedy regalloc-lab: 1970 / 4167, 945 ms
+speed+greedy regex-nfa: 31587 / 56713, 5913 ms
+speed+greedy sha-chacha: 110617 / 217851, 10873 ms
+speed+greedy sort: 4329 / 6987, 606 ms
+speed+greedy start-here: 2550 / 4441, 1209 ms
+speed+greedy strength: 1793 / 3584, 618 ms
+speed+greedy strings: 8100 / 15467, 736 ms
+speed+greedy ui-gallery: 606 / 1545, 532 ms
+speed+greedy value-numbering: 3073 / 6439, 109 ms
+speed+greedy wrong-shift: 1491 / 4295, 376 ms

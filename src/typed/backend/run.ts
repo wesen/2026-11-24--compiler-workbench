@@ -7,11 +7,13 @@
  * The emulator checks at every call and return that sp is 16-byte aligned, that ra matches the call, and that
  * s0-s11 hold what they held at the call. A violation is a fault, reported apart from a trap, and never agrees.
  */
-import { defineTransformation } from '../../framework/contracts/definitions.js';
-import { differential, type DifferentialInvariant } from '../../framework/contracts/differential.js';
-import type { TransformationDefinition } from '../../framework/contracts/types.js';
-import { canonical } from '../../framework/core/data.js';
-import type { Artifact } from '../../framework/core/types.js';
+import {
+  type Artifact,
+  canonical,
+  differential,
+  differentialCheck,
+  type DifferentialInvariant,
+} from '../../framework/index.js';
 import { BlocksIR, storeOf } from '../ir.js';
 import {
   agrees,
@@ -347,8 +349,6 @@ const missing = (img: Rv32Image, fn: string): ImageRun => ({
   counts: null,
   bytes: new Uint8Array(0),
 });
-const imageChecks = new Map<string, DifferentialInvariant<ImagePorts>>();
-
 const describeOutcome = (r: RunResult | ImageRun): string =>
   r.fault ? `fault: ${r.trap}` : String(outcome(r as RunResult));
 
@@ -362,7 +362,8 @@ const programSig = (ports: { readonly program: unknown }, fn: string): CallSigna
  * `rv32.image-agrees`: every function of `image` agrees with the evaluator on `program` (expected) for `count`
  * generated cases per function of the program, with Compiler Workbench's verdict (`agrees`: a fault never agrees,
  * a trap agrees with any trap, otherwise result and memory must match). A step limit on either side makes a case
- * inconclusive. One definition object exists per parameter set; its version carries their hash.
+ * inconclusive. Its version carries the hash of its parameters, and it is built per call (IRWB-112-B): equal
+ * parameters give an equal version and descriptor, which the registry accepts.
  */
 export function imageAgrees(params: ImageCheckParams = {}): DifferentialInvariant<ImagePorts> {
   const count = params.count ?? 40,
@@ -371,80 +372,54 @@ export function imageAgrees(params: ImageCheckParams = {}): DifferentialInvarian
     limit = params.limit ?? 2e4,
     imageLimit = params.imageLimit ?? 2e5;
   const key = canonical({ count, seed, inputs, limit, imageLimit });
-  let check = imageChecks.get(key);
-  if (!check) {
-    check = differential<ImagePorts, Case, RunResult | ImageRun>({
-      id: 'rv32.image-agrees',
-      version: `1+${hash(key)}`,
-      description: `every function of the image agrees with the evaluator on ${count} generated cases (seed ${seed})`,
-      inputs: { program: BlocksIR, image: ImageIR },
-      baseline: 'program',
-      subject: 'image',
-      count,
-      seed,
-      random: rng,
-      cases: ({ program }) => {
-        const st = storeOf(program.value);
-        return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
-      },
-      run: (side, art, c, ports) =>
-        side === 'baseline'
-          ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
-          : c.fn in (art as Artifact<Rv32Image>).value.entries
-            ? runImage(art as Artifact<Rv32Image>, c.fn, c.args, c.memory, {
-                limit: imageLimit,
-                counts: false,
-                // the program's signature places f32 arguments and reads record results, for an image that
-                // records none (another compiler's)
-                sig: programSig(ports, c.fn),
-              })
-            : missing((art as Artifact<Rv32Image>).value, c.fn),
-      inconclusive: r => r.limit,
-      compare: (expected, got, c) =>
-        agrees(expected as RunResult, { ...got, counts: null })
-          ? true
-          : {
-              ok: false,
-              reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
-            },
-      describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
-      maxCounterexamples: 5,
-    });
-    imageChecks.set(key, check);
-  }
-  return check;
+  return differential<ImagePorts, Case, RunResult | ImageRun>({
+    id: 'rv32.image-agrees',
+    version: `1+${hash(key)}`,
+    description: `every function of the image agrees with the evaluator on ${count} generated cases (seed ${seed})`,
+    inputs: { program: BlocksIR, image: ImageIR },
+    baseline: 'program',
+    subject: 'image',
+    count,
+    seed,
+    random: rng,
+    cases: ({ program }) => {
+      const st = storeOf(program.value);
+      return [...st.fns.keys()].flatMap(fn => casesFrom(st, fn, { count, seed, inputs: inputs[fn] ?? {} }));
+    },
+    run: (side, art, c, ports) =>
+      side === 'baseline'
+        ? evaluate(storeOf((art as Artifact<TypedBlocks>).value), c.fn, c.args, c.memory, { limit })
+        : c.fn in (art as Artifact<Rv32Image>).value.entries
+          ? runImage(art as Artifact<Rv32Image>, c.fn, c.args, c.memory, {
+              limit: imageLimit,
+              counts: false,
+              // the program's signature places f32 arguments and reads record results, for an image that
+              // records none (another compiler's)
+              sig: programSig(ports, c.fn),
+            })
+          : missing((art as Artifact<Rv32Image>).value, c.fn),
+    inconclusive: r => r.limit,
+    compare: (expected, got, c) =>
+      agrees(expected as RunResult, { ...got, counts: null })
+        ? true
+        : {
+            ok: false,
+            reason: `${c.fn}#${c.n}: expected ${describeOutcome(expected)}, got ${describeOutcome(got)}`,
+          },
+    describeCase: c => ({ fn: c.fn, n: c.n, args: c.args }),
+    maxCounterexamples: 5,
+  });
 }
 
-const loweringContracts = new Map<string, TransformationDefinition<any, any>>();
 /**
- * IRWB-061: the contract of the lowering `typed.lower-rv32` (compile.ts). Its ports are `program` (typed.blocks)
- * and `image`; its one condition is `rv32.image-agrees` with these parameters, and it requires the `covers`
- * correspondence from the program to the image. One definition per parameter set, as `imageAgrees`.
+ * IRWB-061: the obligation of the lowering `typed.lower-rv32` (compile.ts): `rv32.image-agrees` with these parameters
+ * on the program (the application's input) and the image (its candidate). Built per call, as `imageAgrees`.
+ *
+ * IRWB-117 (lane 5E-2): a `differentialCheck` whose claim is `typed.lower-rv32`, the id of the v6 contract it
+ * replaces; the contract's `covers` requirement is dropped (a runner-built correspondence always satisfies it).
  */
-export function loweringContract(params: ImageCheckParams = {}): TransformationDefinition<any, any> {
-  const check = imageAgrees(params);
-  let c = loweringContracts.get(check.version);
-  if (!c) {
-    c = defineTransformation({
-      id: 'typed.lower-rv32',
-      version: check.version,
-      description: 'the image computes what the typed.blocks revision it was lowered from computes',
-      inputs: { program: BlocksIR },
-      outputs: { image: ImageIR },
-      correspondence: [
-        { id: 'covers', from: 'program', to: 'image', relation: 'covered-by', coverage: 'nonempty' },
-      ],
-      ensures: [
-        {
-          invariant: check,
-          bindings: {
-            program: { from: 'inputs', port: 'program' },
-            image: { from: 'outputs', port: 'image' },
-          },
-        },
-      ],
-    });
-    loweringContracts.set(check.version, c);
-  }
-  return c;
+export function loweringContract(params: ImageCheckParams = {}) {
+  return differentialCheck(imageAgrees(params), app => ({ program: app.before, image: app.candidate }), {
+    claim: 'typed.lower-rv32',
+  });
 }

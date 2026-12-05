@@ -1,0 +1,52 @@
+Suite typed
+ℹ tests 276
+ℹ pass 274
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ duration_ms 343828.800745
+Suite framework
+ℹ framework declarations: 383
+ℹ public barrel names: 193
+ℹ tests 311
+ℹ pass 311
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 16275.014685
+Suite workbench
+ℹ tests 36
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 6151.603142
+Suite stdlib
+ℹ tests 98
+ℹ pass 98
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 2161.148425
+Suite labs
+ℹ tests 73
+ℹ pass 73
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 673.904727
+Suite query
+ℹ tests 71
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 1586.178664
+Suite tensor
+ℹ tests 117
+ℹ pass 117
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 15016.650935
+Exit 0

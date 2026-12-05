@@ -6,14 +6,14 @@ export interface AlgorithmRef {
   readonly version: string;
 }
 export type AlgorithmKind = 'transform' | 'analysis' | 'predicate' | 'selector' | 'invariant' | 'metrics';
-export type ReferenceSource = 'input' | 'current' | 'binding' | 'item' | 'index' | 'iteration';
+export type ReferenceSource = 'input' | 'current' | 'binding' | 'iteration';
 export interface Reference {
   readonly $ref: ReferenceSource;
   readonly name?: string;
   readonly path?: readonly (string | number)[];
 }
 /** Use literal() when literal input records themselves contain reserved $ref / $literal keys. */
-export interface Literal {
+interface Literal {
   readonly $literal: Json;
 }
 export type Template =
@@ -31,24 +31,19 @@ export interface CallOptions {
   readonly args?: Template;
   readonly input?: Template;
 }
-export interface ApplyNode extends NodeBase, CallOptions {
+interface ApplyNode extends NodeBase, CallOptions {
   readonly kind: 'apply';
   readonly algorithm: AlgorithmRef;
 }
-export interface SequenceNode extends NodeBase {
+interface SequenceNode extends NodeBase {
   readonly kind: 'sequence';
   readonly steps: readonly StrategyNode[];
-}
-export interface ParallelNode extends NodeBase {
-  readonly kind: 'parallel';
-  readonly steps: readonly StrategyNode[];
-  readonly concurrency?: number;
 }
 export interface Branch {
   readonly name: string;
   readonly strategy: StrategyNode;
 }
-export interface ForkNode extends NodeBase {
+interface ForkNode extends NodeBase {
   readonly kind: 'fork';
   readonly branches: readonly Branch[];
   readonly concurrency?: number;
@@ -62,7 +57,7 @@ export interface Constraint {
   readonly op: '<=' | '>=' | '<' | '>' | '==';
   readonly value: number;
 }
-export interface ChooseNode extends NodeBase {
+interface ChooseNode extends NodeBase {
   readonly kind: 'chooseBest';
   readonly candidates: StrategyNode;
   readonly objective: Objective;
@@ -71,66 +66,37 @@ export interface ChooseNode extends NodeBase {
   readonly args?: Template;
   /** Bind selection evidence independently of the winning value. */ readonly decisionAs?: string;
 }
-export interface ConditionalNode extends NodeBase, CallOptions {
-  readonly kind: 'conditional';
-  readonly predicate: AlgorithmRef;
-  readonly then: StrategyNode;
-  readonly else: StrategyNode;
-}
-export interface RepeatNode extends NodeBase {
+interface RepeatNode extends NodeBase {
   readonly kind: 'repeatUntilStable';
   readonly body: StrategyNode;
   readonly maxIterations: number;
   readonly identity?: AlgorithmRef;
 }
-export interface ForEachNode extends NodeBase, CallOptions {
-  readonly kind: 'forEach';
-  readonly body: StrategyNode;
-  readonly selector?: AlgorithmRef;
-  readonly items?: Template;
-  readonly concurrency?: number;
-  readonly maxItems: number;
-}
-export interface RequireNode extends NodeBase, CallOptions {
+interface RequireNode extends NodeBase, CallOptions {
   readonly kind: 'require';
   readonly analysis: AlgorithmRef;
   readonly as: string;
 }
-export interface VerifyNode extends NodeBase, CallOptions {
-  readonly kind: 'verify';
-  readonly invariant: AlgorithmRef;
-  readonly code?: string;
-}
-export interface CheckpointNode extends NodeBase {
-  readonly kind: 'checkpoint';
-  readonly name: string;
-  readonly data?: Template;
-}
-export interface AttemptNode extends NodeBase {
+interface AttemptNode extends NodeBase {
   readonly kind: 'attempt';
   readonly body: StrategyNode;
   readonly fallback: StrategyNode;
   readonly codes?: readonly string[];
 }
-export interface ScopeNode extends NodeBase {
-  readonly kind: 'scope';
-  readonly name: string;
-  readonly body: StrategyNode;
-}
+/**
+ * Leaf extensions add their discriminated node type here by module augmentation and install it with
+ * registerStrategyLeaf (src/labs/strategy-leaves.ts adds verify and checkpoint this way).
+ */
+export interface StrategyLeafNodes {}
 export type StrategyNode =
+  | StrategyLeafNodes[keyof StrategyLeafNodes]
   | ApplyNode
   | SequenceNode
-  | ParallelNode
   | ForkNode
   | ChooseNode
-  | ConditionalNode
   | RepeatNode
-  | ForEachNode
   | RequireNode
-  | VerifyNode
-  | CheckpointNode
-  | AttemptNode
-  | ScopeNode;
+  | AttemptNode;
 export interface StrategyPlan {
   readonly formatVersion: 1;
   readonly id: string;
@@ -138,12 +104,7 @@ export interface StrategyPlan {
   readonly description?: string;
   /** Transitive host dependencies that remain pinned even when direct call nodes are edited. */ readonly requirements?: readonly AlgorithmRef[];
 }
-export type NodeKind = StrategyNode['kind'];
-export interface Verification {
-  readonly ok: boolean;
-  readonly reason?: string;
-  readonly evidence?: unknown;
-}
+type NodeKind = StrategyNode['kind'];
 export interface Rejection {
   readonly code: string;
   readonly message: string;
@@ -159,23 +120,6 @@ export interface CandidateSet {
   readonly kind: 'strategy.candidates';
   readonly candidates: readonly Candidate[];
 }
-export interface CandidateEvaluation {
-  readonly name: string;
-  readonly status: 'feasible' | 'infeasible' | 'rejected';
-  readonly metrics?: Readonly<Record<string, number>>;
-  readonly violations?: readonly string[];
-  readonly reason: string;
-  readonly rejection?: Rejection;
-  readonly selected: boolean;
-}
-export interface SelectionDecision {
-  readonly nodeId: string;
-  readonly objective: Objective;
-  readonly constraints: readonly Constraint[];
-  readonly tieBreak: string;
-  readonly winner: string | null;
-  readonly alternatives: readonly CandidateEvaluation[];
-}
 
 export interface ExecutionLink {
   readonly taskId: string;
@@ -183,11 +127,11 @@ export interface ExecutionLink {
   readonly cache?: unknown;
   readonly artifact?: unknown;
 }
-export interface Evidence {
+interface Evidence {
   readonly label: string;
   readonly data: unknown;
 }
-export type ExecutionStatus = 'running' | 'succeeded' | 'rejected' | 'failed' | 'cancelled' | 'skipped';
+type ExecutionStatus = 'running' | 'succeeded' | 'rejected' | 'failed' | 'cancelled' | 'skipped';
 export interface NodeExecution {
   readonly id: string;
   readonly nodeId: string;
@@ -204,7 +148,6 @@ export interface NodeExecution {
   readonly evidence: readonly Evidence[];
   readonly children: readonly string[];
   readonly iteration?: number;
-  readonly index?: number;
   readonly branch?: string;
   readonly error?: { readonly code: string; readonly message: string; readonly evidence?: unknown };
 }

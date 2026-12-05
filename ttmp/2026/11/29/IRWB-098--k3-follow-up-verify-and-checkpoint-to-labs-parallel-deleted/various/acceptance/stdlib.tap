@@ -1,0 +1,568 @@
+TAP version 13
+# Subtest: forms: R3’s rounding case is computed exactly
+ok 1 - forms: R3’s rounding case is computed exactly
+  ---
+  duration_ms: 2.039332
+  type: 'test'
+  ...
+# Subtest: forms: the same rounding on a term coefficient, exact through cancellation
+ok 2 - forms: the same rounding on a term coefficient, exact through cancellation
+  ---
+  duration_ms: 0.495032
+  type: 'test'
+  ...
+# Subtest: forms: a result that is not a safe integer is rejected, as before
+ok 3 - forms: a result that is not a safe integer is rejected, as before
+  ---
+  duration_ms: 0.65067
+  type: 'test'
+  ...
+# Subtest: forms: terms combine, cancel and sort; substitute, plain and value are unchanged
+ok 4 - forms: terms combine, cancel and sort; substitute, plain and value are unchanged
+  ---
+  duration_ms: 0.678799
+  type: 'test'
+  ...
+# Subtest: distances: an aligned read has the zero vector
+ok 5 - distances: an aligned read has the zero vector
+  ---
+  duration_ms: 0.317068
+  type: 'test'
+  ...
+# Subtest: distances: a shifted read is off by the shift
+ok 6 - distances: a shifted read is off by the shift
+  ---
+  duration_ms: 0.20109
+  type: 'test'
+  ...
+# Subtest: distances: a transposed read has both positions non-zero
+ok 7 - distances: a transposed read has both positions non-zero
+  ---
+  duration_ms: 0.352943
+  type: 'test'
+  ...
+# Subtest: distances: a constant index is the axis as a form, minus the constant
+ok 8 - distances: a constant index is the axis as a form, minus the constant
+  ---
+  duration_ms: 0.311412
+  type: 'test'
+  ...
+# Subtest: joinDepth on the distances: an aligned read joins, shifted, transposed and constant do not
+ok 9 - joinDepth on the distances: an aligned read joins, shifted, transposed and constant do not
+  ---
+  duration_ms: 12.352719
+  type: 'test'
+  ...
+# Subtest: directions: the sign of a constant distance, unknown for a symbolic one
+ok 10 - directions: the sign of a constant distance, unknown for a symbolic one
+  ---
+  duration_ms: 0.376528
+  type: 'test'
+  ...
+# Subtest: directions: strip-mining gives (=, <) and (<, *), for every block size and extent
+ok 11 - directions: strip-mining gives (=, <) and (<, *), for every block size and extent
+  ---
+  duration_ms: 19.17838
+  type: 'test'
+  ...
+# Subtest: directions: a loop order is legal when it runs every source first, and a parallel loop carries nothing
+ok 12 - directions: a loop order is legal when it runs every source first, and a parallel loop carries nothing
+  ---
+  duration_ms: 3.088565
+  type: 'test'
+  ...
+# Subtest: BINARY32 is binary32 and Tix adds only the widening of u
+ok 13 - BINARY32 is binary32 and Tix adds only the widening of u
+  ---
+  duration_ms: 1.318016
+  type: 'test'
+  ...
+# Subtest: the closed forms hold under both formats, and Infinity still means no claim
+ok 14 - the closed forms hold under both formats, and Infinity still means no claim
+  ---
+  duration_ms: 2.235957
+  type: 'test'
+  ...
+# Subtest: the binary32 binding is the library under Tix format: the same doubles on generated operands
+ok 15 - the binary32 binding is the library under Tix format: the same doubles on generated operands
+  ---
+  duration_ms: 48.029158
+  type: 'test'
+  ...
+# Subtest: every rule is a valid upper bound in binary16, checked against binary64
+ok 16 - every rule is a valid upper bound in binary16, checked against binary64
+  ---
+  duration_ms: 135.39518
+  type: 'test'
+  ...
+# Subtest: the same validity check under binary32, from the library format
+ok 17 - the same validity check under binary32, from the library format
+  ---
+  duration_ms: 45.813779
+  type: 'test'
+  ...
+# Subtest: constantBound is a valid upper bound for both formats
+ok 18 - constantBound is a valid upper bound for both formats
+  ---
+  duration_ms: 8.861175
+  type: 'test'
+  ...
+# Subtest: the sum rules are valid upper bounds, with binary64 holding every intermediate exactly
+ok 19 - the sum rules are valid upper bounds, with binary64 holding every intermediate exactly
+  ---
+  duration_ms: 14.845163
+  type: 'test'
+  ...
+# Subtest: a subnormal result needs the absolute term eta, and the fma rule carries it
+ok 20 - a subnormal result needs the absolute term eta, and the fma rule carries it
+  ---
+  duration_ms: 0.188841
+  type: 'test'
+  ...
+# Subtest: the library index exports fmaF32
+ok 21 - the library index exports fmaF32
+  ---
+  duration_ms: 0.976401
+  type: 'test'
+  ...
+# Subtest: fmaF32 is the correctly rounded binary32 fma on every adversarial family (BigInt oracle)
+ok 22 - fmaF32 is the correctly rounded binary32 fma on every adversarial family (BigInt oracle)
+  ---
+  duration_ms: 193.675956
+  type: 'test'
+  ...
+# Subtest: fmaF32's IEEE cases: signed zeros, cancellation, ties, overflow, NaN
+ok 23 - fmaF32's IEEE cases: signed zeros, cancellation, ties, overflow, NaN
+  ---
+  duration_ms: 0.289312
+  type: 'test'
+  ...
+# Subtest: graph: depth-first orders on a loop: postorder, reverse postorder, retreating edges
+ok 24 - graph: depth-first orders on a loop: postorder, reverse postorder, retreating edges
+  ---
+  duration_ms: 2.687632
+  type: 'test'
+  ...
+# Subtest: graph: dominators, the dominator tree and dominates, on the same loop
+ok 25 - graph: dominators, the dominator tree and dominates, on the same loop
+  ---
+  duration_ms: 0.99905
+  type: 'test'
+  ...
+# Subtest: graph: one natural loop, its exits, and the preheader rule
+ok 26 - graph: one natural loop, its exits, and the preheader rule
+  ---
+  duration_ms: 6.167237
+  type: 'test'
+  ...
+# Subtest: graph: an unreachable block is in no order, no dominator tree — but its self-loop is a natural loop
+ok 27 - graph: an unreachable block is in no order, no dominator tree — but its self-loop is a natural loop
+  ---
+  duration_ms: 0.955193
+  type: 'test'
+  ...
+# Subtest: graph: a loop with two back edges to one header is one loop with two latches
+ok 28 - graph: a loop with two back edges to one header is one loop with two latches
+  ---
+  duration_ms: 0.374144
+  type: 'test'
+  ...
+# Subtest: graph: an irreducible two-entry cycle has a retreating edge and no natural loop
+ok 29 - graph: an irreducible two-entry cycle has a retreating edge and no natural loop
+  ---
+  duration_ms: 0.441944
+  type: 'test'
+  ...
+# Subtest: graph: the solver walks the library order and widens at the retreating targets
+ok 30 - graph: the solver walks the library order and widens at the retreating targets
+  ---
+  duration_ms: 0.334498
+  type: 'test'
+  ...
+# Subtest: graph: Typed’s analyses are the library’s answers on the corpus
+ok 31 - graph: Typed’s analyses are the library’s answers on the corpus
+  ---
+  duration_ms: 185.019435
+  type: 'test'
+  ...
+# Subtest: set: join is commutative, associative and idempotent, with bottom its identity
+ok 32 - set: join is commutative, associative and idempotent, with bottom its identity
+  ---
+  duration_ms: 9.132803
+  type: 'test'
+  ...
+# Subtest: set: widening is an upper bound of its arguments and a chain stabilizes
+ok 33 - set: widening is an upper bound of its arguments and a chain stabilizes
+  ---
+  duration_ms: 1.040282
+  type: 'test'
+  ...
+# Subtest: set: encode/decode is a round trip
+ok 34 - set: encode/decode is a round trip
+  ---
+  duration_ms: 0.245242
+  type: 'test'
+  ...
+# Subtest: flat: join is commutative, associative and idempotent, with bottom its identity
+ok 35 - flat: join is commutative, associative and idempotent, with bottom its identity
+  ---
+  duration_ms: 1.586276
+  type: 'test'
+  ...
+# Subtest: flat: widening is an upper bound of its arguments and a chain stabilizes
+ok 36 - flat: widening is an upper bound of its arguments and a chain stabilizes
+  ---
+  duration_ms: 0.318799
+  type: 'test'
+  ...
+# Subtest: flat: encode/decode is a round trip
+ok 37 - flat: encode/decode is a round trip
+  ---
+  duration_ms: 0.32412
+  type: 'test'
+  ...
+# Subtest: map: join is commutative, associative and idempotent, with bottom its identity
+ok 38 - map: join is commutative, associative and idempotent, with bottom its identity
+  ---
+  duration_ms: 83.849426
+  type: 'test'
+  ...
+# Subtest: map: widening is an upper bound of its arguments and a chain stabilizes
+ok 39 - map: widening is an upper bound of its arguments and a chain stabilizes
+  ---
+  duration_ms: 5.095047
+  type: 'test'
+  ...
+# Subtest: map: encode/decode is a round trip
+ok 40 - map: encode/decode is a round trip
+  ---
+  duration_ms: 0.560956
+  type: 'test'
+  ...
+# Subtest: interval: join is commutative, associative and idempotent, with bottom its identity
+ok 41 - interval: join is commutative, associative and idempotent, with bottom its identity
+  ---
+  duration_ms: 35.818176
+  type: 'test'
+  ...
+# Subtest: interval: widening is an upper bound of its arguments and a chain stabilizes
+ok 42 - interval: widening is an upper bound of its arguments and a chain stabilizes
+  ---
+  duration_ms: 2.19094
+  type: 'test'
+  ...
+# Subtest: interval: encode/decode is a round trip
+ok 43 - interval: encode/decode is a round trip
+  ---
+  duration_ms: 0.200881
+  type: 'test'
+  ...
+# Subtest: interval: widening with thresholds jumps to the nearest threshold, and to the extreme past the last one
+ok 44 - interval: widening with thresholds jumps to the nearest threshold, and to the extreme past the last one
+  ---
+  duration_ms: 2.865178
+  type: 'test'
+  ...
+# Subtest: interval: widening a growing loop bound walks the thresholds one at a time, then stops
+ok 45 - interval: widening a growing loop bound walks the thresholds one at a time, then stops
+  ---
+  duration_ms: 0.353369
+  type: 'test'
+  ...
+# Subtest: interval: the default lattice spans i32 and widens to its extremes without thresholds
+ok 46 - interval: the default lattice spans i32 and widens to its extremes without thresholds
+  ---
+  duration_ms: 1.361128
+  type: 'test'
+  ...
+# Subtest: the aggregate exposes the four lattices and the two flat values
+ok 47 - the aggregate exposes the four lattices and the two flat values
+  ---
+  duration_ms: 0.227849
+  type: 'test'
+  ...
+# Subtest: the library is the one copy of the lattices, with no second path through the framework
+ok 48 - the library is the one copy of the lattices, with no second path through the framework
+  ---
+  duration_ms: 19.648615
+  type: 'test'
+  ...
+# Subtest: stdlib sources import nothing outside src/stdlib
+ok 49 - stdlib sources import nothing outside src/stdlib
+  ---
+  duration_ms: 13.213025
+  type: 'test'
+  ...
+# Subtest: the library index exports the liveness primitive
+ok 50 - the library index exports the liveness primitive
+  ---
+  duration_ms: 13.651903
+  type: 'test'
+  ...
+# Subtest: the library index exports the graph primitives
+ok 51 - the library index exports the graph primitives
+  ---
+  duration_ms: 1.245452
+  type: 'test'
+  ...
+# Subtest: liveness: exact in and out sets on a CFG with a loop
+ok 52 - liveness: exact in and out sets on a CFG with a loop
+  ---
+  duration_ms: 3.746037
+  type: 'test'
+  ...
+# Subtest: liveness: the scope is a required choice, and only unreachable blocks see it
+ok 53 - liveness: the scope is a required choice, and only unreachable blocks see it
+  ---
+  duration_ms: 0.513878
+  type: 'test'
+  ...
+# Subtest: liveness: a value defined before its first read in the block is not live into the block
+ok 54 - liveness: a value defined before its first read in the block is not live into the block
+  ---
+  duration_ms: 0.339317
+  type: 'test'
+  ...
+# Subtest: liveness: an entry other than block 0 decides what entry-reachable computes
+ok 55 - liveness: an entry other than block 0 decides what entry-reachable computes
+  ---
+  duration_ms: 0.275009
+  type: 'test'
+  ...
+# Subtest: liveness: the machine clients use the all-blocks scope (regalloc intervals on the trap case)
+ok 56 - liveness: the machine clients use the all-blocks scope (regalloc intervals on the trap case)
+  ---
+  duration_ms: 1.068625
+  type: 'test'
+  ...
+# Subtest: num: every operation follows both profiles alike, except min and max
+ok 57 - num: every operation follows both profiles alike, except min and max
+  ---
+  duration_ms: 12.955689
+  type: 'test'
+  ...
+# Subtest: num: each operation on the special values (RV32F: minimumNumber)
+ok 58 - num: each operation on the special values (RV32F: minimumNumber)
+  ---
+  duration_ms: 0.889408
+  type: 'test'
+  ...
+# Subtest: num: min and max under each profile, and the two values they disagree on
+ok 59 - num: min and max under each profile, and the two values they disagree on
+  ---
+  duration_ms: 1.788743
+  type: 'test'
+  ...
+# Subtest: num: the bit and number representations are one rule
+ok 60 - num: the bit and number representations are one rule
+  ---
+  duration_ms: 8.276398
+  type: 'test'
+  ...
+# Subtest: num: the clients keep their own profile
+ok 61 - num: the clients keep their own profile
+  ---
+  duration_ms: 98.982726
+  type: 'test'
+  ...
+# Subtest: num: the bit representation orders the way the profiles assume
+ok 62 - num: the bit representation orders the way the profiles assume
+  ---
+  duration_ms: 0.45272
+  type: 'test'
+  ...
+# Subtest: children are rewritten first, and the node is matched with its rewritten children
+ok 63 - children are rewritten first, and the node is matched with its rewritten children
+  ---
+  duration_ms: 1.71701
+  type: 'test'
+  ...
+# Subtest: the first rule of the table that matches a node wins
+ok 64 - the first rule of the table that matches a node wins
+  ---
+  duration_ms: 0.479655
+  type: 'test'
+  ...
+# Subtest: a rewritten node is not revisited
+ok 65 - a rewritten node is not revisited
+  ---
+  duration_ms: 0.454879
+  type: 'test'
+  ...
+# Subtest: a term no rule touched keeps its identity; the rebuild runs only on change
+ok 66 - a term no rule touched keeps its identity; the rebuild runs only on change
+  ---
+  duration_ms: 0.415115
+  type: 'test'
+  ...
+# Subtest: guards go through holds, and every guard holds by default
+ok 67 - guards go through holds, and every guard holds by default
+  ---
+  duration_ms: 1.409174
+  type: 'test'
+  ...
+# Subtest: a template right-hand side without a build is an error named by the rule
+ok 68 - a template right-hand side without a build is an error named by the rule
+  ---
+  duration_ms: 0.738553
+  type: 'test'
+  ...
+# Subtest: a function right-hand side reads the bindings and the matched node; onRewrite sees each rewrite
+ok 69 - a function right-hand side reads the bindings and the matched node; onRewrite sees each rewrite
+  ---
+  duration_ms: 0.398256
+  type: 'test'
+  ...
+# Subtest: scc: a graph with no nodes has no components
+ok 70 - scc: a graph with no nodes has no components
+  ---
+  duration_ms: 2.568913
+  type: 'test'
+  ...
+# Subtest: scc: one node and no edge is a component that is not a cycle; a self edge makes it one
+ok 71 - scc: one node and no edge is a component that is not a cycle; a self edge makes it one
+  ---
+  duration_ms: 0.674236
+  type: 'test'
+  ...
+# Subtest: scc: a chain is one component per node, none of them a cycle
+ok 72 - scc: a chain is one component per node, none of them a cycle
+  ---
+  duration_ms: 0.553123
+  type: 'test'
+  ...
+# Subtest: scc: a two-node cycle is one component and a cycle; parallel edges are not
+ok 73 - scc: a two-node cycle is one component and a cycle; parallel edges are not
+  ---
+  duration_ms: 0.443204
+  type: 'test'
+  ...
+# Subtest: scc: a cycle no path from the first node reaches is still found, and its component index follows node order
+ok 74 - scc: a cycle no path from the first node reaches is still found, and its component index follows node order
+  ---
+  duration_ms: 0.281554
+  type: 'test'
+  ...
+# Subtest: scc: an irreducible two-entry loop is one cyclic component
+ok 75 - scc: an irreducible two-entry loop is one cyclic component
+  ---
+  duration_ms: 0.24604
+  type: 'test'
+  ...
+# Subtest: scc: a nested cycle and a node both reach from a chain are told apart
+ok 76 - scc: a nested cycle and a node both reach from a chain are told apart
+  ---
+  duration_ms: 0.227092
+  type: 'test'
+  ...
+# Subtest: scc: the corpus block graphs — the components equal a reachability reference on every function
+ok 77 - scc: the corpus block graphs — the components equal a reachability reference on every function
+  ---
+  duration_ms: 1025.909225
+  type: 'test'
+  ...
+# Subtest: solveFor discovers a dependency after a controlling fact becomes known
+ok 78 - solveFor discovers a dependency after a controlling fact becomes known
+  ---
+  duration_ms: 4.219781
+  type: 'test'
+  ...
+# Subtest: solveFor revisits self-dependencies and widens only at selected unknowns
+ok 79 - solveFor revisits self-dependencies and widens only at selected unknowns
+  ---
+  duration_ms: 0.852918
+  type: 'test'
+  ...
+# Subtest: solve: a forward problem reaches its known fixpoint (gen along the way, branch joins)
+ok 80 - solve: a forward problem reaches its known fixpoint (gen along the way, branch joins)
+  ---
+  duration_ms: 3.295419
+  type: 'test'
+  ...
+# Subtest: solve: a backward problem reaches its known fixpoint (liveness equations, loop included)
+ok 81 - solve: a backward problem reaches its known fixpoint (liveness equations, loop included)
+  ---
+  duration_ms: 0.751298
+  type: 'test'
+  ...
+# Subtest: solve: a loop that needs widening terminates at the widened fixpoint, at the loop head only
+ok 82 - solve: a loop that needs widening terminates at the widened fixpoint, at the loop head only
+  ---
+  duration_ms: 1.317688
+  type: 'test'
+  ...
+# Subtest: solve: widening can wait (widenAfter), and the thresholds widen up-to them
+ok 83 - solve: widening can wait (widenAfter), and the thresholds widen up-to them
+  ---
+  duration_ms: 0.499706
+  type: 'test'
+  ...
+# Subtest: solve: an unreachable block keeps bottom and feeds no reachable fact
+ok 84 - solve: an unreachable block keeps bottom and feeds no reachable fact
+  ---
+  duration_ms: 0.639713
+  type: 'test'
+  ...
+# Subtest: solve: the worklist and the round-robin schedules agree on a finite lattice
+ok 85 - solve: the worklist and the round-robin schedules agree on a finite lattice
+  ---
+  duration_ms: 0.687048
+  type: 'test'
+  ...
+# Subtest: solve: the library is the one copy of the solver, with no second path through the framework
+ok 86 - solve: the library is the one copy of the solver, with no second path through the framework
+  ---
+  duration_ms: 15.916338
+  type: 'test'
+  ...
+# Subtest: solve: liveness on the solver equals the old liveness on generated graphs, both scopes
+ok 87 - solve: liveness on the solver equals the old liveness on generated graphs, both scopes
+  ---
+  duration_ms: 53.257484
+  type: 'test'
+  ...
+# Subtest: match binds variables, constants, constant variables and repeats
+ok 88 - match binds variables, constants, constant variables and repeats
+  ---
+  duration_ms: 4.334925
+  type: 'test'
+  ...
+# Subtest: firstMatch tries the table in order, and its guards can read the matched term
+ok 89 - firstMatch tries the table in order, and its guards can read the matched term
+  ---
+  duration_ms: 1.952958
+  type: 'test'
+  ...
+# Subtest: instantiate builds children first and left to right, the root distinct from them
+ok 90 - instantiate builds children first and left to right, the root distinct from them
+  ---
+  duration_ms: 3.091725
+  type: 'test'
+  ...
+# Subtest: the hash and equality laws: equal terms hash equally, unequal terms do not
+ok 91 - the hash and equality laws: equal terms hash equally, unequal terms do not
+  ---
+  duration_ms: 1.002998
+  type: 'test'
+  ...
+# Subtest: a rule is verified, and a wrong rule is refused with a counterexample
+ok 92 - a rule is verified, and a wrong rule is refused with a counterexample
+  ---
+  duration_ms: 8.876076
+  type: 'test'
+  ...
+# Subtest: the campaigns: enumeration counts only guard-passing cases; a seeded sampling run reproduces
+ok 93 - the campaigns: enumeration counts only guard-passing cases; a seeded sampling run reproduces
+  ---
+  duration_ms: 0.891831
+  type: 'test'
+  ...
+1..93
+# tests 93
+# suites 0
+# pass 93
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1496.814954

@@ -1,0 +1,17 @@
+== nested evidence (X's old form)
+1
+ℹ pass 0 ℹ fail 1 
+== X's old rule (a.result is b.origin)
+1
+ℹ pass 0 ℹ fail 1 
+== no within-anchor rule
+1
+ℹ pass 0 ℹ fail 1 
+== pending ignores the store (X's old form)
+1
+ℹ pass 0 ℹ fail 1 
+== refusedBy ignored
+1
+ℹ pass 0 ℹ fail 1 
+== restored
+ℹ pass 11 ℹ fail 0 

@@ -1,0 +1,20 @@
+{
+ "IRWB-087-A": {
+  "task": "c1-4c",
+  "config": "g-h",
+  "model": "lunaroute/glm-5.3",
+  "effort": "high",
+  "round": "c1-4c-g-h",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ },
+ "IRWB-087-B": {
+  "task": "c1-4c",
+  "config": "ds-x",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "xhigh",
+  "round": "c1-4c-ds-x",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

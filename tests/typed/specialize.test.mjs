@@ -9,7 +9,7 @@ const { Program } = await import('../../dist/typed/program.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { BindingsIR, factRef } = await import('../../dist/typed/specialize.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
-const { createArtifact } = await import('../../dist/framework/contracts/index.js');
+const { createArtifact } = await import('../../dist/framework/index.js');
 
 const square = () =>
   createArtifact(BindingsIR, 'shapes', { formatVersion: 1, source: 'demo', bindings: [{ fn: 'area', param: 's', value: 4, entity: 'shape/Square' }] });

@@ -1,0 +1,20 @@
+{
+ "IRWB-075-A": {
+  "task": "r6-j1",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "r6-j1-op",
+  "harness": "claude-code-subagent",
+  "branch": "r6-j1-op/irwb-075-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r6-j1-op-irwb-075-a"
+ },
+ "IRWB-075-B": {
+  "task": "r6-j1",
+  "config": "sl",
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "round": "r6-j1-sl",
+  "harness": "codex"
+ }
+}

@@ -1,0 +1,13 @@
+device "manuel@bling; NVIDIA GB10, driver 580.178.04; /usr/local/cuda-13.0/bin/nvcc 13.0 V13.0.88 -O3 -arch=sm_121" 983 ms
+run 1: 65.7 s; plan undefined; relation exact; evidence holds/sampled
+  tix.autotune.softmax.schedule: default (incumbent-not-beaten, looks 1) default=accepted med 0.0113 n 5; unfused+tiled=accepted med 0.0732 n 5; p:m|e,s,y=accepted med 0.0403 n 5; p:m,e|s,y=accepted med 0.0153 n 5 fails [0.717, 0.814]
+  tix.autotune.softmax.width.m: none (incumbent-not-beaten, looks 3) none=accepted med 0.0120 n 15; m^32=accepted med 0.0111 n 15 unknown [0.994, 1.191] unknown [1.003, 1.179] unknown [1.020, 1.125]
+  tix.autotune.softmax.width.s: none (incumbent-not-beaten, looks 3) none=accepted med 0.0123 n 15; s=32=accepted med 0.0114 n 15 unknown [0.922, 1.190] unknown [0.992, 1.111] unknown [1.003, 1.107]
+  tix.autotune.softmax.final: default (only-one-accepted, looks 0) default=accepted 
+  store 194ca77f9f3064a1f251b795009b90f31065c933a37a98e59779e6745435f733.json:1536 3d13063709faa3d98750b518075f160a6f9872230a9676d2c21fa703c270cc93.json:1545 69836a836e1ec8b5f482d9b4a0638b362ce3a77b68f548b0f4f311e67d518954.json:1534
+run 2: 0.1 s; plan undefined; relation exact; evidence holds/sampled
+  tix.autotune.softmax.schedule: default (incumbent-not-beaten, looks 1) default=accepted med 0.0113 n 5; unfused+tiled=accepted med 0.0732 n 5; p:m|e,s,y=accepted med 0.0403 n 5; p:m,e|s,y=accepted med 0.0153 n 5 fails [0.717, 0.814]
+  tix.autotune.softmax.width.m: none (incumbent-not-beaten, looks 3) none=accepted med 0.0120 n 15; m^32=accepted med 0.0111 n 15 unknown [0.994, 1.191] unknown [1.003, 1.179] unknown [1.020, 1.125]
+  tix.autotune.softmax.width.s: none (incumbent-not-beaten, looks 3) none=accepted med 0.0123 n 15; s=32=accepted med 0.0114 n 15 unknown [0.922, 1.190] unknown [0.992, 1.111] unknown [1.003, 1.107]
+  tix.autotune.softmax.final: default (only-one-accepted, looks 0) default=accepted 
+  store 194ca77f9f3064a1f251b795009b90f31065c933a37a98e59779e6745435f733.json:1536 3d13063709faa3d98750b518075f160a6f9872230a9676d2c21fa703c270cc93.json:1545 69836a836e1ec8b5f482d9b4a0638b362ce3a77b68f548b0f4f311e67d518954.json:1534

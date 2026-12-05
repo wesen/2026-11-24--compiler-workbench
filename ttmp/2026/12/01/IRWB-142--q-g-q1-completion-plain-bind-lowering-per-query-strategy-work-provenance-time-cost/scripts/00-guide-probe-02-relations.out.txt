@@ -1,0 +1,40 @@
+# Probe 02: relations for a query language
+
+## 1. what transformation() accepts as a relation
+relation: { kind: 'bag', observe: 'query.rows' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: { kind: 'equivalence', observe: 'query.rows', equivalence: 'bag' }
+    -> throws Error: Pass probe.reverse must declare its relation
+relation: exact('query.bag')  (bag equality as equality of a bag observation)
+    -> {"kind":"exact","observe":"query.bag","anchor":"input"}
+relation: 'exact' (the string spelling): the observation defaults to the IR id
+    -> {"kind":"exact","observe":"probe.toy","anchor":"input"}
+
+## 2. composeRelation on the observations a query chain has
+exact('query.list') ; exact('query.bag')   (an ORDER BY query, then a bag-only rewrite)
+    -> undefined
+exact('query.bag') ; exact('query.list')
+    -> undefined
+exact('query.bag') ; within('query.bag', 'sum-reorder')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+within('query.bag', 'sum-reorder') ; exact('query.bag')
+    -> {"kind":"within","observe":"query.bag","anchor":"origin","bound":"sum-reorder"}
+exact('query.bag') ; { kind: 'bag', observe: 'query.bag' }  (an unknown kind after exact)
+    -> undefined
+{ kind: 'bag', observe: 'query.bag' } ; exact('query.bag')  (an unknown kind, then exact)
+    -> undefined
+exact('query.logical') ; exact('query.physical')  (default observations of a rewrite and a lowering)
+    -> undefined
+
+## 3. step() and the chain with a relation transformation() would refuse
+step(t, { relation: { kind: 'bag', ... } }).relation
+    -> throws Error: Pass probe.reverse must declare its relation
+file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qg-op-irwb-142/dist/framework/strategy/chain.js:56
+        throw new Error(`Pass ${t.id} must declare its relation`);
+              ^
+
+Error: Pass probe.reverse must declare its relation
+    at Module.step (file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qg-op-irwb-142/dist/framework/strategy/chain.js:56:15)
+    at file:///home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qg-op-irwb-142/ttmp/2026/12/01/IRWB-123--round-7-q1-a-relational-query-language-on-the-framework-bag-equality-as-a-relation-cost-based-plan-choice-through-choose/scripts/02-relations.mjs:88:11
+
+Node.js v24.18.0

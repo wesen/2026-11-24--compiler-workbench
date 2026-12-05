@@ -1,0 +1,1 @@
+585 term/table pairs, 23 rewrites by the historical loop, 0 differences (outputs or site counts)

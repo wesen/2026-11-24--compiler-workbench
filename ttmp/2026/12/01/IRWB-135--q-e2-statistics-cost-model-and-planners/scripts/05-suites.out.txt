@@ -1,0 +1,36 @@
+== typed (48 files)
+ℹ tests 276
+ℹ pass 274
+ℹ fail 0
+ℹ skipped 2
+== framework (38 files)
+ℹ tests 331
+ℹ pass 331
+ℹ fail 0
+ℹ skipped 0
+== workbench (7 files)
+ℹ tests 36
+ℹ pass 35
+ℹ fail 0
+ℹ skipped 1
+== stdlib (15 files)
+ℹ tests 98
+ℹ pass 98
+ℹ fail 0
+ℹ skipped 0
+== labs (5 files)
+ℹ tests 73
+ℹ pass 73
+ℹ fail 0
+ℹ skipped 0
+== query (15 files)
+ℹ tests 98
+ℹ pass 98
+ℹ fail 0
+ℹ skipped 0
+== tensor (20 files)
+ℹ tests 117
+ℹ pass 117
+ℹ fail 0
+ℹ skipped 0
+exit 0

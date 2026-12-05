@@ -17,8 +17,8 @@ import type { AnalysisDefinition, CheckResult, IRType } from '../contracts/types
 import { openIR } from '../ir/view.js';
 import { diff } from '../ir/diff.js';
 import type { ChangeSet, IRAdapter, IRView } from '../ir/types.js';
-import type { Lattice } from './lattices.js';
-import { solve, type FlowGraph, type Solution } from './solver.js';
+import type { Lattice } from '../../stdlib/lattice/lattices.js';
+import { solve, type FlowGraph, type Solution } from '../../stdlib/flow/solve.js';
 
 /** One independently solved region of an IR, usually a function. */
 export interface FlowRegion {
@@ -27,12 +27,12 @@ export interface FlowRegion {
 }
 
 /** Kinds the analysis reads. A trailing `*` matches a prefix (`stmt.*`). */
-export interface ReadSet {
+interface ReadSet {
   readonly entities: readonly string[];
   readonly relations: readonly string[];
 }
 
-export interface DataflowSpec<S, V, C = unknown> {
+interface DataflowSpec<S, V, C = unknown> {
   readonly id: string;
   readonly version: string;
   readonly description: string;
@@ -52,22 +52,19 @@ export interface DataflowSpec<S, V, C = unknown> {
   readonly maxIterations?: number;
 }
 
+/** One region's encoded in/out facts of every block. */
+interface RegionFacts {
+  readonly in: Readonly<Record<string, Json>>;
+  readonly out: Readonly<Record<string, Json>>;
+  readonly iterations: number;
+  readonly rounds: number;
+  readonly loopHeads: readonly string[];
+}
 /** The persisted result: per region, the encoded in/out facts of every block. */
 export interface DataflowResult {
   readonly analysis: string;
   readonly direction: 'forward' | 'backward';
-  readonly regions: Readonly<
-    Record<
-      string,
-      {
-        readonly in: Readonly<Record<string, Json>>;
-        readonly out: Readonly<Record<string, Json>>;
-        readonly iterations: number;
-        readonly rounds: number;
-        readonly loopHeads: readonly string[];
-      }
-    >
-  >;
+  readonly regions: Readonly<Record<string, RegionFacts>>;
 }
 
 const finiteJson = (value: unknown, path = '$'): void => {
@@ -86,7 +83,7 @@ const matches = (patterns: readonly string[], kind: string) =>
   patterns.some(p => (p.endsWith('*') ? kind.startsWith(p.slice(0, -1)) : p === kind));
 
 /** The changes in `changes` that touch what an analysis reads. */
-export function readsTouched(reads: ReadSet, changes: ChangeSet): readonly string[] {
+function readsTouched(reads: ReadSet, changes: ChangeSet): readonly string[] {
   const touched = new Set<string>();
   for (const c of changes.entities) {
     for (const e of [c.before, c.after])
@@ -105,6 +102,8 @@ export type DataflowAnalysis<S, V> = AnalysisDefinition<S, DataflowResult> & {
   decode(result: DataflowResult, region: string): Solution<V>;
   /** Solve directly, without the analysis manager (tools, tests). */
   solveArtifact(subject: Artifact<S>, params?: unknown): DataflowResult;
+  /** IRWB-069: the encoded facts of one region, as `solveArtifact` computes them for each region of a subject. */
+  solveRegion(region: FlowRegion & { readonly context: any }): RegionFacts;
 };
 
 export function dataflow<S, V, C = unknown>(spec: DataflowSpec<S, V, C>): DataflowAnalysis<S, V> {
@@ -119,35 +118,34 @@ export function dataflow<S, V, C = unknown>(spec: DataflowSpec<S, V, C>): Datafl
         throw new Error(`Not a ${spec.id} result`);
     },
   });
+  const solveRegion = (region: FlowRegion & { readonly context: C }): RegionFacts => {
+    const solution = solve(region.graph, {
+      direction: spec.direction,
+      lattice: spec.lattice,
+      boundary: spec.boundary?.(region, region.context),
+      transfer: (b, v) => spec.transfer(b, v, region.context, region),
+      widen: spec.widen,
+      widenAfter: spec.widenAfter,
+      edge: spec.edge && ((from, to, v) => spec.edge!(from, to, v, region.context, region)),
+      strategy: spec.strategy,
+      maxIterations: spec.maxIterations,
+    });
+    const enc = (m: ReadonlyMap<string, V>) =>
+      Object.fromEntries(
+        [...m].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => [k, spec.lattice.encode(v)]),
+      );
+    return {
+      in: enc(solution.in),
+      out: enc(solution.out),
+      iterations: solution.iterations,
+      rounds: solution.rounds,
+      loopHeads: solution.loopHeads,
+    };
+  };
   const solveArtifact = (subject: Artifact<S>, params: unknown = null): DataflowResult => {
     const view = openIR(subject, spec.adapter);
-    const regions: Record<string, DataflowResult['regions'][string]> = {};
-    for (const region of spec.regions(view, params)) {
-      const solution = solve(region.graph, {
-        direction: spec.direction,
-        lattice: spec.lattice,
-        boundary: spec.boundary?.(region, region.context),
-        transfer: (b, v) => spec.transfer(b, v, region.context, region),
-        widen: spec.widen,
-        widenAfter: spec.widenAfter,
-        edge: spec.edge && ((from, to, v) => spec.edge!(from, to, v, region.context, region)),
-        strategy: spec.strategy,
-        maxIterations: spec.maxIterations,
-      });
-      const enc = (m: ReadonlyMap<string, V>) =>
-        Object.fromEntries(
-          [...m]
-            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-            .map(([k, v]) => [k, spec.lattice.encode(v)]),
-        );
-      regions[region.id] = {
-        in: enc(solution.in),
-        out: enc(solution.out),
-        iterations: solution.iterations,
-        rounds: solution.rounds,
-        loopHeads: solution.loopHeads,
-      };
-    }
+    const regions: Record<string, RegionFacts> = {};
+    for (const region of spec.regions(view, params)) regions[region.id] = solveRegion(region);
     return immutable({ analysis: spec.id, direction: spec.direction, regions });
   };
   const definition = defineAnalysis<S, DataflowResult>({
@@ -184,6 +182,7 @@ export function dataflow<S, V, C = unknown>(spec: DataflowSpec<S, V, C>): Datafl
   return Object.assign(Object.create(null), definition, {
     spec,
     solveArtifact,
+    solveRegion,
     decode(result: DataflowResult, region: string): Solution<V> {
       const r = result.regions[region];
       if (!r) throw new Error(`${spec.id} has no region ${region}`);

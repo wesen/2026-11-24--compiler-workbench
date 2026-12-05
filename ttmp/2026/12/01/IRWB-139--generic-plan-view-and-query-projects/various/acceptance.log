@@ -1,0 +1,89 @@
+
+> compiler-workbench@0.1.0 check
+> tsc -p tsconfig.json --noEmit
+
+
+> compiler-workbench@0.1.0 build
+> tsc -p tsconfig.json
+
+dist/site built in 387 ms: app.js 3777 KiB, app.css 80 KiB, 54 projects, 17 chapters, 158 source files, Candela on demand 1671 KiB
+3867497 dist/site/app.js
+Running workbench
+workbench passed
+✔ projects: shared metadata parser matches workbench metadata across the corpus (23.721116ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3289.177931
+Running framework
+framework passed
+✔ an edit-style prepare gives the same revision as a native one under both drivers (4.004081ms)
+ℹ tests 339
+ℹ suites 0
+ℹ pass 339
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10837.631095
+Running typed
+typed passed
+✔ P4.2: the corpus lifted from the tape gives the inspection path's tables, or the same meaning where a checked address differs (1782.084155ms)
+ℹ tests 276
+ℹ suites 0
+ℹ pass 274
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 133341.120268
+Running stdlib
+stdlib passed
+✔ the campaigns: enumeration counts only guard-passing cases; a seeded sampling run reproduces (0.492977ms)
+ℹ tests 98
+ℹ suites 0
+ℹ pass 98
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1736.55973
+Running labs
+labs passed
+✔ malformed invariant and algorithm undefined results are fatal (1.478546ms)
+ℹ tests 73
+ℹ suites 0
+ℹ pass 73
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 541.735582
+Running query
+query passed
+✔ order puts NULL first and is total; sameValue makes NULL equal NULL and -0 equal 0 (0.619922ms)
+ℹ tests 113
+ℹ suites 0
+ℹ pass 113
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11101.718433
+Running tensor
+tensor passed
+✔ mutants: every class has members on the corpus, sites are stable, and each mutant differs from its base (412.772203ms)
+ℹ tests 121
+ℹ suites 0
+ℹ pass 121
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12331.336198
+no differences from /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qw-am-irwb-139/ttmp/2026/11/27/IRWB-039--framework-v7-honest-evidence-atomic-publication-one-runner-and-a-standard-library/various/baselines/main.json
+timing: inline on attention 0.562 -> 0.722 ms per application

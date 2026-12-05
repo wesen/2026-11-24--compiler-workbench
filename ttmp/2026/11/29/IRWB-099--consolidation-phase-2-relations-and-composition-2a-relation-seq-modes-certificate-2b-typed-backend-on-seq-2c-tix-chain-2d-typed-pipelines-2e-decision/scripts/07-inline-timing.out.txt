@@ -1,0 +1,5 @@
+A /home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-base-ref: median 0.609 ms
+B /home/manuel/code/wesen/2026-11-24--compiler-workbench: median 0.661 ms
+B/A 1.084
+B/A 1.026
+B/A 0.978

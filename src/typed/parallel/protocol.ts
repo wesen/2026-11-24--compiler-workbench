@@ -1,5 +1,5 @@
 /** IRWB-004 F4: the messages between the meaning pool (node-pool.ts) and its workers (meaning-worker.ts). */
-import type { Decided } from '../../framework/contracts/differential.js';
+import type { Decided } from '../../framework/index.js';
 import type { Case, MeaningParams } from '../evaluate.js';
 
 /** How many case sets a worker keeps (first in, first out); the pool forgets the same ones. */

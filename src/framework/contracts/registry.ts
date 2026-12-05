@@ -1,14 +1,17 @@
 import type { AnyDefinition, DefinitionDescriptor, VersionRef, Ports } from './types.js';
 import { describeDefinition } from './definitions.js';
+import { canonical } from '../core/data.js';
 export class ContractRegistry {
   private readonly definitions = new Map<string, AnyDefinition>();
   register<T extends AnyDefinition>(definition: T): T {
     const key = this.key(definition),
       existing = this.definitions.get(key);
     if (existing) {
-      if (existing !== definition)
+      if (existing === definition) return definition;
+      if (canonical(describeDefinition(existing)) !== canonical(describeDefinition(definition)))
         throw new Error(`Definition ${definition.id}@${definition.version} cannot be redefined`);
-      return definition;
+      for (const dependency of this.dependencies(definition)) this.register(dependency);
+      return existing as T;
     }
     this.definitions.set(key, definition);
     try {
@@ -47,21 +50,16 @@ export class ContractRegistry {
       case 'type':
       case 'ir':
         return [];
-      case 'effect':
-        return [d.type];
       case 'analysis':
-        return [d.input, d.output, ...d.effects];
+        return [d.input, d.output];
       case 'property':
         return [d.subject, d.check, ...(d.proofVerifier ? [d.proofVerifier] : [])];
-      case 'objective':
-        return [d.analysis];
       case 'invariant':
-        return [...Object.values(d.inputs as Ports), ...d.effects];
+        return Object.values(d.inputs as Ports);
       case 'transformation':
         return [
           ...Object.values(d.inputs as Ports),
           ...Object.values(d.outputs as Ports),
-          ...d.effects,
           ...[...d.requires, ...d.ensures, ...d.establishes].map(c =>
             'property' in c ? c.property : c.invariant,
           ),

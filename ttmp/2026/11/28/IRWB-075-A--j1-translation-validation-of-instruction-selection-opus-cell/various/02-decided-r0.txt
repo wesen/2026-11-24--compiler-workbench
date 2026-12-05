@@ -1,0 +1,3 @@
+r0: 50 projects, 1980 blocks: equal 1977, different 0, inconclusive 3; decided 99.85%; projects with every block decided: 47
+premises on equal blocks: ranges 12, liveness 106
+     3  a backward branch inside the block (a loop)

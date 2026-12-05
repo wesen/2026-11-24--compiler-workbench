@@ -1,0 +1,28 @@
+{
+ "IRWB-081-A": {
+  "task": "c0-spike",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "c0-spike-op",
+  "harness": "claude-code-subagent",
+  "branch": "c0-spike-op/irwb-081-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/c0-spike-op-irwb-081-a"
+ },
+ "IRWB-081-B": {
+  "task": "c0-spike",
+  "config": "sl",
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "round": "c0-spike-sl",
+  "harness": "codex"
+ },
+ "IRWB-081-C": {
+  "task": "c0-spike",
+  "config": "al",
+  "model": "gpt-6.2-astra",
+  "effort": "low",
+  "round": "c0-spike-al",
+  "harness": "codex"
+ }
+}

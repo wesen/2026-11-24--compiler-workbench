@@ -14,16 +14,22 @@
  *             direction, widening at loop heads, over the caller's lattice (generalises liveness)
  *             solveFor — demand-driven equation solving (local fixpoints, Fecht–Seidl): unknowns created
  *             on demand, with widening and a budget (SCCP)
- *   graph/    orders, dominators, natural loops — over one digraph: nodes, an entry, successors
+ *   graph/    orders, dominators, natural loops — over one digraph: nodes, an entry, successors; scc —
+ *             strongly connected components by Tarjan's one search, with the cycle flag (block frequencies'
+ *             cycles and inlining's call-graph cycles)
  *   lattice/  lattices — join, order and widening: the set, flat, interval and map lattices
  *             (dataflow's ranges analysis, and SCCP's flat lattice of SSA names)
  *   affine/   forms — linear expressions over index variables, computed exactly; distances — dependence
  *             distance vectors over them (a read's index per position against the consumer's axis)
  *             directions — direction vectors, strip-mining, and the legality of a loop order with parallel loops
- *   num/      binary32 arithmetic on bit patterns, and min/max under a named IEEE 754-2019 profile
+ *   num/      binary32 arithmetic on bit patterns, min/max under a named IEEE 754-2019 profile, the exact
+ *             binary32 fused multiply-add, a running rounding-error bound over a floating-point format
  *   term/     terms — first-order rewriting over a signature: structural hash and equality, pattern
  *             matching and template instantiation, a rule index and first match; verify — rule
- *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics)
+ *             validation by evaluation on generated cases (campaigns over a domain-supplied semantics);
+ *             poly — polynomial normal forms over Z/2^w read through a signature (sound, incomplete:
+ *             one normal form is one function, not conversely); rewrite — one bottom-up sweep or
+ *             bounded innermost normalization, with the first matching rule winning
  *
  * Later modules, one line each (each enters under the admission rule, with its two clients):
  *   graph/    dominance frontiers
@@ -43,8 +49,22 @@ export { minmax, NUMBERS } from './num/minmax.js';
 export type { FloatOrder, MinMax, MinMaxProfile } from './num/minmax.js';
 export { binary32, BITS, CANONICAL_NAN, fromBits, isNaNBits, toBits } from './num/binary32.js';
 export type { Binary32Ops } from './num/binary32.js';
+export { fmaF32 } from './num/fma.js';
+export {
+  BINARY32,
+  BINARY64,
+  constantBound,
+  fmaBound,
+  fusedSumBound,
+  opBound,
+  sumBound,
+} from './num/error-bound.js';
+export { exactSum } from './num/exact-sum.js';
+export { median } from './num/median.js';
+export type { BoundOp, FloatFormat } from './num/error-bound.js';
 export type { LiveBlock, LiveGraph, Liveness, LivenessScope } from './flow/liveness.js';
 
+export { csgCmpPairs } from './graph/dpccp.js';
 export { predecessors } from './graph/digraph.js';
 export type { Digraph, Edge } from './graph/digraph.js';
 export { depthFirst } from './graph/orders.js';
@@ -53,6 +73,8 @@ export { dominates, dominators, dominatorTree } from './graph/dominators.js';
 export type { Dominators } from './graph/dominators.js';
 export { naturalLoops } from './graph/loops.js';
 export type { NaturalLoop } from './graph/loops.js';
+export { stronglyConnected } from './graph/scc.js';
+export type { Components } from './graph/scc.js';
 
 export {
   BOT,
@@ -96,8 +118,9 @@ export type {
   Template,
   TermRule,
 } from './term/terms.js';
-export { enumerateCases, exhaustiveCases, Rng, sampleCases, verifyRule } from './term/verify.js';
+export { campaign, enumerateCases, exhaustiveCases, Rng, sampleCases, verifyRule } from './term/verify.js';
 export type {
+  CaseCampaign,
   CaseResult,
   CaseSemantics,
   CaseSet,
@@ -107,3 +130,19 @@ export type {
   RuleSemantics,
   RuleVerdict,
 } from './term/verify.js';
+export { rewriteBottomUp, rewriteInnermost } from './term/rewrite.js';
+export type { InnermostResult, Rebuild, RewriteOptions } from './term/rewrite.js';
+export {
+  polyConstant,
+  polyConstantValue,
+  polyEqual,
+  polyMonomials,
+  polyModulo,
+  polyPlus,
+  polySymbol,
+  polyText,
+  polyTimes,
+  polynomialOf,
+  wrapWord,
+} from './term/poly.js';
+export type { Poly, PolynomialOptions, RingReading } from './term/poly.js';

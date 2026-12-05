@@ -14,8 +14,7 @@
  * statement and its value tree, an entry definition, or a phi: a block and a local), every `get` value to the name
  * it reads, and every `set` statement to the name it defines. `checkSsa` validates it against reaching definitions.
  */
-import { defineAnalysis, defineType } from '../framework/contracts/definitions.js';
-import { canonical } from '../framework/core/data.js';
+import { canonical, defineAnalysis, defineType } from '../framework/index.js';
 import { cfgOf, dominatorsOf, stmtValues, type LiveView, type ReachView } from './analyses.js';
 import { BlocksIR, storeOf } from './ir.js';
 import type { BlockRec, StmtRec, Store, TypedBlocks, ValueRec, WorkFn } from './model.js';

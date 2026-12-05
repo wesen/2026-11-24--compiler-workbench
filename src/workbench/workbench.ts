@@ -8,10 +8,23 @@
  * style synchronous code against it: `fn` gets a root bound to a SyncContext, on which they are synchronous.
  * Scripts, UI scripts, the console and the agent all run this way.
  */
-import { dataflow } from '../framework/dataflow/analysis.js';
-import { intervalLattice, mapLattice, setLattice } from '../framework/dataflow/lattices.js';
-import { plan as planOf } from '../framework/strategy/builders.js';
-import type { StrategyNode, StrategyPlan } from '../framework/strategy/ir.js';
+import { compileQuery, optimizeQuery, runQuery } from '../query/index.js';
+import { logicalAdapter } from '../query/ir.js';
+import { physicalAdapter, type PhysicalModule } from '../query/physical.js';
+import type { LogicalModule } from '../query/model.js';
+import { estimateQuery } from '../query/cost.js';
+import { databases } from '../query/generate.js';
+import { QueryError } from '../query/evaluate.js';
+import { planHistory, planData } from './plan.js';
+import {
+  seededRandom,
+  type Artifact,
+  dataflow,
+  plan as planOf,
+  type StrategyNode,
+  type StrategyPlan,
+} from '../framework/index.js';
+import { intervalLattice, mapLattice, setLattice } from '../stdlib/lattice/lattices.js';
 import { ANALYSES, flowGraph } from '../typed/analyses.js';
 import { BuilderError, passBuilder as kernelPassBuilder, USER_PASSES } from '../typed/builder.js';
 import { hash } from '../typed/evaluate.js';
@@ -82,6 +95,53 @@ function storeHost(st: Store): EntityHost {
     listing: fn => listingOf(st, fn),
     related: () => ({ lines: [], values: [], stmts: [], insns: [] }),
   } as EntityHost;
+}
+
+/** Compile one SQL project on the main thread. Only this boundary knows the two query adapters. */
+export function compileQueryProject(name: string, source: string) {
+  try {
+    const { origin, physical, certificate } = optimizeQuery(compileQuery(source));
+    const history = planHistory(origin, certificate);
+    // First random database after the empty and singleton cases. Seed 61 exercises coast_formats.
+    const db = databases(origin.value, seededRandom(61), 3)[2];
+    const samples = physical.value.queries.map(q => {
+      const columns = q.output.map(c => c.name);
+      try {
+        const { rows } = runQuery(physical, q.name, db);
+        return {
+          name: q.name,
+          columns,
+          total: rows.length,
+          rows: rows.slice(0, 5).map(row => q.output.map(c => row[c.id])),
+        };
+      } catch (error) {
+        if (!(error instanceof QueryError)) throw error;
+        return { name: q.name, columns, error: error.message };
+      }
+    });
+    const plan = {
+      ...history,
+      samples,
+      rows(index: number, name?: string) {
+        const a = history.revisions[index].artifact as Artifact<LogicalModule | PhysicalModule>;
+        const qs = a.value.queries.filter(q => !name || q.name === name);
+        const estimates = new Map<string, number>();
+        for (const q of qs)
+          for (const [id, estimate] of Object.entries(estimateQuery(q, a.value.catalog)))
+            estimates.set(q.name + '/' + id, estimate.rows);
+        const options = {
+          estimates,
+          roots: name ? qs.flatMap(q => [q.name, q.name + '/' + q.root]) : undefined,
+        };
+        return a.kind === physicalAdapter.kind
+          ? planData(a as Artifact<PhysicalModule>, physicalAdapter, options)
+          : planData(a as Artifact<LogicalModule>, logicalAdapter, options);
+      },
+    };
+    return { name, status: 'ok' as const, origin, physical, certificate, plan };
+  } catch (error) {
+    return { name, status: 'error' as const, error: { message: (error as Error).message } };
+  }
 }
 
 export function createWb(config: WbConfig = {}) {
@@ -422,7 +482,7 @@ export function createWb(config: WbConfig = {}) {
   };
 
   const projects = makeProjects(
-    { state, kernel, emit, writes, touchState, api: ctx => api(ctx) },
+    { state, kernel, compileQueryProject, emit, writes, touchState, api: ctx => api(ctx) },
     config.projects ?? [],
     config.storage ?? null,
   );
@@ -794,7 +854,6 @@ export function createWb(config: WbConfig = {}) {
           out.push(`${pad}apply ${k.algorithm.id}@${k.algorithm.version}`);
           return;
         case 'sequence':
-        case 'parallel':
           if (k.steps.every((x: StrategyNode) => x.kind === 'apply'))
             out.push(
               `${pad}${n.kind}: ${k.steps.map((x: any) => x.algorithm.id.replace(/^typed\./, '')).join(' → ')}`,
@@ -826,8 +885,7 @@ export function createWb(config: WbConfig = {}) {
           return;
         default:
           out.push(`${pad}${n.kind} ${n.id}`);
-          for (const c of ['body', 'then', 'else', 'fallback'] as const)
-            if (k[c]) walk(k[c], depth + 1, `${c}: `);
+          for (const c of ['body', 'fallback'] as const) if (k[c]) walk(k[c], depth + 1, `${c}: `);
       }
     };
     walk(pl.root, 1);

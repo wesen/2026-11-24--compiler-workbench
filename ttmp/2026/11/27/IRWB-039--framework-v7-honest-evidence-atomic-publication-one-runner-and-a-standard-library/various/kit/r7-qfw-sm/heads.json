@@ -1,0 +1,8 @@
+{
+ "IRWB-128": {
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-qfw-sm-irwb-128",
+  "branch": "r7-qfw-sm/irwb-128",
+  "base": "c34050e",
+  "rev": "9e88e5e"
+ }
+}

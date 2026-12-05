@@ -1,5 +1,7 @@
 import type { Artifact, Diagnostic, EntityRef } from '../core/types.js';
-export interface VersionRef {
+/** The `{id, version}` identity of a versioned IR-layer component: adapters, adapter descriptors, and labs'
+ * rewrite rules and pattern predicates. */
+export interface IRVersionRef {
   readonly id: string;
   readonly version: string;
 }
@@ -61,7 +63,7 @@ export interface IRVisualization {
   readonly kind: string;
   readonly data: unknown;
 }
-export interface IRAdapter<T = unknown> extends VersionRef {
+export interface IRAdapter<T = unknown> extends IRVersionRef {
   readonly kind: string;
   readonly schemaVersion: string;
   readonly description: string;
@@ -79,7 +81,7 @@ export interface IRAdapter<T = unknown> extends VersionRef {
   deserialize?(text: string): T;
   visualize?(value: T, selection: readonly string[]): IRVisualization;
 }
-export interface AdapterDescriptor extends VersionRef {
+export interface AdapterDescriptor extends IRVersionRef {
   readonly kind: string;
   readonly schemaVersion: string;
   readonly description: string;
@@ -174,7 +176,8 @@ export interface EntityTrace {
   readonly steps: readonly TraceStep[];
   readonly current: readonly IRRef[];
 }
-export interface TransformationResult<T = unknown> {
+/** What applying an IR edit answers: the artifact, the change set, the entity correspondence, the diagnostics. */
+export interface EditResult<T = unknown> {
   readonly artifact: Artifact<T>;
   readonly changes: ChangeSet;
   readonly correspondence: EntityCorrespondence;
@@ -187,10 +190,7 @@ export interface EditAcceptance {
 }
 export interface EditOptions<T = unknown> {
   readonly label?: string;
-  readonly verify?: (
-    result: TransformationResult<T>,
-    before: Artifact<T>,
-  ) => EditAcceptance | Promise<EditAcceptance>;
+  readonly verify?: (result: EditResult<T>, before: Artifact<T>) => EditAcceptance | Promise<EditAcceptance>;
 }
 export interface RelationSpec {
   readonly id?: string;
@@ -223,8 +223,8 @@ export interface IREdit<T = unknown> {
     reason?: Reason,
   ): void;
   preview(): IRGraph;
-  prepare(): TransformationResult<T>;
-  commit(): Promise<TransformationResult<T>>;
+  prepare(): EditResult<T>;
+  commit(): Promise<EditResult<T>>;
   rollback(reason?: string): void;
 }
 export interface IRView<T = unknown> {

@@ -1,0 +1,22 @@
+✔ all is Kleene conjunction: fails absorbs, holds/proved is the unit, unknown otherwise (13.468113ms)
+✔ all takes the weakest strength of the parts that decided the verdict (0.196274ms)
+✔ all is associative, commutative and idempotent on verdict and strength (5.053144ms)
+✔ firstDecided runs checks of one claim in order and stops at the first that decides (0.467755ms)
+✔ byParts checks one claim per part and reports the decided share as counts (0.379245ms)
+✔ composeRelation follows the five-row table, and is undefined across observations (0.548034ms)
+✔ composeRelation is associative wherever it is defined (0.317531ms)
+✔ a Tix chain with the lowering owed has a certificate naming its origin, relation and an owed unknown (72.487129ms)
+✔ Typed's backend as one term gives the same artifact, pairs and evidence in both modes (200.160038ms)
+✔ framework declarations and public barrel size are reported (2.373134ms)
+ℹ framework declarations: 393
+ℹ public barrel names: 195
+✔ either joins evidence for one claim by verdict priority and strength (6.82066ms)
+✔ either can decrease in the firstDecided graded order (0.245292ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 351.274653

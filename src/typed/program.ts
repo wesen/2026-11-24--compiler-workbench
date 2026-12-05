@@ -8,11 +8,25 @@
  *
  * Methods that run passes, analyses or checks are async (the framework's analyses and contracts are).
  */
-import { AnalysisManager } from '../framework/contracts/analysis-manager.js';
-import type { Artifact } from '../framework/core/types.js';
-import type { EntityCorrespondence } from '../framework/ir/types.js';
-import { whyEntity, type WhyNode } from '../framework/ir/correspondence.js';
-import { applyTransformation } from '../framework/passes/transformation.js';
+import {
+  all,
+  AnalysisManager,
+  applyTransformation,
+  type Artifact,
+  createIRArtifact,
+  type Derivation,
+  type DifferentialEvidence,
+  type EntityCorrespondence,
+  type Evidence,
+  orThrow,
+  type Outcome,
+  run,
+  runDifferential,
+  step,
+  type TransformationResult,
+  whyEntity,
+  type WhyNode,
+} from '../framework/index.js';
 import { ANALYSES } from './analyses.js';
 import {
   agrees,
@@ -25,16 +39,14 @@ import {
   type ProgramInputs,
   type RunResult,
 } from './evaluate.js';
-import { storeOf } from './ir.js';
+import { BlocksIR, storeOf } from './ir.js';
 import { LiftError } from './lift.js';
 import { describeText, lineage, linesOf, listing } from './listing.js';
 import type { TypedBlocks } from './model.js';
 import { optimizationContract, PASSES, PIPELINES, type RevisionReport, type TypedPass } from './passes.js';
-import { ingestProject, projectSource, type ProjectSource } from './project.js';
+import { ingestProject, pipelineTerm, projectSource, type ProjectSource } from './project.js';
 import { USER_PASSES } from './builder.js';
 import type { Edit } from './tx.js';
-import { createIRArtifact } from '../framework/ir/adapters.js';
-import type { Derivation } from '../framework/ir/derivation.js';
 import { blocksAdapter } from './ir.js';
 import { ingest, type IngestOptions } from './lift.js';
 
@@ -82,6 +94,9 @@ export interface ApplyResult {
 
 const revNumber = (r: number | string) => (typeof r === 'string' ? +r.replace(/^r/, '') : r);
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** A refused application's outcome: `ineligible`, or a gate refusal (`rejected`, `undecided`) with no result. */
+type RefusedOutcome<S> = Exclude<Outcome<S>, { readonly result: unknown }>;
 
 export class Program {
   readonly manager = new AnalysisManager();
@@ -267,35 +282,57 @@ export class Program {
       )
     );
   }
+
   /** Apply one pass as one revision; checked against r0 unless `check: false`. Nothing changes on rejection. */
   async apply(
     x: string | TypedPass,
     opts: { params?: Record<string, unknown>; check?: boolean; count?: number; seed?: number } = {},
   ): Promise<ApplyResult> {
+    const r = await this.applyWithOutcome(x, opts);
+    if ('step' in r) return r.step;
+    throw r.outcome.error; // today's error, byte for byte
+  }
+  /**
+   * IRWB-092-B (1D): `apply` as a value. The step record is present exactly when today's `apply` returns it; a
+   * refused application carries its `Outcome` instead, and `outcome.error` is the error today's `apply` throws.
+   */
+  async applyWithOutcome(
+    x: string | TypedPass,
+    opts: { params?: Record<string, unknown>; check?: boolean; count?: number; seed?: number } = {},
+  ): Promise<
+    | { readonly step: ApplyResult; readonly outcome: Outcome<TypedBlocks> }
+    | { readonly outcome: RefusedOutcome<TypedBlocks> }
+  > {
     this.requireOk();
     const pass = this.resolvePass(x),
       t0 = now();
-    const contract =
-      opts.check === false
-        ? undefined
-        : optimizationContract({
-            inputs: this.inputs,
-            count: opts.count ?? 40,
-            seed: opts.seed ?? 7,
-            ...(this.options.entries ? { roots: this.options.entries } : {}),
-          });
-    const r = await applyTransformation(pass, this.head, {
+    const contract = this.meaningContract(opts);
+    // IRWB-119 (5B-3): the gate is added to the step's own obligations (`also`), as the chain's `run` takes a term
+    const o = await run(step(pass, { also: contract ? [contract] : [] }), this.head, {
       manager: this.manager,
       params: opts.params,
-      ensures: contract ? [contract] : [],
-      inputs: { origin: this.origin },
+      origin: this.origin,
     });
-    const ms = +(now() - t0).toFixed(2);
-    if (!r.changed) return { pass: pass.typed.name, rev: `r${this.rev}`, edits: 0, changed: false, ms };
+    if (!('result' in o)) return { outcome: o }; // ineligible, or refused by a gate: today's throw
+    return { step: this.recordStep(pass.typed.name, o.result, now() - t0), outcome: o };
+  }
+  private meaningContract(opts: { check?: boolean; count?: number; seed?: number }) {
+    return opts.check === false
+      ? undefined
+      : optimizationContract({
+          inputs: this.inputs,
+          count: opts.count ?? 40,
+          seed: opts.seed ?? 7,
+          ...(this.options.entries ? { roots: this.options.entries } : {}),
+        });
+  }
+  private recordStep(pass: string, r: TransformationResult<TypedBlocks>, elapsed: number): ApplyResult {
+    const ms = +elapsed.toFixed(2);
+    if (!r.changed) return { pass, rev: `r${this.rev}`, edits: 0, changed: false, ms };
     const report = r.report as RevisionReport;
     this.revisions.push({
       rev: this.rev + 1,
-      pass: pass.typed.name,
+      pass,
       artifact: r.artifact,
       edits: report.edits,
       correspondence: r.correspondence,
@@ -304,20 +341,15 @@ export class Program {
       fns: report.fns,
       assumptions: JSON.parse(JSON.stringify(this.assumptions)),
     });
-    const checks =
-      (r.contract as { execution?: { checks?: { phase: string; evidence?: any }[] } } | undefined)?.execution
-        ?.checks ?? [];
-    const evidence = checks.find(c => c.phase === 'ensures' && c.evidence?.method === 'sampled')?.evidence as
-      | { agree: number; total: number; inconclusive: number }
-      | undefined;
+    const counts = r.evidence.parts?.find(part => part.claim === 'typed.optimization')?.counts;
     return {
-      pass: pass.typed.name,
+      pass,
       rev: `r${this.rev}`,
       edits: report.edits.length,
       changed: true,
       kinds: report.kinds,
       ms,
-      ...(evidence ? { check: `${evidence.agree}/${evidence.total - evidence.inconclusive}` } : {}),
+      ...(counts ? { check: `${counts.holds}/${counts.holds + counts.fails}` } : {}),
     };
   }
   /** What would a pass change now? Runs it without the gate and publishes nothing. */
@@ -361,7 +393,13 @@ export class Program {
   }
   async pipeline(
     x: string | readonly string[] = 'O2',
-    opts: { count?: number; enabled?: Record<string, boolean> } = {},
+    opts: {
+      count?: number;
+      enabled?: Record<string, boolean>;
+      check?: boolean;
+      resolve?: (name: string) => TypedPass;
+      rejectionMessage?: (message: string) => string;
+    } = {},
   ) {
     this.requireOk();
     const names =
@@ -369,25 +407,38 @@ export class Program {
         ? (PIPELINES[x] ??
           fail('unknownPipeline', `no pipeline "${x}"`, `pipelines: ${Object.keys(PIPELINES).join(', ')}`))
         : x;
-    const steps = [];
-    for (const name of names) {
-      if (opts.enabled && opts.enabled[name] === false) {
-        steps.push({ pass: name, skipped: true });
-        continue;
-      }
-      try {
-        steps.push(await this.apply(name, { count: opts.count }));
-      } catch (e) {
-        if ((e as { code?: string }).code !== 'contractRejected') throw e;
-        steps.push({
-          pass: name,
-          rev: `r${this.rev}`,
-          edits: 0,
-          changed: false,
-          rejected: (e as Error).message.split('\n')[0],
-        });
-      }
-    }
+    const active = names.flatMap((name, index) =>
+      opts.enabled?.[name] === false
+        ? []
+        : [{ name, index, pass: opts.resolve ? opts.resolve(name) : this.resolvePass(name) }],
+    );
+    type Step =
+      | ApplyResult
+      | { pass: string; skipped: true }
+      | { pass: string; rev: string; changed: false; edits: number; rejected: string };
+    const steps: Step[] = names.map(pass => ({ pass, skipped: true }));
+    const term = pipelineTerm(active, { contract: this.meaningContract(opts), resolve: entry => entry.pass });
+    let next = 0;
+    orThrow(
+      await run(term, this.head, {
+        origin: this.origin,
+        manager: this.manager,
+        onStep: ({ outcome }, ms) => {
+          const { name, index, pass } = active[next++];
+          steps[index] =
+            'result' in outcome
+              ? this.recordStep(pass.typed.name, outcome.result, ms)
+              : {
+                  pass: name,
+                  rev: `r${this.rev}`,
+                  edits: 0,
+                  changed: false,
+                  rejected:
+                    opts.rejectionMessage?.(outcome.error.message) ?? outcome.error.message.split('\n')[0],
+                };
+        },
+      }),
+    );
     return {
       kind: 'pipelineRun',
       pipeline: typeof x === 'string' ? x : 'adhoc',
@@ -613,6 +664,10 @@ export class Program {
   /**
    * The head against r0 per function (Compiler Workbench's `p.check()`): agree / decided, traps on both sides,
    * step-limit hits, counterexamples. `against` may be a function that runs another engine on a case.
+   *
+   * IRWB-089-A: each function is one differential (`runDifferential`, the gate's rules: a step limit on either side
+   * is inconclusive, else `agrees`), and its row is read from the tally's `counts` and `status`; `bothTrap` and each
+   * counterexample's outcomes come from the runs the differential made. `evidence` is `all` over the tallies.
    */
   check(
     opts: {
@@ -625,55 +680,75 @@ export class Program {
     this.requireOk();
     const head = storeOf(this.head.value),
       base = storeOf(this.origin.value);
-    const all = this.options.entries ? this.fns().filter(f => this.options.entries!.includes(f)) : this.fns();
-    const rows = (opts.fn ? [this.fname(opts.fn)] : all).map(f => {
+    const entries = this.options.entries
+      ? this.fns().filter(f => this.options.entries!.includes(f))
+      : this.fns();
+    type C = ReturnType<typeof casesFrom>[number];
+    const tallies: DifferentialEvidence[] = [];
+    const rows = (opts.fn ? [this.fname(opts.fn)] : entries).map(f => {
       const cases = casesFrom(head, f, {
         count: opts.count ?? 100,
         seed: opts.seed ?? 7,
         inputs: this.inputs[f] ?? {},
       });
-      let agree = 0,
-        bothTrap = 0,
-        inconclusive = 0;
-      const counterexamples: unknown[] = [];
-      for (const c of cases) {
-        const expected = opts.against
-          ? evaluate(head, f, c.args, c.memory, { limit: 2e4 })
-          : evaluate(base, f, c.args, c.memory, { limit: 2e4 });
-        const got = opts.against ? opts.against(f, c) : evaluate(head, f, c.args, c.memory, { limit: 2e4 });
-        if (expected.limit || got.limit) {
-          inconclusive++;
-          continue;
-        }
-        if (agrees(expected, got)) {
-          agree++;
-          if (expected.trap) bothTrap++;
-        } else if (counterexamples.length < 5)
-          counterexamples.push({
-            n: c.n,
-            args: c.args,
-            expected: outcome(expected),
-            got: got.fault ? `fault: ${got.trap}` : outcome(got),
-          });
-      }
-      const decided = cases.length - inconclusive;
+      // the outcomes of each case's two runs, kept for the row's trap count and counterexamples
+      const runs = new Map<C, { expected?: RunResult; got?: RunResult }>();
+      const kept = (c: C) => runs.get(c) ?? (runs.set(c, {}), runs.get(c)!);
+      const tally = runDifferential<{ origin: typeof BlocksIR; candidate: typeof BlocksIR }, C, RunResult>(
+        {
+          id: `typed.check/${f}`,
+          version: '1',
+          description: `${f} of the head agrees with ${opts.against ? 'the other engine' : 'r0'}`,
+          inputs: { origin: BlocksIR, candidate: BlocksIR },
+          baseline: 'origin',
+          subject: 'candidate',
+          count: cases.length,
+          cases: () => cases,
+          run: (side, _value, c) =>
+            side === 'baseline'
+              ? (kept(c).expected = evaluate(opts.against ? head : base, f, c.args, c.memory, { limit: 2e4 }))
+              : (kept(c).got = opts.against
+                  ? opts.against(f, c)
+                  : evaluate(head, f, c.args, c.memory, { limit: 2e4 })),
+          inconclusive: r => r.limit,
+          compare: (expected, got) => agrees(expected, got),
+          describeCase: c => {
+            const { expected, got } = runs.get(c)!;
+            return {
+              n: c.n,
+              args: c.args,
+              expected: outcome(expected!),
+              got: got!.fault ? `fault: ${got!.trap}` : outcome(got!),
+            };
+          },
+          maxCounterexamples: 5,
+        },
+        { origin: this.origin, candidate: this.head },
+      );
+      tallies.push(tally);
+      const { holds, fails, unknown } = tally.counts!;
+      const bothTrap = [...runs.values()].filter(
+        ({ expected, got }) => expected?.trap && !expected.limit && !got?.limit && agrees(expected, got!),
+      ).length;
       return {
         fn: f,
         rev: `r${this.rev}`,
-        agree,
-        total: decided,
+        agree: holds,
+        total: holds + fails,
         bothTrap,
-        inconclusive,
-        status: decided === 0 ? 'inconclusive' : agree === decided ? 'agree' : 'disagree',
-        counterexamples,
+        inconclusive: unknown,
+        status: tally.status,
+        counterexamples: tally.counterexamples.map(x => x.case),
       };
     });
+    const evidence: Evidence = all('typed.check', ...tallies);
     return {
       kind: 'check',
       program: this.id,
       rev: `r${this.rev}`,
       status: rows.every(r => r.status !== 'disagree') ? 'agree' : 'disagree',
       fns: rows,
+      evidence,
     };
   }
   /** The framework invariant behind `check`: one evidence record for the whole program (E5). */

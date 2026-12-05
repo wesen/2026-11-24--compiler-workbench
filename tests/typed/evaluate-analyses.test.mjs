@@ -7,8 +7,7 @@ import { installVendor } from '../../tools/node-vendor.mjs';
 await installVendor();
 const { ingest } = await import('../../dist/typed/lift.js');
 const { blocksAdapter, storeOf } = await import('../../dist/typed/ir.js');
-const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+const { AnalysisManager, createIRArtifact } = await import('../../dist/framework/index.js');
 const E = await import('../../dist/typed/evaluate.js');
 const A = await import('../../dist/typed/analyses.js');
 const { projectSource, ingestProject } = await import('../../dist/typed/project.js');
@@ -46,7 +45,9 @@ test('P2.2: typed.meaning-kept is a framework differential invariant', async () 
   const { project, r0 } = load('blend');
   const m = new AnalysisManager();
   const check = E.meaningKept({ inputs: project.inputs });
-  assert.equal(check, E.meaningKept({ inputs: project.inputs }), 'one definition per parameter set');
+  // IRWB-112-B: the definition is built on every call; equal parameters give one version (and one descriptor,
+  // which the registry compares), so a second `checkInvariant` of it on this manager is not a redefinition.
+  assert.equal(check.version, E.meaningKept({ inputs: project.inputs }).version, 'equal parameters, one version');
   const ev = await m.checkInvariant(check, { origin: r0, candidate: r0 });
   assert.equal(ev.ok, true);
   assert.equal(ev.evidence.method, 'sampled');

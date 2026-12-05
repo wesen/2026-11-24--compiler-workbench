@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIRArtifact, defineAdapter, openIR, IRStore } from '../../dist/framework/ir/index.js';
+import { createIRArtifact, defineAdapter, IRStore, openIR } from '../../dist/framework/index.js';
 import {
   entity, op, capture, sameAs, pattern, relation, distinct, equalContent, where,
   describePattern, match, matchAll, explainMatch, searchPattern, PatternBudgetError, PatternPredicateRegistry,

@@ -1,0 +1,12 @@
+{
+ "IRWB-137": {
+  "task": "r7-7t",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "r7-7t-op",
+  "harness": "claude-code-subagent",
+  "branch": "r7-7t-op/irwb-137",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7t-op-irwb-137"
+ }
+}

@@ -11,7 +11,7 @@ import {
 } from '../../dist/framework/ir/derivation.js';
 import { makeCorrespondence } from '../../dist/framework/ir/correspondence.js';
 import { immutable, canonical } from '../../dist/framework/core/data.js';
-import { definePass, applyPass } from '../../dist/framework/passes/index.js';
+import { transformation, applyTransformation } from '../../dist/framework/passes/index.js';
 import { ExpressionIR, expressionAdapter } from '../../dist/labs/expressions.js';
 
 const from = immutable({ artifact: 'p', revision: 'r0' }),
@@ -169,14 +169,15 @@ test('an empty mapping and a mapping the revisions contradict are refused', () =
 
 // a pass whose only output is a derivation, over the expression lab's IR
 const derivationPass = derivation =>
-  definePass({
+  transformation({
     id: 'test.derivation',
     version: '1',
     description: 'a pass with a derivation',
     ir: ExpressionIR,
     adapter: expressionAdapter,
     writes: { entities: ['expression.*'], relations: ['operand', 'contains'] },
-    run({ before }) {
+    relation: 'exact',
+    prepare({ before }) {
       const nodes = structuredClone(before.value.nodes);
       delete nodes.squareCopy;
       for (const n of Object.values(nodes))
@@ -205,7 +206,7 @@ test("the runner computes the correspondence from a pass's derivation, and refus
   const manager = new contractsModule.AnalysisManager(),
     r0 = expression();
   // the merge as Tix's inline records it: the merged entity is gone, its consumer stays, the link is in the step
-  const merged = await applyPass(
+  const merged = await applyTransformation(
     derivationPass(
       makeDerivation('cse', [step({ decision: 'merge' }, ['squareCopy'], ['square'], 'merged')]),
     ),
@@ -224,7 +225,7 @@ test("the runner computes the correspondence from a pass's derivation, and refus
   assert.deepEqual(merged.derivation.steps[0].produces, ['square']);
   // a step naming an entity of neither revision is a bad result, not a wrong optimization
   await assert.rejects(
-    applyPass(
+    applyTransformation(
       derivationPass(
         makeDerivation('cse', [step({ decision: 'merge' }, ['squarCopy'], ['square'], 'merged')]),
       ),

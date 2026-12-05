@@ -1,0 +1,96 @@
+{"id":"chess-controlled","functions":29,"statements":936}
+{"seed":7,"cold":true,"a3Ms":47.4,"meaningMs":297.1,"cases":1160,"stats":{"baselineRuns":1160,"subjectRuns":1160,"replayed":0,"delegated":0}}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","a3Ms":12.5,"meaningMs":49.2,"a3Cpu":14.8,"meaningCpu":58.5,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1120,"delegated":0}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","a3Ms":12.2,"meaningMs":46.1,"a3Cpu":16.6,"meaningCpu":50.2,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1120,"delegated":0}}
+E1 chess-controlled/29 seed 7: 60.0 ms per edit (mean of 2)
+profile of the warm edits (198 ms sampled), top self time:
+      77.2 ms  39.1%  post node:inspector:115
+      32.5 ms  16.4%  ev dist/typed/evaluate.js:326
+      27.6 ms  14.0%  get dist/typed/model.js:103
+      26.2 ms  13.3%  call dist/typed/evaluate.js:305
+       2.8 ms   1.4%  validateBlocks dist/typed/ir.js:59
+       2.7 ms   1.4%  update :0
+       2.4 ms   1.2%  view dist/typed/model.js:144
+       2.2 ms   1.1%  list dist/typed/parts.js:94
+       1.8 ms   0.9%  partsOf dist/typed/parts.js:38
+       1.6 ms   0.8%  (anonymous) dist/typed/ir.js:133
+       1.4 ms   0.7%  build dist/framework/core/data.js:154
+       1.3 ms   0.7%  (garbage collector) :0
+       1.3 ms   0.7%  differentialSteps dist/framework/contracts/differential.js:261
+       1.3 ms   0.7%  checkTypes dist/typed/ir.js:117
+       1.1 ms   0.6%  typeOf dist/typed/ir.js:124
+       1.1 ms   0.5%  callGraph dist/typed/parts.js:169
+       0.8 ms   0.4%  visit dist/typed/ir.js:94
+       0.8 ms   0.4%  fn dist/typed/model.js:109
+{"id":"chess-controlled","functions":40,"statements":1183}
+{"seed":7,"cold":true,"a3Ms":61.3,"meaningMs":276.7,"cases":1600,"stats":{"baselineRuns":1600,"subjectRuns":1600,"replayed":0,"delegated":0}}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","a3Ms":12.8,"meaningMs":57.7,"a3Cpu":22.5,"meaningCpu":69.5,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1560,"delegated":0}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","a3Ms":11.3,"meaningMs":55.2,"a3Cpu":14,"meaningCpu":62.8,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1560,"delegated":0}}
+E1 chess-controlled/40 seed 7: 68.5 ms per edit (mean of 2)
+profile of the warm edits (250 ms sampled), top self time:
+     112.6 ms  45.0%  post node:inspector:115
+      40.5 ms  16.2%  ev dist/typed/evaluate.js:326
+      29.4 ms  11.8%  call dist/typed/evaluate.js:305
+      28.5 ms  11.4%  get dist/typed/model.js:103
+       3.8 ms   1.5%  view dist/typed/model.js:144
+       3.8 ms   1.5%  partsOf dist/typed/parts.js:38
+       3.6 ms   1.5%  update :0
+       3.3 ms   1.3%  (garbage collector) :0
+       2.3 ms   0.9%  list dist/typed/parts.js:94
+       2.0 ms   0.8%  validateOnce dist/framework/core/data.js:263
+       1.9 ms   0.8%  build dist/framework/core/data.js:154
+       1.4 ms   0.6%  validateBlocks dist/typed/ir.js:59
+       1.3 ms   0.5%  checkTypes dist/typed/ir.js:117
+       1.3 ms   0.5%  visit dist/typed/ir.js:94
+       1.3 ms   0.5%  fnOf dist/typed/ir.js:118
+       1.1 ms   0.4%  digraphOf dist/typed/analyses.js:81
+       1.0 ms   0.4%  callGraph dist/typed/parts.js:169
+       1.0 ms   0.4%  differentialSteps dist/framework/contracts/differential.js:261
+{"id":"chess-controlled","functions":50,"statements":1647}
+{"seed":7,"cold":true,"a3Ms":76.7,"meaningMs":481.5,"cases":2000,"stats":{"baselineRuns":2000,"subjectRuns":2000,"replayed":0,"delegated":0}}
+{"seed":7,"edit":1,"fn":"fn:chessPerft","a3Ms":15.4,"meaningMs":70.9,"a3Cpu":20,"meaningCpu":79.5,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1960,"delegated":0}}
+{"seed":7,"edit":2,"fn":"fn:chessPerft","a3Ms":18,"meaningMs":56,"a3Cpu":19.2,"meaningCpu":59.8,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":1960,"delegated":0}}
+E1 chess-controlled/50 seed 7: 80.1 ms per edit (mean of 2)
+profile of the warm edits (278 ms sampled), top self time:
+     117.4 ms  42.2%  post node:inspector:115
+      46.0 ms  16.5%  ev dist/typed/evaluate.js:326
+      31.8 ms  11.4%  get dist/typed/model.js:103
+      29.3 ms  10.5%  call dist/typed/evaluate.js:305
+       7.9 ms   2.8%  view dist/typed/model.js:144
+       5.3 ms   1.9%  parts dist/typed/analyses.js:161
+       4.8 ms   1.7%  update :0
+       3.5 ms   1.3%  validateBlocks dist/typed/ir.js:59
+       3.2 ms   1.2%  partsOf dist/typed/parts.js:38
+       2.6 ms   0.9%  checkTypes dist/typed/ir.js:117
+       2.6 ms   0.9%  (garbage collector) :0
+       1.8 ms   0.7%  list dist/typed/parts.js:94
+       1.6 ms   0.6%  typeOf dist/typed/ir.js:124
+       1.6 ms   0.6%  differentialSteps dist/framework/contracts/differential.js:261
+       1.4 ms   0.5%  visit dist/typed/ir.js:94
+       1.3 ms   0.5%  validateOnce dist/framework/core/data.js:263
+       1.3 ms   0.5%  evaluate dist/typed/evaluate.js:278
+       1.3 ms   0.5%  callGraph dist/typed/parts.js:169
+{"id":"candela","functions":332,"statements":12358}
+{"seed":7,"cold":true,"a3Ms":777.5,"meaningMs":15026.7,"cases":13280,"stats":{"baselineRuns":13280,"subjectRuns":13280,"replayed":0,"delegated":0}}
+{"seed":7,"edit":1,"fn":"fn:cdlRenderSpan","a3Ms":157,"meaningMs":253.2,"a3Cpu":165.9,"meaningCpu":304.2,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":13240,"delegated":0}}
+{"seed":7,"edit":2,"fn":"fn:cdlRenderSpan","a3Ms":191.8,"meaningMs":256.3,"a3Cpu":208.2,"meaningCpu":274.3,"stats":{"baselineRuns":0,"subjectRuns":40,"replayed":13240,"delegated":0}}
+E1 candela/332 seed 7: 429.2 ms per edit (mean of 2)
+profile of the warm edits (1496 ms sampled), top self time:
+     637.6 ms  42.6%  post node:inspector:115
+     159.7 ms  10.7%  get dist/typed/model.js:103
+     122.2 ms   8.2%  ev dist/typed/evaluate.js:326
+      93.5 ms   6.2%  view dist/typed/model.js:144
+      87.2 ms   5.8%  partsOf dist/typed/parts.js:38
+      49.0 ms   3.3%  typeOf dist/typed/ir.js:124
+      45.3 ms   3.0%  update :0
+      40.5 ms   2.7%  checkTypes dist/typed/ir.js:117
+      37.9 ms   2.5%  call dist/typed/evaluate.js:305
+      37.6 ms   2.5%  validateBlocks dist/typed/ir.js:59
+      24.4 ms   1.6%  callGraph dist/typed/parts.js:169
+      24.4 ms   1.6%  hasFrameArrays dist/typed/parts.js:204
+      23.1 ms   1.5%  (garbage collector) :0
+      13.3 ms   0.9%  validateOnce dist/framework/core/data.js:263
+      13.3 ms   0.9%  visit dist/typed/ir.js:94
+      10.7 ms   0.7%  differentialSteps dist/framework/contracts/differential.js:261
+       7.4 ms   0.5%  fnOf dist/typed/ir.js:118
+       6.1 ms   0.4%  (anonymous) dist/typed/ir.js:133

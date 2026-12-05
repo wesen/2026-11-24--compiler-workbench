@@ -224,7 +224,7 @@ export function validateGraph(adapter: IRAdapter<any>, input: IRGraph): IRGraph 
     roots: graph.roots,
   });
 }
-export function compareRelations(a: IRRelation, b: IRRelation): number {
+function compareRelations(a: IRRelation, b: IRRelation): number {
   return (
     compareText(a.from, b.from) ||
     compareText(a.kind, b.kind) ||

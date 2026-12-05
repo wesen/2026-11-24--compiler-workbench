@@ -11,11 +11,9 @@ All definitions have an explicit `id`, `version` and `description`. Definitions 
 | `defineIR<T>` | Identifies an artifact kind/schema version and validates its value. |
 | `defineType<T>` | Defines a scalar/JSON port type with a runtime validator. |
 | `defineProperty<T>` | Names a proposition about one IR artifact and identifies its checking analysis. |
-| `defineAnalysis<T,R>` | Defines a typed, versioned computation on an artifact, with parameters, effect declarations and optional checked transfer rule. |
+| `defineAnalysis<T,R>` | Defines a typed, versioned computation on an artifact, with parameters and optional checked transfer rule. |
 | `defineInvariant<P>` | Defines a relation over named typed ports, such as an input/output approximation bound. |
-| `defineObjective<T>` | Associates a finite numerical analysis with a min/max direction. |
-| `defineEffect<T>` | Names read or write access to an exact revisioned resource with a scalar value type. |
-| `defineTransformation<I,O>` | Declares named inputs/outputs, preconditions, postconditions, establishment, preservation, correspondence, effects and cache policy. |
+| `defineTransformation<I,O>` | Declares named inputs/outputs, preconditions, postconditions, establishment, preservation, correspondence and cache policy. |
 
 `createArtifact(ir,id,value)` validates, copies and freezes the payload and creates the same SHA-256 content/revision identities used by the existing compiler. `validateArtifact` verifies the kind, schema, value validator and both hashes. An artifact cannot pass a contract merely by claiming the expected kind or supplying an old revision next to changed data.
 
@@ -32,7 +30,7 @@ const MeshIR = C.defineIR<Mesh>({
 });
 const ManifoldCheck = C.defineAnalysis({
   id: 'mesh.manifold-check', version: '1', description: 'Closed topology',
-  input: MeshIR, output: C.Check,
+  input: MeshIR, output: C.CheckResultType,
   run: (_ctx, artifact) => ({
     ok: meshMetrics(artifact.value).watertight,
     reason: 'Every oriented edge must have its opposite partner'
@@ -58,19 +56,45 @@ A condition either checks a property on `{from:'inputs'|'outputs',port}` or bind
 
 The clauses have separate operational meanings:
 
-- `requires` runs before the kernel. Failed requirements prevent execution.
+- `requires` checks input properties or invariants, first. A failed requirement rejects the transformation.
 - `ensures` checks output properties or relational invariants before acceptance.
 - `establishes` checks and records a newly established output fact.
 - `preserves` checks that an input property holds and remains valid for an output. `mode:'check'` runs the target checker; `mode:'transfer'` requires a declared correspondence and an executable authorized transfer rule.
 - `correspondence` requires supplied records naming exact input/output artifact revisions and the declared relation.
-- `effects` governs access through the revisioned resource port.
-- `cache` is `pure`, `tracked` or `never`. Pure definitions declare no resource effects. Writes require `never`.
+- `cache` is `pure`, `tracked` or `never`; `never` forbids accepting a cached output.
 
 A preservation declaration is not accepted as its own evidence. Required transfer rules are versioned parts of the analysis definition; redefining their implementation requires a new definition version.
 
+## Separable analyses (IRWB-069)
+
+An analysis whose result on a subject is assembled from its results on independent parts of the subject (for a
+program: its functions) can say so:
+
+```ts
+const cfg = separable(defineAnalysis({ id, version, input, output, run }), {
+  partition,                       // { id, version, parts(subject) -> [{ name, fingerprint, content }] }
+  part: (content, params) => ...,  // the analysis of one part: a function of that part's content and the parameters
+  combine: results => ...,         // [[name, result], ...] in the partition's order -> the result on the subject
+});
+```
+
+The law `run(subject) = combine(parts(subject).map(p => [p.name, part(p.content)]))` is the definition's own to
+keep (test it). The manager answers such an analysis through the core runtime (`core/runtime.ts`, the manager's
+`queries`): one query per part, which reads the part's fingerprint as a tracked input, and one query that
+requires the part queries and combines them. A revision that changed one part recomputes one part query; when
+that query gives the value it gave before, the combining query is a cache hit too (early cutoff) and the record's
+value is the earlier object. The `analysis.computed` event carries `parts`: the partition, the runtime run, the
+number of parts, the names of the parts whose query ran, and whether the results were combined again. Records,
+keys, `hasAnalysis`, transfer and invalidation are per revision, as for any analysis; an invalidated record is
+recomputed from the part queries, which are functions of content and stay valid.
+
+Supported: a synchronous `part` (a promise is an error where it
+is returned). A part need not be disjoint from the others: a partition by call closure makes an edit to a callee
+change its callers' fingerprints (tests/framework/separable-analysis.test.mjs).
+
 ## Analysis manager API
 
-`new AnalysisManager(registry?, resourcePort?)` retains reusable analyses, facts, executions and evidence.
+`new AnalysisManager(registry?)` retains reusable analyses, facts, executions and evidence.
 
 | Method | Result / behavior |
 | --- | --- |
@@ -82,14 +106,13 @@ A preservation declaration is not accepted as its own evidence. Required transfe
 | `explainProperty(property,artifact)` | Explain availability, checker version, assurance, evidence and invalidation for this exact revision. |
 | `preserve(analysis,from,to,correspondence,params?)` | Transfer a valid existing result only after the registered transfer checker approves this exact correspondence. |
 | `invalidate(analysisOrProperty,artifact,reason?)` | Invalidate information and advance its epoch; dependent information becomes unavailable, including a checker still computing when invalidation occurs. |
-| `evaluateObjective(objective,artifact)` | Execute/reuse the numerical analysis and return its value, direction and exact analysis record. |
 | `declare(property,artifact,reason)` | Record an unverified declaration. It cannot satisfy a requirement. |
 | `recordProof(property,artifact,certificate)` | Invoke the property's explicitly registered external certificate verifier and record its accepted evidence. |
 | `snapshot()` | Return immutable manifests, histories, executions and events for inspection. |
 
-Analyses may depend on analyses, properties and versioned resources. These dependencies are retained as exact record IDs and resource revisions. A change to a dependency, definition version, artifact revision or invalidation epoch prevents stale reuse. Cycles across analyses and properties are diagnosed. Analysis/fact identities are deterministic for equivalent computations, so concurrent verification of the same immutable source does not create false conflicts.
+Analyses may depend on analyses and properties. These dependencies are retained as exact record IDs. A change to a dependency, definition version, artifact revision or invalidation epoch prevents stale reuse. Cycles across analyses and properties are diagnosed. Analysis/fact identities are deterministic for equivalent computations, so concurrent verification of the same immutable source does not create false conflicts.
 
-Inside an analysis, invariant or transformation, `ContractContext` provides:
+Inside an analysis or invariant, `ContractContext` provides:
 
 ```ts
 await ctx.analysis(TriangleCount, mesh);       // returns the typed value
@@ -98,12 +121,10 @@ await ctx.require(Manifold, mesh);             // throws when not established
 await ctx.checkInvariant(WithinBudget, inputs);
 ctx.properties(mesh);
 ctx.explainProperty(Manifold, mesh);
-ctx.readResource(ReadProfile);
-ctx.writeResource(WriteExport, value);
 ctx.record('measured deviation', evidence);
 ```
 
-All asynchronous context requests must be awaited. Pending requests are observed, drained and rejected at lifecycle boundaries; they cannot silently finish after output acceptance. Contexts close after their owner returns. Rolling back a transaction immediately closes every descendant context, so pending work cannot publish late analysis or fact records. Every asynchronous query captures artifact revisions, parameters, certificates and correspondences before awaiting caller code. Fact-set/explanation introspection can observe absent information, so its computations and dependants conservatively disable caching rather than pretending an incomplete dependency list captures absence.
+All asynchronous context requests must be awaited. Pending requests are observed, drained and rejected at lifecycle boundaries; they cannot silently finish after output acceptance. Contexts close after their owner returns, so pending work cannot publish late analysis or fact records. Every asynchronous query captures artifact revisions, parameters, certificates and correspondences before awaiting caller code. Fact-set/explanation introspection can observe absent information, so its computations and dependants conservatively disable caching rather than pretending an incomplete dependency list captures absence.
 
 ## Evidence and transfer
 
@@ -118,45 +139,15 @@ The last category is an explicit trust boundary. This framework does not contain
 
 A correspondence contains `id`, exact `from` and `to` artifact references, `relation`, optional entity groups and application evidence. An IR definition may provide `entities(value)` to enumerate its entity IDs; when it does, correspondence checking compares the corresponding `sourceEntities` or `targetEntities` list against that artifact's IDs. `semanticCorrespondence` carries these lists from a generic IR correspondence. Transfer checks validate exact revisions and their semantic justification. Same-artifact preservation reuses the existing analysis without introducing a self-dependency. Source invalidation also invalidates transferred results.
 
-## Transaction and compiler integration
+## Verifying a transformation
 
-A transformation can be evaluated directly through `manager.execute(definition,inputs)`. Its optional `run(ctx,inputs)` returns `{outputs,correspondence?}`. The manager validates inputs, executes requirements, computes or reuses the body, checks every guarantee, and then accepts the result.
+`verifyTransformation(before,after,contract,correspondences?,options?)` checks an already computed transformation: the preconditions on `before`, then the outputs' ports, the declared correspondences, the preservations and the postconditions. It commits by default; `deferCommit:true` returns a `PreparedTransformation` for a host acceptance gate (the runner's publication holds it, check/application.ts). `verifyTransformationSync` and `verifyTransformationSteps` are the same check under the synchronous driver and as steps.
 
-For an existing compiler, use the explicit transaction lifecycle:
+Outputs and correspondences are snapshotted before waiting. Output analyses and facts remain provisional until synchronous `commit()`. `rollback(reason)` discards them; `fail(error)` additionally retains the original error classification. A closed accepted execution cannot be rewritten as failed. `options.cached` says the outputs are a reused artifact: the checks still run, and a contract with `cache:'never'` rejects it.
 
-```ts
-const tx = await manager.beginTransformation(contract, namedInputs, {
-  runId, invocationId
-});
-// Existing compiler kernel executes; tx.context is its semantic resource/query port.
-const prepared = await tx.verify(namedOutputs, correspondences, {cached});
-// After every compiler acceptance gate has succeeded:
-prepared.commit();
-```
+Failed provisional analysis/fact records remain in history with invalidation explaining that they were discarded. They are not exposed as current facts and cannot authorize reuse. The execution still contains the rejected checks, exact revisions and error, so failure is inspectable rather than disappearing.
 
-`verifyTransformation(before,after,contract,correspondences?,options?)` is a convenience for an already computed lowering. It commits by default; `deferCommit:true` returns a prepared transaction for a host acceptance gate.
-
-`verify` seals the body context immediately, snapshots outputs/correspondences before waiting, and allows only one verification in flight. Output analysis/facts and resource writes remain provisional until synchronous `commit()`. `rollback(reason)` discards them; `fail(error)` additionally retains the original error classification. A closed accepted execution cannot be rewritten as failed. `tx.settle()` drains started semantic work before an asynchronous host failure hook finalizes the error.
-
-Failed provisional analysis/fact records remain in history with invalidation explaining that they were discarded. They are not exposed as current facts and cannot authorize reuse. The execution still contains the rejected checks, exact revisions, effects and error, so failure is inspectable rather than disappearing.
-
-### Computational reuse versus guarantee checks
-
-A cached artifact is still checked under the current contract. The body has its own tracked dependency frame; pre/post checks do not masquerade as computational dependencies.
-
-`execution.bodyDependencies` and `bodyCacheable` describe what the previous kernel used. Before an external compiler reuses that kernel's artifact, it calls `manager.canReuseDependencies(previous.bodyDependencies)`. If reuse is allowed, `tx.importBodyDependencies(...)` validates and imports those dependencies, resource compare-and-swap stamps, permissions and evidence links. Then current guarantees run normally. Importing the complete old manifest on every warm run prevents a second cache hit from dropping body-only dependencies.
-
-The v5 compiler adapter uses its generic pass policy hooks for this sequence. New artifacts are checked before the artifact store and computational cache accept them; cache hits are gated too. A rejected current guarantee cannot expose an old cached artifact as an accepted result of the new run.
-
-## Revisioned effects
-
-`ResourcePort` exposes synchronous snapshot reads and an atomic synchronous commit of staged JSON writes against expected original revisions. `MemoryResources` is the included reference adapter. The port contract requires all-or-nothing commit: it validates all names/values and expected revisions before applying any write. Async external systems can be adapted by preparing a stable snapshot and using an appropriately transactional host commit boundary; they must not claim atomicity they cannot provide. Native async adapter methods and thenable commit results are rejected; rejected asynchronous adapter work is observed but cannot be undone by the manager. The host adapter remains responsible for its atomicity guarantee.
-
-Resource access is checked transitively. An analysis's declared read does not grant its caller permission; the enclosing transformation must declare the effect too. Cached analysis reuse checks the same permissions and dependency revisions. Missing-resource reads record a `missing` revision before throwing, so a caught fallback is invalidated if the resource later appears.
-
-Writes are staged and visible to subsequent reads in the same transaction. Preconditions can read the original resource state, while postconditions see staged revisions. Commit checks the physical original revisions for conflicts and validates post-write dependencies against the proposed final view before installing writes and facts. A rejected postcondition publishes neither the proposed resource state nor its facts.
-
-These rules enforce use of the explicit effect port. They do not sandbox arbitrary JavaScript: an application implementation that directly changes global variables, files or network state outside the port violates the host contract and cannot be made pure by declaration. `cache:'pure'` is not a security boundary. The same qualification applies to caller-supplied validators and transfer/certificate verifiers; their versions and behavior remain an application responsibility.
+IRWB-095 removed the v6 transaction (`beginTransformation`, a body context between the pre- and postconditions, `execute`), resource effects and objectives from this layer. The resource effects of a transformation body and objectives live in `src/labs/effects.ts` and `src/labs/objectives.ts`.
 
 ## Scope
 

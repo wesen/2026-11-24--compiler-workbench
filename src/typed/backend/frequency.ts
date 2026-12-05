@@ -9,8 +9,11 @@
  *   freq(b)        [b = entry] + Σ_p freq(p) · prob(p -> b), solved by sweeps in reverse postorder
  *   cost(code)     Σ over finished instructions of the frequency of the IR block they belong to
  *
- * Cycles are strongly connected components, not natural loops, because a rotated loop can be irreducible.
+ * Cycles are strongly connected components, not natural loops, because a rotated loop can be irreducible. The
+ * components are the library's (`stdlib/graph/scc.ts`), as is the reverse postorder the sweeps run in.
  */
+import { depthFirst } from '../../stdlib/graph/orders.js';
+import { stronglyConnected } from '../../stdlib/graph/scc.js';
 import type { BlockRec, StmtRec, Store, WorkFn } from '../model.js';
 import type { MInsn } from './encode.js';
 
@@ -50,56 +53,10 @@ export function targetsOf(st: Store, b: BlockRec): string[] {
   }
 }
 
-/** Strongly connected components (Tarjan, iterative); returns each block's component and which ones are cycles. */
-function components(blocks: readonly string[], succ: (b: string) => readonly string[]) {
-  const index = new Map<string, number>(),
-    low = new Map<string, number>(),
-    comp = new Map<string, number>(),
-    onStack = new Set<string>(),
-    stack: string[] = [];
-  const cyclic: boolean[] = [];
-  let n = 0;
-  for (const root of blocks) {
-    if (index.has(root)) continue;
-    const work: { b: string; i: number }[] = [{ b: root, i: 0 }];
-    index.set(root, n);
-    low.set(root, n++);
-    stack.push(root);
-    onStack.add(root);
-    while (work.length) {
-      const top = work[work.length - 1];
-      const ss = succ(top.b);
-      if (top.i < ss.length) {
-        const s = ss[top.i++];
-        if (!index.has(s)) {
-          index.set(s, n);
-          low.set(s, n++);
-          stack.push(s);
-          onStack.add(s);
-          work.push({ b: s, i: 0 });
-        } else if (onStack.has(s)) low.set(top.b, Math.min(low.get(top.b)!, index.get(s)!));
-        continue;
-      }
-      work.pop();
-      if (work.length) {
-        const parent = work[work.length - 1].b;
-        low.set(parent, Math.min(low.get(parent)!, low.get(top.b)!));
-      }
-      if (low.get(top.b) === index.get(top.b)) {
-        const id = cyclic.length,
-          members: string[] = [];
-        for (;;) {
-          const x = stack.pop()!;
-          onStack.delete(x);
-          comp.set(x, id);
-          members.push(x);
-          if (x === top.b) break;
-        }
-        cyclic.push(members.length > 1 || succ(top.b).includes(top.b));
-      }
-    }
-  }
-  return { comp, cyclic };
+/** The block graph of one function: every block a node, successors filtered to blocks of the function, from the
+ * entry block. The strongly connected components (the library's) come from the same graph. */
+function blockDigraph(ids: readonly string[], succ: (b: string) => readonly string[]) {
+  return { nodes: ids, entry: ids[0], succ };
 }
 
 export function blockFrequencies(st: Store, f: WorkFn): Frequencies {
@@ -107,7 +64,8 @@ export function blockFrequencies(st: Store, f: WorkFn): Frequencies {
   const known = new Set(ids);
   const succ = new Map(f.blocks.map(b => [b.id, targetsOf(st, b).filter(s => known.has(s))]));
   const trapping = new Set(f.blocks.filter(b => lastOf(st, b)?.op === 'trap').map(b => b.id));
-  const { comp, cyclic } = components(ids, b => succ.get(b) ?? []);
+  const graph = blockDigraph(ids, b => succ.get(b) ?? []);
+  const { component: comp, cyclic } = stronglyConnected(graph);
   const inCycle = (b: string) => cyclic[comp.get(b)!];
   const edges: Edge[] = [];
   for (const b of ids) {
@@ -128,28 +86,7 @@ export function blockFrequencies(st: Store, f: WorkFn): Frequencies {
     edges.push({ from: b, to: T, prob: pT }, { from: b, to: E, prob: 1 - pT });
   }
   // reverse postorder from the entry, then the unreachable blocks (which keep 0)
-  const seen = new Set<string>(),
-    post: string[] = [];
-  const dfs = (root: string) => {
-    const work: { b: string; i: number }[] = [{ b: root, i: 0 }];
-    seen.add(root);
-    while (work.length) {
-      const top = work[work.length - 1],
-        ss = succ.get(top.b)!;
-      if (top.i < ss.length) {
-        const s = ss[top.i++];
-        if (!seen.has(s)) {
-          seen.add(s);
-          work.push({ b: s, i: 0 });
-        }
-      } else {
-        post.push(top.b);
-        work.pop();
-      }
-    }
-  };
-  if (ids.length) dfs(ids[0]);
-  const rpo = post.reverse();
+  const rpo = ids.length ? depthFirst(graph).rpo : [];
   const into = new Map<string, Edge[]>(ids.map(b => [b, []]));
   for (const e of edges) into.get(e.to)!.push(e);
   const freq = new Map<string, number>(ids.map(b => [b, 0]));

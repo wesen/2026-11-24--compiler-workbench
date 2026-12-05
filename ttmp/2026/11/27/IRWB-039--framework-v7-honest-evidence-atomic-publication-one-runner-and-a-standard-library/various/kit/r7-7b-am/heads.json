@@ -1,0 +1,8 @@
+{
+ "IRWB-131-B": {
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7b-am-irwb-131-b",
+  "branch": "r7-7b-am/irwb-131-b",
+  "base": "c8bcaaf",
+  "rev": "d3fd994"
+ }
+}

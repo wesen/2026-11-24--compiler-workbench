@@ -1,6 +1,11 @@
-import { assert } from '../framework/core/types.js';
-import { canonical } from '../framework/core/data.js';
-import type { IREntity, IRGraph, IRRelation, RelationCategory } from '../framework/ir/types.js';
+import {
+  assert,
+  canonical,
+  type IREntity,
+  type IRGraph,
+  type IRRelation,
+  type RelationCategory,
+} from '../framework/index.js';
 export function object(value: unknown, label: string): asserts value is Record<string, unknown> {
   assert(value !== null && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`);
 }

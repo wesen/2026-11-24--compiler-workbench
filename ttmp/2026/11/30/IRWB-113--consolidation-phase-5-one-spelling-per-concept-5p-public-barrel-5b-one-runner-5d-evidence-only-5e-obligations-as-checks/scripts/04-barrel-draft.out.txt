@@ -1,0 +1,46 @@
+{
+  "barrelNames": 186,
+  "values": 108,
+  "typesOnly": 78,
+  "modules": 37,
+  "collisions": [
+    "Check: check/evidence / contracts/definitions",
+    "diff: ir/diff / strategy/editing"
+  ],
+  "draft": "ttmp/2026/11/30/IRWB-113--consolidation-phase-5-one-spelling-per-concept-5p-public-barrel-5b-one-runner-5d-evidence-only-5e-obligations-as-checks/various/06-barrel-draft.ts",
+  "draftLinesFormatted": 164,
+  "importLinesToday": 466,
+  "importLinesWithBarrel": 503,
+  "perArea": {
+    "site-src": {
+      "files": 1,
+      "before": 1,
+      "after": 1
+    },
+    "src/conformance": {
+      "files": 2,
+      "before": 5,
+      "after": 2
+    },
+    "src/labs": {
+      "files": 16,
+      "before": 172,
+      "after": 189
+    },
+    "src/tensor": {
+      "files": 9,
+      "before": 89,
+      "after": 96
+    },
+    "src/typed": {
+      "files": 34,
+      "before": 186,
+      "after": 203
+    },
+    "src/workbench": {
+      "files": 4,
+      "before": 13,
+      "after": 12
+    }
+  }
+}

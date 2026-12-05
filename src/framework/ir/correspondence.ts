@@ -8,6 +8,8 @@ import type {
   RevisionRef,
   TraceStep,
 } from './types.js';
+import type { Artifact } from '../core/types.js';
+import { diffGraphs } from './diff.js';
 import { compareText, IRError, IRBudgetError, limit, refKey, requireText, sameRevision } from './common.js';
 /** Coverage demanded of a correspondence's mapped entities. */
 export type Coverage = 'partial' | 'nonempty' | 'source' | 'target' | 'both';
@@ -32,6 +34,112 @@ export function checkCoverage(
     return 'source';
   if ((coverage === 'target' || coverage === 'both') && targetEntities.some(id => !target.has(id)))
     return 'target';
+  return undefined;
+}
+
+/**
+ * IRWB-116-A: a correspondence record as a contract states it (the v6 `Correspondence` is one), and the part of an IR
+ * type its validation reads. Structural, so that `ir/` needs nothing from `contracts/`.
+ */
+interface CorrespondenceRecord {
+  readonly id: string;
+  readonly relation: string;
+  readonly from: RevisionRef;
+  readonly to: RevisionRef;
+  readonly sourceEntities?: readonly string[];
+  readonly targetEntities?: readonly string[];
+  readonly entities?: readonly { readonly from: readonly string[]; readonly to: readonly string[] }[];
+}
+interface EntityType {
+  readonly id: string;
+  readonly version: string;
+  entities?(value: any): readonly string[];
+}
+
+/**
+ * IRWB-116-A: why a correspondence record does not meet a requirement between two artifacts, or `undefined` when it
+ * does: it names the exact revisions, its entity lists equal the IR types' entities, every entry names known
+ * entities, it meets `coverage`, and (one IR type) it neither deletes nor inserts a surviving entity. Moved from the
+ * analysis manager, which throws the reason as a `ContractError`; a coverage check answers it as evidence. A record
+ * that is not canonical data, or an IR type that cannot list its entities, is a fault and throws.
+ */
+export function correspondenceFailure(
+  c: CorrespondenceRecord,
+  from: Artifact,
+  to: Artifact,
+  types: { readonly source: EntityType; readonly target: EntityType },
+  coverage?: Coverage,
+): string | undefined {
+  const sameRef = (a: RevisionRef, b: Artifact) => a.artifact === b.id && a.revision === b.revision;
+  const { source: sourceType, target: targetType } = types;
+  canonical(c);
+  if (!c.id || !c.relation || !sameRef(c.from, from) || !sameRef(c.to, to))
+    return 'Correspondence must identify exact input/output artifact revisions';
+  if (
+    c.entities?.some(
+      e =>
+        !Array.isArray(e.from) ||
+        !Array.isArray(e.to) ||
+        e.from.some(x => typeof x !== 'string') ||
+        e.to.some(x => typeof x !== 'string'),
+    )
+  )
+    return 'Correspondence entities must be string lists';
+  for (const [label, type, artifact, declared] of [
+    ['source', sourceType, from, c.sourceEntities],
+    ['target', targetType, to, c.targetEntities],
+  ] as const) {
+    if (!type.entities) continue;
+    const actual = new Set(type.entities(artifact.value));
+    const listed = new Set(declared ?? []);
+    const mismatch = [...actual]
+      .filter(id => !listed.has(id))
+      .concat([...listed].filter(id => !actual.has(id)));
+    if (mismatch.length) return `Correspondence ${label} entity mismatch: ${mismatch.join(', ')}`;
+    for (const entry of c.entities ?? [])
+      for (const id of label === 'source' ? entry.from : entry.to)
+        if (!actual.has(id)) return `Unknown ${label} entity ${id}`;
+  }
+  if (coverage !== undefined) {
+    const failure = checkCoverage(
+      {
+        sourceEntities: c.sourceEntities ?? [],
+        targetEntities: c.targetEntities ?? [],
+        entries: c.entities ?? [],
+      },
+      coverage,
+    );
+    if (failure === 'empty') return 'Correspondence mapping is empty';
+    if (failure === 'source') return 'Correspondence does not cover every source entity';
+    if (failure === 'target') return 'Correspondence does not cover every target entity';
+  }
+  if (
+    sourceType.id === targetType.id &&
+    sourceType.version === targetType.version &&
+    sourceType.entities &&
+    targetType.entities
+  ) {
+    // The entity universe is a projection sufficient to detect survival, insertion and removal.
+    const graph = (ids: readonly string[]) => ({
+      entities: ids.map(id => ({ id, kind: 'entity', attributes: {} })),
+      relations: [],
+      roots: [],
+    });
+    const changes = diffGraphs(
+      graph(sourceType.entities(from.value)),
+      graph(targetType.entities(to.value)),
+      c.from,
+      c.to,
+    );
+    const removed = new Set(changes.entities.filter(e => e.kind === 'removed').map(e => e.entity));
+    const inserted = new Set(changes.entities.filter(e => e.kind === 'inserted').map(e => e.entity));
+    for (const entry of c.entities ?? []) {
+      if (!entry.to.length && entry.from.some(id => !removed.has(id)))
+        return 'Correspondence deletes a surviving entity';
+      if (!entry.from.length && entry.to.some(id => !inserted.has(id)))
+        return 'Correspondence inserts a surviving entity';
+    }
+  }
   return undefined;
 }
 function revision(value: RevisionRef): void {
@@ -309,6 +417,34 @@ export function traceEntity(
     steps,
     current,
   });
+}
+
+/** The entities of the revision `chain` starts from that an entity of the revision it ends at traces back to. */
+export function traceBack(chain: readonly EntityCorrespondence[], entity: string): string[] {
+  if (!chain.length) return [entity];
+  const last = chain[chain.length - 1];
+  const trace = traceEntity({ ...last.to, entity }, [...chain].reverse().map(invertCorrespondence));
+  return trace.current.map(r => r.entity);
+}
+
+/**
+ * The pairs of a correspondence as `from -> to` lines, with `from ->` for a removed entity and `-> to` for an
+ * inserted one: what two correspondences share when they relate the same entities, whatever their relation names.
+ */
+export function correspondencePairs(c: EntityCorrespondence): Set<string> {
+  const out = new Set<string>(),
+    mappedFrom = new Set<string>(),
+    mappedTo = new Set<string>();
+  for (const e of c.entries)
+    for (const from of e.from)
+      for (const to of e.to) {
+        out.add(`${from} -> ${to}`);
+        mappedFrom.add(from);
+        mappedTo.add(to);
+      }
+  for (const id of c.sourceEntities) if (!mappedFrom.has(id)) out.add(`${id} ->`);
+  for (const id of c.targetEntities) if (!mappedTo.has(id)) out.add(`-> ${id}`);
+  return out;
 }
 
 /** IRWB-001 E2: one step of an explanation: the entry that produced `entity` in revision `at`. */

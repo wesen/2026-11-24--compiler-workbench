@@ -1,0 +1,24 @@
+seed 11, 3 mutants per kind and function, 400 cases, judged by the emulator
+| kind | mutants | both reject | validator only | both accept | runs only (unsound) |
+|---|---|---|---|---|---|
+| reassign | 404 | 82 | 38 | 284 | 0 |
+| drop-glue | 153 | 112 | 37 | 4 | 0 |
+| operand | 405 | 323 | 74 | 8 | 0 |
+  across-calls/w reassign v0: a0 -> t1: both-accept
+  across-calls/w reassign v0: a0 -> a3: both-accept
+  across-calls/w operand item 3 mul: rs1 a0 -> s2: both-reject :: w: `mul t0, s2, t0` needs v0 in s2; followed back to the entry, that is a0 in s2, which on some path nothing puts there
+  across-calls/w operand item 4 addi: rs1 t0 -> s3: both-reject :: w: `mul t0, a0, t0` puts v2 in t0, but it is read from s3 (needed by `addi a0, s3, -3`)
+  across-calls/keep reassign v6: s7 -> t4: validator-only :: keep: `call w` the call may destroy t4, which still holds v6 (needed by `mul t0, t4, t0`)
+  across-calls/keep drop-glue item 39 (restore ra) dropped: both-reject :: keep: `call w` the call may destroy ra, which still holds ra (needed by `ret `)
+  across-calls/keep drop-glue item 4 (save s2) dropped: both-reject :: keep: `ret ` needs s2 in s2; followed back to the entry, that is s2 in the slot at 20(sp), which on some path nothing puts there
+  blend/blend reassign v6: t2 -> a3: both-reject :: blend: `addi a3, a3, 1` writes a3, which still holds v3 (needed by `mul t4, a2, a3`)
+  bounds-lab/total reassign v1: t0 -> t1: both-reject :: total: `add t1, t1, t2` writes t1, which still holds v2 (needed by `addi t1, t1, 1`)
+  call-chain/g reassign v1: s2 -> t3: validator-only :: g: `call h` the call may destroy t3, which still holds v1 (needed by `add t0, t3, t0`)
+  chess-search/chessSearch operand item 17 addi: rs1 a0 -> a3: both-accept
+  chess-search/chessSearch operand item 17 addi: rs1 a0 -> s1: both-accept
+  chess-search/chessSide operand item 11 lhu: rs1 t0 -> s1: validator-only :: chessSide: `add t0, a0, t0` puts v3 in t0, but it is read from s1 (needed by `lhu a0, s1, 4`)
+  chess-search/chessSide operand item 10 add: rs1 a0 -> a2: validator-only :: chessSide: `add t0, a2, t0` needs v0 in a2; followed back to the entry, that is a0 in a2, which on some path nothing puts there
+  chess-search/chessInCheck drop-glue item 2 (save ra) dropped: validator-only :: chessInCheck: `ret ` needs ra in ra; followed back to the entry, that is ra in the slot at 12(sp), which on some path nothing puts there
+  chess-search/chessInCheck drop-glue item 2 (save ra) dropped: validator-only :: chessInCheck: `ret ` needs ra in ra; followed back to the entry, that is ra in the slot at 12(sp), which on some path nothing puts there
+  sha-chacha/sha256Block drop-glue item 516 (reload) dropped: both-accept
+  sha-chacha/sha256Block drop-glue item 528 (reload) dropped: both-accept

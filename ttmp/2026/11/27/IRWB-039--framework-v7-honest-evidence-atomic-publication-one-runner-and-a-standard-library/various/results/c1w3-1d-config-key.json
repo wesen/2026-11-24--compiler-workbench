@@ -1,0 +1,19 @@
+{
+ "IRWB-092-A": {
+  "task": "c1w3-1d",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "c1w3-1d-tl",
+  "harness": "codex"
+ },
+ "IRWB-092-B": {
+  "task": "c1w3-1d",
+  "config": "g-h",
+  "model": "lunaroute/glm-5.3",
+  "effort": "high",
+  "round": "c1w3-1d-g-h",
+  "harness": "pi",
+  "tools": "read,bash,edit,write"
+ }
+}

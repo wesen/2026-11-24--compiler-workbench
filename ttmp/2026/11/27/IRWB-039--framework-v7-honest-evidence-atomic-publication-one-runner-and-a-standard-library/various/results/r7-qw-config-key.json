@@ -1,0 +1,10 @@
+{
+ "IRWB-139": {
+  "task": "r7-qw",
+  "config": "am",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "round": "r7-qw-am",
+  "harness": "codex"
+ }
+}

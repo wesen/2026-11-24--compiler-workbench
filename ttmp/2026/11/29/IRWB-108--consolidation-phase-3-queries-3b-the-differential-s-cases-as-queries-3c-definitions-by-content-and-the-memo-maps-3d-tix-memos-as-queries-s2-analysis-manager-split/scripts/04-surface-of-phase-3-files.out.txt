@@ -1,0 +1,186 @@
+exported names in src/framework: 377
+lines: framework 12389 + typed 24396 + tensor 5324 = 42109
+
+core/runtime.ts: 4 names, 1270 lines
+  CompileError                 files outside the framework: src 0, tools 0, tests 0
+  ref                          files outside the framework: src 19, tools 4, tests 14
+  QueryRuntime                 files outside the framework: src 2, tools 0, tests 6
+  CompilationRun               files outside the framework: src 1, tools 0, tests 1
+
+core/types.ts: 19 names, 183 lines
+  Json                         files outside the framework: src 2, tools 0, tests 0
+  Task                         files outside the framework: src 2, tools 0, tests 0
+  Artifact                     files outside the framework: src 32, tools 0, tests 0
+  EntityRef                    files outside the framework: src 0, tools 0, tests 0
+  IREdge                       files outside the framework: src 0, tools 0, tests 0
+  IRKind                       files outside the framework: src 0, tools 0, tests 0
+  Diagnostic                   files outside the framework: src 0, tools 0, tests 0
+  Decision                     files outside the framework: src 0, tools 0, tests 0
+  DerivationEdge               files outside the framework: src 0, tools 0, tests 0
+  Metric                       files outside the framework: src 0, tools 0, tests 0
+  Checkpoint                   files outside the framework: src 1, tools 0, tests 0
+  PassContext                  files outside the framework: src 1, tools 0, tests 0
+  QueryDefinition              files outside the framework: src 0, tools 0, tests 0
+  PassInvocationIdentity       files outside the framework: src 0, tools 0, tests 0
+  PassPolicyContext            files outside the framework: src 0, tools 0, tests 0
+  PassPolicy                   files outside the framework: src 0, tools 0, tests 0
+  Registry                     files outside the framework: src 0, tools 0, tests 1
+  task                         files outside the framework: src 4, tools 0, tests 6
+  assert                       files outside the framework: src 10, tools 0, tests 132
+
+core/records.ts: 8 names, 104 lines
+  InvocationDependency         files outside the framework: src 0, tools 0, tests 0
+  CacheChange                  files outside the framework: src 0, tools 0, tests 0
+  CacheExplanation             files outside the framework: src 0, tools 0, tests 0
+  InvocationRecord             files outside the framework: src 0, tools 0, tests 0
+  RunRecord                    files outside the framework: src 0, tools 0, tests 0
+  PassDescriptor               files outside the framework: src 0, tools 0, tests 0
+  DerivationRecord             files outside the framework: src 0, tools 0, tests 0
+  DatabaseSnapshot             files outside the framework: src 1, tools 0, tests 0
+
+core/query.ts: 1 names, 220 lines
+  Queries                      files outside the framework: src 0, tools 0, tests 0
+
+core/data.ts: 10 names, 278 lines
+  canonical                    files outside the framework: src 22, tools 0, tests 18
+  deepFreeze                   files outside the framework: src 3, tools 0, tests 0
+  immutable                    files outside the framework: src 12, tools 0, tests 10
+  sha256                       files outside the framework: src 3, tools 5, tests 5
+  fingerprint                  files outside the framework: src 6, tools 0, tests 9
+  revisionOf                   files outside the framework: src 1, tools 0, tests 1
+  validateOnce                 files outside the framework: src 0, tools 0, tests 1
+  isCanonical                  files outside the framework: src 3, tools 0, tests 0
+  sameCanonical                files outside the framework: src 0, tools 0, tests 0
+  sha256Parts                  files outside the framework: src 1, tools 0, tests 1
+
+contracts/analysis-manager.ts: 8 names, 1722 lines
+  ContractError                files outside the framework: src 3, tools 0, tests 3
+  SubjectPart                  files outside the framework: src 1, tools 0, tests 0
+  Partition                    files outside the framework: src 1, tools 0, tests 0
+  Separation                   files outside the framework: src 0, tools 0, tests 0
+  SeparableAnalysis            files outside the framework: src 0, tools 0, tests 0
+  separable                    files outside the framework: src 1, tools 0, tests 4
+  PartsReport                  files outside the framework: src 0, tools 0, tests 0
+  AnalysisManager              files outside the framework: src 10, tools 5, tests 43
+
+contracts/differential.ts: 13 names, 436 lines
+  seededRandom                 files outside the framework: src 1, tools 0, tests 6
+  DifferentialSpec             files outside the framework: src 2, tools 0, tests 0
+  Decided                      files outside the framework: src 5, tools 1, tests 0
+  DifferentialEvidence         files outside the framework: src 4, tools 0, tests 0
+  DifferentialInvariant        files outside the framework: src 4, tools 0, tests 0
+  differential                 files outside the framework: src 15, tools 1, tests 6
+  differentialSpec             files outside the framework: src 4, tools 0, tests 2
+  setDifferentialReuse         files outside the framework: src 0, tools 0, tests 2
+  differentialStats            files outside the framework: src 0, tools 0, tests 1
+  decideCase                   files outside the framework: src 4, tools 0, tests 0
+  runDifferential              files outside the framework: src 4, tools 1, tests 4
+  runDifferentialAsync         files outside the framework: src 0, tools 0, tests 1
+  assuranceOf                  files outside the framework: src 2, tools 0, tests 5
+
+contracts/registry.ts: 1 names, 67 lines
+  ContractRegistry             files outside the framework: src 0, tools 0, tests 1
+
+contracts/definitions.ts: 14 names, 301 lines
+  defineType                   files outside the framework: src 3, tools 0, tests 7
+  defineIR                     files outside the framework: src 11, tools 0, tests 10
+  defineAnalysis               files outside the framework: src 4, tools 0, tests 10
+  defineProperty               files outside the framework: src 6, tools 0, tests 5
+  defineInvariant              files outside the framework: src 2, tools 0, tests 7
+  defineTransformation         files outside the framework: src 8, tools 0, tests 10
+  definitionRef                files outside the framework: src 0, tools 0, tests 0
+  describeDefinition           files outside the framework: src 1, tools 0, tests 0
+  createArtifact               files outside the framework: src 2, tools 0, tests 21
+  validateArtifact             files outside the framework: src 1, tools 0, tests 1
+  Check                        files outside the framework: src 7, tools 1, tests 3
+  FiniteNumber                 files outside the framework: src 2, tools 0, tests 3
+  Integer                      files outside the framework: src 2, tools 0, tests 3
+  JsonValue                    files outside the framework: src 1, tools 0, tests 1
+
+contracts/types.ts: 27 names, 264 lines
+  VersionRef                   files outside the framework: src 0, tools 0, tests 0
+  ValueType                    files outside the framework: src 1, tools 0, tests 0
+  IRType                       files outside the framework: src 2, tools 0, tests 0
+  Ports                        files outside the framework: src 1, tools 0, tests 0
+  PortValue                    files outside the framework: src 0, tools 0, tests 0
+  PortValues                   files outside the framework: src 2, tools 0, tests 0
+  CheckResult                  files outside the framework: src 5, tools 0, tests 2
+  Correspondence               files outside the framework: src 6, tools 0, tests 0
+  AnalysisDefinition           files outside the framework: src 2, tools 0, tests 0
+  PropertyDefinition           files outside the framework: src 1, tools 0, tests 0
+  InvariantDefinition          files outside the framework: src 0, tools 0, tests 0
+  Condition                    files outside the framework: src 0, tools 0, tests 0
+  CorrespondenceCoverage       files outside the framework: src 0, tools 0, tests 0
+  TransformationDefinition     files outside the framework: src 6, tools 0, tests 0
+  AnyDefinition                files outside the framework: src 0, tools 0, tests 0
+  DefinitionDescriptor         files outside the framework: src 0, tools 0, tests 0
+  Assurance                    files outside the framework: src 1, tools 0, tests 0
+  Dependency                   files outside the framework: src 0, tools 0, tests 1
+  AnalysisRecord               files outside the framework: src 1, tools 0, tests 0
+  PropertyFact                 files outside the framework: src 0, tools 0, tests 0
+  ContractEvent                files outside the framework: src 0, tools 0, tests 0
+  CheckEvidence                files outside the framework: src 0, tools 0, tests 0
+  ContractExecution            files outside the framework: src 1, tools 0, tests 0
+  ContractSnapshot             files outside the framework: src 1, tools 0, tests 0
+  ContractContext              files outside the framework: src 0, tools 0, tests 0
+  ExecutionOptions             files outside the framework: src 1, tools 0, tests 0
+  PreparedTransformation       files outside the framework: src 2, tools 0, tests 0
+
+check/evidence.ts: 12 names, 227 lines
+  Verdict                      files outside the framework: src 2, tools 0, tests 0
+  Strength                     files outside the framework: src 0, tools 0, tests 0
+  Counts                       files outside the framework: src 2, tools 0, tests 0
+  Evidence                     files outside the framework: src 10, tools 0, tests 4
+  Check                        files outside the framework: src 7, tools 1, tests 3
+  strengthOfMethod             files outside the framework: src 1, tools 0, tests 0
+  all                          files outside the framework: src 58, tools 5, tests 41
+  firstDecided                 files outside the framework: src 2, tools 0, tests 5
+  byParts                      files outside the framework: src 1, tools 0, tests 3
+  toCheckResult                files outside the framework: src 1, tools 0, tests 1
+  verdictOf                    files outside the framework: src 0, tools 0, tests 1
+  declared                     files outside the framework: src 19, tools 1, tests 21
+
+check/application.ts: 9 names, 292 lines
+  Publication                  files outside the framework: src 0, tools 0, tests 0
+  Application                  files outside the framework: src 5, tools 0, tests 0
+  fromCheckResult              files outside the framework: src 1, tools 0, tests 0
+  fromDifferential             files outside the framework: src 1, tools 0, tests 0
+  ensuresContext               files outside the framework: src 0, tools 0, tests 0
+  functionSteps                files outside the framework: src 0, tools 0, tests 0
+  ContractRun                  files outside the framework: src 0, tools 0, tests 0
+  contractSteps                files outside the framework: src 0, tools 0, tests 0
+  contractCheck                files outside the framework: src 1, tools 0, tests 0
+
+passes/define-pass.ts: 15 names, 407 lines
+  PassError                    files outside the framework: src 2, tools 0, tests 12
+  Needs                        files outside the framework: src 0, tools 0, tests 5
+  FactValues                   files outside the framework: src 0, tools 0, tests 0
+  PassRunContext               files outside the framework: src 0, tools 0, tests 0
+  NativeResult                 files outside the framework: src 0, tools 0, tests 0
+  PreservationOutcome          files outside the framework: src 0, tools 0, tests 0
+  PassResult                   files outside the framework: src 4, tools 0, tests 0
+  semanticCorrespondence       files outside the framework: src 1, tools 0, tests 2
+  prepareNative                files outside the framework: src 0, tools 0, tests 0
+  CrossResult                  files outside the framework: src 1, tools 0, tests 0
+  prepareCross                 files outside the framework: src 0, tools 0, tests 0
+  enforceWrites                files outside the framework: src 0, tools 0, tests 0
+  discardEvidence              files outside the framework: src 0, tools 0, tests 0
+  Held                         files outside the framework: src 0, tools 0, tests 0
+  publishAccepted              files outside the framework: src 0, tools 0, tests 0
+
+strategy/chain.ts: 15 names, 462 lines
+  StepTerm                     files outside the framework: src 0, tools 0, tests 0
+  SeqTerm                      files outside the framework: src 1, tools 0, tests 0
+  AttemptTerm                  files outside the framework: src 0, tools 0, tests 0
+  Term                         files outside the framework: src 2, tools 0, tests 0
+  StepOptions                  files outside the framework: src 0, tools 0, tests 0
+  step                         files outside the framework: src 38, tools 7, tests 43
+  seq                          files outside the framework: src 3, tools 0, tests 6
+  attemptStep                  files outside the framework: src 3, tools 0, tests 4
+  spanning                     files outside the framework: src 1, tools 0, tests 1
+  RunContext                   files outside the framework: src 1, tools 0, tests 1
+  StepReport                   files outside the framework: src 0, tools 0, tests 0
+  Certificate                  files outside the framework: src 2, tools 0, tests 0
+  composeCertificate           files outside the framework: src 2, tools 0, tests 1
+  run                          files outside the framework: src 64, tools 14, tests 83
+  runSync                      files outside the framework: src 5, tools 0, tests 5

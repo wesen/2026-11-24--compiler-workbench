@@ -1,0 +1,12 @@
+{"width":2,"fn":"batched","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":2,"fn":"transposed","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":2,"fn":"epilogue","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":2,"fn":"shifted","splitK":false,"kernels":["tiled"],"lowering":"exact"}
+{"width":2,"fn":"after","splitK":true,"kernels":["thread","tiled"],"lowering":"exact"}
+{"width":2,"fn":"chain","splitK":true,"kernels":["tiled","tiled"],"lowering":"exact"}
+{"width":3,"fn":"batched","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":3,"fn":"transposed","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":3,"fn":"epilogue","splitK":true,"kernels":["tiled"],"lowering":"exact"}
+{"width":3,"fn":"shifted","splitK":false,"kernels":["tiled"],"lowering":"exact"}
+{"width":3,"fn":"after","splitK":true,"kernels":["thread","tiled"],"lowering":"exact"}
+{"width":3,"fn":"chain","splitK":true,"kernels":["tiled","tiled"],"lowering":"exact"}

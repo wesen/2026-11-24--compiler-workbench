@@ -1,0 +1,4 @@
+stepwise race=false {"status":"accepted","result":"suffix","destination":["x","1","suffix"],"input":["x","1"]}
+stepwise race=true {"status":"accepted","result":"suffix","destination":["x","new-head","1","suffix"],"input":["x","1"]}
+fused race=false {"status":"accepted","result":"suffix","destination":["x","1","suffix"],"input":["x"]}
+fused race=true {"status":"accepted","result":"suffix","destination":["x","new-head","1","suffix"],"input":["x"]}

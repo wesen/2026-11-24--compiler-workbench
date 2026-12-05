@@ -1,0 +1,475 @@
+Origin · query.logical · 6785dcec91f99d9c34b6ed5bc6e67ab6e6c7d59b5b5993a0d8d12a0b064e1c46
+
+query example (ordered)  output: id ← t.id
+n2   τ id ASC, id ASC  [rows 4]
+n1   └ scan t AS t (id)  [rows 4]
+
+query other (bag)  output: n ← n2.n
+n2   γ global; n = count(*)  [rows 1]
+n1   └ scan t AS t (id)  [rows 4]
+
+query.prune-columns · query.logical · 3bb63d6cb2923bfd748c7e31fb31730c1652bb98630181bf0039e858b975d9d7
+
+query example (ordered)  output: id ← t.id
+n2   τ id ASC, id ASC  [rows 4]
+n1   └ scan t AS t (id)  [rows 4]
+
+query other (bag)  output: n ← n2.n
+n2   γ global; n = count(*)  [rows 1]
+n1   └ scan t AS t ()  [rows 4]
+
+query.lower · query.physical · 88a2990b182b8ac01712d96cc944158017448369b3751c0c3135062bb1dc829e
+
+query example (ordered)  output: id ← t.id
+n2   sort id ASC, id ASC  [rows 4, cost 8]
+n1   └ seqscan t AS t (id)  [rows 4, cost 4]
+estimated work 12
+
+query other (bag)  output: n ← n2.n
+n2   hashagg global; n = count(*)  [rows 1, cost 4]
+n1   └ seqscan t AS t ()  [rows 4, cost 4]
+estimated work 8
+
+Certificate
+{
+  "origin": {
+    "artifact": "query",
+    "revision": "6785dcec91f99d9c34b6ed5bc6e67ab6e6c7d59b5b5993a0d8d12a0b064e1c46"
+  },
+  "result": {
+    "artifact": "query.physical",
+    "revision": "88a2990b182b8ac01712d96cc944158017448369b3751c0c3135062bb1dc829e"
+  },
+  "relation": {
+    "kind": "exact",
+    "observe": "query.result",
+    "anchor": "origin"
+  },
+  "evidence": {
+    "verdict": "holds",
+    "strength": "sampled",
+    "method": "all"
+  },
+  "steps": [
+    {
+      "id": "query.normalize",
+      "status": "unchanged",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.normalize",
+        "verdict": "holds",
+        "strength": "declared",
+        "method": "declared",
+        "premises": [],
+        "reason": "unchanged"
+      }
+    },
+    {
+      "id": "query.push-selections",
+      "status": "unchanged",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.push-selections",
+        "verdict": "holds",
+        "strength": "declared",
+        "method": "declared",
+        "premises": [],
+        "reason": "unchanged"
+      }
+    },
+    {
+      "id": "query.prune-columns",
+      "status": "accepted",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.prune-columns",
+        "verdict": "holds",
+        "strength": "proved",
+        "method": "all",
+        "premises": [
+          "SPJ normal form under bag semantics"
+        ],
+        "parts": [
+          {
+            "claim": "query.result",
+            "verdict": "holds",
+            "strength": "proved",
+            "method": "by-query",
+            "premises": [
+              "SPJ normal form under bag semantics"
+            ],
+            "parts": [
+              {
+                "claim": "query.result/example",
+                "verdict": "holds",
+                "strength": "proved",
+                "method": "normal-form",
+                "premises": [
+                  "SPJ normal form under bag semantics"
+                ],
+                "parts": [
+                  {
+                    "claim": "query.result/example",
+                    "verdict": "holds",
+                    "strength": "proved",
+                    "method": "normal-form",
+                    "premises": [
+                      "SPJ normal form under bag semantics"
+                    ]
+                  }
+                ]
+              },
+              {
+                "claim": "query.result/other",
+                "verdict": "holds",
+                "strength": "proved",
+                "method": "normal-form",
+                "premises": [
+                  "SPJ normal form under bag semantics"
+                ],
+                "parts": [
+                  {
+                    "claim": "query.result/other",
+                    "verdict": "holds",
+                    "strength": "proved",
+                    "method": "normal-form",
+                    "premises": [
+                      "SPJ normal form under bag semantics"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "counts": {
+              "unit": "query",
+              "holds": 2,
+              "fails": 0,
+              "unknown": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "query.remove-distinct",
+      "status": "unchanged",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.remove-distinct",
+        "verdict": "holds",
+        "strength": "declared",
+        "method": "declared",
+        "premises": [],
+        "reason": "unchanged"
+      }
+    },
+    {
+      "id": "query.join-order",
+      "status": "unchanged",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.join-order",
+        "verdict": "holds",
+        "strength": "declared",
+        "method": "declared",
+        "premises": [],
+        "reason": "unchanged"
+      },
+      "decided": {
+        "by": "query.join-order.dpccp@1",
+        "params": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "value": {}
+      }
+    },
+    {
+      "id": "query.lower",
+      "status": "accepted",
+      "relation": "exact",
+      "evidence": {
+        "claim": "query.lower",
+        "verdict": "holds",
+        "strength": "sampled",
+        "method": "all",
+        "premises": [],
+        "parts": [
+          {
+            "claim": "query.result",
+            "verdict": "holds",
+            "strength": "sampled",
+            "method": "by-query",
+            "premises": [],
+            "parts": [
+              {
+                "claim": "query.result",
+                "verdict": "holds",
+                "strength": "sampled",
+                "method": "sampled",
+                "premises": [],
+                "counts": {
+                  "unit": "case",
+                  "holds": 100,
+                  "fails": 0,
+                  "unknown": 0
+                },
+                "detail": {
+                  "method": "sampled",
+                  "invariant": "query.result",
+                  "seed": 1,
+                  "total": 100,
+                  "agree": 100,
+                  "disagree": 0,
+                  "inconclusive": 0,
+                  "status": "agree",
+                  "counterexamples": [],
+                  "claim": "query.result",
+                  "verdict": "holds",
+                  "strength": "sampled",
+                  "premises": [],
+                  "counts": {
+                    "unit": "case",
+                    "holds": 100,
+                    "fails": 0,
+                    "unknown": 0
+                  },
+                  "reason": "100/100 sampled cases agree (0 inconclusive)"
+                }
+              },
+              {
+                "claim": "query.result",
+                "verdict": "holds",
+                "strength": "sampled",
+                "method": "sampled",
+                "premises": [],
+                "counts": {
+                  "unit": "case",
+                  "holds": 100,
+                  "fails": 0,
+                  "unknown": 0
+                },
+                "detail": {
+                  "method": "sampled",
+                  "invariant": "query.result",
+                  "seed": 1,
+                  "total": 100,
+                  "agree": 100,
+                  "disagree": 0,
+                  "inconclusive": 0,
+                  "status": "agree",
+                  "counterexamples": [],
+                  "claim": "query.result",
+                  "verdict": "holds",
+                  "strength": "sampled",
+                  "premises": [],
+                  "counts": {
+                    "unit": "case",
+                    "holds": 100,
+                    "fails": 0,
+                    "unknown": 0
+                  },
+                  "reason": "100/100 sampled cases agree (0 inconclusive)"
+                }
+              }
+            ],
+            "counts": {
+              "unit": "query",
+              "holds": 2,
+              "fails": 0,
+              "unknown": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+
+Choices
+[
+  {
+    "id": "query.lower-ordered",
+    "cost": {
+      "id": "query.estimate",
+      "version": "1",
+      "kind": "exact",
+      "unit": "work"
+    },
+    "proposer": "query.ordered-lowering@1",
+    "incumbent": "cost",
+    "chosen": "cost",
+    "reason": "only-one-accepted",
+    "comparisons": [],
+    "looks": 0,
+    "alternatives": [
+      {
+        "name": "cost",
+        "status": "accepted",
+        "relation": {
+          "kind": "exact",
+          "observe": "query.result",
+          "anchor": "origin"
+        },
+        "result": {
+          "artifact": "query.physical",
+          "revision": "88a2990b182b8ac01712d96cc944158017448369b3751c0c3135062bb1dc829e"
+        }
+      }
+    ]
+  },
+  {
+    "id": "query.strategy",
+    "cost": {
+      "id": "query.work",
+      "version": "1",
+      "kind": "exact",
+      "unit": "work"
+    },
+    "proposer": "query.strategies@1",
+    "incumbent": "optimizer",
+    "chosen": "optimizer",
+    "reason": "incumbent-not-beaten",
+    "comparisons": [
+      {
+        "claim": "faster:7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6:7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6",
+        "counts": {
+          "unit": "pair",
+          "holds": 0,
+          "fails": 0,
+          "unknown": 1
+        },
+        "detail": {
+          "n": [
+            1,
+            1
+          ],
+          "median": [
+            20,
+            20
+          ],
+          "speedup": {
+            "estimate": 1,
+            "lower": 1,
+            "upper": 1,
+            "confidence": 1
+          },
+          "margin": 0,
+          "keys": [
+            "7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6",
+            "7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6"
+          ]
+        },
+        "verdict": "fails",
+        "strength": "proved",
+        "method": "exact",
+        "premises": [
+          "cost query.work@1"
+        ]
+      },
+      {
+        "claim": "faster:ad9674078ceab5fa1c8ece8b7f6cc77b508b1d0a314e029bcf093f94d7b4c34f:7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6",
+        "counts": {
+          "unit": "pair",
+          "holds": 0,
+          "fails": 0,
+          "unknown": 1
+        },
+        "detail": {
+          "n": [
+            1,
+            1
+          ],
+          "median": [
+            20,
+            20
+          ],
+          "speedup": {
+            "estimate": 1,
+            "lower": 1,
+            "upper": 1,
+            "confidence": 1
+          },
+          "margin": 0,
+          "keys": [
+            "ad9674078ceab5fa1c8ece8b7f6cc77b508b1d0a314e029bcf093f94d7b4c34f",
+            "7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6"
+          ]
+        },
+        "verdict": "fails",
+        "strength": "proved",
+        "method": "exact",
+        "premises": [
+          "cost query.work@1"
+        ]
+      }
+    ],
+    "looks": 1,
+    "alternatives": [
+      {
+        "name": "optimizer",
+        "status": "accepted",
+        "relation": {
+          "kind": "exact",
+          "observe": "query.result",
+          "anchor": "origin"
+        },
+        "result": {
+          "artifact": "query.physical",
+          "revision": "88a2990b182b8ac01712d96cc944158017448369b3751c0c3135062bb1dc829e"
+        },
+        "observation": {
+          "key": "7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6",
+          "kind": "exact",
+          "values": [
+            20
+          ],
+          "unit": "work"
+        }
+      },
+      {
+        "name": "syntactic",
+        "status": "accepted",
+        "relation": {
+          "kind": "exact",
+          "observe": "query.result",
+          "anchor": "origin"
+        },
+        "result": {
+          "artifact": "query.physical",
+          "revision": "88a2990b182b8ac01712d96cc944158017448369b3751c0c3135062bb1dc829e"
+        },
+        "observation": {
+          "key": "7bc5b8c36aa77d1f9b093c9d4153a205e0a5bab99784bac08fab1386f0d9b6e6",
+          "kind": "exact",
+          "values": [
+            20
+          ],
+          "unit": "work"
+        }
+      },
+      {
+        "name": "naive",
+        "status": "accepted",
+        "relation": {
+          "kind": "exact",
+          "observe": "query.result",
+          "anchor": "origin"
+        },
+        "result": {
+          "artifact": "query.physical",
+          "revision": "bcb8c5827f5a622c467d4d2dd0ce01492239301ee83a6d4fd7a45111b5f2e4cd"
+        },
+        "observation": {
+          "key": "ad9674078ceab5fa1c8ece8b7f6cc77b508b1d0a314e029bcf093f94d7b4c34f",
+          "kind": "exact",
+          "values": [
+            20
+          ],
+          "unit": "work"
+        }
+      }
+    ]
+  }
+]
+
+Result example (5 rows, 20 work)
+["id"]
+[4]

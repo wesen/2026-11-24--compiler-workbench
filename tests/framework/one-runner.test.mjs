@@ -249,7 +249,7 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
     const result = await apply(strength, p.artifact(), {
       manager,
       ensures: [contract],
-      inputs: { origin: p.origin },
+      origin: p.origin,
       auditPreservation: true,
     });
     return { result, snapshot: JSON.parse(JSON.stringify(manager.snapshot())) };
@@ -258,26 +258,30 @@ test('Typed: the optimization contract runs under the synchronous driver and is 
     async_ = await run(applyTransformation);
   assert.equal(sync.result.changed, true);
   assert.equal(sync.result.artifact.revision, async_.result.artifact.revision);
-  const [execution] = sync.snapshot.executions;
-  assert.equal(execution.status, 'accepted');
-  const ensures = execution.checks.find(c => c.phase === 'ensures');
-  assert.equal(ensures.evidence.method, 'sampled');
-  assert.equal(ensures.evidence.status, 'agree');
+  // IRWB-117: the optimization gate is a differential check, recorded in the result's obligations (the manager
+  // keeps no execution of it): the same record under both drivers
+  const ensures = sync.result.obligations.find(o => o.phase === 'ensures' && o.id === 'typed.optimization');
+  assert.equal(ensures.check.verdict, 'holds');
+  assert.equal(ensures.check.method, 'sampled');
+  assert.equal(ensures.check.detail.status, 'agree');
+  assert.deepEqual(sync.result.obligations, async_.result.obligations);
+  assert.deepEqual(sync.snapshot.executions, []);
   assert.deepEqual(sync.snapshot.executions, async_.snapshot.executions);
   assert.deepEqual(sync.snapshot.facts, async_.snapshot.facts);
 });
 
-// ---- optimizeTix as a plan ----
+// ---- optimizeTix as a chain ----
 /** The loop `optimizeTix` was before IRWB-052: each pass on the runner, a rejected candidate keeps the program. */
 function passByPass(program, names) {
   let { current } = program;
   const steps = names.map(pass => {
     try {
       const r = applyTransformationSync(pass === 'inline' ? inlinePass : splitPass, current, {
-        inputs: { origin: program.origin },
+        origin: program.origin,
       });
       current = r.artifact;
-      return { pass, accepted: true, changed: r.changed };
+      // IRWB-090-A: the steps carry each application's evidence, so the oracle does too
+      return { pass, accepted: true, changed: r.changed, evidence: r.evidence };
     } catch (e) {
       if (!(e instanceof PassError && e.code === 'contractRejected')) throw e;
       return {
@@ -285,12 +289,13 @@ function passByPass(program, names) {
         accepted: false,
         changed: false,
         reason: e.evidence?.counterexamples[0]?.reason ?? e.message,
+        ...(e.evidence ? { evidence: e.evidence } : {}),
       };
     }
   });
   return { revision: current.revision, steps };
 }
-test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program', () => {
+test('optimizeTix, a chain under the synchronous driver, gives the pass-by-pass revisions and steps on every corpus program', () => {
   const dir = new URL('../../corpus/tensor/', import.meta.url);
   const lists = [
     ['inline'],
@@ -305,7 +310,7 @@ test('optimizeTix, a plan under the synchronous driver, gives the pass-by-pass r
     const p = T.compileTix(readFileSync(new URL(`${name}/main.tix`, dir), 'utf8'));
     programs++;
     for (const list of lists) {
-      const got = T.optimizeTix(p, list); // not awaited: the plan ran under the synchronous driver
+      const got = T.optimizeTix(p, list);
       assert.equal(typeof got.then, 'undefined');
       const want = passByPass(p, list);
       assert.equal(got.program.current.revision, want.revision, `${name} ${list}`);
@@ -333,6 +338,7 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
     .register(transform('no', c => c.reject('no', 'refused')))
     .register(transform('length', (_c, xs) => xs.length))
     .register(transform('total', (_c, xs) => xs.reduce((a, b) => a + b, 0)))
+    .register(transform('values', (_c, set) => set.candidates.map(c => c.value)))
     .register(transform('later', async (_c, n) => n))
     .register({
       id: 'cost',
@@ -340,13 +346,6 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
       kind: 'metrics',
       description: 'cost',
       run: (_c, n) => ({ cost: n }),
-    })
-    .register({
-      id: 'items',
-      version: '1',
-      kind: 'selector',
-      description: 'items',
-      run: (_c, n) => [n, n + 1],
     });
   const A = id => S.algorithm(id, '1');
   const plan = S.plan(
@@ -364,15 +363,26 @@ test('executeSync runs the interpreter that execute runs, in order, and stops at
         { metric: 'cost', direction: 'min' },
         { metrics: A('cost') },
       ),
-      S.forEach('each', S.apply('e', A('inc')), { selector: A('items'), maxItems: 4 }),
-      S.parallel('par', [S.apply('p1', A('length')), S.apply('p2', A('total'))]),
+      S.fork('pair', [
+        { name: 'first', strategy: S.apply('first', A('inc')) },
+        {
+          name: 'second',
+          strategy: S.sequence('second', S.apply('next', A('inc')), S.apply('again', A('inc'))),
+        },
+      ]),
+      S.apply('pair-values', A('values')),
+      S.fork('par', [
+        { name: 'p1', strategy: S.apply('p1', A('length')) },
+        { name: 'p2', strategy: S.apply('p2', A('total')) },
+      ]),
+      S.apply('par-values', A('values')),
     ),
   );
   const sync = S.executeSync(plan, registry, 1),
     async_ = await S.execute(plan, registry, 1, { maxConcurrency: 1 });
   assert.equal(sync.status, 'succeeded');
   assert.deepEqual(sync.value, async_.value);
-  assert.deepEqual(sync.value, [2, 13]); // 1; inc 2; refused, so doubled 4; best of 5 and 8 is 5; [5, 6] each inc
+  assert.deepEqual(sync.value, [2, 13]); // The winning value 5 produces the pair [6, 7].
   const shape = x => x.records.map(r => [r.nodeId, r.status, r.path]);
   assert.deepEqual(shape(sync), shape(async_));
   assert.deepEqual(

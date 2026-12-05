@@ -1,16 +1,17 @@
 /** Semantic contracts remain domain-owned; generic edits are only structural candidates. */
-import { canonical } from '../framework/core/data.js';
 import {
-  Check,
-  FiniteNumber,
-  JsonValue,
+  canonical,
+  type CheckResult,
+  CheckResultType,
   defineAnalysis,
   defineInvariant,
-  defineObjective,
   defineProperty,
   defineTransformation,
-} from '../framework/contracts/index.js';
-import type { IRType, CheckResult } from '../framework/contracts/index.js';
+  FiniteNumber,
+  type IRType,
+  JsonValue,
+} from '../framework/index.js';
+import { defineObjective } from './objectives.js';
 import {
   ExpressionIR,
   expressionPolynomial,
@@ -32,7 +33,7 @@ function property<T>(ir: IRType<T>, check: (v: T) => CheckResult) {
     version: '1',
     description: 'Check the semantic preconditions required by this example compiler',
     input: ir,
-    output: Check,
+    output: CheckResultType,
     run(_ctx, a) {
       return check(a.value);
     },

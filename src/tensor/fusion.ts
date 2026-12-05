@@ -328,6 +328,7 @@ export function fusionPlan(fn: Fn, choice: FusionChoice): FusionPlan {
             if (n >= staging.cheapOperations) heavy.add(m.name);
             return refuse('every thread of the block computes elements of the row, so none is idle');
           }
+          if (r.fused) return refuse("a fused sum's terms are exact products, not binary32 values");
           if (n < staging.cheapOperations)
             return refuse(
               `the body is ${n} single-instruction operation${n === 1 ? '' : 's'}; below ${staging.cheapOperations} one thread's loop is faster`,

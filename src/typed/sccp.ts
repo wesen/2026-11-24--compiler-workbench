@@ -20,6 +20,7 @@
  */
 import { solveFor } from '../stdlib/flow/solve-for.js';
 import { BOT, TOP, flatLattice, type Flat } from '../stdlib/lattice/lattices.js';
+import type { Program } from './program.js';
 import { F32_FOLDABLE, F32_RESULT } from './f32.js';
 import { typeClass, type StmtRec, type Store, type ValueRec, type WorkFn } from './model.js';
 import { PASSES, PIPELINES, typedPass, type TypedPass } from './passes.js';
@@ -232,19 +233,14 @@ export const passNamed = (name: string): TypedPass => {
  * `Program.pipeline` does.
  */
 export async function runPasses(
-  program: { apply(pass: TypedPass): Promise<unknown> },
+  program: Pick<Program, 'pipeline'>,
   names: string | readonly string[],
 ): Promise<{ pass: string; rejected?: string }[]> {
   const list = typeof names === 'string' ? (SSA_PIPELINES[names] ?? PIPELINES[names]) : names;
   if (!list) throw new Error(`unknownPipeline: no pipeline "${names}"`);
-  const steps: { pass: string; rejected?: string }[] = [];
-  for (const n of list)
-    try {
-      await program.apply(passNamed(n));
-      steps.push({ pass: n });
-    } catch (e) {
-      if ((e as { code?: string }).code !== 'contractRejected') throw e;
-      steps.push({ pass: n, rejected: (e as Error).message.slice(0, 300) });
-    }
-  return steps;
+  const { steps } = await program.pipeline(list, {
+    resolve: passNamed,
+    rejectionMessage: message => message.slice(0, 300),
+  });
+  return steps.map(s => ('rejected' in s ? { pass: s.pass, rejected: s.rejected } : { pass: s.pass }));
 }

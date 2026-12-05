@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createIRArtifact } from '../../dist/framework/ir/index.js';
+import { createIRArtifact } from '../../dist/framework/index.js';
 import { cudaArtifact, createCudaLowering } from '../../dist/tensor/cuda-contract.js';
 import { emitScheduleProgram } from '../../dist/tensor/cuda-source.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';

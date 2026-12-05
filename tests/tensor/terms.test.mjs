@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileTix, optimizeTix } from '../../dist/tensor/index.js';
 import { inlinePass, splitPass } from '../../dist/tensor/passes.js';
-import { applyNativePassSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync } from '../../dist/framework/index.js';
 
 const PROGRAMS = ['attention', 'conv2d', 'layernorm', 'matmul', 'mlp', 'softmax'];
 
@@ -36,14 +36,17 @@ const AFTER_SPLIT = {
 const program = name =>
   compileTix(readFileSync(new URL('../../corpus/tensor/' + name + '/main.tix', import.meta.url), 'utf8'));
 
+const gate = { id: 'gate', check: () => ({ ok: true }) };
+const inline = { ...inlinePass, obligations: { ...inlinePass.obligations, ensures: [gate] } };
+const splitSum = { ...splitPass, obligations: { ...splitPass.obligations, ensures: [gate] } };
+
 test('IRWB-060-A: every corpus program optimizes to the recorded revisions through the two rules', () => {
-  const ok = () => ({ ok: true });
   for (const name of PROGRAMS) {
     const p = program(name);
-    const inlined = applyNativePassSync(inlinePass, p.current, ok);
+    const inlined = applyTransformationSync(inline, p.current);
     assert.ok(inlined.changed === (name === 'attention' || name === 'mlp'), `${name}: inline changes only these`);
     assert.equal(inlined.artifact.revision, AFTER_INLINE[name], `${name}: after inline`);
-    const split = applyNativePassSync(splitPass, inlined.artifact, ok);
+    const split = applyTransformationSync(splitSum, inlined.artifact);
     assert.equal(split.artifact.revision, AFTER_SPLIT[name], `${name}: after split-sum`);
     // and the plan runs the same two passes to the same end revision
     const optimized = optimizeTix(p, ['inline', 'split-sum']);
@@ -89,7 +92,7 @@ function expectedMerges(fn) {
 test('IRWB-060-A: inline merges exactly the single-use pointwise statements, and removes them', () => {
   for (const name of PROGRAMS) {
     const p = program(name),
-      r = applyNativePassSync(inlinePass, p.current, () => ({ ok: true }));
+      r = applyTransformationSync(inline, p.current);
     for (const fn of p.current.value.functions) {
       const want = expectedMerges(fn);
       const got = new Map(
@@ -122,7 +125,7 @@ test('IRWB-060-A: split-sum leaves no one-axis dimension-bound sum, on every cor
   let totalMatched = 0;
   for (const name of PROGRAMS) {
     const p = program(name),
-      r = applyNativePassSync(splitPass, p.current, () => ({ ok: true }));
+      r = applyTransformationSync(splitSum, p.current);
     const count = (module, kind) =>
       module.functions
         .flatMap(f => f.statements)

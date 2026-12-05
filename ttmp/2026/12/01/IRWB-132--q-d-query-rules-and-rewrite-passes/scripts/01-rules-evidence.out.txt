@@ -1,0 +1,26 @@
+holds proved  split-conjunction            {"unit":"case","holds":12792,"fails":0,"unknown":0} 357 ms  (p 13, q 14, e 82)
+holds proved  push-selection-join-left     {"unit":"case","holds":41000,"fails":0,"unknown":0} 1086 ms  (p 22, c 5, e 82, f 10)
+holds proved  push-selection-join-right    {"unit":"case","holds":16400,"fails":0,"unknown":0} 694 ms  (p 22, c 5, e 82, f 10)
+holds proved  selection-into-join          {"unit":"case","holds":86100,"fails":0,"unknown":0} 1726 ms  (p 22, c 5, e 82, f 10)
+holds sampled push-selection-aggregate     {"unit":"case","holds":5508,"fails":0,"unknown":0} 176 ms  (G 3, A 2, p 12, e 153)
+holds sampled push-selection-project       {"unit":"case","holds":4437,"fails":0,"unknown":0} 122 ms  (X 4, p 13, e 153)
+holds sampled push-selection-sort          {"unit":"case","holds":4131,"fails":0,"unknown":0} 86 ms  (K 3, p 9, e 153)
+holds sampled fold-predicates              {"unit":"case","holds":1001,"fails":0,"unknown":0} 19 ms  (p 15, g 91)
+holds sampled drop-true-selection          {"unit":"case","holds":91,"fails":0,"unknown":0} 4 ms  (p 15, g 91)
+holds sampled prune-columns                {"unit":"case","holds":6885,"fails":0,"unknown":0} 142 ms  (plans 6, e 153, f 15)
+holds sampled remove-distinct              {"unit":"case","holds":918,"fails":0,"unknown":0} 24 ms  (G 3, A 2, X 3, e 153)
+holds sampled remove-distinct-project      {"unit":"case","holds":1836,"fails":0,"unknown":0} 67 ms  (G 3, A 2, X 3, e 153)
+rules: 4503 ms
+mutant fails proved  push-selection-join-left/mutant-unguarded {"unit":"case","holds":41000,"fails":45100,"unknown":0} 1639 ms
+  witness {"case":{"p":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"f.c"},{"kind":"lit","value":0}]},"c":{"kind":"lit","value":true},"e":[],"f":[]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]} against \"not a plan: node s: unproduced column f.c\""}
+mutant fails proved  push-selection-join-left/mutant-unsafe {"unit":"case","holds":44769,"fails":331,"unknown":0} 1893 ms
+  witness {"case":{"p":{"kind":"cmp","op":"<","args":[{"kind":"lit","value":0},{"kind":"arith","op":"+","args":[{"kind":"col","id":"e.a"},{"kind":"col","id":"e.a"}]}]},"c":{"kind":"lit","value":true},"e":[[4503599627370496,-3]],"f":[]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]} against {\"kind\":\"error\",\"query\":\"q\",\"code\":\"overflow\"}"}
+mutant fails proved  split-conjunction/mutant-unsafe-outer {"unit":"case","holds":12706,"fails":86,"unknown":0} 205 ms
+  witness {"case":{"p":{"kind":"cmp","op":"<","args":[{"kind":"lit","value":0},{"kind":"arith","op":"+","args":[{"kind":"col","id":"e.a"},{"kind":"col","id":"e.a"}]}]},"q":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"e.a"},{"kind":"lit","value":0}]},"e":[[4503599627370496,-3]]},"reason":"{\"kind\":\"error\",\"query\":\"q\",\"code\":\"overflow\"} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]}"}
+mutant fails proved  fold-predicates/mutant-nullable-self-equality {"unit":"case","holds":1056,"fails":36,"unknown":0} 17 ms
+  witness {"case":{"p":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"col","id":"g.a"}]},"g":[[-1,-1],[null,-1]]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\"]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\",\"[null,-1]\"]}"}
+mutant fails proved  fold-predicates/mutant-excluded-middle {"unit":"case","holds":1056,"fails":36,"unknown":0} 17 ms
+  witness {"case":{"p":{"kind":"or","args":[{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"lit","value":0}]},{"kind":"not","arg":{"kind":"cmp","op":"=","args":[{"kind":"col","id":"g.a"},{"kind":"lit","value":0}]}}]},"g":[[-1,-1],[null,-1]]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\"]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[-1,-1]\",\"[null,-1]\"]}"}
+mutant fails proved  push-selection-aggregate/mutant-empty-group {"unit":"case","holds":5814,"fails":612,"unknown":0} 165 ms
+  witness {"case":{"G":[],"A":[{"id":"g.n","fn":"count*"}],"p":{"kind":"lit","value":false},"e":[]},"reason":"{\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[]} against {\"kind\":\"rows\",\"query\":\"q\",\"ordered\":false,\"rows\":[\"[0]\"]}"}
+wrote src/query/rules-evidence.json

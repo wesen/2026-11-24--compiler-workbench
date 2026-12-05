@@ -1,41 +1,37 @@
 /** Run: npm run build && node dist/labs/conformance/03-strategy-contracts.js */
 import assert from 'node:assert/strict';
-import type { Artifact } from '../../framework/core/types.js';
 import {
+  algorithm,
+  AlgorithmRegistry,
   AnalysisManager,
-  FiniteNumber,
-  Integer,
-  MemoryResources,
+  apply,
+  type Artifact,
+  binding,
+  type Correspondence,
   createArtifact,
   defineAnalysis,
-  defineEffect,
   defineInvariant,
-  defineTransformation,
-  validateArtifact,
-  type Correspondence,
-} from '../../framework/contracts/index.js';
-import {
-  AlgorithmRegistry,
-  algorithm,
-  apply,
-  binding,
-  checkpoint,
   deserialize,
-  diff,
+  diffPlans as diff,
+  type EditAcceptance,
+  type EditResult,
   executeOrThrow,
   find,
+  FiniteNumber,
   insertAfter,
+  Integer,
+  openIR,
   plan,
   ref,
   require as requireAnalysis,
   sequence,
   serialize,
-  verify,
+  validateArtifact,
   walk,
-} from '../../framework/strategy/index.js';
-import { openIR } from '../../framework/ir/index.js';
+} from '../../framework/index.js';
+import { checkpoint, verify } from '../strategy-leaves.js';
 import { saturate } from '../rewrites.js';
-import type { EditAcceptance, TransformationResult } from '../../framework/ir/types.js';
+import { EffectRunner, MemoryResources, defineEffect, defineEffectfulTransformation } from '../effects.js';
 import {
   ExpressionIR,
   expressionAdapter,
@@ -64,7 +60,7 @@ function expression(value: unknown): Artifact<ExpressionProgram> {
   return value;
 }
 
-function correspondence(result: TransformationResult<ExpressionProgram>): Correspondence {
+function correspondence(result: EditResult<ExpressionProgram>): Correspondence {
   const map = result.correspondence;
   return {
     id: 'entities',
@@ -82,11 +78,16 @@ function correspondence(result: TransformationResult<ExpressionProgram>): Corres
 // Return prepared acceptance. The IR edit commits it only after its own
 // validation and exact-base revision check have also succeeded.
 async function acceptEdit(
-  result: TransformationResult<ExpressionProgram>,
+  result: EditResult<ExpressionProgram>,
   before: Artifact<ExpressionProgram>,
 ): Promise<EditAcceptance> {
-  const transaction = await manager.beginTransformation(expressionContract, { input: before });
-  return transaction.verify({ output: result.artifact }, [correspondence(result)]);
+  return manager.verifyTransformation(
+    { input: before },
+    { output: result.artifact },
+    expressionContract,
+    [correspondence(result)],
+    { deferCommit: true },
+  );
 }
 
 let rewriteApplications = 0;
@@ -216,7 +217,7 @@ const resources = new MemoryResources({
   'guide:factor': 2,
   'guide:accepted': 0,
 });
-const effectManager = new AnalysisManager(undefined, resources);
+const effectManager = new EffectRunner(new AnalysisManager(), resources);
 const readFactor = defineEffect({
   id: 'guide.factor.read',
   version: '1',
@@ -241,7 +242,7 @@ const writeCount = defineEffect({
   access: 'write',
   type: Integer,
 });
-const scale = defineTransformation({
+const scale = defineEffectfulTransformation({
   id: 'guide.scale',
   version: '1',
   description: 'Resource-driven scaling',
@@ -288,7 +289,7 @@ const nonnegative = defineInvariant({
     return { ok: result >= 0, reason: 'The result must be nonnegative' };
   },
 });
-const countAccepted = defineTransformation({
+const countAccepted = defineEffectfulTransformation({
   id: 'guide.count-accepted',
   version: '1',
   description: 'Stage a counter update while checking the proposed result',

@@ -1,0 +1,131 @@
+{
+ "subject": "candela",
+ "base": "r0+bcm",
+ "chosen": [
+  "acosf"
+ ],
+ "cheap": 325,
+ "maxSteps": 2000,
+ "sample": 400,
+ "baseCheck": {
+  "agree": 13258,
+  "disagree": 0,
+  "inconclusive": 22
+ },
+ "baseVerdicts": {
+  "acosf": {
+   "affected": 18,
+   "own": 2,
+   "default": "accepts 705/720"
+  }
+ },
+ "crossCheck": {
+  "compared": 0,
+  "differ": 0
+ },
+ "perFn": {
+  "acosf": {
+   "affected": 18,
+   "sites": 60,
+   "judged": 60,
+   "skipped": 0,
+   "ms": {
+    "build": 1373,
+    "judge": 6613,
+    "classify": 0
+   },
+   "mem": {
+    "rssMB": 1295,
+    "heapMB": 467,
+    "peakRssMB": 1316,
+    "afterGc": true
+   }
+  }
+ },
+ "ms": 40015,
+ "gates": [
+  "default"
+ ],
+ "total": {
+  "default": {
+   "killed": 48,
+   "killed-inconclusive": 0,
+   "survived-wrong": 0,
+   "equivalent-spec-proved": 0,
+   "equivalent-spec": 0,
+   "equivalent-presumed": 0,
+   "invalid": 0,
+   "unclassified": 12,
+   "mutants": 60,
+   "upper": 0.8,
+   "lower": 0.8
+  }
+ },
+ "bySubject": {
+  "default": {
+   "candela": {
+    "killed": 48,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 12,
+    "mutants": 60,
+    "upper": 0.8,
+    "lower": 0.8
+   }
+  }
+ },
+ "byOperator": {
+  "default": {
+   "swap": {
+    "killed": 7,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 7,
+    "upper": 1,
+    "lower": 1
+   },
+   "f32": {
+    "killed": 41,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 12,
+    "mutants": 53,
+    "upper": 0.7735849056603774,
+    "lower": 0.7735849056603774
+   }
+  }
+ },
+ "byFunction": {
+  "default": {
+   "candela.acosf": {
+    "killed": 48,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 12,
+    "mutants": 60,
+    "upper": 0.8,
+    "lower": 0.8
+   }
+  }
+ },
+ "gateMs": {
+  "default": 6612.7
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "IRWB-070": {
+  "task": "f43",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "branch": "r5-f43-op/irwb-070",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r5-f43-op-irwb-070",
+  "harness": "claude-code-subagent"
+ }
+}

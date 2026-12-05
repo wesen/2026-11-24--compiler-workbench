@@ -11,8 +11,8 @@ const P = await import('../../dist/typed/passes.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
 const { setMeaningExecutor } = await import('../../dist/typed/meaning-exec.js');
 const { startMeaningPool } = await import('../../dist/typed/parallel/node-pool.js');
-const C = await import('../../dist/framework/contracts/index.js');
-const { applyPass } = await import('../../dist/framework/passes/index.js');
+const { AnalysisManager, applyTransformation } = await import('../../dist/framework/index.js');
+const { setDifferentialReuse } = await import('../../dist/framework/contracts/differential.js');
 
 const project = id => projectSource(id, projectFiles(id));
 const evidenceOf = async (check, origin, candidate) => (await check.check(null, { origin, candidate })).evidence;
@@ -26,20 +26,20 @@ test('IRWB-004 F4: workers decide the same verdicts as the calling thread', asyn
   ]) {
     const p = project(id),
       r0 = ingestProject(p);
-    const run = await runPipeline(r0, passes, { manager: new C.AnalysisManager(), inputs: p.meta.inputs });
+    const run = await runPipeline(r0, passes, { manager: new AnalysisManager(), inputs: p.meta.inputs });
     const check = meaningKept({ inputs: p.meta.inputs });
     for (const s of [r0, ...run.steps.filter(s => s.changed).map(s => s.result.artifact)]) subjects.push([id, check, r0, s]);
   }
   const p = project('wrong-shift'),
     r0 = ingestProject(p);
-  const bad = await applyPass(P.PASSES['div-to-shift'], r0, { manager: new C.AnalysisManager() });
+  const bad = await applyTransformation(P.PASSES['div-to-shift'], r0, { manager: new AnalysisManager() });
   subjects.push(['wrong-shift', meaningKept({ inputs: p.meta.inputs }), r0, bad.artifact]);
 
   for (const reuse of [false, true]) {
-    C.setDifferentialReuse(false);
+    setDifferentialReuse(false);
     const want = [];
     for (const [, check, origin, s] of subjects) want.push(await evidenceOf(check, origin, s));
-    C.setDifferentialReuse(reuse);
+    setDifferentialReuse(reuse);
     const pool = startMeaningPool({ threads: 3, minCases: 1 });
     setMeaningExecutor(pool);
     try {
@@ -57,7 +57,7 @@ test('IRWB-004 F4: workers decide the same verdicts as the calling thread', asyn
     }
     assert.ok(want.at(-1).disagree > 0, 'the wrong pass disagrees');
   }
-  C.setDifferentialReuse(true);
+  setDifferentialReuse(true);
 });
 
 test('IRWB-004 F4: small jobs stay on the calling thread', async () => {
@@ -66,14 +66,14 @@ test('IRWB-004 F4: small jobs stay on the calling thread', async () => {
   const pool = startMeaningPool({ threads: 2, minCases: 1e9 });
   setMeaningExecutor(pool);
   try {
-    C.setDifferentialReuse(false);
+    setDifferentialReuse(false);
     const ev = await evidenceOf(meaningKept({ inputs: p.meta.inputs }), r0, r0);
     assert.equal(ev.status, 'agree');
     assert.equal(pool.stats.jobs, 0);
     assert.equal(pool.stats.local, 1);
   } finally {
     setMeaningExecutor(undefined);
-    C.setDifferentialReuse(true);
+    setDifferentialReuse(true);
     await pool.close();
   }
 });

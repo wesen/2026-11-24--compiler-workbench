@@ -1,39 +1,43 @@
 import {
   AnalysisManager,
-  ContractError,
+  type Artifact,
+  composeCertificate,
+  composeCorrespondence,
+  type Correspondence,
+  type CorrespondenceEntry,
   createArtifact,
+  createIRArtifact,
+  type CrossResult,
+  type Decided,
+  defineAdapter,
   defineIR,
-  defineTransformation,
   defineType,
   differential,
-  type Correspondence,
-  type Decided,
-  type DifferentialEvidence,
-} from '../framework/contracts/index.js';
-import type { Artifact } from '../framework/core/types.js';
-import {
-  composeCorrespondence,
-  createIRArtifact,
-  defineAdapter,
+  differentialCheck,
+  type IREntity,
   makeCorrespondence,
   openIR,
-  type CorrespondenceEntry,
-  type IREntity,
-} from '../framework/ir/index.js';
-import {
-  applyTransformation,
-  PassError,
+  type Outcome,
+  run,
+  type RunContext,
+  step,
+  tallyOf,
   transformation,
-  type CrossResult,
-} from '../framework/passes/index.js';
+} from '../framework/index.js';
 import { coordinate, cudaCases, seed } from './contract.js';
 import { runCudaBatch } from './cuda-runtime.js';
 import { emitScheduleProgram, type CudaKernel } from './cuda-source.js';
-import { scheduleFunction } from './strategy.js';
+import { fusionEligible } from './fusion.js';
+import { scheduleWith, type SchedulePlan } from './strategy.js';
 import type { BufferValue } from './evaluate.js';
+import type { CudaRun, CudaRunOptions, LoweringOptions, TixProgram } from './index.js';
 import { TixIR, adapter } from './ir.js';
 import { selectFunction, type Module } from './model.js';
+import { TIX_OBSERVATION } from './passes.js';
 import { scheduleAdapter, type Schedule } from './schedule.js';
+
+/** IRWB-127: a lowering's schedule plan, as `strategy.ts` builds it. */
+export type { SchedulePlan } from './strategy.js';
 
 export interface CudaUnit {
   fn: string;
@@ -95,12 +99,16 @@ const FunctionName = defineType<string>({
   },
 });
 
-const Fuse = defineType<boolean>({
-  id: 'tensor.fuse',
+/**
+ * IRWB-111: the computer the GPU batch is sent to; the empty string is the runner's own default host. A verdict is
+ * about one host (`tensor.cuda-meaning`'s `subjectKey`), so a check must be told which one it is deciding for.
+ */
+const CudaHost = defineType<string>({
+  id: 'tensor.cuda-host',
   version: '1',
-  description: 'Whether the lowering fuses statements into fewer kernels',
-  validate(fuse) {
-    if (typeof fuse !== 'boolean') throw Error('Invalid fuse flag');
+  description: "The GPU the batch runs on; '' is the runner's default",
+  validate(host) {
+    if (typeof host !== 'string') throw Error('Invalid CUDA host');
   },
 });
 
@@ -108,10 +116,19 @@ export function cudaArtifact(fn: string, source: string, kernels: CudaKernel[] =
   return createArtifact(CudaIR, 'tix-cuda/' + fn, { fn, source, kernels });
 }
 
-/** The parameters of one lowering: the function, and whether its statements are fused into fewer kernels. */
+/** The parameters of one lowering: the function, fusion choice, optional split-aware schedule and GPU host. */
 export interface CudaLoweringParams {
   readonly fn: string;
+  /**
+   * Fuse statements into fewer kernels (the default); `false` is stage 2, one kernel per statement and no tiling.
+   * Not consulted when `schedule` is given: the plan names the grouping (IRWB-127).
+   */
   readonly fuse: boolean;
+  readonly split?: boolean;
+  /** IRWB-127 (7C-1): the schedule to build, instead of the rule; absent is today's rule, byte for byte. */
+  readonly schedule?: SchedulePlan;
+  /** The host the checked lowering's batch is sent to; absent is the runner's default (`''` in the ports). */
+  readonly host?: string;
 }
 const ref = (a: Artifact) => ({ artifact: a.id, revision: a.revision });
 const ids = (entities: readonly IREntity[]) => entities.map(e => e.id);
@@ -119,16 +136,16 @@ const scheduleIds = (s: Artifact<Schedule>) => ids(openIR(s, scheduleAdapter).gr
 /**
  * IRWB-033-D, IRWB-061: Tix -> schedule IR (one pointwise kernel per statement, then the checked fusion and loop
  * passes) -> CUDA source; the schedule's kernels are the CUDA kernels. The correspondence from Tix entities to
- * CUDA kernels is composed from the four links: statements to the initial kernels, each schedule pass's own
+ * CUDA kernels is composed from the schedule chain: statements to the initial kernels, each schedule pass's own
  * (from the runner), and schedule kernels to the emitted kernels of the same name.
  */
 function lowerTix(
   baseline: Artifact<Module>,
   entities: readonly IREntity[],
-  { fn, fuse }: CudaLoweringParams,
+  { fn, fuse, split, schedule }: CudaLoweringParams,
 ): CrossResult<CudaUnit> {
   const f = selectFunction(baseline.value, fn);
-  const { initial, schedule: scheduled, results } = scheduleFunction(f, fuse);
+  const { initial, schedule: scheduled, results } = scheduleWith(f, fuse, split, schedule);
   const { source, kernels } = emitScheduleProgram(scheduled.value);
   const output = { fn, source, kernels },
     outputId = 'tix-cuda/' + fn;
@@ -244,13 +261,57 @@ function modesOf(kernels: readonly CudaKernel[]): Mode[] {
 }
 type CudaSample = ReturnType<typeof cudaCases>[number] & Mode;
 
+/** What `createCudaLowering`'s check answers: the relation is always `exact` (IRWB-019 F17). */
+export interface CudaCheckResult {
+  readonly accepted: boolean;
+  readonly relation: 'exact' | 'tolerance';
+  readonly reason?: string;
+  /**
+   * IRWB-090-A (D5): `rejected` the checks decided against the unit (a GPU counterexample, a correspondence its
+   * manifest does not satisfy); `undecided` they could not run — no GPU, a transport failure, a fault — and
+   * decided nothing. Absent on the accepted answer, whose shape is pinned by tests.
+   */
+  readonly status?: 'rejected' | 'undecided';
+}
+
+/** Today's undecided answer: the check could not run (D5: the unit was refused nothing that was decided against it). */
+const cudaUndecided = (reason: string): CudaCheckResult => ({
+  accepted: false,
+  relation: 'exact',
+  status: 'undecided',
+  reason: 'CUDA evidence unavailable: ' + reason,
+});
+
+/**
+ * A refused application's answer, by its status (IRWB-117). `undecided`: the GPU check could not decide (no GPU, a
+ * transport failure: `differentialCheck`'s `onUnavailable: 'unknown'`), and the reason is the tally's (the
+ * executor's error). `rejected`: it decided against the unit, and the reason is its first counterexample (the case,
+ * then what differed), else the tally's reason. Both read the tally in the outcome's evidence; without one, the
+ * refusal's own message. `ineligible` is undecided with the refusal's message, as before.
+ */
+const refusal = (o: Exclude<Outcome<Module, CudaUnit>, { readonly result: unknown }>): CudaCheckResult => {
+  if (o.status === 'ineligible') return cudaUndecided(o.error.message);
+  const tally = tallyOf(o.evidence);
+  const reason = tally?.reason ?? o.error.message;
+  if (o.status === 'undecided') return cudaUndecided(reason);
+  const first = tally?.counterexamples[0];
+  return {
+    accepted: false,
+    relation: 'exact',
+    status: 'rejected',
+    reason: first ? `${JSON.stringify(first.case)}: ${first.reason}` : reason,
+  };
+};
+
+export function cudaLoweringStep(lowering: Parameters<typeof step>[0]) {
+  return step(lowering, { observe: TIX_OBSERVATION, external: 'gpu' });
+}
+
 export function createCudaLowering(profile: string, executeBatch: typeof runCudaBatch = runCudaBatch) {
-  const inputs = { baseline: TixIR, fn: FunctionName, fuse: Fuse };
-  const outputs = { subject: CudaIR };
-  const ports = { baseline: TixIR, fn: FunctionName, ...outputs };
+  const ports = { baseline: TixIR, fn: FunctionName, host: CudaHost, subject: CudaIR };
   const invariant = differential<typeof ports, CudaSample, BufferValue>({
     id: 'tensor.cuda-meaning',
-    version: '2',
+    version: '3',
     description:
       'Compare the lowered CUDA function to its current Tix f32 meaning, bit for bit (NaN as a class)',
     inputs: ports,
@@ -280,8 +341,9 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     // The case list depends on the subject only through its modes.
     baselineKey: ({ baseline, fn, subject }) =>
       JSON.stringify([baseline.revision, fn, modesOf(subject.value.kernels)]),
-    subjectKey: (_artifact, _case, { subject }) => JSON.stringify([subject.revision, profile]),
-    async decide({ baseline, fn, subject }, cases, todo) {
+    // IRWB-111: a verdict is about one host as well as one unit; the baseline's outcomes are host-independent.
+    subjectKey: (_artifact, _case, { subject, host }) => JSON.stringify([subject.revision, profile, host]),
+    async decide({ baseline, fn, subject, host }, cases, todo) {
       if (subject.value.fn !== fn)
         return todo.map(() => ({ v: 'disagree', reason: 'CUDA function differs' }));
       const pending = todo.map(i => cases[i]);
@@ -294,7 +356,7 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
           source,
           f,
           batch.map(c => c.inputs),
-          { ...mode, kernels },
+          { ...mode, kernels, ...(host ? { host } : {}) },
         );
         if (out.length !== batch.length) throw Error('Wrong CUDA response case count');
         batch.forEach((c, i) => results.set(c, out[i]));
@@ -313,35 +375,18 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
       });
     },
   });
-  // The contract: its ports, the correspondence it requires and the GPU check. The lowering itself is the
-  // transformation below; the runner prepares the unit and verifies it against this (IRWB-061).
-  const contract = defineTransformation({
-    id: 'tensor.lower-cuda',
-    version: '3',
-    description: 'A CUDA unit computes the current Tix f32 meaning of its function, checked on the GPU',
-    inputs,
-    outputs,
-    cache: 'never',
-    correspondence: [
-      {
-        id: 'kernels',
-        from: 'baseline',
-        to: 'subject',
-        relation: 'statements-to-kernels',
-        coverage: 'partial',
-      },
-    ],
-    ensures: [
-      {
-        invariant,
-        bindings: {
-          baseline: { from: 'inputs', port: 'baseline' },
-          fn: { from: 'inputs', port: 'fn' },
-          subject: { from: 'outputs', port: 'subject' },
-        },
-      },
-    ],
-  });
+  // The GPU check, as the lowering's obligation (IRWB-117: a `differentialCheck` in place of the v6 contract
+  // `tensor.lower-cuda`, whose id is its claim; the contract's `kernels` requirement is dropped, since a
+  // runner-built correspondence always satisfies it). Its ports: the input, the function and host of the
+  // application's parameters, and the candidate unit.
+  const gpuCheck = differentialCheck(
+    invariant,
+    app => {
+      const params = app.params as CudaLoweringParams;
+      return { baseline: app.before, fn: params.fn, host: params.host ?? '', subject: app.candidate };
+    },
+    { claim: 'tensor.lower-cuda' },
+  );
   /**
    * `tensor.lower-cuda` as a transformation from `tensor.tix` to `tensor.cuda-source`. Its `ensures` answers from
    * the GPU, so a checked application runs under the asynchronous driver; a pending one (`cudaSource`, index.ts)
@@ -349,17 +394,22 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
    */
   const lowering = transformation<Module, CudaUnit, {}, CudaLoweringParams>({
     id: 'tensor.lower-cuda',
-    version: '3',
+    version: '5',
     description: 'Lower a Tix function to CUDA, fused or one kernel per statement, and check it on the GPU',
     from: { ir: TixIR, adapter },
     to: { ir: CudaIR, adapter: cudaAdapter },
     relation: 'exact',
+    // IRWB-127: a given fusion grouping is untrusted plan data, checked here so that an illegal one is the
+    // `ineligible` outcome with `fusionEligible`'s reason, not a fault thrown out of `prepare` (where the schedule
+    // is built). The other fields are words (`'rule'`, `'none'`) or a flag, and the rules' own plans are eligible.
+    // A function this module does not define is left to `prepare`'s `selectFunction`, which throws as before.
+    eligible: ({ before, params }) => {
+      const fn = params.schedule?.fusion,
+        found = before.value.functions.find(f => f.name === params.fn);
+      return !found || !fn || typeof fn === 'string' ? { ok: true } : fusionEligible(found, fn);
+    },
     prepare: ({ before, view, params }) => lowerTix(before, view.graph().entities, params),
-    bind: ({ before, candidate, params }) => ({
-      inputs: { baseline: before, fn: params.fn, fuse: params.fuse },
-      outputs: { subject: candidate },
-    }),
-    obligations: { ensures: [contract] },
+    obligations: { ensures: [gpuCheck] },
   });
   /** The same transformation for a unit the caller supplies: the candidate is that unit, as its manifest says. */
   const supplied = (candidate: Artifact<CudaUnit>): typeof lowering => ({
@@ -371,38 +421,59 @@ export function createCudaLowering(profile: string, executeBatch: typeof runCuda
     }),
   });
 
+  const verify = async (
+    baseline: Artifact<Module>,
+    fn: string,
+    candidate?: Artifact<CudaUnit>,
+    {
+      fuse = true,
+      split,
+      schedule,
+      host,
+      ...ctx
+    }: LoweringOptions & Pick<RunContext, 'origin' | 'manager' | 'pending'> & { host?: string } = {},
+  ) => {
+    try {
+      const o = await run(cudaLoweringStep(candidate ? supplied(candidate) : lowering), baseline, {
+        ...ctx,
+        manager: ctx.manager ?? new AnalysisManager(),
+        params: { fn, fuse, split, schedule, host },
+      });
+      const verdict: CudaCheckResult = 'result' in o ? { accepted: true, relation: 'exact' } : refusal(o);
+      return { verdict, certificate: o.certificate };
+    } catch (thrown) {
+      // a fault (in the cases, the comparison, the lowering): no evidence was produced
+      return { verdict: cudaUndecided(thrown instanceof Error ? thrown.message : String(thrown)) };
+    }
+  };
   const check = async (
     baseline: Artifact<Module>,
     fn: string,
     candidate?: Artifact<CudaUnit>,
-    options?: { fuse?: boolean; manager?: AnalysisManager },
-  ) => {
-    const relation = 'exact' as const;
-    const manager = options?.manager ?? new AnalysisManager();
-    const fuse = options?.fuse !== false;
-    try {
-      await applyTransformation(candidate ? supplied(candidate) : lowering, baseline, {
-        manager,
-        params: { fn, fuse },
-      });
-      return { accepted: true, relation };
-    } catch (thrown) {
-      // the runner wraps the manager's rejection; its own error says whether the check answered or was unavailable
-      const error = thrown instanceof PassError && thrown.code === 'contractRejected' ? thrown.cause : thrown;
-      const message = error instanceof Error ? error.message : String(error);
-      if (error instanceof ContractError && error.code === 'postcondition') {
-        const checks = manager.snapshot().executions.at(-1)?.checks;
-        const evidence = checks?.find(check => check.phase === 'ensures')?.evidence as
-          | DifferentialEvidence
-          | undefined;
-        const first = evidence?.counterexamples[0];
-        const reason = first ? `${JSON.stringify(first.case)}: ${first.reason}` : message;
-        return { accepted: false, relation, reason };
-      }
-      return { accepted: false, relation, reason: 'CUDA evidence unavailable: ' + message };
+    options?: LoweringOptions & { manager?: AnalysisManager; host?: string },
+  ): Promise<CudaCheckResult> => (await verify(baseline, fn, candidate, options)).verdict;
+  const certify = async (
+    program: TixProgram,
+    fn: string,
+    candidate: Artifact<CudaUnit>,
+    options?: CudaRunOptions,
+  ): Promise<Pick<CudaRun, 'lowering' | 'certificate'>> => {
+    const { verdict, certificate } = await verify(program.current, fn, candidate, {
+      ...options,
+      origin: program.origin,
+    });
+    if (!verdict.accepted || !certificate) {
+      const action = verdict.status === 'undecided' ? 'could not decide' : 'rejected';
+      throw Error(`tensor.lower-cuda ${action} the CUDA unit of ${fn}: ${verdict.reason}`);
     }
+    return {
+      lowering: options?.pending
+        ? { status: 'pending', check: 'tensor.cuda-meaning', ...options.pending }
+        : { status: 'accepted', check: 'tensor.cuda-meaning', relation: verdict.relation },
+      certificate: program.certificate ? composeCertificate(program.certificate, certificate)! : certificate,
+    };
   };
-  return Object.assign(check, { lowering });
+  return Object.assign(check, { lowering, certify });
 }
 
 export const checkCudaLowering = createCudaLowering('cuda-remote:sm_121:-O3');

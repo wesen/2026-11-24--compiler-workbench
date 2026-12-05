@@ -1,0 +1,12 @@
+{
+ "IRWB-105": {
+  "task": "p2-b",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "round": "p2-b-op",
+  "harness": "claude-code-subagent",
+  "branch": "p2-b-op/irwb-105",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p2-b-op-irwb-105"
+ }
+}

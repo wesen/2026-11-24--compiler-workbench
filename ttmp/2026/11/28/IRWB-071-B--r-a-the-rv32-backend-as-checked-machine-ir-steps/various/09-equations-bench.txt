@@ -1,0 +1,2 @@
+50 projects, 135 functions, 9728 physical items, 3340 block visits, largest equation set 46
+allocate+finish 108.6 ms (min 56.9)   equations 82.8 ms (min 50.1)   ratio 0.76

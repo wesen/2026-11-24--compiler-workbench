@@ -51,9 +51,9 @@ test('P4.2: the program host ingests Candela from the tape and runs f32 function
 
 test('P4.2: O2 on Candela keeps its meaning (IRWB_CANDELA=1)', { skip: process.env.IRWB_CANDELA !== '1', timeout: 4 * 3600e3 }, async () => {
   const { blocksAdapter } = await import('../../dist/typed/ir.js');
-  const { createIRArtifact } = await import('../../dist/framework/ir/index.js');
+  const { createIRArtifact } = await import('../../dist/framework/index.js');
   const { runPipeline } = await import('../../dist/typed/project.js');
-  const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
+  const { AnalysisManager } = await import('../../dist/framework/index.js');
   const r0 = createIRArtifact(blocksAdapter, 'candela', st.toNative()), manager = new AnalysisManager();
   const inputs = candelaInputs(st);
   const run = await runPipeline(r0, 'O2', { manager, inputs, count: 40 });

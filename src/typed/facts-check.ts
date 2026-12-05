@@ -10,7 +10,7 @@
  * `perturbRanges` makes a deliberately wrong fact (one interval at one block entry narrowed by one), so the checker's
  * own strength can be measured the way the gate's is: a checker that never reports a narrowed fact is weak.
  */
-import type { DataflowResult } from '../framework/dataflow/analysis.js';
+import type { DataflowResult } from '../framework/index.js';
 import { MAX, MIN, rangeView, type RangeView } from './analyses.js';
 import { evaluate, type Case } from './evaluate.js';
 import type { Store } from './model.js';

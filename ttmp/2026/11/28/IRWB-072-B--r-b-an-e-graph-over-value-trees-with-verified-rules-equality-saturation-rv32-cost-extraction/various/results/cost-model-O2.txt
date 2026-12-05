@@ -1,0 +1,3 @@
+O2+egraph: 36 rewritten statements; predicted saving 45 instructions, the statements' own instructions changed by -46, the images by -46
+  prediction exact for 35; the backend saved more than predicted for 1, less for 0; a rewrite that did not shrink its statement: 0
+  sha-chacha s:sha256Block.99: predicted -1, actual -2

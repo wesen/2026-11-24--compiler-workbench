@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createIRArtifact } from '../../dist/framework/ir/index.js';
-import { applyTransformationSync } from '../../dist/framework/passes/index.js';
+import { applyTransformationSync, createIRArtifact } from '../../dist/framework/index.js';
 import { compileTix, cudaSource } from '../../dist/tensor/index.js';
 import * as S from '../../dist/tensor/schedule.js';
 import { chooseFusion, chooseLoops, lowerSchedule, scheduleFunction } from '../../dist/tensor/strategy.js';
@@ -57,9 +56,10 @@ test('the corpus schedules: contractions leave block mode and become tiled kerne
     score.variants[1].stages.map(s => s.fast),
     ['r', 'r'],
   );
-  // fuse: false is the unfused schedule: the plan is not run
+  // fuse: false uses the initial schedule and runs zero passes
   const unfused = scheduleFunction(corpus('mlp'), false);
-  assert.equal(unfused.execution, undefined);
+  assert.equal(unfused.schedule, unfused.initial);
+  assert.deepEqual(unfused.results, []);
   assert.deepEqual(summary(unfused.schedule.value), ['pointwise:h', 'pointwise:g', 'pointwise:y']);
 });
 

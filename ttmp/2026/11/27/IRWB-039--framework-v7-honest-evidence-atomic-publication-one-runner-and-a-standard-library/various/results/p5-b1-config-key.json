@@ -1,0 +1,10 @@
+{
+ "IRWB-115": {
+  "task": "p5-b1",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "p5-b1-sm",
+  "harness": "codex"
+ }
+}

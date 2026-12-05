@@ -17,13 +17,22 @@
  * (`affected`), a finite input domain for exhaustive comparison (`finiteDomain`), and a comparison of two revisions
  * on a list of cases (`compareOn`).
  */
+import {
+  type Counts,
+  decideCase,
+  type DifferentialSpec,
+  type Evidence,
+  type PortValues,
+} from '../framework/index.js';
 import { hasEffect, isPure, readsOf, type LiveView } from './analyses.js';
 import { agrees, evaluate, Memory, type Case, type FunctionInputs, type RunResult } from './evaluate.js';
 import { F32_RESULT } from './f32.js';
 import { show, showStmt } from './listing.js';
 import type { BlockRec, StmtRec, Store, TypedBlocks, ValueOp, ValueRec, WorkFn } from './model.js';
+import { BlocksIR } from './ir.js';
 import { typedPass, type TypedPass } from './passes.js';
 import { TxError, type Tx } from './tx.js';
+import { callGraphOf } from './parts.js';
 
 export type MutationOperator =
   | 'const'
@@ -412,26 +421,13 @@ export const mutantPass: TypedPass = typedPass({
 
 // ---------- what classifying a mutant needs ----------
 
-/** The functions each function calls directly. */
+/**
+ * The functions each function calls directly, as a store's call graph (see `parts.ts`, which defines it once): a
+ * `Map` of name to `Set` of names, which the mutation tools and older callers read.
+ */
 export function callGraph(st: Store): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
-  for (const f of st.fns.values()) {
-    const callees = new Set<string>();
-    const walk = (id: string | undefined) => {
-      if (!id) return;
-      const v = st.get(id) as ValueRec;
-      if (v.op === 'call') callees.add(v.imm as string);
-      v.args.forEach(walk);
-    };
-    for (const b of f.blocks)
-      for (const sid of b.stmts) {
-        const s = st.get(sid) as StmtRec;
-        walk(s.value);
-        walk(s.cond);
-        walk(s.addr);
-      }
-    out.set(f.name, callees);
-  }
+  for (const [name, callees] of callGraphOf(st).callees) out.set(name, new Set(callees));
   return out;
 }
 
@@ -563,13 +559,22 @@ export function finiteDomain(
   return out;
 }
 
-export interface Comparison {
+/**
+ * A comparison as evidence for the claim `typed.compare`: the verdict and `counts` (unit `case`) by the gate's rules,
+ * strength `sampled`. `total`, `agree`, `disagree` and `inconclusive` are the same counts as the tools read them.
+ */
+export interface Comparison extends Evidence {
+  readonly counts: Counts;
   readonly total: number;
   readonly agree: number;
   readonly disagree: number;
   readonly inconclusive: number;
-  /** Cases where the subject hit the limit while the baseline finished within `divergeBelow` steps. */
+  /**
+   * Cases where the subject hit the limit while the baseline finished within `divergeBelow` steps: inconclusive by
+   * the gate's rules, which see one outcome at a time, but a sign of a wrong subject.
+   */
   readonly diverge: number;
+  /** The first disagreeing or diverging case. */
   readonly witness?: {
     readonly fn: string;
     readonly n: number;
@@ -578,10 +583,15 @@ export interface Comparison {
   };
 }
 
+type ComparePorts = { baseline: typeof BlocksIR; subject: typeof BlocksIR };
 /**
- * Compare `subject` with `baseline` on `cases` with the gate's verdict rules (`agrees`; a limit on either side is
- * inconclusive). `divergeBelow` marks a subject that hit the limit where the baseline needed fewer steps: a
- * mutant that does not terminate where the original does is wrong, although the gate counts the case as no verdict.
+ * Compare `subject` with `baseline` on `cases` with the gate's verdict rules: each case is decided by the
+ * differential's own `decideCase` (a limit on either side is inconclusive, else `agrees`). `divergeBelow` marks a
+ * subject that hit the limit where the baseline needed fewer steps: a mutant that does not terminate where the
+ * original does is wrong, although the gate counts the case as no verdict.
+ *
+ * IRWB-089-A: the cases are decided by the differential, but counted here: the differential cannot stop at the first
+ * witness (`stopAtWitness`) and does not see both outcomes of a case (divergence), and its tally is not exported.
  */
 export function compareOn(
   baseline: Store,
@@ -602,23 +612,52 @@ export function compareOn(
 ): Comparison {
   const limit = opts.limit ?? 2e5,
     below = opts.rerun ? limit : (opts.divergeBelow ?? 2e4);
-  let agree = 0,
-    disagree = 0,
-    inconclusive = 0,
-    diverge = 0;
+  let got: RunResult | undefined;
+  const spec: DifferentialSpec<ComparePorts, Case, RunResult> = {
+    id: 'typed.compare',
+    version: '1',
+    description: 'the subject agrees with the baseline on the given cases',
+    inputs: { baseline: BlocksIR, subject: BlocksIR },
+    baseline: 'baseline',
+    subject: 'subject',
+    count: cases.length,
+    cases: () => cases,
+    run: (side, _value, c) => {
+      if (side === 'baseline') return evaluate(baseline, c.fn, c.args, c.memory, { limit });
+      got = evaluate(subject, c.fn, c.args, c.memory, { limit });
+      if (got.limit && opts.rerun)
+        got = evaluate(subject, c.fn, c.args, c.memory, { limit: limit * opts.rerun });
+      return got;
+    },
+    inconclusive: r => r.limit,
+    compare: (a, b) =>
+      agrees(a, b) || {
+        ok: false,
+        reason: `expected ${a.trap ? 'trap' : String(a.result)}, got ${b.trap ? 'trap' : String(b.result)}`,
+      },
+  };
+  // the baseline's outcomes by case index, as `decideCase` keeps them; the ports are read by nobody (closures)
+  const outcomes: RunResult[] = opts.baselineRuns ? [...opts.baselineRuns] : [];
+  const ports = {} as PortValues<ComparePorts>;
+  const counts = { unit: 'case', holds: 0, fails: 0, unknown: 0 };
+  let diverge = 0;
   let witness: Comparison['witness'];
   for (let i = 0; i < cases.length; i++) {
     const c = cases[i];
-    const a: RunResult = opts.baselineRuns?.[i] ?? evaluate(baseline, c.fn, c.args, c.memory, { limit });
+    const a = (outcomes[i] ??= evaluate(baseline, c.fn, c.args, c.memory, { limit }));
     if (a.limit) {
-      inconclusive++; // no verdict whatever the subject does
+      counts.unknown++; // no verdict whatever the subject does: it is not run
       continue;
     }
-    let b: RunResult = evaluate(subject, c.fn, c.args, c.memory, { limit });
-    if (b.limit && opts.rerun) b = evaluate(subject, c.fn, c.args, c.memory, { limit: limit * opts.rerun });
-    if (a.limit || b.limit) {
-      inconclusive++;
-      if (!a.limit && b.limit && a.steps <= below) {
+    const d = decideCase(spec, ports, c, i, outcomes);
+    if (d.v === 'agree') counts.holds++;
+    else if (d.v === 'disagree') {
+      counts.fails++;
+      witness ??= { fn: c.fn, n: c.n, args: c.args, reason: d.reason };
+      if (opts.stopAtWitness) break;
+    } else {
+      counts.unknown++;
+      if (got!.limit && a.steps <= below) {
         diverge++;
         witness ??= {
           fn: c.fn,
@@ -628,21 +667,26 @@ export function compareOn(
         };
         if (opts.stopAtWitness) break;
       }
-      continue;
-    }
-    if (agrees(a, b)) agree++;
-    else {
-      disagree++;
-      witness ??= {
-        fn: c.fn,
-        n: c.n,
-        args: c.args,
-        reason: `expected ${a.trap ? 'trap' : String(a.result)}, got ${b.trap ? 'trap' : String(b.result)}`,
-      };
-      if (opts.stopAtWitness) break;
     }
   }
-  return { total: cases.length, agree, disagree, inconclusive, diverge, ...(witness ? { witness } : {}) };
+  const verdict = counts.fails ? 'fails' : counts.holds ? 'holds' : 'unknown';
+  return {
+    claim: 'typed.compare',
+    verdict,
+    strength: 'sampled',
+    method: 'sampled',
+    premises: [],
+    counts,
+    ...(verdict !== 'holds'
+      ? { reason: verdict === 'fails' ? `${counts.fails}/${cases.length} cases disagree` : 'no decided case' }
+      : {}),
+    total: cases.length,
+    agree: counts.holds,
+    disagree: counts.fails,
+    inconclusive: counts.unknown,
+    diverge,
+    ...(witness ? { witness } : {}),
+  };
 }
 
 /** `fns` and every function they call, transitively, in program order. */

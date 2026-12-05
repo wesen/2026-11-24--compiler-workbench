@@ -1,0 +1,28 @@
+program    label      fn         stmts split kernels  memo_ms  rule_ms  emit_ms   n
+attention  r0         attention      6 false       3    0.063   23.620    2.470    5
+attention  r0         attention      6  true       3    0.068   40.995    1.276    5
+attention  optimized  attention      5 false       1    0.068    5.246    0.589    5
+attention  optimized  attention      5  true       2    0.071   15.942    5.099    5
+conv2d     r0         conv2d         1 false       1    0.033   20.445    0.555    5
+conv2d     r0         conv2d         1  true       1    0.031   14.271    0.754    5
+conv2d     optimized  conv2d         1 false       1    0.030    8.060    0.499    5
+conv2d     optimized  conv2d         1  true       1    0.032   12.066    0.416    5
+layernorm  r0         layernorm      4 false       1    0.052    1.858    0.318    9
+layernorm  r0         layernorm      4  true       1    0.055    2.059    0.296   14
+layernorm  optimized  layernorm      4 false       1    0.060    1.615    0.390    9
+layernorm  optimized  layernorm      4  true       1    0.061    1.777    0.408    5
+matmul     r0         matmul         1 false       1    0.020   10.879    0.415    5
+matmul     r0         matmul         1  true       1    0.020   28.007    0.348    5
+matmul     optimized  matmul         1 false       1    0.025    1.323    0.082    8
+matmul     optimized  matmul         1  true       1    0.021   19.423    0.269    5
+mlp        r0         mlp            3 false       2    0.058   33.537    1.083    5
+mlp        r0         mlp            3  true       2    0.064   34.546    0.704    5
+mlp        optimized  mlp            2 false       1    0.068    1.911    0.430    5
+mlp        optimized  mlp            2  true       2    0.067   10.277    0.404    5
+softmax    r0         softmax        4 false       1    0.039    1.817    0.267   11
+softmax    r0         softmax        4  true       1    0.037    4.834    0.233    9
+softmax    optimized  softmax        4 false       1    0.042    4.981    0.284    6
+softmax    optimized  softmax        4  true       1    0.045    5.414    0.278    5
+
+rule: 24 lowerings; median 9.168 ms, max 40.995 ms (attention), min 1.323 ms
+memo hit: median 0.0487 ms, max 0.0708 ms

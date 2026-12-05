@@ -1,0 +1,5 @@
+ingest + bcm 9751 ms; bcm changed 35 functions
+base (r0 + bcm) vs r0, 40 gate cases per function: {"agree":13258,"disagree":0,"inconclusive":22}
+cheap functions: 325; chosen: 1: acosf
+acosf                  |A|  18 sites  60 default killed 48/60 strong 0 skipped 0  {"build":859,"judge":4372,"classify":0} {"rssMB":1299,"heapMB":468,"peakRssMB":1320,"afterGc":true}  cross-check {"compared":0,"differ":0}  20549 ms
+framework gate vs replicated gate (functions nothing calls): {"compared":0,"differ":0}

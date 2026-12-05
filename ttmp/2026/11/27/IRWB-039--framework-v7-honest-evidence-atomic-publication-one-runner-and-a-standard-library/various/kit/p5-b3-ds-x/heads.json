@@ -1,0 +1,9 @@
+{
+ "IRWB-119": {
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/p5-b3-ds-x-irwb-119",
+  "branch": "p5-b3-ds-x/irwb-119",
+  "base": "e4e49eb",
+  "harness": "pi",
+  "rev": "000e275"
+ }
+}

@@ -1,6 +1,7 @@
 /**
  * Projects: a project is a set of plain files (a port of Compiler Workbench's projects.js).
- *   project.json      title, about, group, sources (order), inputs, pipeline, scripts, ui, chapter, try
+ *   project.json      title, about, group, sources (order), inputs, pipeline, scripts, ui, chapter, try,
+ *                     imageCheck ({ pending: why images are not checked here }, IRWB-070)
  *   *.typed           typed source; all of them compile together, in the order project.json gives
  *   scripts/*.js      workbench scripts: the body of a function with wb, p, project, args, param, log in scope
  *   ui/*.js           UI scripts: the body of a function with ui, wb, p, project in scope; returns tiles
@@ -35,6 +36,8 @@ export function projectJson(meta: Record<string, unknown>): string {
   const out: Record<string, unknown> = { ...meta };
   if (out.about !== undefined) out.about = lines(joinText(out.about), 4);
   if (Array.isArray(out.try)) out.try = out.try.map(t => lines(joinText(t), 6));
+  const check = out.imageCheck as { pending?: unknown } | undefined;
+  if (check?.pending !== undefined) out.imageCheck = { ...check, pending: lines(joinText(check.pending), 6) };
   if (out.scripts && typeof out.scripts === 'object')
     out.scripts = Object.fromEntries(
       Object.entries(out.scripts as Record<string, Record<string, unknown>>).map(([k, v]) => [
@@ -44,23 +47,25 @@ export function projectJson(meta: Record<string, unknown>): string {
     );
   return formatJson(out);
 }
-export type FileKind = 'typed' | 'script' | 'ui' | 'meta' | 'notes' | 'strategy' | 'json' | 'file';
+export type FileKind = 'query' | 'typed' | 'script' | 'ui' | 'meta' | 'notes' | 'strategy' | 'json' | 'file';
 export const kindOf = (path: string): FileKind =>
-  /\.typed$/.test(path)
-    ? 'typed'
-    : /^scripts\/.+\.js$/.test(path)
-      ? 'script'
-      : /^ui\/.+\.js$/.test(path)
-        ? 'ui'
-        : path === 'project.json'
-          ? 'meta'
-          : /\.md$/.test(path)
-            ? 'notes'
-            : /^strategies\/[^/]+\.json$/.test(path)
-              ? 'strategy'
-              : /\.json$/.test(path)
-                ? 'json'
-                : 'file';
+  /\.sql$/.test(path)
+    ? 'query'
+    : /\.typed$/.test(path)
+      ? 'typed'
+      : /^scripts\/.+\.js$/.test(path)
+        ? 'script'
+        : /^ui\/.+\.js$/.test(path)
+          ? 'ui'
+          : path === 'project.json'
+            ? 'meta'
+            : /\.md$/.test(path)
+              ? 'notes'
+              : /^strategies\/[^/]+\.json$/.test(path)
+                ? 'strategy'
+                : /\.json$/.test(path)
+                  ? 'json'
+                  : 'file';
 const nameOf = (path: string) => path.replace(/^.*\//, '').replace(/\.js$/, '');
 export const SCRIPT_SCOPE = ['wb', 'p', 'project', 'args', 'param', 'log', 'yaml'];
 export const UI_SCOPE = ['ui', 'wb', 'p', 'project', 'param'];
@@ -126,6 +131,7 @@ const ORDER: Record<FileKind, number> = {
   meta: 0,
   notes: 1,
   typed: 2,
+  query: 2,
   script: 3,
   ui: 4,
   strategy: 5,
@@ -143,7 +149,11 @@ export interface ProjectState {
   paramDefs: Map<string, unknown>;
   paramValues: Record<string, unknown>;
 }
+type QueryCompiler = typeof import('./workbench.js').compileQueryProject;
+type ProjectProgram = WbProgram | ReturnType<QueryCompiler>;
+const isSource = (path: string) => kindOf(path) === 'typed' || kindOf(path) === 'query';
 export interface ProjectEnv {
+  readonly compileQueryProject: QueryCompiler;
   readonly state: ProjectState;
   readonly kernel: { open(id: string, files: Readonly<Record<string, string>>): Program };
   emit(event: string, data?: unknown): void;
@@ -195,7 +205,20 @@ export function makeProjects(
   function metaOf(id: string): Record<string, any> {
     const files = filesOf(id);
     try {
-      return { scripts: {}, ui: {}, ...parseProjectMeta(id, files) };
+      const meta = parseProjectMeta(id, files);
+      const sql = Object.keys(files)
+        .filter(path => kindOf(path) === 'query')
+        .sort();
+      if (sql.length) {
+        const sources = meta.sources.filter(path => sql.includes(path));
+        return {
+          scripts: {},
+          ui: {},
+          ...meta,
+          sources: [...sources, ...sql.filter(path => !sources.includes(path))],
+        };
+      }
+      return { scripts: {}, ui: {}, ...meta };
     } catch (e) {
       return {
         scripts: {},
@@ -210,14 +233,14 @@ export function makeProjects(
   const buildFiles = (id: string) => {
     const f = filesOf(id),
       out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(f)) if (k === 'project.json' || kindOf(k) === 'typed') out[k] = v;
+    for (const [k, v] of Object.entries(f)) if (k === 'project.json' || isSource(k)) out[k] = v;
     return out;
   };
   const sigOf = (id: string) => hash(JSON.stringify(buildFiles(id)));
 
-  // one compiled program per project, rebuilt when its typed files or project.json change
-  const programs = new Map<string, { sig: string; q: WbProgram }>();
-  const builds = new Map<string, WbProgram>(); // by signature: a replayed write finds the same program
+  // one compiled program per project, rebuilt when its sources or project.json change
+  const programs = new Map<string, { sig: string; q: ProjectProgram }>();
+  const builds = new Map<string, ProjectProgram>(); // by signature: a replayed write finds the same program
   const templates = new Map<string, WbProgram>(); // fresh copies, by signature: ingested once
   /**
    * A kernel program for a project. project.json may say how to ingest (`"ingest": { "tape": true,
@@ -243,11 +266,18 @@ export function makeProjects(
       Object.assign(inputs, candelaInputs(storeOf(k.head.value)));
     return k;
   }
-  function build(id: string, fresh = false): WbProgram {
+  function build(id: string, fresh = false): ProjectProgram {
     const files = buildFiles(id);
+    if (Object.keys(files).some(path => kindOf(path) === 'query')) {
+      const paths = metaOf(id).sources as string[];
+      return env.compileQueryProject(id, paths.map(path => files[path]).join('\n'));
+    }
+    // IRWB-070: a project whose images are too slow to check interactively says so ("imageCheck": { "pending" })
+    const pending = metaOf(id).imageCheck?.pending,
+      imageCheck = pending !== undefined ? { imageCheck: { pending: joinText(pending) } } : {};
     if (!fresh) {
       const k = kernelFor(id, files);
-      return new WbProgram(k, { project: id, fileMap: k.options.fileMap });
+      return new WbProgram(k, { project: id, fileMap: k.options.fileMap, ...imageCheck });
     }
     const key = `${id}:${hash(JSON.stringify(files))}`;
     let t = templates.get(key);
@@ -255,16 +285,20 @@ export function makeProjects(
       const ps = projectSource(id, files);
       const k = kernelFor(id, files, `${ps.name}_fresh`);
       if (templates.size > 32) templates.clear();
-      templates.set(key, (t = new WbProgram(k, { project: id, scratch: true, fileMap: k.options.fileMap })));
+      templates.set(
+        key,
+        (t = new WbProgram(k, { project: id, scratch: true, fileMap: k.options.fileMap, ...imageCheck })),
+      );
     }
     // a copy at r0 that shares the template's ingest and analysis cache, not its revisions
     return new WbProgram(t.scratchKernel(t.chain.slice(0, 1)), {
       project: id,
       scratch: true,
       fileMap: t.fileMap,
+      ...imageCheck,
     });
   }
-  function programFor(id: string): WbProgram {
+  function programFor(id: string): ProjectProgram {
     const sig = sigOf(id);
     let e = programs.get(id);
     if (!e || e.sig !== sig) {
@@ -273,14 +307,17 @@ export function makeProjects(
       builds.set(`${id}:${sig}`, q);
       e = { sig, q };
       programs.set(id, e);
-      state.programs.set(q.name, q);
-      if (state.current && state.current.project === id && state.current !== q) {
-        state.current = q;
+      if (q instanceof WbProgram) state.programs.set(q.name, q);
+      if ((state.current ? state.current.project === id : state.projectId === id) && state.current !== q) {
+        state.current = q instanceof WbProgram ? q : null;
         env.emit('program', { program: q.name, why: 'source', project: id });
       }
     }
     return e.q;
   }
+
+  const publicProgram = (q: ProjectProgram, ctx: SyncContext | null) =>
+    q instanceof WbProgram ? env.api(ctx)._programHandle(q) : q;
 
   // ---------- scripts ----------
   const freshMemo = new Map<string, Outcome>();
@@ -317,7 +354,7 @@ export function makeProjects(
       const log = (x: unknown) => {
         logs.push(typeof x === 'string' ? x : toYaml(x));
       };
-      return fn(api, api._programHandle(q), api.projects.get(id), args, api.param, log, toYaml);
+      return fn(api, publicProgram(q, c), api.projects.get(id), args, api.param, log, toYaml);
     };
     const onAttempt = () => {
       logs.length = 0;
@@ -368,7 +405,6 @@ export function makeProjects(
   // ---------- the handle a script, the console or the agent gets ----------
   function handle(id: string, ctx: SyncContext | null): any {
     need(id);
-    const api = () => env.api(ctx);
     const H: any = {
       get id() {
         return id;
@@ -388,11 +424,20 @@ export function makeProjects(
       get builtin() {
         return builtins.has(id);
       },
+      get kind() {
+        return Object.keys(filesOf(id)).some(path => kindOf(path) === 'query') ? 'query' : 'typed';
+      },
+      get planError() {
+        return H.kind === 'query' ? H.program.error?.message : undefined;
+      },
+      get plan() {
+        return H.kind === 'query' ? H.program.plan : undefined;
+      },
       get program() {
-        return api()._programHandle(programFor(id));
+        return publicProgram(programFor(id), ctx);
       },
       fresh() {
-        return api()._programHandle(build(id, true));
+        return publicProgram(build(id, true), ctx);
       },
       sources() {
         return metaOf(id).sources.slice();
@@ -442,7 +487,7 @@ export function makeProjects(
             compileBody(text, kindOf(path) === 'ui' ? UI_SCOPE : SCRIPT_SCOPE, `${id}/${path}`);
           write(id, path, text, ctx);
           env.emit('files', { project: id, path, kind: kindOf(path) });
-          if (kindOf(path) === 'typed' || path === 'project.json') programFor(id);
+          if (isSource(path) || path === 'project.json') programFor(id);
           return { written: path, lines: text.split('\n').length };
         },
         remove(path: string) {
@@ -450,7 +495,7 @@ export function makeProjects(
           H.files.read(path);
           write(id, path, null, ctx);
           env.emit('files', { project: id, path, kind: kindOf(path), removed: true });
-          if (kindOf(path) === 'typed') programFor(id);
+          if (isSource(path) || path === 'project.json') programFor(id);
           return { removed: path };
         },
         rename(from: string, to: string) {
@@ -532,9 +577,11 @@ export function makeProjects(
           about: m.about,
           builtin: builtins.has(id),
           sources: m.sources,
-          status: q.k.status,
+          status: q instanceof WbProgram ? q.k.status : q.status,
           ...(q.error ? { error: q.error } : {}),
-          fns: q.fns(),
+          ...(q instanceof WbProgram
+            ? { fns: q.fns() }
+            : { queries: q.plan?.samples.map(s => s.name) ?? [] }),
           scripts: H.scripts().map((s: { name: string }) => s.name),
           ui: H.uiScripts().map((u: { name: string; on: boolean }) => u.name + (u.on ? '' : ' (off)')),
         };
@@ -589,7 +636,7 @@ export function makeProjects(
         env.touchState(ctx);
         const q = programFor(id);
         if (state.projectId !== id) state.paramValues = {}; // parameters belong to a project
-        state.current = q;
+        state.current = q instanceof WbProgram ? q : null;
         state.projectId = id;
         state.focus = null;
         state.paramDefs = new Map();
@@ -647,7 +694,7 @@ export function makeProjects(
         const q = programFor(id);
         return {
           created: id,
-          status: q.k.status,
+          status: q instanceof WbProgram ? q.k.status : q.status,
           ...(q.error ? { error: q.error } : {}),
           note: 'kept in this browser; wb.projects.open(id) opens it',
         };
@@ -709,7 +756,7 @@ export function makeProjects(
     snapshot() {
       return { saved: JSON.stringify(saved), programs: new Map(programs) };
     },
-    restore(s: { saved: string; programs: Map<string, { sig: string; q: WbProgram }> }) {
+    restore(s: { saved: string; programs: Map<string, { sig: string; q: ProjectProgram }> }) {
       saved = JSON.parse(s.saved);
       persist();
       programs.clear();

@@ -1,0 +1,50 @@
+✔ the site bundles Candela and the reference compiler as checked, lazily loaded scripts (1046.328006ms)
+✔ the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text (8.695682ms)
+✔ renderProgressive: one span per row at stride 1, one per pixel otherwise, as renderScene (2.757293ms)
+✔ renderProgressive: pass p renders frame 0, then p + 1, and colour is summed as f32 (0.739502ms)
+✔ renderProgressive stops when asked, and keeps what it rendered (1.192676ms)
+✔ compareFrames counts differing bits, and compares the colour sums only over the same passes (1.762902ms)
+✔ B-01 at stride 32: the emulator and the evaluator at r0 give the same floats (1972.99853ms)
+﹣ Candela opens as a project: ingested from the tape, check inputs derived (IRWB_FULL=1) (0.18911ms) # SKIP
+✔ checkedImage: the accepted image is lowerToImage's, with sampled evidence of rv32.image-agrees (257.523956ms)
+✔ verdictFor: an image the caller holds is accepted only if the checked lowering makes that very image (76.574801ms)
+✔ the workbench checks every image it makes, once, off the caller's turn; a planted wrong image is rejected (153.515393ms)
+✔ through the wb layer: the image handle reports its verdict, and the imageCheck event announces it (88.663094ms)
+✔ tools/reference-check.mjs --o2 reports a planted wrong image as a disagreeing function (1385.747855ms)
+✔ tools/candela-render.mjs --engine image checks the image before rendering, and refuses a wrong one (32.97086ms)
+✔ the Candela project leaves its images' check pending in the workbench, and says why (20.548505ms)
+✔ checkedImage: an ineligible planted lowering is thrown, not reported (139.752279ms)
+✔ checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did (85.991789ms)
+✔ the workbench pipeline records a pass its gate refuses, and nothing is published (60.045685ms)
+✔ workbench pipeline preserves disabled positions and the object form of checkEach (40.507884ms)
+✔ each published query revision renders a dependency forest including shared references (22.494808ms)
+✔ certificate data preserves step evidence, composed relation and all strategy choices (0.366196ms)
+✔ selecting an origin join or its physical implementation traces across revisions (88.109218ms)
+✔ a Tix matmul schedule renders through the same adapter projection (14.984899ms)
+✔ SQL projects expose revisions and a sample and emit the Typed open and edit events (1153.661229ms)
+✔ SQL files follow manifest order and recover from a failed source edit (6.368184ms)
+✔ project scripts run unchanged through the wb layer (1154.223885ms)
+✔ build:site writes the page, the bundle, the styles and the checked vendor scripts (1005.440817ms)
+✔ the reference, the divergences and the book are wrapped at 72 columns (150.954589ms)
+✔ wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Blend (604.170848ms)
+✔ wb.strategy: in a replay context a strategy returns its result directly (215.444998ms)
+✔ wb.strategy: a candidate whose pass breaks the contract is a rejected alternative (137.69422ms)
+✔ wb.strategy: project files in the short form, presets and pipelines, at tile width (67.552771ms)
+✔ wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate (202.544476ms)
+✔ wb.compiler and wb.source: declarations with ids and versions, and where each is defined (66.205728ms)
+✔ wb: Blend at O2 shows the hoisted statement, an 88-byte image and its why chain (412.748449ms)
+✔ wb.sync: passes are synchronous inside a replay context, and Promises outside it (98.970981ms)
+✔ wb: the gate is the kernel contract; a rejected pass changes nothing (60.00182ms)
+✔ projects: browser-local edits over the built-in files, kept in storage, and reset (27.300038ms)
+✔ projects: project.json the workbench writes fits a tile; prose read back as one string (15.434505ms)
+✔ params, book and help (9.650413ms)
+✔ events: views hear revisions, focus and files (29.642737ms)
+✔ projects: shared metadata parser matches workbench metadata across the corpus (23.721116ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3289.177931

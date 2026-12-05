@@ -1,0 +1,20 @@
+{
+ "IRWB-071-A": {
+  "task": "ra",
+  "config": "op",
+  "model": "opus",
+  "effort": "default",
+  "branch": "r5-ra-op/irwb-071-a",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r5-ra-op-irwb-071-a",
+  "harness": "claude-code-subagent"
+ },
+ "IRWB-071-B": {
+  "task": "ra",
+  "config": "fa",
+  "model": "fable",
+  "effort": "default",
+  "branch": "r5-ra-fa/irwb-071-b",
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r5-ra-fa-irwb-071-b",
+  "harness": "claude-code-subagent"
+ }
+}

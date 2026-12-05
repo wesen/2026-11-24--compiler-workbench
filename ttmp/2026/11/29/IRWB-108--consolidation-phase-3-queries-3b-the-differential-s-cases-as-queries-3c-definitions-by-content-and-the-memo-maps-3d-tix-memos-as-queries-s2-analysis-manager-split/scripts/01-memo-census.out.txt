@@ -1,0 +1,98 @@
+(A) chess-search: O2 16 steps, 10 changed, 6227.2 ms; stats { baselineRuns: 80, subjectRuns: 760, replayed: 40, delegated: 0 }
+(A) lowerToImage insns=3269 528.6 ms
+(A) lowerImageChecked 790.9 ms
+
+== (A) chess-search O2 + image
+site                                                                   gets     hits  misses   sets   size
+src/framework/check/application.ts:174 invocations (WeakMap)             11       10       1     11       
+src/framework/contracts/analysis-manager.ts:147 PARTITION_REFS (WeakMap)       15       14       1      1       
+src/framework/contracts/differential.ts:145 SPECS (WeakMap)               0        0       0      3       
+src/framework/contracts/differential.ts:167 REUSE (Map)                  10        9       1     10      1
+src/framework/contracts/differential.ts:169 IN_FLIGHT (Map)              10        0      10      0      0
+src/framework/core/data.ts:16 TEXT (WeakMap)                         834315   160237  674078  56748       
+src/framework/core/data.ts:195 HASH (WeakMap)                           551      132     419    419       
+src/framework/core/data.ts:205 REVISION (WeakMap)                       551      132     419    419       
+src/framework/core/data.ts:229 VALIDATED (WeakMap)                      198      184      14      7       
+src/framework/core/runtime.ts:65 SIGNATURES (WeakMap)                   812      506     306    306       
+src/framework/ir/adapters.ts:127 PROJECTED (WeakMap)                     58       54       4      2       
+src/framework/ir/adapters.ts:179 VALID_RELATIONS (WeakMap)               13       11       2      2       
+src/framework/ir/store.ts:7 publications (WeakMap)                        0        0       0     30       
+src/stdlib/term/terms.ts:75 index (Map)                               13978     3020   10958      0     55
+src/typed/analyses.ts:181 SUBJECT_PARTS (WeakMap)                       750      622     128    128       
+src/typed/backend/compile.ts:535 lowerings (Map)                          2        0       2      2      2
+src/typed/backend/image.ts:130 codeCache (WeakMap)                     2000     1999       1      1       
+src/typed/backend/image.ts:260 entityIndex (WeakMap)                   6638     6636       2      2       
+src/typed/backend/run.ts:350 imageChecks (Map)                            2        0       2      2      2
+src/typed/backend/run.ts:418 loweringContracts (Map)                      2        0       2      2      2
+src/typed/evaluate.ts:334 hasFrames (WeakMap)                          2840     2829      11     11       
+src/typed/evaluate.ts:582 meaningChecks (Map)                             1        0       1      1      1
+src/typed/ir.ts:329 RECORD_ENTITIES (WeakMap)                        249994   237938   12056  12056       
+src/typed/ir.ts:330 RECORD_RELATIONS (WeakMap)                       114673   102617   12056  12056       
+src/typed/ir.ts:512 entityCache (WeakMap)                            121279   121268      11     11       
+src/typed/ir.ts:520 storeCache (WeakMap)                               4847     4836      11     11       
+src/typed/parts.ts:118 HASHES (WeakMap)                                 898      740     158    158       
+src/typed/parts.ts:186 CALL_GRAPHS (WeakMap)                             20       10      10     10       
+src/typed/parts.ts:320 KEYS (WeakMap)                                   800      790      10     10       
+src/typed/parts.ts:37 PARTS (WeakMap)                                    35       24      11     11       
+src/typed/parts.ts:39 PART_OF_FN (WeakMap)                              550      463      87    158       
+src/typed/parts.ts:95 TEXTS (WeakMap)                                   158        0     158    158       
+src/typed/passes.ts:277 contracts (Map)                                   1        0       1      1      1
+(B) cold: three analyses on the origin 30.5 ms
+(B) cold: meaning check of the origin 772.0 ms
+(B) cold stats { baselineRuns: 2000, subjectRuns: 2000, replayed: 0, delegated: 0 } cases 2000
+(B) edit in fn:chessAcceptScore: three analyses 21.0 ms
+(B) parts recomputed typed.cfg:1/50 typed.dominators:1/50 typed.loops:1/50
+(B) edit: meaning check 113.6 ms
+(B) warm stats { baselineRuns: 0, subjectRuns: 200, replayed: 1800, delegated: 0 } cases 2000 ok true
+
+== (B) one E1 edit
+site                                                                   gets     hits  misses   sets   size
+src/framework/contracts/analysis-manager.ts:147 PARTITION_REFS (WeakMap)        6        6       0      0       
+src/framework/contracts/differential.ts:145 SPECS (WeakMap)               0        0       0      1       
+src/framework/contracts/differential.ts:167 REUSE (Map)                   2        1       1      2      2
+src/framework/contracts/differential.ts:169 IN_FLIGHT (Map)               2        0       2      0      0
+src/framework/core/data.ts:16 TEXT (WeakMap)                          56293     4775   51518    663       
+src/framework/core/data.ts:195 HASH (WeakMap)                           167       10     157    157       
+src/framework/core/data.ts:205 REVISION (WeakMap)                       166        9     157    157       
+src/framework/core/data.ts:229 VALIDATED (WeakMap)                       16       16       0      0       
+src/framework/core/runtime.ts:65 SIGNATURES (WeakMap)                   306      153     153    153       
+src/typed/analyses.ts:181 SUBJECT_PARTS (WeakMap)                       300      291       9      9       
+src/typed/evaluate.ts:334 hasFrames (WeakMap)                          4200     4199       1      1       
+src/typed/evaluate.ts:582 meaningChecks (Map)                             1        0       1      1      2
+src/typed/ir.ts:520 storeCache (WeakMap)                               4201     4200       1      1       
+src/typed/parts.ts:118 HASHES (WeakMap)                                 907      898       9      9       
+src/typed/parts.ts:186 CALL_GRAPHS (WeakMap)                            100       98       2      2       
+src/typed/parts.ts:320 KEYS (WeakMap)                                  4000     3998       2      2       
+src/typed/parts.ts:37 PARTS (WeakMap)                                   106      105       1      1       
+src/typed/parts.ts:39 PART_OF_FN (WeakMap)                               50       50       0      9       
+src/typed/parts.ts:95 TEXTS (WeakMap)                                     9        0       9      9       
+(C) optimizeTix round 1: 39.2 ms
+(C) optimizeTix round 2: 24.9 ms
+(C) cudaSource mlp fused+unfused round 1: 27.4 ms
+(C) cudaSource mlp fused+unfused round 2: 8.0 ms
+
+== (C) Tix mlp
+site                                                                   gets     hits  misses   sets   size
+src/framework/contracts/differential.ts:145 SPECS (WeakMap)               4        4       0      4       
+src/framework/core/data.ts:16 TEXT (WeakMap)                           5061      189    4872    538       
+src/framework/core/data.ts:195 HASH (WeakMap)                            42       24      18     18       
+src/framework/core/data.ts:205 REVISION (WeakMap)                        41       24      17     17       
+src/framework/core/data.ts:229 VALIDATED (WeakMap)                       68       62       6      3       
+src/framework/ir/adapters.ts:127 PROJECTED (WeakMap)                     62       56       6      3       
+src/framework/ir/adapters.ts:179 VALID_RELATIONS (WeakMap)               17       14       3      3       
+src/framework/ir/store.ts:7 publications (WeakMap)                        0        0       0     24       
+src/framework/strategy/validation.ts:30 leafSchemas (Map)                 5        0       5      0      0
+src/tensor/cuda-source.ts:186 manifests (Map)                             0        0       0      4      2
+src/tensor/schedule.ts:326 index (WeakMap)                               92       88       4      4       
+src/tensor/strategy.ts:267 memo (Map)                                     4        2       2      2      2
+
+== miss and hit costs (ms per call, median of 50; a miss uses a fresh seed)
+meaningKept                                  miss 1.4290 hit 1.0300
+optimizationContract (with its meaningKept)  miss 0.9162 hit 0.8951
+imageAgrees                                  miss 1.8983 hit 1.6952
+loweringContract (with its imageAgrees)      miss 1.7640 hit 1.7024
+selectionContract                            miss 1.9923 hit 1.7397
+imageLowering (with its contract)            miss 1.8409 hit 1.8021
+scheduleFunction mlp (1 fns, fused): first 0.45 ms (memo hit after (C)), again 0.07 ms
+scheduleFunction memo key for mlp: 3204 characters (the whole function, stringified, per call)
+meaning-check cases for chess-search: 2000 cases generated in 14.8 ms (paid once per origin revision)

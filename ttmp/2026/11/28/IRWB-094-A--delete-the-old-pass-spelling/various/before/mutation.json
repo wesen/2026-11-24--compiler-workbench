@@ -1,0 +1,143 @@
+{
+ "base": "r0",
+ "budget": 300000,
+ "sample": 4000,
+ "ms": 218,
+ "baseVerdicts": {
+  "strength": {
+   "default80": "accepts"
+  }
+ },
+ "gates": [
+  "default",
+  "default80"
+ ],
+ "total": {
+  "default": {
+   "killed": 3,
+   "killed-inconclusive": 0,
+   "survived-wrong": 0,
+   "equivalent-spec-proved": 0,
+   "equivalent-spec": 0,
+   "equivalent-presumed": 0,
+   "invalid": 0,
+   "unclassified": 0,
+   "mutants": 3,
+   "upper": 1,
+   "lower": 1
+  },
+  "default80": {
+   "killed": 3,
+   "killed-inconclusive": 0,
+   "survived-wrong": 0,
+   "equivalent-spec-proved": 0,
+   "equivalent-spec": 0,
+   "equivalent-presumed": 0,
+   "invalid": 0,
+   "unclassified": 0,
+   "mutants": 3,
+   "upper": 1,
+   "lower": 1
+  }
+ },
+ "bySubject": {
+  "default": {
+   "strength": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  },
+  "default80": {
+   "strength": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  }
+ },
+ "byOperator": {
+  "default": {
+   "const": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  },
+  "default80": {
+   "const": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  }
+ },
+ "byFunction": {
+  "default": {
+   "strength.meter": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  },
+  "default80": {
+   "strength.meter": {
+    "killed": 3,
+    "killed-inconclusive": 0,
+    "survived-wrong": 0,
+    "equivalent-spec-proved": 0,
+    "equivalent-spec": 0,
+    "equivalent-presumed": 0,
+    "invalid": 0,
+    "unclassified": 0,
+    "mutants": 3,
+    "upper": 1,
+    "lower": 1
+   }
+  }
+ },
+ "gateMs": {
+  "default": 60.8,
+  "default80": 10
+ }
+}

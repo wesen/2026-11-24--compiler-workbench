@@ -1,0 +1,21 @@
+| Suite | Pass | Fail | Skipped |
+|---|---:|---:|---:|
+| typed | 274 | 0 | 2 |
+| framework | 339 | 0 | 0 |
+| workbench | 35 | 0 | 1 |
+| stdlib | 98 | 0 | 0 |
+| labs | 73 | 0 | 0 |
+| query | 109 | 4 | 0 |
+| tensor | 117 | 0 | 0 |
+
+Query elapsed time across separate Node invocations, from their reported durations
+- Base (98 pass): 12.19 s.
+- Corpus only: 15.34 s.
+- Final: 27.29 s.
+- New corpus tests (13 pass): 9.19 s.
+
+Existing files exceeding twice the base duration
+- evaluate.test.mjs final: 123 → 342 ms.
+- execute.test.mjs final: 1096 → 3999 ms.
+- observe.test.mjs final: 103 → 229 ms.
+- values.test.mjs corpus-only: 65 → 165 ms.

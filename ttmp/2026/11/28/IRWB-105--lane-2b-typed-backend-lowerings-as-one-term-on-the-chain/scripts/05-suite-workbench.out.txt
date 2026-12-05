@@ -1,0 +1,43 @@
+✔ the site bundles Candela and the reference compiler as checked, lazily loaded scripts (1262.689344ms)
+✔ the Candela project: its files in app.json order, the same source as tools/candela.mjs, narrow text (16.960078ms)
+✔ renderProgressive: one span per row at stride 1, one per pixel otherwise, as renderScene (13.006848ms)
+✔ renderProgressive: pass p renders frame 0, then p + 1, and colour is summed as f32 (4.912971ms)
+✔ renderProgressive stops when asked, and keeps what it rendered (0.718966ms)
+✔ compareFrames counts differing bits, and compares the colour sums only over the same passes (1.422678ms)
+✔ B-01 at stride 32: the emulator and the evaluator at r0 give the same floats (3199.161083ms)
+﹣ Candela opens as a project: ingested from the tape, check inputs derived (IRWB_FULL=1) (0.27025ms) # SKIP
+✔ checkedImage: the accepted image is lowerToImage's, with sampled evidence of rv32.image-agrees (587.059952ms)
+✔ verdictFor: an image the caller holds is accepted only if the checked lowering makes that very image (208.115376ms)
+✔ the workbench checks every image it makes, once, off the caller's turn; a planted wrong image is rejected (235.357527ms)
+✔ through the wb layer: the image handle reports its verdict, and the imageCheck event announces it (165.86404ms)
+✔ tools/reference-check.mjs --o2 reports a planted wrong image as a disagreeing function (2018.125941ms)
+✔ tools/candela-render.mjs --engine image checks the image before rendering, and refuses a wrong one (53.525137ms)
+✔ the Candela project leaves its images' check pending in the workbench, and says why (21.803271ms)
+✔ checkedImage: an ineligible planted lowering is thrown, not reported (300.286085ms)
+✔ checkedImage: an owed outcome (a pending application) answers as today’s pending lowering did (231.89843ms)
+✔ the workbench pipeline records a pass its gate refuses, and nothing is published (142.137939ms)
+✔ project scripts run unchanged through the wb layer (1834.545816ms)
+✔ build:site writes the page, the bundle, the styles and the checked vendor scripts (1366.587785ms)
+✔ the reference, the divergences and the book are wrapped at 72 columns (168.677243ms)
+✔ wb.strategy: choosing among O0/O1/O2/loops by instructions picks O2 for Blend (915.243385ms)
+✔ wb.strategy: in a replay context a strategy returns its result directly (306.764923ms)
+✔ wb.strategy: a candidate whose pass breaks the contract is a rejected alternative (228.607281ms)
+✔ wb.strategy: project files in the short form, presets and pipelines, at tile width (57.882485ms)
+✔ wb.pass: the kernel builder from a project script; applied, listed, and used in a candidate (248.361621ms)
+✔ wb.compiler and wb.source: declarations with ids and versions, and where each is defined (106.510127ms)
+✔ wb: Blend at O2 shows the hoisted statement, an 88-byte image and its why chain (766.27319ms)
+✔ wb.sync: passes are synchronous inside a replay context, and Promises outside it (143.614611ms)
+✔ wb: the gate is the kernel contract; a rejected pass changes nothing (168.062025ms)
+✔ projects: browser-local edits over the built-in files, kept in storage, and reset (49.733224ms)
+✔ projects: project.json the workbench writes fits a tile; prose read back as one string (18.23092ms)
+✔ params, book and help (15.860017ms)
+✔ events: views hear revisions, focus and files (46.445153ms)
+✔ projects: shared metadata parser matches workbench metadata across the corpus (46.038562ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 4818.644984

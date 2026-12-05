@@ -1,0 +1,10 @@
+{
+ "IRWB-110": {
+  "task": "p3-e",
+  "config": "sm",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "round": "p3-e-sm",
+  "harness": "codex"
+ }
+}

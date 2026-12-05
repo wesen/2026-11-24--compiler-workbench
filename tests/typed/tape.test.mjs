@@ -14,9 +14,9 @@ const { blocksAdapter, validateBlocks, rebuildBlocks } = await import('../../dis
 const { Store } = await import('../../dist/typed/model.js');
 const { projectSource } = await import('../../dist/typed/project.js');
 const { meaningKept } = await import('../../dist/typed/evaluate.js');
-const { createIRArtifact, project } = await import('../../dist/framework/ir/index.js');
-const { AnalysisManager } = await import('../../dist/framework/contracts/index.js');
-const { canonical } = await import('../../dist/framework/core/data.js');
+const { AnalysisManager, canonical, createIRArtifact, project } = await import(
+  '../../dist/framework/index.js'
+);
 
 const source = candelaSource();
 const count = (v, k) => Object.keys(v[k]).length;

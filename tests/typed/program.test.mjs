@@ -87,3 +87,42 @@ test('P3.1: front-end errors and unknown names are refusals with codes', async (
   assert.ok(wb.passes().some(x => x.name === 'licm' && x.writes.includes('locals')));
   assert.equal(wb.pipelines().O0, '(nothing: the lifted code as is)');
 });
+
+test('onStep delivers the certificate reports once in term order, including immediate and deferred outcomes', async () => {
+  const { attemptStep, seq, run, runSync } = await import('../../dist/framework/index.js');
+  const { cfg, fold } = await import('../../dist/typed/passes.js');
+  const unavailable = { ...fold, eligible: () => ({ ok: false, reason: 'unavailable' }) };
+  const term = seq(cfg, attemptStep(unavailable), cfg, fold);
+  for (const execute of [run, runSync]) {
+    for (const mode of ['stepwise', 'fused']) {
+      const p = createWorkbench().open('blend', projectFiles('blend'));
+      const seen = [];
+      const result = await execute(term, p.head, { mode, manager: p.manager, onStep(report, ms) {
+        assert.ok(Number.isFinite(ms) && ms >= 0);
+        seen.push(report);
+      } });
+      assert.deepEqual(seen.map(s => s.status), ['accepted', 'ineligible', 'unchanged', 'accepted']);
+      assert.equal(seen.length, result.certificate.steps.length);
+      seen.forEach((report, i) => assert.equal(report, result.certificate.steps[i]));
+    }
+  }
+});
+
+test('Program records each published revision before the next step, including a later refusal', async () => {
+  const { cfg, fold } = await import('../../dist/typed/passes.js');
+  const p = createWorkbench().open('blend', projectFiles('blend'));
+  const next = { ...fold, eligible() {
+    assert.equal(p.revisions[1].pass, 'cfg');
+    return { ok: false, reason: 'stop after cfg' };
+  } };
+  await assert.rejects(p.pipeline(['cfg', 'disabled', 'fold'], {
+    enabled: { disabled: false }, resolve: name => ({ cfg, fold: next })[name],
+  }), e => e.code === 'illegal' && /stop after cfg/.test(e.message));
+  assert.equal(p.rev, 1);
+  const single = createWorkbench().open('blend', projectFiles('blend'));
+  await single.apply('cfg');
+  const { ms, ...revision } = p.revisions[1];
+  assert.ok(Number.isFinite(ms) && ms >= 0);
+  const { ms: singleTime, ...expected } = single.revisions[1];
+  assert.deepEqual(revision, expected);
+});

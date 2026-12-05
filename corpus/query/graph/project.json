@@ -1,0 +1,7 @@
+{
+  "title": "graph",
+  "group": "Query",
+  "sources": [
+    "main.sql"
+  ]
+}

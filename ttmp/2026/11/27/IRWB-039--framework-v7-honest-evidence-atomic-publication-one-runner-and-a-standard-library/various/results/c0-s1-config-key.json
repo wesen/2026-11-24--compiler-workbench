@@ -1,0 +1,10 @@
+{
+ "IRWB-082": {
+  "task": "c0-s1",
+  "config": "tl",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "round": "c0-s1-tl",
+  "harness": "codex"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "IRWB-127": {
+  "worktree": "/home/manuel/code/wesen/2026-11-24--compiler-workbench/.claude/worktrees/r7-7c1-ds-x-irwb-127",
+  "branch": "r7-7c1-ds-x/irwb-127",
+  "base": "c34050e",
+  "harness": "pi",
+  "rev": "1a5a57a"
+ }
+}

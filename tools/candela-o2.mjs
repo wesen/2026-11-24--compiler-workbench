@@ -9,10 +9,9 @@ import { candelaInputs, candelaSource, MAX_SOURCE } from './candela.mjs';
 await installVendor();
 const { ingest } = await import('../dist/typed/lift.js');
 const { blocksAdapter } = await import('../dist/typed/ir.js');
-const { createIRArtifact } = await import('../dist/framework/ir/index.js');
+const { AnalysisManager, createIRArtifact } = await import('../dist/framework/index.js');
 const { runPipeline } = await import('../dist/typed/project.js');
 const { meaningKept } = await import('../dist/typed/evaluate.js');
-const { AnalysisManager } = await import('../dist/framework/contracts/index.js');
 
 const args = process.argv.slice(2);
 const flag = (name, d) => (args.includes(name) ? args[args.indexOf(name) + 1] : d);
@@ -43,6 +42,7 @@ for (const name of PIPELINES[pipeline]) {
   const s = one.steps[0];
   process.stderr.write(`${name} ${s.changed ? 'r' + s.rev : '-'}${s.rejected ? ' REJECTED' : ''} ${Math.round(performance.now() - t)} ms\n`);
 }
+const meaningCheck = result => result?.evidence?.parts?.find(p => p.claim === 'typed.optimization')?.verdict;
 for (const s of run.steps) {
   const after = s.result?.artifact ? size(s.result.artifact) : before;
   steps.push({
@@ -52,7 +52,8 @@ for (const s of run.steps) {
     edits: s.edits,
     kinds: s.report?.kinds,
     fns: s.report?.fns?.length,
-    check: s.result?.contract ? 'agree' : undefined,
+    // the step's meaning check (its evidence part `typed.optimization`, IRWB-117): `agree` when it ran and held
+    check: meaningCheck(s.result) === 'holds' ? 'agree' : undefined,
     rejected: s.rejected?.slice(0, 400),
     stmts: [before.stmts, after.stmts],
   });

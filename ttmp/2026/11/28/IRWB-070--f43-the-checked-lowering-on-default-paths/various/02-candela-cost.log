@@ -1,0 +1,4 @@
+{"fns":332,"plainMs":8055}
+{"count":3,"checkedMs":17083,"accepted":true,"total":996,"agree":996,"disagree":0,"inconclusive":0}
+{"count":40,"checkedMs":69358,"accepted":true,"total":13280,"agree":13258,"disagree":0,"inconclusive":22}
+node $T/scripts/02-candela-cost.mjs 3 40  168.40s user 1.75s system 171% cpu 1:39.29 total

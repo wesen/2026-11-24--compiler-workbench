@@ -1,0 +1,25 @@
+(1a) fused stage (Proxy)        freeze           accepted -> true
+(1a) fused stage (Proxy)        json             accepted -> 537
+(1a) fused stage (Proxy)        keys             accepted -> contentHash,id,kind,revision,schemaVersion,value
+(1a) fused stage (Proxy)        spread           accepted -> 6
+(1a) fused stage (Proxy)        canonical        accepted -> 537
+(1a) fused stage (Proxy)        immutable        accepted -> object
+(1a) fused stage (Proxy)        structuredClone  accepted -> THREW DOMException: #<Object> could not be cloned.
+(1a) fused stage (Proxy)        hasOwn           accepted -> true
+(1a) fused stage (Proxy)        revision         accepted -> string
+(1b) frozen record with getters freeze           -> true
+(1b) frozen record with getters json             -> 103
+(1b) frozen record with getters keys             -> id,kind,schemaVersion,value,revision,contentHash
+(1b) frozen record with getters spread           -> 6
+(1b) frozen record with getters canonical        -> THREW Error: IR data cannot contain accessors
+(1b) frozen record with getters immutable        -> THREW Error: IR data cannot contain accessors
+(1b) frozen record with getters structuredClone  -> object
+(1b) frozen record with getters hasOwn           -> true
+(1b) frozen record with getters revision         -> string
+(2) validated selection=elimination: holds/declared parts=[rv32.select:holds/declared, rv32.allocate:holds/proved, rv32.encode:holds/proved, spanning:holds/sampled] relation={"kind":"exact","observe":"typed.run","anchor":"input"}
+(2) validated selection=symbolic: holds/sampled parts=[rv32.select:holds/proved, rv32.allocate:holds/proved, rv32.encode:holds/proved, spanning:holds/sampled] relation={"kind":"exact","observe":"typed.run","anchor":"input"}
+(3) meaning-check cases (80) are made of: Object, Array, Uint8Array; immutable -> THREW Error: IR data must be plain records or arrays
+(3) a baseline outcome is made of: Object, Uint8Array; immutable -> THREW Error: IR data must be plain records or arrays
+(3) meaningKept versions for x: -0 and x: 0 differ: true
+(3) Scheduled: immutable -> THREW Error: IR data cannot contain accessors ; schedule artifact canonical -> 9147
+(3) a Tix gate's samples (30): reference.data is Float64Array; immutable -> THREW Error: IR data must be plain records or arrays

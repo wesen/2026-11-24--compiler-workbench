@@ -1,0 +1,14 @@
+  11  src/framework/check/application.ts  Publication Application fromCheckResult fromDifferential functionSteps functionCheck differentialCheck ContractRun contractSteps contractCheck fromEnsures
+  15  src/framework/check/evidence.ts  Verdict Strength Counts Evidence Check strongest weakest atLeast strengthOfMethod all firstDecided byParts toCheckResult verdictOf declared
+   0  src/framework/check/index.ts  
+   4  src/framework/passes/bridge.ts  BridgeOptions passAlgorithm analysisAlgorithm metricsAlgorithm
+  16  src/framework/passes/define-pass.ts  PassError Needs FactValues PassRunContext NativeResult PreservationOutcome PassResult undeclaredWrites semanticCorrespondence prepareNative CrossResult prepareCross enforceWrites discardEvidence Held publishAccepted
+   2  src/framework/passes/outcome.ts  Outcome orThrow
+  27  src/framework/passes/transformation.ts  Relation ApplicationInputs EligibleContext Requires EnsuresContext EnsuresCheck Ensures Obligations TransformationSpec Transformation Pass IRSide ContractPorts CrossSpec CrossTransformation isCross transformation isTransformation TransformationOptions ObligationEvidence TransformationResult runApplication runTransformation applyOutcome applyOutcomeSync applyTransformation applyTransformationSync
+   5  src/framework/relation.ts  Relation exact within composeRelation relationOf
+  14  src/framework/strategy/builders.ts  algorithm identityAlgorithm ref binding literal plan apply sequence fork chooseBest repeatUntilStable require attempt passSequence
+  17  src/framework/strategy/chain.ts  StepTerm SeqTerm AttemptTerm Term StepOptions step seq attemptStep spanning RunContext Status RevisionRef StepReport Certificate Outcome run runSync
+   9  src/framework/strategy/interpreter.ts  StrategyRejected StrategyCancelled StrategyFault StrategyExecutionError registerStrategyLeaf execute executeSync executeSteps executeOrThrow
+   1  src/framework/strategy/registry.ts  AlgorithmRegistry
+total exported names in src/framework: 384
+lines: src/framework 12199, src/typed 24666, src/tensor 5355, total 42220

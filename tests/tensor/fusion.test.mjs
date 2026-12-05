@@ -2,10 +2,18 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AnalysisManager } from '../../dist/framework/contracts/index.js';
-import { compileTix, cudaSource, optimizeTix } from '../../dist/tensor/index.js';
-import { emitCuda, emittedKernels } from '../../dist/tensor/cuda-source.js';
-import { createCudaLowering } from '../../dist/tensor/cuda-contract.js';
+import {
+  AnalysisManager,
+  applyTransformationSync,
+  run,
+  semanticCorrespondence,
+  tallyOf,
+} from '../../dist/framework/index.js';
+import { contractPass } from '../../dist/tensor/passes.js';
+import { compileTix, cudaSource, lowerTixCuda, optimizeTix } from '../../dist/tensor/index.js';
+import { emitCuda } from '../../dist/tensor/cuda-source.js';
+import { createCudaLowering, CudaIR, cudaLoweringStep } from '../../dist/tensor/cuda-contract.js';
+import { TixIR } from '../../dist/tensor/ir.js';
 import { evaluate } from '../../dist/tensor/evaluate.js';
 import { gate, planFusion } from '../../dist/tensor/fusion.js';
 
@@ -153,22 +161,28 @@ test('the lowering records which statements each kernel computes, and fused and 
   const check = createCudaLowering('tensor-test-fusion', engine);
   const program = corpus('softmax');
   for (const fuse of [true, false]) {
-    const manager = new AnalysisManager();
-    assert.deepEqual(await check(program.current, 'softmax', undefined, { fuse, manager }), {
-      accepted: true,
-      relation: 'exact',
+    // IRWB-117: the checked application `check` runs (a one-step chain of the lowering), read as its outcome: the
+    // GPU check is a differential check now, and the manager keeps no execution record of it
+    const o = await run(cudaLoweringStep(check.lowering), program.current, {
+      manager: new AnalysisManager(),
+      params: { fn: 'softmax', fuse },
     });
-    const execution = manager.snapshot().executions.at(-1),
-      checks = execution.checks;
-    totals.push(checks.find(c => c.phase === 'ensures').evidence.total);
-    const correspondence = checks.find(c => c.phase === 'correspondence');
-    assert.equal(correspondence.ok, true);
-    assert.equal(correspondence.evidence.relation, 'statements-to-kernels');
+    assert.equal(o.status, 'accepted');
+    totals.push(tallyOf(o.evidence).total);
+    // the statement-to-kernel record the contract's `kernels` requirement built, rebuilt from the outcome's
+    // correspondence over the two IR types' entities
+    const unit = o.result.artifact;
+    const correspondence = {
+      evidence: semanticCorrespondence(o.result.correspondence, 'kernels', 'statements-to-kernels', {
+        source: TixIR.entities(program.current.value),
+        target: CudaIR.entities(unit.value),
+      }),
+    };
     // IRWB-030-E: the record says which kernels the host may also run statement by statement. IRWB-061: the
     // lowering runs on the pass runner, whose correspondence record has the runner's evidence, so the flag is read
-    // from the kernels of the recorded output (the unit's manifest)
+    // from the kernels of the output (the unit's manifest)
     assert.deepEqual(
-      execution.outputs.subject.value.kernels.map(k => k.gated === true),
+      unit.value.kernels.map(k => k.gated === true),
       fuse ? [true] : [false, false, false, false],
     );
     // IRWB-061: the runner's correspondence is in canonical order (entries and their ids sorted), so the same
@@ -245,6 +259,28 @@ test('terms are staged for reductions of one-element members, unless the terms a
   assert.deepEqual(nested.groups[0].terms, [{ statement: 's', reduction: 0 }]);
 });
 
+test('a fused product sum keeps its exact terms while a neighboring reduction stages its terms', () => {
+  const program = compileTix(`fn f(x:f32[N,C]):f32[N,C] {
+    s[i] = (sum(j) sqrt(x[i,j]) * x[i,j]) + max(j) sqrt(x[i,j]);
+    y[i,j] = x[i,j] - s[i];
+    return y;
+  }`);
+  const { artifact } = applyTransformationSync(contractPass, program.current, {
+    origin: program.origin,
+    inputs: { toleranceRule: 'running' },
+  });
+  const p = planFusion(artifact.value.functions[0]);
+  assert.deepEqual(p.termRefusals, [
+    {
+      statement: 's',
+      kernel: 'k0',
+      reason: "sum 0: a fused sum's terms are exact products, not binary32 values",
+    },
+  ]);
+  assert.deepEqual(p.groups[0].terms, [{ statement: 's', reduction: 1 }]);
+  assert.match(cudaSource({ ...program, current: artifact }, 'f'), /__fmaf_rn/);
+});
+
 test('terms are refused for members whose row occupies the block, and thread-mode kernels have none', () => {
   const attention = planFusion(corpus('attention').current.value.functions[0]);
   assert.deepEqual(attention.groups[0].terms, []);
@@ -283,6 +319,9 @@ test('after split-sum the outer block reduction is staged and each term is a tai
 test('a block-mode kernel is one definition that also holds its statements in stage 2 form, behind a gate', () => {
   const program = corpus('softmax');
   const source = cudaSource(program, 'softmax');
+  // IRWB-111: the lowering carries the source and its manifest together (there is no table from text to manifest)
+  const unit = lowerTixCuda(program, 'softmax').artifact.value;
+  assert.equal(unit.source, source);
   assert.equal(kernels(source), 1);
   assert.match(source, /template <int Mode>\n__global__ void k0\(/);
   // one instantiation per member with stage 2's mapping, launched in order when the gate says no
@@ -296,7 +335,7 @@ test('a block-mode kernel is one definition that also holds its statements in st
   assert.match(source, /const bool fused_k0 = gate_mode \? gate_mode == 1 : /);
   assert.match(source, /"--gate=fused"/);
   // The manifest retains the same gate and now records the policy and both launch arms.
-  assert.deepEqual(emittedKernels(source), [
+  assert.deepEqual(unit.kernels, [
     {
       name: 'k0',
       mapping: 'block',
@@ -307,8 +346,14 @@ test('a block-mode kernel is one definition that also holds its statements in st
   ]);
   // thread-mode fusion and the unfused lowering have no gate and keep stage 2's main
   const chain = compileTix('fn f(x:f32[N]):f32[N] { y[i]=exp(x[i]); z[i]=y[i]*x[i]; return z; }');
-  for (const plain of [cudaSource(chain, 'f'), cudaSource(program, 'softmax', { fuse: false })]) {
-    assert.ok(emittedKernels(plain).every(k => !k.gated));
+  for (const [p, name, options] of [
+    [chain, 'f', {}],
+    [program, 'softmax', { fuse: false }],
+  ]) {
+    const plain = cudaSource(p, name, options);
+    const { source: lowered, kernels: manifest } = lowerTixCuda(p, name, options).artifact.value;
+    assert.equal(lowered, plain);
+    assert.ok(manifest.every(k => !k.gated));
     assert.doesNotMatch(plain, /gate/);
   }
 });

@@ -59,3 +59,58 @@ export {
   type ImageDiff,
   type ImageRun,
 } from './run.js';
+// IRWB-071-B: the backend as checked steps on a machine IR
+export {
+  MachIR,
+  machAdapter,
+  machEntities,
+  machId,
+  machItem,
+  showInsn,
+  validateMach,
+  type MachFn,
+  type MachStage,
+  type Rv32Mach,
+} from './mach.js';
+export { runMach, type MachRun } from './mach-interp.js';
+export {
+  validateEquations,
+  type EquationInput,
+  type EquationProblem,
+  type EquationResult,
+} from './equations.js';
+export {
+  allocateMach,
+  backendSteps,
+  coalesceMach,
+  encodeMach,
+  selectMach,
+  selectionContract,
+  stepFunctions,
+  symbolicSelection,
+  wantsCoalescing,
+  type BackendSteps,
+  type SelectionCheck,
+  type StepFunctions,
+  type StepProblem,
+} from './steps.js';
+export {
+  validateSelection,
+  type BlockOutcome,
+  type SelectionFacts,
+  type SelectionValidation,
+} from './select-check.js';
+export { Normalizer, Terms, magicDivisor, evaluateRaw, valuation, type Sym } from './symbolic.js';
+// IRWB-105: the four steps as one term on the chain, and the two lowerings as its two modes
+export {
+  backendTerm,
+  lowerImageStepped,
+  lowerImageValidated,
+  StepRejected,
+  TYPED_RUN,
+  type BackendTermOptions,
+  type StepTrace,
+  type SteppedLowering,
+} from './chain.js';
+// IRWB-121 (5P-2): `correspondencePairs` and `traceBack` were re-exported here after IRWB-105 moved them into the
+// framework; a domain module is not a second path to a framework name, so the callers import the barrel instead.
