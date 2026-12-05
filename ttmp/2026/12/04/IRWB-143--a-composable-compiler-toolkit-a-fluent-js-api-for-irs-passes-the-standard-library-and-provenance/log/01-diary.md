@@ -118,7 +118,7 @@ lowering. All 18 tests pass under node 24 and under the host QuickJS with the P4
 **User prompt (verbatim):** see Step 1
 **Assistant interpretation:** Build the core the examples describe, and make the examples executable.
 **Inferred user intent:** An API judged on code that runs, not on a sketch.
-**Commit (code):** see Step 4
+**Commit (code):** b71eb96 — "IRWB-143: a composable compiler toolkit (prototype) and its design doc in examples"
 
 ### What I did
 - Wrote `toolkit/src/`:
@@ -246,7 +246,7 @@ Three claims the doc makes were not asserted yet. I checked them and added them 
 **User prompt (verbatim):** see Step 1
 **Assistant interpretation:** The design doc whose examples are the specification, simple to complex.
 **Inferred user intent:** A document to judge the API by, which cannot drift from the code.
-**Commit (code):** see Step 4
+**Commit (code):** b71eb96 — "IRWB-143: a composable compiler toolkit (prototype) and its design doc in examples"
 
 ### What I did
 - Wrote the doc. Its examples share `Mini`, `sum`, `peep`, `peephole`, `dce` and `licm`, as the tests do, written in
@@ -299,3 +299,20 @@ Three claims the doc makes were not asserted yet. I checked them and added them 
 
 ### Technical details
 - N/A
+
+## Step 4: Commit
+
+The prototype, its tests, the design doc and the ticket are committed on `irwb-143/toolkit` as b71eb96 (27 files).
+Steps 2 and 3 now name that commit.
+
+### Evidence and commits
+- b71eb96 "IRWB-143: a composable compiler toolkit (prototype) and its design doc in examples".
+- Before the commit: `npm test` gave `pass 19, fail 0`; QuickJS (56 KB stack) gave `passed 13, failed 0` and
+  `passed 6, failed 0`; `docmgr doctor --ticket IRWB-143` gave "All checks passed".
+
+### Noteworthy decisions or failures
+- Not pushed, and not merged into `research/r5`: the user has not asked for either.
+
+### Remaining requirements and next action
+- The user's review of the API (design doc section 4) decides what comes next. Section 6 lists the build order:
+  SSA construction from variables first.
